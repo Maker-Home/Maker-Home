@@ -15,6 +15,9 @@ use App\Http\Requests\Pricing\QuotePriceRequest;
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
 use App\Http\Requests\Pricing\SetLineTypeTaxClassRequest;
 use App\Services\Pricing\DiscountCodes;
+use App\Services\Pricing\DiscountRedemptions;
+use App\Support\Pricing\ClaimingOrders;
+use App\Support\Pricing\PricingRules;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Testing\TestResponse;
@@ -24,7 +27,9 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 /**
  * The base of the pricing part's integration and operation tests: the memberships part's base, whose
  * callers, roles, plans and settings it uses, with the organization charging in dollars and the pricing
- * fixture. What the part holds that read the settings is made afresh for each test.
+ * fixture. What the part holds that read the settings is made afresh for each test. The orders that claim
+ * codes here are made up, and no part answers for their types, so each counts as live until a test
+ * registers an answer of its own.
  */
 abstract class PricingTestCase extends MembershipsTestCase
 {
@@ -38,7 +43,8 @@ abstract class PricingTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
-        foreach ([PriceQuotes::class, DiscountCodes::class, RefusedCredentialLimit::class, PricingFixture::class] as $readsSettings) {
+        $this->app->instance(ClaimingOrders::class, new ClaimingOrders);
+        foreach ([PriceQuotes::class, DiscountCodes::class, DiscountRedemptions::class, PricingRules::class, RefusedCredentialLimit::class, PricingFixture::class] as $readsSettings) {
             $this->app->forgetInstance($readsSettings);
         }
         $this->pricing = $this->app->make(PricingFixture::class);

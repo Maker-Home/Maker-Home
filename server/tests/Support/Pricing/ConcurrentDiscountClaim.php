@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Models\Pricing\DiscountRedemption;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Support\Pricing\ClaimingOrder;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\ConnectionInterface;
@@ -22,7 +23,8 @@ use Tests\Support\FakeActorContext;
  * for the tests of things sent together: several run together against the run's database, each booting
  * the application afresh, so their claims truly meet. Started as `php -r` with the run's environment;
  * once booted it says `ready` on a line of its own and waits at the gate, a session lock the test holds,
- * then claims in a transaction of its own and prints `claimed`, or the refusal's code.
+ * then claims in a transaction of its own and prints `claimed`, or the refusal's code. Its order is made up,
+ * so no part answers for its type there, and it counts as live, as in the test that started it.
  */
 final class ConcurrentDiscountClaim
 {
@@ -58,6 +60,8 @@ final class ConcurrentDiscountClaim
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $app->instance(ClaimingOrders::class, new ClaimingOrders);
+        $app->forgetInstance(DiscountRedemptions::class);
         $payer = (new Person)->newQuery()->where('public_id', $payerId)->first() ?? throw new \RuntimeException('No such payer.');
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

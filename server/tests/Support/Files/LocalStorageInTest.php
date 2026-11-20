@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Files;
 
 use App\Enums\Integrations\PluginState;
+use App\Services\Files\StoredFiles;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -32,8 +33,10 @@ trait LocalStorageInTest
     {
         $this->localStorageRoot = self::newStorageFolder('plugins');
         $this->app->instance(PluginFolders::class, new PluginFolders([$this->localStorageRoot], $this->app->make(LoggerInterface::class)));
-        // The base's setUp may have made the registry already, with the application's own plugin folders.
+        // The base's setUp may have made the registry already, with the application's own plugin folders,
+        // and the store of files that reads it.
         $this->app->forgetInstance(PluginRegistry::class);
+        $this->app->forgetInstance(StoredFiles::class);
     }
 
     /**

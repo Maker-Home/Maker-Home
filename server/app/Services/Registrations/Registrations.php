@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Donations\DonationOffers;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
@@ -16,6 +17,7 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
@@ -35,6 +37,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
+use App\Services\Pricing\DiscountRedemptions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\RegistrationTerms;
@@ -45,6 +48,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
+use App\Support\Pricing\ClaimingOrder;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassSeat;
 use App\Support\Registrations\RegistrationAsk;
@@ -55,6 +59,7 @@ use App\Support\Registrations\SeatCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -84,6 +89,18 @@ use Psr\Log\LoggerInterface;
  * checks are asked with what it lifts. The registration names its code, and is confirmed as any is: at
  * once where nothing is paid, otherwise when its charge is paid. A charge that fails cancels it as any,
  * and the code is open again for what is left of its time.
+ *
+ * A person's own registration may carry a discount code and a donation (PAY-17, PAY-18). The code is sent
+ * with the call's lines to the one price quote, as a purchase's is, so it takes its share off every seat and
+ * materials fee by the rule already built, and the donation is one more line after them, which no code takes
+ * anything off. The code's use is claimed for the order of the call's first registration whose own lines
+ * are charged, or its first where none is ({@see claimingOrderOf()}), in the transaction
+ * that orders the charge, after the invoice is raised and before the charge, under the code's lock, so of
+ * two calls wanting its last use one is refused `codeRefused` and nothing of it is written or charged. The
+ * claim counts while that registration is confirmed or awaits its charge ({@see claimingLive()}): a charge
+ * that fails frees the use, and a confirmed registration canceled later keeps it. A registration whose own
+ * lines cost nothing is confirmed at once, though a donation beside it is charged; a charge that fails
+ * voids what is owed of its donation lines, so nothing is owed.
  */
 final readonly class Registrations
 {
@@ -118,6 +135,8 @@ final readonly class Registrations
      * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether a registration keeps the moment its full refund ran to when it was canceled yet.
      * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer yet.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  DiscountRedemptions  $redemptions  Claims the use of a discount code.
+     * @param  DonationOffers  $donations  The thing to bill for a donation.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -144,6 +163,8 @@ final readonly class Registrations
         private RegistrationFullRefundColumn $fullRefundColumn,
         private RefundOrderedByColumn $orderedByColumn,
         private KeyColumns $keyColumns,
+        private DiscountRedemptions $redemptions,
+        private DonationOffers $donations,
     ) {}
 
     /**
@@ -159,7 +180,10 @@ final readonly class Registrations
      *                                   open purchase of seats for one of the people is not settled and
      *                                   `walkInCodeRefused` for a code that no longer lets them in;
      *                                   what the price quote, the ledger or the charger
-     *                                   refuses, `noSavedMethod` among them. Nothing is written where it
+     *                                   refuses, `noSavedMethod` among them; `codeRefused` for a
+     *                                   discount code that cannot be used, or whose last use another
+     *                                   order took; what the donation's offer refuses, its fields
+     *                                   named under `donation`. Nothing is written where it
      *                                   refuses. Whether anyone has signed the waiver holds it back in
      *                                   nothing: the waiver is signed on its own.
      */
@@ -290,8 +314,9 @@ final readonly class Registrations
     /**
      * Cancel the registrations a charge was for, where it failed or was dropped: each one not yet confirmed
      * or canceled is canceled now, its seat free at once, what is left of its lines is voided so nothing is
-     * owed, and whoever registered is told. Told by the charge worker inside the transaction that records
-     * the outcome; it does nothing for a charge that succeeded.
+     * owed, and whoever registered is told. What is still owed of a donation line the charge was for is
+     * voided too, since a donation's line is for its item and not for a registration. Told by the charge
+     * worker inside the transaction that records the outcome; it does nothing for a charge that succeeded.
      *
      * @param  Charge  $charge  The charge, settled.
      */
@@ -315,6 +340,27 @@ final readonly class Registrations
             $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_PAID, $registration->public_id));
             $this->log->info('Registration canceled, its payment did not go through', ['eventRegistrationId' => $registration->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
         }
+        $donations = InvoiceLine::query()->whereIn('id', $lineKeys)->where('type', InvoiceLineType::Donation->value)->orderBy('id')->get()->all();
+        $this->voidLines(array_values($donations), 'The donation was not taken, as the payment for it did not go through.', ActedBy::system(), ['chargeId' => $charge->public_id]);
+    }
+
+    /**
+     * Which of some registrations, by public id, still hold the use of a discount code claimed for their
+     * call (PAY-17): one confirmed, canceled since or not, since a code was used for a seat that was given,
+     * and one neither confirmed nor canceled, which awaits its charge. One canceled before it was confirmed,
+     * as a charge that fails cancels it, holds none, and never holds one again. It reads and never writes.
+     *
+     * @param  list<string>  $publicIds  The registrations' public ids.
+     * @return list<string> The public ids of those that hold it.
+     */
+    public function claimingLive(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+
+        return array_values(array_map(strval(...), Registration::query()->whereIn('public_id', $publicIds)
+            ->where(static fn (Builder $live): Builder => $live->whereNotNull('confirmed_at')->orWhereNull('canceled_at'))->pluck('public_id')->all()));
     }
 
     /**
@@ -533,7 +579,8 @@ final readonly class Registrations
             return new RegistrationsMade($made, null);
         }
         $fee = $rules->materialsFee;
-        if (($fee === null || $fee->amount <= 0) && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
+        $added = $ask->discountCode !== null || $ask->donationPriceId !== null;
+        if (! $added && ($fee === null || $fee->amount <= 0) && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
             // Nothing to price: every seat is free and nothing is charged for materials.
             $this->heldToShown($ask, 0, $made[0]->price_currency);
             array_map($this->confirm(...), $made);
@@ -541,10 +588,14 @@ final readonly class Registrations
             return new RegistrationsMade($made, null);
         }
         $payer = $ask->adminReason === null ? $ask->ownRegistrar() : $ask->person;
-        $lines = $this->priced($event, $registrations, $payer);
+        // The quote is asked as the call's first registration: none of the call's registrations has claimed a
+        // code yet, so whichever the use is claimed as, the price is the same.
+        $order = new ClaimingOrder(ClaimingOrderType::EventRegistration, $made[0]->public_id);
+        $lines = $this->priced($event, $registrations, $payer, $ask, $order);
         $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
         $this->heldToShown($ask, $total, $lines === [] ? $made[0]->price_currency : $lines[0]->total()->currency);
         if ($total <= 0) {
+            $this->claimed($ask, $payer, $order);
             array_map($this->confirm(...), $made);
 
             return new RegistrationsMade($made, null);
@@ -560,6 +611,15 @@ final readonly class Registrations
         }
         if ($ask->adminReason !== null) {
             return new RegistrationsMade($made, null);
+        }
+        // Claimed after every other check, in the transaction that orders the charge, so a use is never
+        // given beyond the code's limit and nothing is charged for a use another order took.
+        $this->claimed($ask, $payer, self::claimingOrderOf($made, $lines));
+        foreach ($made as $registration) {
+            if (self::costsNothing($registration, $lines)) {
+                // Nothing of its own is paid, so no payment confirms it: it is confirmed now, as a free seat is.
+                $this->confirm($registration);
+            }
         }
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.$this->title($event), true, $originKey));
         if ($charge instanceof Refusal) {
@@ -603,11 +663,13 @@ final readonly class Registrations
      * @param  Event  $event  The event.
      * @param  list<array{0: Registration, 1: Person}>  $registrations  Each registration with its person.
      * @param  Person  $payer  Who pays.
+     * @param  RegistrationAsk  $ask  The call, with the discount code and the donation it carries.
+     * @param  ClaimingOrder  $order  The order the call claims a code's use as.
      * @return list<PricedLine>
      *
-     * @throws RegistrationRefused Where the price quote refuses.
+     * @throws RegistrationRefused Where the donation's offer or the price quote refuses.
      */
-    private function priced(Event $event, array $registrations, Person $payer): array
+    private function priced(Event $event, array $registrations, Person $payer, RegistrationAsk $ask, ClaimingOrder $order): array
     {
         $items = [];
         $title = $this->title($event);
@@ -618,12 +680,84 @@ final readonly class Registrations
             $charge = new SeatCharge($price, RegistrationChecks::seatCharge($rules, $registration->price_for)->materialsFee);
             array_push($items, ...$charge->items($registration->public_id, $title, $price));
         }
-        $lines = $this->quotes->quote(new PriceRequest($items, $this->days->today(), $payer->public_id));
+        if ($ask->donationPriceId !== null) {
+            $donation = $this->donations->offer($ask->donationPriceId, $ask->donationAmount, $payer->public_id);
+            if ($donation instanceof Refusal) {
+                throw new RegistrationRefused(self::underDonation($donation));
+            }
+            $items[] = $donation;
+        }
+        $lines = $this->quotes->quote(new PriceRequest($items, $this->days->today(), $payer->public_id, $ask->discountCode, $ask->discountCode === null ? null : $order));
         if ($lines instanceof Refusal) {
             throw new RegistrationRefused($lines);
         }
 
         return $lines;
+    }
+
+    /**
+     * Claim the use of the discount code a call carries, for its order, inside the transaction that orders
+     * its charge or confirms it with nothing to pay. A call with no code claims nothing.
+     *
+     * @param  RegistrationAsk  $ask  The call.
+     * @param  Person  $payer  Who pays.
+     * @param  ClaimingOrder  $order  The order the use is claimed as ({@see claimingOrderOf()}).
+     *
+     * @throws RegistrationRefused With `codeRefused` where the code can no longer be used, its last use taken by another order meanwhile among the causes.
+     */
+    private function claimed(RegistrationAsk $ask, Person $payer, ClaimingOrder $order): void
+    {
+        if ($ask->discountCode === null) {
+            return;
+        }
+        $claimed = $this->redemptions->claim($ask->discountCode, $payer, $order, $this->days->today());
+        if ($claimed instanceof Refusal) {
+            throw new RegistrationRefused($claimed);
+        }
+    }
+
+    /**
+     * The order a charged call claims its code's use as: its first registration whose own lines are
+     * charged, so a charge that fails cancels that registration and frees the use. Where every registration
+     * costs nothing, as the code left them, its first: each is confirmed at once, and the use, which did its
+     * work, is kept.
+     *
+     * @param  list<Registration>  $made  The call's registrations, in order.
+     * @param  list<PricedLine>  $lines  The call's lines, priced.
+     */
+    private static function claimingOrderOf(array $made, array $lines): ClaimingOrder
+    {
+        $charged = array_values(array_filter($made, static fn (Registration $registration): bool => ! self::costsNothing($registration, $lines)));
+
+        return new ClaimingOrder(ClaimingOrderType::EventRegistration, ($charged[0] ?? $made[0])->public_id);
+    }
+
+    /**
+     * Whether a registration's own lines, its seat's and its materials', cost nothing in all as priced.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  list<PricedLine>  $lines  The call's lines, priced.
+     */
+    private static function costsNothing(Registration $registration, array $lines): bool
+    {
+        $own = array_filter($lines, static fn (PricedLine $line): bool => $line->item->forId === $registration->public_id && in_array($line->item->type, RegistrationReader::LINE_TYPES, true));
+
+        return array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $own)) <= 0;
+    }
+
+    /**
+     * A refusal of the donation's offer, its fields named under `donation`, as the call sends them.
+     *
+     * @param  Refusal  $refusal  The offer's refusal.
+     */
+    private static function underDonation(Refusal $refusal): Refusal
+    {
+        $fields = [];
+        foreach ($refusal->fields as $field => $words) {
+            $fields['donation.'.$field] = $words;
+        }
+
+        return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, $fields);
     }
 
     /**
@@ -909,14 +1043,32 @@ final readonly class Registrations
         if ($lines === []) {
             return;
         }
+        $this->voidLines($lines, $reason, $by, ['eventRegistrationId' => $registration->public_id]);
+    }
+
+    /**
+     * Void what is still owed of some lines, each on its own invoice. A void the ledger refuses is logged at
+     * warning and the rest go on.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  string  $reason  Why, for the payer.
+     * @param  ActedBy  $by  Who voids them.
+     * @param  array<string, string>  $about  What the log names beside a refusal.
+     */
+    private function voidLines(array $lines, string $reason, ActedBy $by, array $about): void
+    {
+        if ($lines === []) {
+            return;
+        }
         $figures = $this->ledgerReader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
-        $invoice = Invoice::query()->whereKey($registration->invoice_id)->firstOrFail();
+        $invoices = [];
         foreach ($lines as $line) {
             $owed = $figures[$line->id]->owed();
             if ($owed > 0 && ! $figures[$line->id]->void) {
+                $invoice = $invoices[$line->invoice_id] ??= Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
                 $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $owed, $reason, $by);
                 if ($voided instanceof Refusal) {
-                    $this->log->warning('A line of a registration canceled was not voided', ['eventRegistrationId' => $registration->public_id, 'code' => $voided->code->value]);
+                    $this->log->warning('A line was not voided', [...$about, 'invoiceLineId' => $line->public_id, 'code' => $voided->code->value]);
                 }
             }
         }

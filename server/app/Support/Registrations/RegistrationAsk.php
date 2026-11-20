@@ -19,7 +19,9 @@ use App\Support\Memberships\Money;
  * whoever registers; an admin's never charges anyone. Nothing is signed in it: the waiver is signed on its
  * own (AGR-5). A
  * person let in at the door sends an event walk-in code, its secret proven, which seats them alone, with
- * the amount they were shown, which is all their saved method is charged (EVT-40).
+ * the amount they were shown, which is all their saved method is charged (EVT-40). A person's own
+ * registration may carry a discount code and a donation given once with it (PAY-17, PAY-18); an admin's
+ * carries neither.
  */
 final readonly class RegistrationAsk
 {
@@ -34,10 +36,15 @@ final readonly class RegistrationAsk
      * @param  ?EventWalkInCode  $walkInCode  The event walk-in code the person registers with, its secret proven; null for none.
      * @param  ?Money  $expectedTotal  What the person was shown the seat with the code costs, tax included, which the call charges or is refused; null without a code.
      * @param  ?IntegrationKey  $registrarKey  The integration key that registers, with an admin's reason; null where a person registers.
+     * @param  ?string  $discountCode  The discount code the person typed, as typed; null for none.
+     * @param  ?string  $donationPriceId  The public id of the donation item's price paid once a donation goes toward, as it arrived; null for no donation.
+     * @param  ?Money  $donationAmount  The amount of the donation, where its price has none; null where it has its own, or for no donation.
      *
      * @throws \InvalidArgumentException When a person's own registration is given at no charge, when a child is
      *                                   named twice or is the person, when not exactly one of a person and a
-     *                                   key registers, or when a key registers without an admin's reason.
+     *                                   key registers, when a key registers without an admin's reason,
+     *                                   when an admin's registration carries a discount code or a donation,
+     *                                   or when an amount of a donation comes without its price.
      */
     public function __construct(
         public Event $event,
@@ -50,6 +57,9 @@ final readonly class RegistrationAsk
         public ?EventWalkInCode $walkInCode = null,
         public ?Money $expectedTotal = null,
         public ?IntegrationKey $registrarKey = null,
+        public ?string $discountCode = null,
+        public ?string $donationPriceId = null,
+        public ?Money $donationAmount = null,
     ) {
         if (($registrar === null) === ($registrarKey === null)) {
             throw new \InvalidArgumentException('A registration is made by a person or by an integration key, and by one of them alone.');
@@ -59,6 +69,12 @@ final readonly class RegistrationAsk
         }
         if ($withoutCharge && $adminReason === null) {
             throw new \InvalidArgumentException('Only an admin gives a registration at no charge.');
+        }
+        if ($adminReason !== null && ($discountCode !== null || $donationPriceId !== null)) {
+            throw new \InvalidArgumentException('An admin\'s registration takes no discount code and no donation.');
+        }
+        if ($donationAmount !== null && $donationPriceId === null) {
+            throw new \InvalidArgumentException('An amount of a donation comes with the price it goes toward.');
         }
         $keys = array_map(static fn (Person $person): int => $person->id, [$person, ...$children]);
         if (count(array_unique($keys)) !== count($keys)) {

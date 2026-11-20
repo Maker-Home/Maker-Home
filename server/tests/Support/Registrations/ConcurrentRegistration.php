@@ -45,11 +45,12 @@ final class ConcurrentRegistration
      * @param  string  $gate  The session lock to wait at.
      * @param  int  $guestCount  How many guests the person brings.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code they register with, its secret taken as proven; null for none.
+     * @param  ?string  $discountCode  The discount code they register with, as typed; null for none.
      */
-    public static function command(string $personId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null): string
+    public static function command(string $personId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $waiverId, $folders, $gate])).', '.$guestCount.', '.var_export($walkInCodeId, true).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $waiverId, $folders, $gate])).', '.$guestCount.', '.var_export($walkInCodeId, true).', '.var_export($discountCode, true).');';
     }
 
     /**
@@ -63,10 +64,11 @@ final class ConcurrentRegistration
      * @param  string  $gate  The session lock to wait at.
      * @param  int  $guestCount  How many guests the person brings.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code they register with; null for none.
+     * @param  ?string  $discountCode  The discount code they register with, as typed; null for none.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $personId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null): void
+    public static function run(string $personId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -91,7 +93,7 @@ final class ConcurrentRegistration
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $person, guestCount: $guestCount, walkInCode: $code));
+        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $person, guestCount: $guestCount, walkInCode: $code, discountCode: $discountCode));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'registered');
     }
 }

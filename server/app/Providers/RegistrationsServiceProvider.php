@@ -25,6 +25,7 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\People\PersonInclude;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Purchases\PurchaseType;
 use App\Enums\Queues\HeldType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
@@ -96,6 +97,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 use App\Support\Purchases\PurchaseTypes;
@@ -123,7 +125,8 @@ use Illuminate\Support\ServiceProvider;
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
  * handler that confirms a registration once its lines are paid, for the types `classSeat` and
  * `materialsFee`; and registers what follows a charge of the origin `eventRegistration`: a charge that
- * failed or was dropped cancels the registrations it was for. It sells a seat at an event as a type of
+ * failed or was dropped cancels the registrations it was for. It answers whether a member's registration
+ * still holds the use of a discount code its call claimed ({@see Registrations::claimingLive()}). It sells a seat at an event as a type of
  * purchase ({@see EventPurchaseType}), adds the seats open purchases hold to those an event has taken, and
  * owns a registration's two single-purpose links, the one that manages it and the one that proves its
  * address. It resolves the path parameter
@@ -187,6 +190,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventRegistration, function (Charge $charge): void {
             $this->app->make(Registrations::class)->undoFailed($charge);
         });
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, fn (array $references): array => $this->app->make(Registrations::class)->claimingLive($references));
 
         $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::ClassPass, fn (): CredentialResolver => $this->app->make(ClassPassResolver::class));
         $this->app->make(PathRecords::class)->register('eventRegistrationId', fn (): PathRecordResolver => $this->app->make(RegistrationPathResolver::class));

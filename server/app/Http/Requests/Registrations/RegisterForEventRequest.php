@@ -6,6 +6,7 @@ namespace App\Http\Requests\Registrations;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\ExpectedTotalField;
+use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -15,8 +16,8 @@ use App\Support\Memberships\Money;
 use App\Support\Registrations\WalkInCodeSent;
 
 /**
- * The input of registering for an event (docs/design.md EVT-3, AGE-6): the event and the children
- * registered along with the person. Nothing is signed here: the waiver is signed on its own (AGR-5).
+ * The input of registering for an event (docs/design.md EVT-3, AGE-6, PAY-17, PAY-18): the event, the
+ * children registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: the waiver is signed on its own (AGR-5).
  * Whether the event and each child may be given is the operation's to answer, with `unknownReference`.
  */
 #[Describes('The event to register for.', field: 'eventId')]
@@ -31,6 +32,12 @@ use App\Support\Registrations\WalkInCodeSent;
 #[NamedInput(ExpectedTotalField::FIELD, ExpectedTotalField::SCHEMA)]
 #[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
+#[Describes(RegisterForEventRequest::CODE_WORDS, field: RegisterForEventRequest::CODE)]
+#[Describes(RegisterForEventRequest::DONATION_WORDS, field: RegisterForEventRequest::DONATION)]
+#[Describes('The price paid once of the donation item the gift goes toward, as the item lists it: an item that anyone may give, offered at that price.', field: 'donation.itemPriceId')]
+#[Describes('The amount given once, above nothing, in the currency the organization charges in: given where the price has no amount of its own, and only there, or the call is refused with malformed.', field: 'donation.amount')]
+#[Describes('A count of minor units above nothing.', field: 'donation.amount.amount')]
+#[Describes('An ISO 4217 currency code.', field: 'donation.amount.currency')]
 final class RegisterForEventRequest extends ApiRequest
 {
     /** The most children registered along in one call. */
@@ -41,6 +48,21 @@ final class RegisterForEventRequest extends ApiRequest
 
     /** What the contract says of it. */
     public const string EXPECTED_TOTAL_WORDS = 'The amount the person was shown for the seat, tax included, as the code\'s read gave it: sent with an event walk-in code, and only with one, or the call is refused with malformed. Where what this call would charge the person registered is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged and the code stays open. A seat that costs nothing is sent as an amount of 0.';
+
+    /** The field of the discount code the person typed. */
+    public const string CODE = 'code';
+
+    /** What the contract says of it. */
+    public const string CODE_WORDS = 'A discount code the person typed, in any case. It is applied to every seat and every materials fee of the call, by the rules of the code, and never to the donation. A code that cannot be used, or that takes nothing off any line of the call, is refused with codeRefused, whatever the reason, and nothing is charged. A code that does not exist, or that the person may not use today, is counted as a wrong guess against the caller\'s address. Its use is claimed when the charge is ordered, or when the call costs nothing with it. Left out for none.';
+
+    /** The field of the donation added to the registration. */
+    public const string DONATION = 'donation';
+
+    /** What the contract says of it. */
+    public const string DONATION_WORDS = 'A donation given once with the registration, toward a donation item: one more line on the same invoice, after the seats\' lines, charged with them and taken off by no code. Its receipt is sent when it is paid. Left out for none.';
+
+    /** The most characters of a discount code, as a price quote takes it. */
+    private const int CODE_MOST_CHARACTERS = 40;
 
     /**
      * The fields.
@@ -57,6 +79,12 @@ final class RegisterForEventRequest extends ApiRequest
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             ...WalkInCodeFields::rules(),
             ...ExpectedTotalField::rules(false),
+            self::CODE => ['sometimes', 'string', 'min:1', 'max:'.self::CODE_MOST_CHARACTERS],
+            self::DONATION => ['sometimes', 'array', 'min:1'],
+            self::DONATION.'.itemPriceId' => ['required_with:'.self::DONATION, 'string', PlanFields::ID_PATTERN],
+            self::DONATION.'.amount' => ['sometimes', 'array', 'min:1'],
+            self::DONATION.'.amount.amount' => ['required_with:'.self::DONATION.'.amount', 'integer:strict', 'min:1', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            self::DONATION.'.amount.currency' => ['required_with:'.self::DONATION.'.amount', 'string', LedgerFields::CURRENCY_PATTERN],
         ];
     }
 
@@ -96,6 +124,36 @@ final class RegisterForEventRequest extends ApiRequest
     public function expectedTotal(): ?Money
     {
         return ExpectedTotalField::of($this);
+    }
+
+    /**
+     * The discount code as typed; null where none was sent.
+     */
+    public function discountCode(): ?string
+    {
+        $code = $this->validated(self::CODE);
+
+        return is_string($code) ? $code : null;
+    }
+
+    /**
+     * The donation item's price paid once the donation goes toward; null where no donation was sent.
+     */
+    public function donationPriceId(): ?string
+    {
+        $id = $this->validated(self::DONATION.'.itemPriceId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * The amount of the donation, where its price has none; null where none was sent.
+     */
+    public function donationAmount(): ?Money
+    {
+        $amount = $this->validated(self::DONATION.'.amount');
+
+        return is_array($amount) ? LedgerFields::money($amount) : null;
     }
 
     /**

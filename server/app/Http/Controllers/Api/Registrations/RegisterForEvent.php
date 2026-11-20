@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventState;
@@ -13,11 +14,14 @@ use App\Http\Requests\Registrations\RegisterForEventRequest;
 use App\Http\Resources\Registrations\RegistrationsMade;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\Registrations;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
+use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
@@ -55,6 +59,17 @@ use App\Support\Registrations\RegistrationAsk;
  * amount to the minor unit, it is refused `priceChanged` with that total, nothing is charged and the code
  * stays open.
  * Without a code the amount is not sent.
+ *
+ * A person's own registration takes a discount code, `code`, and a donation given once, `donation`
+ * (PAY-17, PAY-18). The code is applied to every seat and every materials fee of the call by the code's
+ * rules, as a purchase's is, and never to the donation, which is one more line on the same invoice, charged
+ * with the seats. A code that cannot be used, or that takes nothing off any line of the call, is one answer,
+ * `codeRefused`, in the same words, and nothing is written or charged. A code that does not exist, or that
+ * the caller may not use today, is counted against the caller's address as a refused credential; an address past its number of those is answered `overLimit`, with
+ * `Retry-After`, before the code is looked at. The code's use is claimed when the charge is ordered, so of
+ * two calls wanting its last use one is refused `codeRefused`. A charge that fails frees the use and leaves
+ * nothing owed of the donation. The amount sent with an event walk-in code is the total with the code and
+ * the donation.
  */
 final readonly class RegisterForEvent
 {
@@ -65,6 +80,9 @@ final readonly class RegisterForEvent
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
+     * @param  RefusedCredentialLimit  $guesses  Counts each refused discount code against the caller's address.
+     * @param  DiscountRedemptions  $redemptions  Whether a code sent exists and may be used by the caller today.
+     * @param  MembershipDays  $days  Today.
      */
     public function __construct(
         private EventBook $events,
@@ -73,6 +91,9 @@ final readonly class RegisterForEvent
         private Registrations $registrations,
         private RegistrationAnswers $answers,
         private EventWalkInCodes $walkInCodes,
+        private RefusedCredentialLimit $guesses,
+        private DiscountRedemptions $redemptions,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -80,21 +101,24 @@ final readonly class RegisterForEvent
      *
      * @param  RegisterForEventRequest  $request  The event and the children.
      * @param  Person  $personId  The person registered.
-     * @return RegistrationsMade|Refusal A refusal: `unknownReference` naming `eventId` for an event that is not
-     *                                   published, or `childIds` for a child the caller may not register;
-     *                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
-     *                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
-     *                                   `guardianNeeded`, `certificationRequired`, `agreementNeeded` for a waiver that is not set
-     *                                   up, `alreadyRegistered` and `eventFull`, each in its own words;
-     *                                   `walkInCodeRefused` for an event walk-in code that does not let
-     *                                   the person in, and `malformed` for one sent with a child or a
-     *                                   guest, or without `expectedTotal`, or for `expectedTotal` sent
-     *                                   without a code; `priceChanged` where what would be charged is not
-     *                                   `expectedTotal`; `overLimit` past the caller's refused credentials; what
-     *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
-     *                                   among them.
+     * @return RegistrationsMade|RefusalResponse|Refusal A refusal: `unknownReference` naming `eventId` for an event that is not
+     *                                                   published, or `childIds` for a child the caller may not register;
+     *                                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
+     *                                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
+     *                                                   `guardianNeeded`, `certificationRequired`, `agreementNeeded` for a waiver that is not set
+     *                                                   up, `alreadyRegistered` and `eventFull`, each in its own words;
+     *                                                   `walkInCodeRefused` for an event walk-in code that does not let
+     *                                                   the person in, and `malformed` for one sent with a child or a
+     *                                                   guest, or without `expectedTotal`, or for `expectedTotal` sent
+     *                                                   without a code; `priceChanged` where what would be charged is not
+     *                                                   `expectedTotal`; `overLimit` past the caller's refused credentials; what
+     *                                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
+     *                                                   among them; `codeRefused` for a discount code that cannot be used;
+     *                                                   what the donation's offer refuses: `unavailable`,
+     *                                                   `unknownReference` naming `donation.itemPriceId`, `malformed`
+     *                                                   naming `donation.amount`, `currencyRefused`.
      */
-    public function __invoke(RegisterForEventRequest $request, Person $personId): RegistrationsMade|Refusal
+    public function __invoke(RegisterForEventRequest $request, Person $personId): RegistrationsMade|RefusalResponse|Refusal
     {
         $caller = Caller::of($request);
         $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
@@ -120,11 +144,24 @@ final readonly class RegisterForEvent
                 ? StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'Sent only with an event walk-in code.'], 'expectedTotal is sent with walkInCode alone.')
                 : StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'The amount you were shown is needed with an event walk-in code.'], 'A call with walkInCode carries expectedTotal, the amount the code\'s read gave.');
         }
-        $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, AddressFacts::of($request)->callerAddress());
+        $address = AddressFacts::of($request)->callerAddress();
+        $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, $address);
         if ($code instanceof Refusal) {
             return $code;
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected));
+        $discountCode = $request->discountCode();
+        // A discount code is a guess at a secret (SEC-7): an address past its number is not let try one more.
+        $overLimit = $discountCode === null ? null : $this->guesses->overLimit($address);
+        if ($overLimit !== null) {
+            return $overLimit;
+        }
+        // A guess is a code that does not exist or that the caller may not use today, judged by the one
+        // judge of a code's limits; one refused later, for taking nothing off the call or for a last use
+        // another call took meanwhile, is a real code and is not counted.
+        if ($discountCode !== null && ! $this->redemptions->usable($this->redemptions->findByCode($discountCode), $by, $this->days->today())) {
+            return $this->guesses->refusedCredential($address) ?? DiscountRedemptions::refused();
+        }
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount()));
         if ($made instanceof Refusal) {
             return $made;
         }
