@@ -44,7 +44,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $word = 'Zq'.$this->unknownId();
         $named = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Sample {$word} Reader"));
         $mailed = $this->person();
-        $this->callOperation('PATCH', '/api/v1/people/'.$mailed->public_id, ['email' => strtolower($word).'@example.org'], $this->signedIn($mailed))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$mailed->public_id, ['email' => strtolower($word).'@example.org'], $this->withTagOf('/api/v1/people/'.$mailed->public_id, $this->signedIn($mailed)))->assertStatus(200);
 
         $found = $this->callOperation('GET', '/api/v1/people?search='.urlencode("{$word} reader"), headers: $as)->assertStatus(200);
         $both = $this->callOperation('GET', '/api/v1/people?search='.urlencode($word), headers: $as)->assertStatus(200);

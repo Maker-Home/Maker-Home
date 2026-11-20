@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendSecurity\ChangeOwnPassword;
 use App\Http\Controllers\Api\FrontendSecurity\ReadSignInSecurity;
 use App\Http\Controllers\Api\FrontendSecurity\RequestOwnSignInAddressChange;
@@ -27,6 +28,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person's own sign-in, named in the path and checked against it.
@@ -42,10 +44,12 @@ Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke']
     ...$own(Reauthentication::Each),
     ChangesCredentials::using(CredentialChange::Password),
     AnswerStatus::using(204),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/people/{personId}/ownSignInAddressChanges', [RequestOwnSignInAddressChange::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Each),
     ChangesCredentials::using(CredentialChange::SignInAddress),
     DeclareRefusals::using(RefusalCode::UndoPending),
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

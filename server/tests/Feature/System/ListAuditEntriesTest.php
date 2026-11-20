@@ -40,7 +40,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         foreach ([1, 2, 3] as $value) {
-            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200);
+            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
 
@@ -164,7 +164,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $now = CarbonImmutable::now()->startOfSecond();
         foreach ([-10 => 1, 0 => 2, 10 => 3] as $minutes => $value) {
             $this->travelTo($now->addMinutes($minutes));
-            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200);
+            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         }
         $this->travelTo($now->addMinutes(11));
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
@@ -191,7 +191,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $now = CarbonImmutable::now()->startOfSecond();
         foreach ([-2 => 1, 0 => 2] as $days => $value) {
             $this->travelTo($now->addDays($days));
-            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200);
+            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
         $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
@@ -210,7 +210,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $requestIds = [];
         foreach ([1, 2, 3] as $value) {
-            $requestIds[] = (string) $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200)->headers->get('MH-Request-Id');
+            $requestIds[] = (string) $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->headers->get('MH-Request-Id');
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
         $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
@@ -275,13 +275,13 @@ final class ListAuditEntriesTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 1], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 1], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $migration = '9999_01_01_000000_a_sample_rename_'.strtolower($this->ids->next()->value);
         $this->app->make(MigrationWindow::class)->during(fn (): bool => $this->app->make(ActorContext::class)->actingAs(
             FakeActorContext::job('migration:'.$migration),
             fn (): bool => DB::transaction(fn (): bool => $this->app->make(AuditPath::class)->recordRename($migration, ['table.old' => ['old', 'new']])),
         ));
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 2], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 2], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $settingId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
 
         $page = $this->callOperation('GET', '/api/v1/auditEntries?limit=3', headers: $as)->assertStatus(200);

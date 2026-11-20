@@ -4,31 +4,40 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\IntegrationKeys;
 
-use App\Models\IntegrationKeys\IntegrationKey;
+use App\Http\Resources\IntegrationKeys\IntegrationKey;
+use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyAnswers;
+use App\Support\Api\Caller;
+use Illuminate\Http\Request;
 
 /**
  * Revoke an integration key (docs/design.md API-22, SEC-29): it stops working at once, in one step, and
  * its record stays, marked as revoked. Revoking it announces `integrationKey.revoked`, naming the key's
  * maker; revoking a key already revoked, or revoked by another call meanwhile, changes nothing and
- * announces nothing.
+ * announces nothing. The key is answered as its read now gives it, with its new tag (API-26).
  */
 final readonly class RevokeIntegrationKey
 {
     /**
      * @param  IntegrationKeyService  $keys  Revokes the key.
+     * @param  KeyAnswers  $answers  Reads what the answer says.
      */
-    public function __construct(private IntegrationKeyService $keys) {}
+    public function __construct(
+        private IntegrationKeyService $keys,
+        private KeyAnswers $answers,
+    ) {}
 
     /**
      * Revoke it.
      *
-     * @param  IntegrationKey  $integrationKeyId  The key the path named.
+     * @param  Request  $request  The request, which carries the caller.
+     * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
      */
-    public function __invoke(IntegrationKey $integrationKeyId): null
+    public function __invoke(Request $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey
     {
         $this->keys->revoke($integrationKeyId);
 
-        return null;
+        return $this->answers->one($integrationKeyId->refresh(), Caller::of($request));
     }
 }

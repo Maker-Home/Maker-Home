@@ -12,6 +12,7 @@ use App\Models\Memberships\Plan as PlanRecord;
 use App\Models\People\Person as PersonRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -33,7 +34,7 @@ final readonly class Household implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public array $people,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PlanSummary $plan,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?PlanSummary $plan,
         private PublicId $seenThrough,
     ) {}
 

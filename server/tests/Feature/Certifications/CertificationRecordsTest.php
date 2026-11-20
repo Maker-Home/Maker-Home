@@ -106,7 +106,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->grant($admin['headers'], $merged, $id)->assertStatus(200);
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonMerge, Permission::MembersPersonView]);
 
-        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], ['MH-Integration-Key' => $made->text->text()])->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, ['MH-Integration-Key' => $made->text->text()]))->assertStatus(200);
 
         $revoked = $this->stored(CertificationHolding::class)->where('public_id', $older)->sole();
         $this->assertNotNull($revoked->revoked_at);

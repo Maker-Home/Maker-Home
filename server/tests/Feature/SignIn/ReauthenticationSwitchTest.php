@@ -48,7 +48,8 @@ final class ReauthenticationSwitchTest extends SignInTestCase
         $asked = (new ReauthenticationRecord)->newQuery()->where('sign_in_session_id', $admin['session']->id)->count();
         $claimed = DB::table(WorkingTable::ReauthenticationUses->value)->count();
 
-        $this->callOperation($method, $path, $body, [...$admin['headers'], 'Idempotency-Key' => 'switched-off'])->assertStatus($status);
+        // A setting is changed from the tag its read gives (API-26); a card taken from a person takes none.
+        $this->callOperation($method, $path, $body, $this->withTagOf($path, [...$admin['headers'], 'Idempotency-Key' => 'switched-off']))->assertStatus($status);
 
         $this->assertSame($asked, (new ReauthenticationRecord)->newQuery()->where('sign_in_session_id', $admin['session']->id)->count(), 'No reauthentication is asked.');
         $this->assertSame($claimed, DB::table(WorkingTable::ReauthenticationUses->value)->count(), 'Nothing is claimed.');

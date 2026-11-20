@@ -6,8 +6,9 @@ namespace App\Http\Controllers\Api\Directory;
 
 use App\Contracts\PermissionAnswer;
 use App\Http\Requests\Directory\SetPersonProfileFieldsRequest;
-use App\Http\Resources\Directory\PersonProfileFields;
-use App\Models\People\Person;
+use App\Http\Resources\People\Person;
+use App\Models\People\Person as PersonRecord;
+use App\Services\People\PersonViews;
 use App\Services\People\ProfileFields;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -17,34 +18,37 @@ use App\Support\Refusal;
  * PRM-15): the person sets their own, a guardian a child's, and an admin anyone's, each only the values of
  * the classes they see of the person, so nobody writes a value they cannot read back. All the values sent
  * are set, or none. A value whose text changes keeps whether it shows in the directory; a value set anew
- * does not show there until the person chooses it.
+ * does not show there until the person chooses it. The person is answered as their read now gives them, with
+ * their new tag (API-26).
  */
 final readonly class SetPersonProfileFields
 {
     /**
      * @param  ProfileFields  $fields  The fields and their values.
      * @param  PermissionAnswer  $permissions  Which classes of the person's fields the caller sees.
+     * @param  PersonViews  $views  Reads what the answer says.
      */
     public function __construct(
         private ProfileFields $fields,
         private PermissionAnswer $permissions,
+        private PersonViews $views,
     ) {}
 
     /**
      * Set them.
      *
      * @param  SetPersonProfileFieldsRequest  $request  The values.
-     * @param  Person  $personId  The person the path names.
-     * @return PersonProfileFields|Refusal A refusal with code `malformed` naming each value of a field not
-     *                                     in use, or of a class the caller does not see of the person.
+     * @param  PersonRecord  $personId  The person the path names.
+     * @return Person|Refusal The person, as their read now gives them; A refusal with code `malformed` naming each value of a field not
+     *                        in use, or of a class the caller does not see of the person.
      */
-    public function __invoke(SetPersonProfileFieldsRequest $request, Person $personId): PersonProfileFields|Refusal
+    public function __invoke(SetPersonProfileFieldsRequest $request, PersonRecord $personId): Person|Refusal
     {
         $set = $this->fields->set($personId, $request->values(), $this->permissions->visibleClasses(Caller::of($request), $personId->publicId()));
         if ($set instanceof Refusal) {
             return $set;
         }
 
-        return PersonProfileFields::of($personId, $this->fields->valuesOf($personId));
+        return Person::of($this->views->of($personId, Caller::of($request)));
     }
 }

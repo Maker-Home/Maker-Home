@@ -60,7 +60,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         });
         $this->assertInstanceOf(TestResponse::class, $plain);
         $row = $this->callOperation('GET', '/api/v1/people?search='.rawurlencode($person->display_name), headers: $admin)->assertStatus(200);
-        $changed = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 813 555 0142'], $admin)->assertStatus(200);
+        $changed = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 813 555 0142'], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(200);
 
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertArrayNotHasKey($field, (array) $plain->json(), "The read without include carries no {$field}.");

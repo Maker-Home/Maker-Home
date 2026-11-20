@@ -6,6 +6,7 @@ namespace App\Support\Api;
 
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use Illuminate\Routing\Router;
 
 /**
@@ -37,12 +38,44 @@ final readonly class ReadPermission
      */
     public function holds(Caller $caller, string $readController): bool
     {
+        $permission = $this->permissionOf($readController);
+
+        return $permission === null || $this->permissions->forOperation($caller, $permission) === true;
+    }
+
+    /**
+     * Whether the caller holds the permission the read declares for the one record it reads, as the read's
+     * step for the operation and then its step for records ask it; true where the read is public. A
+     * permission a relationship gives, such as a person's own record, is reached through that record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  class-string  $readController  The read's controller, invoked whole.
+     * @param  object  $record  The record its path names.
+     *
+     * @throws \LogicException When no route is the read's: the record's answer names a read that is not there.
+     */
+    public function holdsFor(Caller $caller, string $readController, object $record): bool
+    {
+        $permission = $this->permissionOf($readController);
+
+        return $permission === null
+            || ($this->permissions->forOperation($caller, $permission) === true && $this->permissions->forRecord($caller, $permission, $record) === true);
+    }
+
+    /**
+     * The permission the read declares; null where it is public.
+     *
+     * @param  class-string  $readController  The read's controller, invoked whole.
+     *
+     * @throws \LogicException When no route is the read's.
+     */
+    private function permissionOf(string $readController): ?Permission
+    {
         $route = $this->router->getRoutes()->getByAction($readController.'@__invoke');
         if ($route === null) {
             throw new \LogicException("No route reads with {$readController}.");
         }
-        $permission = $this->operations->read($route)->permission;
 
-        return $permission === null || $this->permissions->forOperation($caller, $permission) === true;
+        return $this->operations->read($route)->permission;
     }
 }

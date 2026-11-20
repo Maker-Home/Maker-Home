@@ -29,12 +29,12 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Integer, 7);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 9], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 9], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
-        $response = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $as);
+        $response = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
-        $response->assertStatus(204);
-        $this->assertSame('', (string) $response->getContent());
+        $response->assertStatus(200);
+        $this->assertSame($this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)->json('etag'), $response->json('etag'), 'The setting is answered as its read now gives it.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
@@ -54,23 +54,23 @@ final class ClearSettingTest extends SystemTestCase
         foreach ([$instructor, $due] as $name) {
             $this->permissions->reachSetting($adminId, $name);
         }
-        $put = fn (string $name, int $value): mixed => $this->callOperation('PUT', '/api/v1/settings/'.$name, ['value' => $value], $as)->assertStatus(200);
+        $put = fn (string $name, int $value): mixed => $this->callOperation('PUT', '/api/v1/settings/'.$name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$name, $as))->assertStatus(200);
 
         $put($instructor, 7);
         $put($due, 5);
-        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $this->withTagOf('/api/v1/settings/'.$instructor, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.value', 'The days after a class that its instructors can take attendance are more than the days after which attendance is due, '.$due.', which is 5.');
         $this->assertSame(7, $this->freshReader()->integer($instructor), 'The default 3 would stand against 5.');
 
         $put($due, 1);
         $put($instructor, 2);
-        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $this->withTagOf('/api/v1/settings/'.$due, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.value', 'The days after which attendance is due are fewer than the days after a class that its instructors can take attendance, '.$instructor.', which is 2.');
         $this->assertSame(1, $this->freshReader()->integer($due), 'The default 2 would stand against 2.');
 
         $put($instructor, 7);
-        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $as)->assertStatus(204);
-        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $this->withTagOf('/api/v1/settings/'.$due, $as))->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $this->withTagOf('/api/v1/settings/'.$instructor, $as))->assertStatus(200);
         $this->assertSame([2, 3], [$this->freshReader()->integer($due), $this->freshReader()->integer($instructor)], 'Each clears where its default passes.');
     }
 
@@ -82,10 +82,10 @@ final class ClearSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $this->permissions->reachSetting($adminId, $secret->name);
 
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['limit' => 9]], $as)->assertStatus(200)->assertJsonPath('default', ['limit' => 3]);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['limit' => 9]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJsonPath('default', ['limit' => 3]);
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(200)
             ->assertJson(['isSet' => true, 'value' => ['limit' => 9], 'default' => ['limit' => 3]]);
-        $this->callOperation('PUT', '/api/v1/settings/'.$secret->name, ['value' => 'changed'], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$secret->name, ['value' => 'changed'], $this->withTagOf('/api/v1/settings/'.$secret->name, $as))->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/settings/'.$secret->name, headers: $as)->assertStatus(200)->assertJsonPath('default', null)->assertJsonPath('value', null);
         $this->assertStringNotContainsString('kept', (string) $read->getContent());
@@ -99,11 +99,11 @@ final class ClearSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $this->permissions->reachSetting($adminId, $other->name);
         $uri = '/api/v1/settings/'.$setting->name;
-        $this->callOperation('PUT', $uri, ['value' => 8], $as)->assertStatus(200);
-        $this->callOperation('PUT', $uri, ['value' => 9], $as)->assertStatus(200);
-        $this->callOperation('DELETE', $uri, headers: $as)->assertStatus(204);
-        $this->callOperation('PUT', $uri, ['value' => 10], $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/settings/'.$other->name, ['value' => 11], $as)->assertStatus(200);
+        $this->callOperation('PUT', $uri, ['value' => 8], $this->withTagOf($uri, $as))->assertStatus(200);
+        $this->callOperation('PUT', $uri, ['value' => 9], $this->withTagOf($uri, $as))->assertStatus(200);
+        $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $as))->assertStatus(200);
+        $this->callOperation('PUT', $uri, ['value' => 10], $this->withTagOf($uri, $as))->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$other->name, ['value' => 11], $this->withTagOf('/api/v1/settings/'.$other->name, $as))->assertStatus(200);
 
         $entries = (array) $this->callOperation('GET', '/api/v1/auditEntries?limit=50&settingKey='.$setting->name, headers: $as)->assertStatus(200)->json('items');
 
@@ -126,13 +126,13 @@ final class ClearSettingTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret, 'secret' => true], $as)->assertStatus(200)->assertJson(['secret' => true]);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret, 'secret' => true], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => true]);
 
-        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
             ->assertStatus(200)->assertJson(['secret' => false, 'isSet' => false, 'value' => 'the default']);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'plain now'], $as)->assertStatus(200)->assertJson(['secret' => false, 'value' => 'plain now']);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'plain now'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => false, 'value' => 'plain now']);
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.$secret.'%')->count());
     }
 
@@ -141,9 +141,9 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, '', true);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'key-'.$this->ids->next()->value], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'key-'.$this->ids->next()->value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
             ->assertStatus(200)->assertJson(['secret' => true, 'isSet' => false, 'value' => null]);
@@ -157,16 +157,16 @@ final class ClearSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;
         $first = $this->ids->next()->value;
-        $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $this->withTagOf($uri, $as))->assertStatus(200);
         $before = DB::table('audit_entries')->count();
 
-        $refused = $this->callOperation('DELETE', $uri, headers: $as);
+        $refused = $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $as));
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'keyedSetting');
         $this->assertStringContainsString('changeSetting', (string) $refused->json('error.devMessage'));
         $this->assertSame([$first => true], json_decode((string) DB::table('settings')->where('name', $keyed->name)->value('value'), true));
         $this->assertSame($before, DB::table('audit_entries')->count(), 'Nothing is written.');
-        $this->callOperation('PATCH', $uri, ['patch' => [$first => null]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => [$first => null]], $this->withTagOf($uri, $as))->assertStatus(200);
         $this->assertSame('{}', DB::table('settings')->where('name', $keyed->name)->value('value'), 'Emptied in place, it is still the object.');
     }
 
@@ -177,7 +177,7 @@ final class ClearSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $before = DB::table('audit_entries')->count();
 
-        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->assertSame($before, DB::table('audit_entries')->count());
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
@@ -188,10 +188,10 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, 'kept');
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         [, $other] = $this->person([Permission::SystemSettingManage]);
 
-        $notReached = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $other);
+        $notReached = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $other));
         $missing = $this->callOperation('DELETE', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, headers: $other);
 
         $notReached->assertStatus(404);
@@ -204,10 +204,10 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, 'kept');
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name.'?now=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, ['reason' => 'none'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, ['reason' => 'none'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
     }
@@ -217,14 +217,14 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, 'kept');
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         [, $plain] = $this->person([Permission::SystemSettingView]);
         $uri = '/api/v1/settings/'.$setting->name;
 
         $this->callOperation('DELETE', $uri)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('DELETE', $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperation('DELETE', $uri, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $as))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
     }

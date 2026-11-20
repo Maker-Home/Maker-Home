@@ -103,9 +103,9 @@ final class KeyRolesTest extends KeyActsTestCase
         $created = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers '.bin2hex(random_bytes(3)), 'levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $headers)->assertStatus(201);
         $roleId = (string) $created->json('id');
         $this->assertActorIsTheKey($roleId, $made);
-        $this->callOperation('PATCH', '/api/v1/roles/'.$roleId, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $headers)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/roles/'.$roleId, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf('/api/v1/roles/'.$roleId, $headers))->assertStatus(200);
         $this->assertActorIsTheKey($roleId, $made);
-        $this->callOperation('DELETE', '/api/v1/roles/'.$roleId, headers: $headers)->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/roles/'.$roleId, headers: $this->withTagOf('/api/v1/roles/'.$roleId, $headers))->assertStatus(204);
 
         $this->assertNotNull($this->stored(Role::class)->where('public_id', $roleId)->sole()->retired_at);
         $this->assertActorIsTheKey($roleId, $made);
@@ -118,7 +118,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $grant = $this->heldBy($person);
         $headers = $this->headersOf($made);
 
-        $this->callOperation('PATCH', $this->holdingPath($person->public_id, $grant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $headers)->assertStatus(200);
+        $this->callOperation('PATCH', $this->holdingPath($person->public_id, $grant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers))->assertStatus(200);
         $this->assertActorIsTheKey($grant->public_id, $made);
         $this->callOperation('DELETE', $this->holdingPath($person->public_id, $grant), headers: $headers)->assertStatus(204);
 
@@ -135,9 +135,9 @@ final class KeyRolesTest extends KeyActsTestCase
         $makersGrant = $this->heldBy($maker, $role);
 
         $this->giveThrough($maker->public_id, $this->plainRole(), $headers)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', $this->holdingPath($maker->public_id, $makersGrant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $headers)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $this->holdingPath($maker->public_id, $makersGrant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $this->withTagOf('/api/v1/people/'.$maker->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('DELETE', $this->holdingPath($maker->public_id, $makersGrant), headers: $headers)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $headers)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
 
         $this->assertNull($this->stored(RoleGrant::class)->whereKey($makersGrant->id)->sole()->ends_at, 'The maker\'s holding stands.');
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $maker->id)->where('given_by_integration_key_id', $made->key->id)->count());

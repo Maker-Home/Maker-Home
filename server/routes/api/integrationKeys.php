@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\IntegrationKeys\ChangeIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ListIntegrationKeys;
 use App\Http\Controllers\Api\IntegrationKeys\MakeIntegrationKey;
@@ -29,6 +30,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/integrationKeys', [ListIntegrationKeys::class, '__invoke'])->middleware([
@@ -45,6 +47,7 @@ Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middle
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/integrationKeys/current', [ReadCurrentIntegrationKey::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -64,12 +67,14 @@ Route::patch('/integrationKeys/{integrationKeyId}', [ChangeIntegrationKey::class
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('integrationKeyId'),
 ]);
 Route::delete('/integrationKeys/{integrationKeyId}', [RevokeIntegrationKey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemIntegrationKeyManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('integrationKeyId'),
 ]);
 Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrationKey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemIntegrationKeyManage),
@@ -79,4 +84,5 @@ Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrat
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

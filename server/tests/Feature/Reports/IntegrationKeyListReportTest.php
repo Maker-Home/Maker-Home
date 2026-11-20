@@ -47,7 +47,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $personal = $this->makeKey($makerHeaders, [Permission::MembersPersonView]);
         $quiet = $this->makeKey($makerHeaders, [Permission::AccessToolView], 60);
         $revoked = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], null, $makerHeaders)->assertSuccessful();
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], null, $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $makerHeaders))->assertSuccessful();
         [$leaving, $leavingHeaders] = $this->maker();
         $outliving = $this->makeKey($leavingHeaders, [Permission::AccessToolView]);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($leaving, 'A test of a key outliving its maker', ActedBy::person($maker)));

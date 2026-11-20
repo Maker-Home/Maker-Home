@@ -47,6 +47,6 @@ final readonly class ChangeNotification
             return $changed;
         }
 
-        return Notification::of($notificationKey, $this->roles->roleIdsOf($notificationKey), $this->wordings->wordingsOf($notificationKey), $this->wordings->sharedPlacesOf($notificationKey));
+        return Notification::read($notificationKey, $this->roles, $this->wordings);
     }
 }

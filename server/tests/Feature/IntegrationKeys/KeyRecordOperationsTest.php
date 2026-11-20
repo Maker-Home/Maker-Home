@@ -32,8 +32,8 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $maker = $this->callOperation('GET', '/api/v1/integrationKeys/'.$admin['personId'], headers: $admin['headers'])->assertStatus(404);
         $this->assertSame($unknown->json('error'), $someone->json('error'), 'Another person\'s id is answered as one that does not exist.');
         $this->assertSame($unknown->json('error'), $maker->json('error'));
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$person->public_id, ['name' => 'No'], $admin['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$person->public_id, headers: $admin['headers'])->assertStatus(404);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$person->public_id, ['name' => 'No'], $this->withTagOf('/api/v1/integrationKeys/'.$person->public_id, $admin['headers']))->assertStatus(404);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$person->public_id, headers: $this->withTagOf('/api/v1/integrationKeys/'.$person->public_id, $admin['headers']))->assertStatus(404);
         $this->callOperation('POST', '/api/v1/integrationKeys/'.$person->public_id.'/replacements', headers: $admin['headers'])->assertStatus(404);
     }
 
@@ -43,11 +43,11 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
-        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $admin['headers'])
+        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $this->withTagOf($path, $admin['headers']))
             ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', 600)->assertJsonPath('permissions', ['system.job.view']);
-        $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => null], $admin['headers'])
+        $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => null], $this->withTagOf($path, $admin['headers']))
             ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', null);
-        $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => 120], $admin['headers'])->assertStatus(200)->assertJsonPath('heartbeatIntervalSeconds', 120);
+        $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => 120], $this->withTagOf($path, $admin['headers']))->assertStatus(200)->assertJsonPath('heartbeatIntervalSeconds', 120);
 
         $this->assertSame(3, $this->entries($made['id'], 'updated'));
         $this->assertSame([], $this->announced(HookName::IntegrationKeyRevoked));
@@ -59,12 +59,12 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $made = $this->makeKey($admin['headers'], ['system.job.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
-        $this->callOperation('PATCH', $path, [], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['name' => 'Wider', 'permissions' => ['system.integrationKey.view']], $admin['headers'])
+        $this->callOperation('PATCH', $path, [], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', $path, ['name' => 'Wider', 'permissions' => ['system.integrationKey.view']], $this->withTagOf($path, $admin['headers']))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
-        $this->callOperation('PATCH', $path, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperation('PATCH', $path, ['name' => ''], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->callOperation('POST', $path.'/replacements', ['key' => 'mine'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('DELETE', $path, ['now' => true], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('DELETE', $path, ['now' => true], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(0, $this->entries($made['id'], 'updated'));
     }
@@ -75,14 +75,14 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $made = $this->makeKey($admin['headers'], ['system.job.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(204);
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(200);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(200);
 
         $this->assertSame([['integrationKeyId' => $made['id'], 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyRevoked));
         $this->assertSame(1, $this->entries($made['id'], 'updated'));
         $read = $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($read->json('revokedAt'));
-        $this->callOperation('PATCH', $path, ['name' => 'Back'], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PATCH', $path, ['name' => 'Back'], $this->withTagOf($path, $admin['headers']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame(1, $this->entries($made['id'], 'updated'));
     }
@@ -96,7 +96,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $this->reauthentications->asked = [];
 
         $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame([['recent', 'replaceIntegrationKey', [$made['id']]], ['recent', 'revokeIntegrationKey', [$made['id']]]],
             array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
@@ -110,7 +110,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $quiet = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
         $calling = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 3600]);
         $revoked = $this->makeKey($admin['headers'], ['system.job.view']);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
         $this->travel(5)->minutes();
 
         $all = $this->ids($admin['headers'], ['limit' => 200]);

@@ -186,7 +186,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $admin = $this->systemAdmin();
         $none = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['name' => KeySummaries::NONE]);
         $renamed = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$renamed['id'], ['name' => 'Another key'], $admin['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$renamed['id'], ['name' => 'Another key'], $this->withTagOf('/api/v1/integrationKeys/'.$renamed['id'], $admin['headers']))->assertStatus(200);
         $shortIds = $this->shortIdsOf([$none['id'], $renamed['id']]);
 
         $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));

@@ -8,8 +8,11 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Models\Notifications\TextConsent;
+use App\Models\People\Person;
+use App\Services\Notifications\TextConsentBook;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -33,15 +36,26 @@ final readonly class NotificationTextConsent implements PersonRecordAnswer
      */
     public function __construct(
         private PublicId $personId,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $wording,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $wordingVersion,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] #[Derived] public string $wording,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] #[Derived] public string $wordingVersion,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $consented,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?string $phone,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?string $consentedWordingVersion,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?NotificationTextConsentPlace $place,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?\DateTimeInterface $givenAt,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $mayBeTexted,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] #[Derived] public bool $mayBeTexted,
     ) {}
+
+    /**
+     * The answer for a person's consent as it stands now, as its read gives it.
+     *
+     * @param  Person  $person  Whose it is.
+     * @param  TextConsentBook  $consents  The wording in force and the person's consent.
+     */
+    public static function read(Person $person, TextConsentBook $consents): self
+    {
+        return self::of($person->publicId(), $consents->wording(), $consents->wordingVersion(), $consents->standing($person), $consents->numberFor($person) !== null);
+    }
 
     /**
      * The answer for a person's consent.

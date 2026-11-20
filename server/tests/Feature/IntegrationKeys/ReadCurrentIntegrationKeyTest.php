@@ -104,7 +104,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $none = $this->callOperation('GET', self::PATH);
         $token = $this->callOperation('GET', self::PATH, headers: $member['headers']);
         $personalToken = $this->callOperation('GET', self::PATH, headers: $personal['headers']);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $admin['headers']))->assertStatus(200);
         $revoked = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         foreach ([$none, $token, $personalToken, $revoked] as $refused) {

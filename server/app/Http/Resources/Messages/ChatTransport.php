@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Messages;
 
 use App\Enums\Integrations\PluginState;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -25,7 +26,7 @@ final readonly class ChatTransport
         public PublicId $pluginId,
         public string $name,
         public PluginState $state,
-        public bool $takesTies,
+        #[Derived] public bool $takesTies,
         public bool $findsAccounts,
     ) {}
 }

@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -36,9 +37,9 @@ final readonly class ListedPasskey implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Format(StringFormat::Uri)] public string $origin,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $worksHere,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $worksHere,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         private PublicId $personId,
     ) {}
 

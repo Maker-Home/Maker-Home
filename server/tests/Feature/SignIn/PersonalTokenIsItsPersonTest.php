@@ -79,13 +79,13 @@ final class PersonalTokenIsItsPersonTest extends SignInTestCase
         $person = $signedIn['person'];
         $personal = $this->callers->withPersonalToken($person);
         $other = $this->callers->withPersonalToken($person);
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0003'], $personal['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0003'], $this->withTagOf('/api/v1/people/'.$person->public_id, $personal['headers']))->assertStatus(200);
         $before = $this->signInOf($person);
 
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/personalTokens/'.$personal['session']->public_id, headers: $signedIn['headers'])->assertStatus(204);
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0004'], $personal['headers'])->assertStatus(401);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0004'], $this->withTagOf('/api/v1/people/'.$person->public_id, $personal['headers']))->assertStatus(401);
         $after = $this->signInOf($person);
         $this->assertSame([$personal['session']->public_id], array_values(array_diff($before['personalTokens'], $after['personalTokens'])), 'Only the token revoked has ended.');
         $before['personalTokens'] = $after['personalTokens'];

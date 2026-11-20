@@ -14,6 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendPasskeys\BeginPasskeySetUp;
 use App\Http\Controllers\Api\FrontendPasskeys\RegisterPasskey;
 use App\Http\Controllers\Api\FrontendPasskeys\RemovePasskey;
@@ -24,6 +25,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__invoke'])->middleware([
@@ -33,6 +35,7 @@ Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__in
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The set-up waiting in the browser, begun with a reauthentication, is the gate; the options' one use is
 // claimed before the passkey is stored, so the operation keeps its own transactions.
@@ -44,6 +47,7 @@ Route::post('/people/{personId}/passkeys', [RegisterPasskey::class, '__invoke'])
     ChangesCredentials::using(CredentialChange::SecondFactor),
     KeepsOwnTransactions::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/passkeys/{passkeyId}', [RemovePasskey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersSignInOwn),
@@ -51,4 +55,5 @@ Route::delete('/people/{personId}/passkeys/{passkeyId}', [RemovePasskey::class, 
     CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::SecondFactor),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);

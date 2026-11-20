@@ -110,8 +110,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($readerKey->publicId()));
         $this->assertSame('hardware', $this->callOperation('GET', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $admin['headers'])->assertStatus(200)->json('type'));
         $this->callOperation('POST', '/api/v1/integrationKeys/'.$readerKey->public_id.'/replacements', headers: $admin['headers'])->assertStatus(404);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$readerKey->public_id, ['name' => 'Renamed'], $admin['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$readerKey->public_id, ['name' => 'Renamed'], $this->withTagOf('/api/v1/integrationKeys/'.$readerKey->public_id, $admin['headers']))->assertStatus(404);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $this->withTagOf('/api/v1/integrationKeys/'.$readerKey->public_id, $admin['headers']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertJsonPath('state', 'revoked');
     }
 

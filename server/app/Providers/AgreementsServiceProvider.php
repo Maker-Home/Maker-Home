@@ -8,6 +8,7 @@ use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Memberships\StandingCondition;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
@@ -26,6 +27,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
 use App\Services\Agreements\GuardianNotOnRecordColumn;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\Agreements\SignatureRecordAnswer;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
@@ -80,8 +82,9 @@ final class AgreementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the activity source, declare the settings, register the condition, the path parameters, the holder and the record's
-     * person fields, declare the notices and schedule their jobs.
+     * Add the activity source, declare the settings, register the condition, the path parameters and the
+     * signature's answer a write's If-Match is compared with, the holder and the record's person fields, declare
+     * the notices and schedule their jobs.
      */
     public function boot(): void
     {
@@ -107,6 +110,7 @@ final class AgreementsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('agreementSignatureId', fn (): PathRecordResolver => $this->app->make(AgreementSignaturePathResolver::class));
+        $paths->registerAnswer(SignatureRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(SignatureRecordAnswer::class));
 
         $this->app->make(FilePurposes::class)->declare(SignatureScans::purpose());
         // A scan is the evidence of what was signed on paper, so it is never removed, as its signature is not.

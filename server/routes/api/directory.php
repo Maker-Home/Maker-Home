@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Directory\ChangeDirectoryListing;
 use App\Http\Controllers\Api\Directory\ChangeProfileField;
 use App\Http\Controllers\Api\Directory\CreateProfileField;
@@ -39,6 +40,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Support\Directory\DirectorySettings;
 use Illuminate\Support\Facades\Route;
 
@@ -69,15 +71,17 @@ Route::post('/profileFields', [CreateProfileField::class, '__invoke'])->middlewa
     // A record made by an admin's hand is made once, however often the call is sent.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::patch('/profileFields/{profileFieldKey}', [ChangeProfileField::class, '__invoke'])->middleware($manage);
-Route::delete('/profileFields/{profileFieldKey}', [RetireProfileField::class, '__invoke'])->middleware($manage);
+Route::patch('/profileFields/{profileFieldKey}', [ChangeProfileField::class, '__invoke'])->middleware([...$manage, RequireIfMatch::of('profileFieldKey')]);
+Route::delete('/profileFields/{profileFieldKey}', [RetireProfileField::class, '__invoke'])->middleware([...$manage, RequireIfMatch::of('profileFieldKey')]);
 
 Route::put('/people/{personId}/profileFields', [SetPersonProfileFields::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
+    RequireIfMatch::of('personId'),
 ]);
 
 Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->middleware([
@@ -86,13 +90,15 @@ Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->mid
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
+    RequireIfMatch::of('personId'),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::delete('/people/{personId}/photo', [RemovePersonPhoto::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersPersonUpdate),
+    CheckPermission::using(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('personId'),
 ]);
 Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonView),
@@ -111,6 +117,7 @@ Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::FileRefused, RefusalCode::Unavailable),
+    RequireIfMatch::of('personId'),
 ]);
 // The person's own, or an admin's who sees their record; anyone else is answered not found (R129).
 Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '__invoke'])->middleware([
@@ -132,6 +139,7 @@ Route::put('/people/{personId}/directoryListing', [ChangeDirectoryListing::class
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
+    RequireIfMatch::of('directoryListing'),
 ]);
 
 // Each search is counted against the person searching too, by a setting of its own, so one member cannot

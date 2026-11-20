@@ -81,7 +81,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($revoked['key']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($ending['key']))->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($revoked['key']))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->travel(61)->minutes();
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($ending['key']))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
@@ -94,7 +94,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $this->callOperation('GET', '/api/v1/health', headers: $this->withKey($revoked['key']))->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/health', headers: $this->withKey($revoked['key']))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/health')->assertStatus(200);
@@ -129,9 +129,9 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         // No key makes a key (PRM-14).
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'By a key', 'permissions' => ['system.integrationKey.view']], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['name' => 'Renamed by a key'], $as)
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['name' => 'Renamed by a key'], $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $as))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $as)
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $as))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -147,11 +147,11 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $stated = '198.51.100.23';
 
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'Through the frontend'],
-            [...$admin['headers'], ...$this->withKey($frontend['key']), 'MH-Caller-Address' => $stated])->assertStatus(200);
+            $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$admin['headers'], ...$this->withKey($frontend['key']), 'MH-Caller-Address' => $stated]))->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'Through another key'],
-            [...$admin['headers'], ...$this->withKey($general['key']), 'MH-Caller-Address' => $stated])->assertStatus(200);
+            $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$admin['headers'], ...$this->withKey($general['key']), 'MH-Caller-Address' => $stated]))->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'With no key'],
-            [...$admin['headers'], 'MH-Caller-Address' => $stated])->assertStatus(200);
+            $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$admin['headers'], 'MH-Caller-Address' => $stated]))->assertStatus(200);
 
         $entries = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $target['id'])->where('action', 'updated')
             ->orderBy('sequence')->get(['stated_address', 'connection_address', 'address_vouched_by', 'vouching_integration_key_id', 'actor_person_id'])
@@ -219,7 +219,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: [...$admin['headers'], ...$this->withKey($revoked['key'])])
             ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');

@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -29,7 +30,7 @@ final readonly class OwnSecondFactors implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $authenticators,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $passkeys,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public int $unusedRecoveryCodes,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $setUpDue,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $setUpDue,
         private PublicId $personId,
     ) {}
 

@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Notifications\PhoneConfirmationState;
 use App\Support\PublicId;
 
@@ -29,7 +30,7 @@ final readonly class NotificationPhoneConfirmation implements PersonRecordAnswer
     public function __construct(
         private PublicId $personId,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $phone,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $confirmed,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] #[Derived] public bool $confirmed,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?\DateTimeInterface $codeExpiresAt,
     ) {}
 

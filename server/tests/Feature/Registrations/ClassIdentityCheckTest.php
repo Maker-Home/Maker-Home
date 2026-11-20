@@ -395,7 +395,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
      */
     private function keepPhoto(Person $person, array $as): TestResponse
     {
-        return $this->callOperationWithBody('PUT', '/api/v1/people/'.$person->public_id.'/privatePhoto', self::png(), 'image/png', $as);
+        return $this->callOperationWithBody('PUT', '/api/v1/people/'.$person->public_id.'/privatePhoto', self::png(), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 
     /**

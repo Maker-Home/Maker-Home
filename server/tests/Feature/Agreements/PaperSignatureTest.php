@@ -36,7 +36,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * is kept encrypted, once, and never replaced; it is read back as an attachment nothing may store by
  * whoever reads the person's agreements, and each reading is a sensitive read. Anyone else is answered
  * as for a signature that does not exist. An integration key given the permission keeps a scan as an
- * admin does (API-22).
+ * admin does (API-22). A scan is set from the tag its signature carries in the person's list of agreements,
+ * and refused from one another save moved past (API-26).
  */
 final class PaperSignatureTest extends AgreementsTestCase
 {
@@ -136,6 +137,25 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(1, $this->hooksWith('agreement.signed', 'personId', $person->public_id));
     }
 
+    public function test_a_scan_is_set_from_the_tag_its_signature_carries_and_refused_from_one_another_save_moved_past(): void
+    {
+        $person = $this->signedIn()[0];
+        [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper, Permission::MembersAgreementView, Permission::MembersPersonView]);
+        $signatureId = $this->paperSignature($person, $as);
+        $list = '/api/v1/people/'.$person->public_id.'/agreements';
+        $stale = $this->withTagFoundIn($list, $signatureId, $as);
+        $this->assertArrayHasKey('If-Match', $stale);
+        $this->putScan($signatureId, self::PDF.random_bytes(500), $as)->assertStatus(200);
+        $file = $this->scanFile($signatureId)->getAttributes();
+
+        Once::flush();
+        $this->callOperationWithBody('PUT', $this->scanPath($signatureId), self::PDF.random_bytes(600), 'application/octet-stream', $stale)
+            ->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->app->forgetInstance(SetSignatureScanRequest::class);
+
+        $this->assertSame($file, $this->scanFile($signatureId)->getAttributes(), 'Nothing was kept.');
+    }
+
     public function test_a_scan_is_kept_encrypted_once_never_replaced_and_read_back_as_an_attachment_never_stored(): void
     {
         [$person, $asThemselves] = $this->signedIn();
@@ -146,9 +166,9 @@ final class PaperSignatureTest extends AgreementsTestCase
         $kept = $this->putScan($signatureId, $scan, $as)->assertStatus(200);
 
         $this->assertSame('no-store', $kept->headers->get('Cache-Control'));
-        $this->assertSame(['agreementSignatureId', 'personId', 'type', 'sizeBytes', 'keptAt'], array_keys((array) $kept->json()));
-        $this->assertSame([$signatureId, $person->public_id, 'pdf', strlen($scan)], [$kept->json('agreementSignatureId'), $kept->json('personId'), $kept->json('type'), $kept->json('sizeBytes')]);
+        $this->assertSame([$signatureId, $person->public_id, true], [$kept->json('id'), $kept->json('personId'), $kept->json('hasScan')], 'The signature is answered, its scan kept.');
         $file = $this->scanFile($signatureId);
+        $this->assertSame(['pdf', strlen($scan)], [$file->file_type->value, $file->size_bytes]);
         $this->assertNotNull($file->encrypted_key, 'A scan is kept encrypted.');
 
         $this->putScan($signatureId, self::PDF.random_bytes(100), $as)->assertStatus(409)->assertJsonPath('error.code', 'scanNotTaken');
@@ -194,8 +214,11 @@ final class PaperSignatureTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         $person = $this->people->person();
 
-        $this->putScan($this->paperSignature($person, $as), "\xFF\xD8\xFF\xE0".random_bytes(400), $as)->assertStatus(200)->assertJsonPath('type', 'jpeg');
-        $this->putScan($this->paperSignature($person, $as), "\x89PNG\r\n\x1A\n".random_bytes(400), $as)->assertStatus(200)->assertJsonPath('type', 'png');
+        $jpeg = $this->paperSignature($person, $as);
+        $this->putScan($jpeg, "\xFF\xD8\xFF\xE0".random_bytes(400), $as)->assertStatus(200);
+        $png = $this->paperSignature($person, $as);
+        $this->putScan($png, "\x89PNG\r\n\x1A\n".random_bytes(400), $as)->assertStatus(200);
+        $this->assertSame(['jpeg', 'png'], [$this->scanFile($jpeg)->file_type->value, $this->scanFile($png)->file_type->value]);
         $paper = $this->paperSignature($person, $as);
         $gif = 'GIF89a'.pack('vv', 2, 2)."\x80\0\0\0\0\0\xFF\xFF\xFF,\0\0\0\0\x02\0\x02\0\0\x02\x02D\x01\0;";
         $this->putScan($paper, $gif, $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
@@ -237,10 +260,11 @@ final class PaperSignatureTest extends AgreementsTestCase
 
         $this->putScan($refused, self::PDF.random_bytes(500), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->putScan($kept, self::PDF.random_bytes(500), KeysAlone::headers($able))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('agreementSignatureId', $kept)->assertJsonPath('type', 'pdf');
+            ->assertJsonPath('id', $kept)->assertJsonPath('hasScan', true);
         $this->assertNotNull($this->scanFile($kept)->encrypted_key);
+        $this->assertSame('pdf', $this->scanFile($kept)->file_type->value);
 
-        $this->putScan($refused, self::PDF.random_bytes(500), $as)->assertStatus(200)->assertJsonPath('agreementSignatureId', $refused);
+        $this->putScan($refused, self::PDF.random_bytes(500), $as)->assertStatus(200)->assertJsonPath('id', $refused);
     }
 
     /**
@@ -278,7 +302,8 @@ final class PaperSignatureTest extends AgreementsTestCase
     }
 
     /**
-     * Put a scan's bytes on a signature through the operation.
+     * Put a scan's bytes on a signature through the operation, from the tag the signature carries in its
+     * person's list of agreements as the caller is given it.
      *
      * @param  string  $signatureId  The signature's id.
      * @param  string  $bytes  The scan.
@@ -288,7 +313,8 @@ final class PaperSignatureTest extends AgreementsTestCase
     private function putScan(string $signatureId, string $bytes, array $headers): TestResponse
     {
         Once::flush();
-        $response = $this->callOperationWithBody('PUT', $this->scanPath($signatureId), $bytes, 'application/octet-stream', $headers);
+        $person = (string) DB::table('people')->where('id', DB::table('agreement_signatures')->where('public_id', $signatureId)->value('person_id'))->value('public_id');
+        $response = $this->callOperationWithBody('PUT', $this->scanPath($signatureId), $bytes, 'application/octet-stream', $this->withTagFoundIn('/api/v1/people/'.$person.'/agreements', $signatureId, $headers));
         $this->app->forgetInstance(SetSignatureScanRequest::class);
         $this->actors->actAs(FakeActorContext::person());
 

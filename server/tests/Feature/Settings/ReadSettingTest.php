@@ -23,7 +23,7 @@ final class ReadSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
 
         $default = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 8], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 8], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $stored = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
 
         $this->assertEquals(['key' => $setting->name, 'secret' => false, 'isSet' => false, 'type' => 'integer', 'keyed' => false, 'value' => 7, 'updatedAt' => null, 'default' => 7], self::withoutTags($default->assertStatus(200)->json()));

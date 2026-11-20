@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -29,11 +30,11 @@ final readonly class PersonPermission implements PersonRecordAnswer
      * @param  PublicId  $personId  Whose it is; not a field of the answer.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public Permission $permission,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $roles,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $certifications,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $limitedTo,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public bool $heldInGoodStanding,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public Permission $permission,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $roles,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $certifications,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $limitedTo,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public bool $heldInGoodStanding,
         private PublicId $personId,
     ) {}
 

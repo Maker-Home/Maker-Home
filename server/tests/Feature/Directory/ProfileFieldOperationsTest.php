@@ -62,7 +62,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $kept = $this->field();
         $retired = $this->field();
 
-        $this->assertEquals(['key' => $retired->key, 'valuesRemoved' => 0], self::withoutTags($this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $as)->assertStatus(200)->json()));
+        $this->assertEquals(['key' => $retired->key, 'valuesRemoved' => 0], self::withoutTags($this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $retired->key, $as))->assertStatus(200)->json()));
 
         $keys = [];
         $cursor = null;
@@ -73,8 +73,8 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         } while (is_string($cursor));
         $this->assertContains($kept->key, $keys);
         $this->assertNotContains($retired->key, $keys);
-        $this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $as)->assertStatus(404);
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$retired->key}", ['name' => 'Back'], $as)->assertStatus(404);
+        $this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $retired->key, $as))->assertStatus(404);
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$retired->key}", ['name' => 'Back'], $this->withRowTagOf('/api/v1/profileFields', 'key', $retired->key, $as))->assertStatus(404);
         $this->assertNotNull($this->stored(ProfileField::class)->whereKey($retired->id)->value('retired_at'), 'A retired field is kept, with when it was retired.');
         $this->callOperation('GET', '/api/v1/profileFields?sort=name')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
     }
@@ -110,11 +110,11 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $this->setValue($person, $skills, 'Welding');
 
         foreach (['name', 'profile'] as $wider) {
-            $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => $wider], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+            $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => $wider], $this->withRowTagOf('/api/v1/profileFields', 'key', $notes->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
         }
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'name'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'admin', 'inDirectory' => false], $as)->assertStatus(200)->assertJsonPath('visibility', 'admin');
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$empty->key}", ['visibility' => 'name'], $as)->assertStatus(200)->assertJsonPath('visibility', 'name');
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $skills->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'admin', 'inDirectory' => false], $this->withRowTagOf('/api/v1/profileFields', 'key', $skills->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'admin');
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$empty->key}", ['visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $empty->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'name');
 
         $this->assertSame(ProfileFieldVisibility::Admin, $this->stored(ProfileField::class)->whereKey($notes->id)->firstOrFail()->visibility);
     }
@@ -131,7 +131,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         }
         $values = $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->pluck('public_id')->all();
 
-        $this->assertEquals(['key' => $field->key, 'valuesRemoved' => 2], self::withoutTags($this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $as)->assertStatus(200)->json()));
+        $this->assertEquals(['key' => $field->key, 'valuesRemoved' => 2], self::withoutTags($this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)->json()));
 
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->count());
         $this->assertSame(2, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $kept->id)->count());
@@ -146,12 +146,12 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $field = $this->field(ProfileFieldVisibility::Profile, inDirectory: true);
         $path = "/api/v1/profileFields/{$field->key}";
 
-        $this->callOperation('PATCH', $path, ['name' => 'Interests', 'visibility' => 'name'], $as)->assertStatus(200)
+        $this->callOperation('PATCH', $path, ['name' => 'Interests', 'visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)
             ->assertJsonPath('name', 'Interests')->assertJsonPath('visibility', 'name')->assertJsonPath('inDirectory', true)->assertJsonPath('key', $field->key);
-        $this->callOperation('PATCH', $path, ['visibility' => 'admin'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inDirectory']]]);
-        $this->callOperation('PATCH', $path, ['visibility' => 'admin', 'inDirectory' => false], $as)->assertStatus(200)->assertJsonPath('visibility', 'admin');
-        $this->callOperation('PATCH', $path, ['key' => 'another'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
-        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', $path, ['visibility' => 'admin'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inDirectory']]]);
+        $this->callOperation('PATCH', $path, ['visibility' => 'admin', 'inDirectory' => false], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'admin');
+        $this->callOperation('PATCH', $path, ['key' => 'another'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
+        $this->callOperation('PATCH', $path, [], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $stored = $this->stored(ProfileField::class)->whereKey($field->id)->firstOrFail();
         $this->assertSame(['Interests', ProfileFieldVisibility::Admin, false], [$stored->name, $stored->visibility, $stored->in_directory]);
@@ -166,8 +166,8 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
 
         $this->callOperation('POST', '/api/v1/profileFields', $body, [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/profileFields', $body, $key)->assertStatus(401);
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", ['name' => 'Changed'], $member)->assertStatus(403);
-        $this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $member)->assertStatus(403);
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", ['name' => 'Changed'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $member))->assertStatus(403);
+        $this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $member))->assertStatus(403);
 
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'memberMade')->count());
         $stored = $this->stored(ProfileField::class)->whereKey($field->id)->firstOrFail();

@@ -36,7 +36,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $ending = $this->makeKey($admin['headers'], ['system.job.view'], ['expiresAt' => now()->addMinutes(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoked = $this->makeKey($admin['headers'], ['system.job.view']);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
 
         $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view'])
             ->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', false);

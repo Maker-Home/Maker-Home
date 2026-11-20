@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Api;
+
+use App\Http\Middleware\RequireIfMatch;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
+
+/**
+ * The checks of the writes that take their record's tag (docs/design.md API-26), for a test of an area's
+ * guarded writes: each write is described once, by the record it is made on, the call, another caller's
+ * change of that record meanwhile and what is stored of it, and each check sends it as a client would.
+ *
+ * A write is an array of four closures: `record` makes a fresh record and gives the path of its read;
+ * `write` sends the write on that record with the headers given; `meanwhile` changes the record as another
+ * caller would, so a tag read before it is stale; `stored` gives what is stored of the record, compared
+ * before and after a refused write. A write whose answer is another record than the one read, such as a given
+ * role guarded by its person's tag, says so with `answersOther` set to true.
+ *
+ * @phpstan-type GuardedWrite array{record: Closure(): string, write: Closure(string, array<string, string>): TestResponse<Response>, meanwhile: Closure(string): void, stored: Closure(string): mixed, answersOther?: bool}
+ *
+ * @mixin ApiTestCase
+ */
+trait GuardedWrites
+{
+    /**
+     * Send each write made from a tag another's change has moved past: refused `changedSinceRead`, with nothing
+     * written and no audit entry; and then from the tag the record's read gives now: taken, answering, where it
+     * answers the record, the tag the read now gives.
+     *
+     * @param  array<string, GuardedWrite>  $writes  The writes, by operation.
+     * @param  array<string, string>  $as  The headers of a caller who reads and writes each record.
+     */
+    protected function assertStaleRefusedAndCurrentTaken(array $writes, array $as): void
+    {
+        foreach ($writes as $name => $write) {
+            $read = ($write['record'])();
+            $stale = $this->withTagOf($read, $as);
+            $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale, "{$name}: the caller reads the record");
+            ($write['meanwhile'])($read);
+            $stored = ($write['stored'])($read);
+            $entries = DB::table('audit_entries')->count();
+
+            $refused = ($write['write'])($read, $stale);
+
+            $this->assertSame([412, 'changedSinceRead'], [$refused->getStatusCode(), $refused->json('error.code')], $name);
+            $this->assertEquals($stored, ($write['stored'])($read), "{$name} changes nothing");
+            $this->assertSame($entries, DB::table('audit_entries')->count(), "{$name} writes no audit entry");
+
+            $this->assertTaken($name, $read, ($write['write'])($read, $this->withTagOf($read, $as)), $as, $write['answersOther'] ?? false);
+        }
+    }
+
+    /**
+     * Send each write with no tag: refused `ifMatchNeeded`, with nothing written.
+     *
+     * @param  array<string, GuardedWrite>  $writes  The writes, by operation.
+     * @param  array<string, string>  $as  The headers of a caller who reads and writes each record.
+     */
+    protected function assertRefusedWithoutTag(array $writes, array $as): void
+    {
+        foreach ($writes as $name => $write) {
+            $read = ($write['record'])();
+            $stored = ($write['stored'])($read);
+
+            $refused = ($write['write'])($read, $as);
+
+            $this->assertSame([428, 'ifMatchNeeded'], [$refused->getStatusCode(), $refused->json('error.code')], $name);
+            $this->assertEquals($stored, ($write['stored'])($read), "{$name} changes nothing");
+        }
+    }
+
+    /**
+     * Send one write with a weak tag and with `*`: each refused `malformed`, with nothing written.
+     *
+     * @param  GuardedWrite  $write  The write.
+     * @param  array<string, string>  $as  The headers of a caller who reads and writes the record.
+     */
+    protected function assertWeakAndAnyRefused(array $write, array $as): void
+    {
+        $read = ($write['record'])();
+        $tag = $this->withTagOf($read, $as)[RequireIfMatch::HEADER] ?? '';
+        $stored = ($write['stored'])($read);
+        foreach (['W/'.$tag, '*'] as $sent) {
+            $refused = ($write['write'])($read, [...$as, RequireIfMatch::HEADER => $sent]);
+            $this->assertSame([400, 'malformed'], [$refused->getStatusCode(), $refused->json('error.code')], $sent);
+        }
+        $this->assertEquals($stored, ($write['stored'])($read));
+    }
+
+    /**
+     * Send one write as a caller who may make it and is not given the record: taken with no tag, and taken
+     * with a stale one, which is not looked at.
+     *
+     * @param  GuardedWrite  $write  The write.
+     * @param  array<string, string>  $blind  The headers of a caller who may write the record and not read it.
+     * @param  array<string, string>  $reader  The headers of a caller who reads it, whose tag goes stale.
+     */
+    protected function assertTakenWithoutReading(array $write, array $blind, array $reader): void
+    {
+        $read = ($write['record'])();
+        $this->assertArrayNotHasKey(RequireIfMatch::HEADER, $this->withTagOf($read, $blind), 'The caller is not given the record.');
+        $this->assertLessThan(300, ($write['write'])($read, $blind)->getStatusCode(), 'Taken with no tag.');
+
+        $read = ($write['record'])();
+        $stale = $this->withTagOf($read, $reader)[RequireIfMatch::HEADER] ?? '';
+        ($write['meanwhile'])($read);
+        $this->assertLessThan(300, ($write['write'])($read, [...$blind, RequireIfMatch::HEADER => $stale])->getStatusCode(), 'Taken with a stale tag.');
+    }
+
+    /**
+     * Send one write as another caller, a personal token or an integration key, exactly as a person's: refused
+     * with no tag, refused from a stale one, and taken from the current one.
+     *
+     * @param  GuardedWrite  $write  The write.
+     * @param  array<string, string>  $as  The headers of the caller.
+     * @param  string  $name  Who the caller is, for the messages.
+     */
+    protected function assertGuardedFor(array $write, array $as, string $name): void
+    {
+        $read = ($write['record'])();
+        $this->assertSame(428, ($write['write'])($read, $as)->getStatusCode(), "{$name} without a tag");
+        $stale = $this->withTagOf($read, $as);
+        ($write['meanwhile'])($read);
+        $this->assertSame(412, ($write['write'])($read, $stale)->getStatusCode(), "{$name} from a stale tag");
+        $this->assertTaken($name, $read, ($write['write'])($read, $this->withTagOf($read, $as)), $as, $write['answersOther'] ?? false);
+    }
+
+    /**
+     * A write taken: a success, and where it answers a record of the read's shape, the tag the read now gives.
+     *
+     * @param  string  $name  The write, for the messages.
+     * @param  string  $read  The path of the record's read.
+     * @param  TestResponse<Response>  $taken  The write's answer.
+     * @param  array<string, string>  $as  Who reads it.
+     * @param  bool  $answersOther  Whether the write answers another record than the one read.
+     */
+    private function assertTaken(string $name, string $read, TestResponse $taken, array $as, bool $answersOther): void
+    {
+        $this->assertLessThan(300, $taken->getStatusCode(), "{$name} is taken: ".$taken->getContent());
+        if ($taken->getStatusCode() === 200 && ! $answersOther) {
+            $this->assertSame($this->callOperation('GET', $read, headers: $as)->json('etag'), $taken->json('etag'), "{$name} answers the record with the tag its read now gives");
+        }
+    }
+}

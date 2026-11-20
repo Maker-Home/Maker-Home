@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -28,8 +29,8 @@ final readonly class SignInSession implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $device,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $firstSeenAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $lastUsedAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $current,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public \DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $current,
         private PublicId $personId,
     ) {}
 

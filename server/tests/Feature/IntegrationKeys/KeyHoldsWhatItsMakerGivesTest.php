@@ -49,7 +49,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $taxClass = 'goods'.$this->ids->next()->value;
 
         $this->callOperation('PUT', "/api/v1/taxClasses/{$taxClass}", ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200)->assertJsonPath('key', $taxClass);
-        $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, ['value' => 'Renamed by a script'], $key)->assertStatus(200)->assertJsonPath('value', 'Renamed by a script');
+        $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, ['value' => 'Renamed by a script'], $this->withTagOf('/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, $key))->assertStatus(200)->assertJsonPath('value', 'Renamed by a script');
         $this->callOperation('POST', '/api/v1/clients', ['name' => 'Client '.$this->ids->next()->value, 'returnAddresses' => ['https://client.example.org/back']], $key)->assertStatus(201);
 
         foreach (['changeTaxClass', 'setSetting', 'registerClient'] as $operationId) {
@@ -92,11 +92,11 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($taxes, ActedBy::system()));
         $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
-        $this->callOperation('PUT', $setting, ['value' => 'Still held'], $key)->assertStatus(200);
+        $this->callOperation('PUT', $setting, ['value' => 'Still held'], $this->withTagOf($setting, $key))->assertStatus(200);
 
         $other = $this->admin();
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
-        $this->callOperation('PUT', $setting, ['value' => 'Not while suspended'], $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PUT', $setting, ['value' => 'Not while suspended'], $this->withTagOf($setting, $key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_key_given_global_admin_passes_every_check_its_maker_would_and_reads_personal_data_so_it_carries_an_end(): void
@@ -128,9 +128,9 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $target = $this->makeKey($admin['headers'], [Permission::SystemJobView->value]);
         $stated = ['MH-Caller-Address' => '198.51.100.77'];
 
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'By the key alone'], [...$this->withKey($global['key']), ...$stated])->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'By the key beside a token'], [...$admin['headers'], ...$this->withKey($global['key']), ...$stated])->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'Through the frontend'], [...$admin['headers'], ...$this->withKey($frontend['key']), ...$stated])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'By the key alone'], $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$this->withKey($global['key']), ...$stated]))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'By the key beside a token'], $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$admin['headers'], ...$this->withKey($global['key']), ...$stated]))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'Through the frontend'], $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$admin['headers'], ...$this->withKey($frontend['key']), ...$stated]))->assertStatus(200);
 
         $vouched = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $target['id'])->where('action', 'updated')
             ->orderBy('sequence')->get(['stated_address', 'address_vouched_by', 'vouching_integration_key_id'])->map(static fn (object $row): array => (array) $row)->all();
@@ -179,8 +179,8 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $setting = '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME;
 
-        $this->callOperation('PUT', $setting, ['value' => 'By the person'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('PUT', $setting, ['value' => 'By the key'], $key)->assertStatus(200)->assertJsonPath('value', 'By the key');
+        $this->callOperation('PUT', $setting, ['value' => 'By the person'], $this->withTagOf($setting, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('PUT', $setting, ['value' => 'By the key'], $this->withTagOf($setting, $key))->assertStatus(200)->assertJsonPath('value', 'By the key');
     }
 
     public function test_a_key_alone_is_refused_each_of_the_twelve_operations_that_change_how_a_person_signs_in_or_make_a_credential_and_changes_nothing(): void

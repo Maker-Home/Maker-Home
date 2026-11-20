@@ -10,6 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\HoldingLimit;
@@ -47,7 +48,7 @@ final readonly class GivenRole implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Roles)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $givenByIntegrationKeyId,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?GivenRoleLimit $limit,
     ) {}
 

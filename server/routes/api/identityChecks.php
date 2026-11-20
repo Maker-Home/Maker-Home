@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\IdentityChecks\ListIdentityChecks;
 use App\Http\Controllers\Api\IdentityChecks\RecordIdentityCheck;
 use App\Http\Middleware\AnswerStatus;
@@ -22,6 +23,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -43,4 +45,5 @@ Route::post('/people/{personId}/identityChecks', [RecordIdentityCheck::class, '_
     DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::LegalNameLocked, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

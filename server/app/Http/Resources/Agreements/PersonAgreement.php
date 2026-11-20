@@ -10,6 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -39,9 +40,9 @@ final readonly class PersonAgreement implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $documentId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $title,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $currentVersionNumber,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $current,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $stillToSign,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $signers,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $current,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $stillToSign,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $signers,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $signAgainBy,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $signatures,
     ) {}

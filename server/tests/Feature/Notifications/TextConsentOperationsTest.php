@@ -29,10 +29,10 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         $path = "/api/v1/people/{$person->public_id}/textConsent";
 
         $read = $this->callOperation('GET', $path, headers: $own);
-        $given = $this->callOperation('PUT', $path, ['phone' => $number, 'wordingVersion' => $read->json('wordingVersion')], $own);
-        $again = $this->callOperation('PUT', $path, ['phone' => '+15550104490', 'wordingVersion' => $read->json('wordingVersion')], $own);
-        $withdrawn = $this->callOperation('DELETE', $path, headers: $own);
-        $withdrawnAgain = $this->callOperation('DELETE', $path, headers: $own);
+        $given = $this->callOperation('PUT', $path, ['phone' => $number, 'wordingVersion' => $read->json('wordingVersion')], $this->withTagOf($path, $own));
+        $again = $this->callOperation('PUT', $path, ['phone' => '+15550104490', 'wordingVersion' => $read->json('wordingVersion')], $this->withTagOf($path, $own));
+        $withdrawn = $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $own));
+        $withdrawnAgain = $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $own));
 
         $read->assertStatus(200)->assertJsonPath('wording', TextSettings::DEFAULT_CONSENT_WORDING)
             ->assertJsonPath('wordingVersion', TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING))
@@ -57,15 +57,15 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         $unconfirmed = $this->phone($person, confirmed: false);
         $version = TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING);
 
-        $this->callOperation('PUT', $path, ['phone' => $unconfirmed, 'wordingVersion' => $version], $own)
+        $this->callOperation('PUT', $path, ['phone' => $unconfirmed, 'wordingVersion' => $version], $this->withTagOf($path, $own))
             ->assertStatus(422)->assertJsonPath('error.code', 'phoneNotConfirmed')->assertJsonStructure(['error' => ['fields' => ['phone']]]);
         $confirmed = $this->phone($person);
-        $this->callOperation('PUT', $path, ['phone' => '+1 555 000 0001', 'wordingVersion' => $version], $own)
+        $this->callOperation('PUT', $path, ['phone' => '+1 555 000 0001', 'wordingVersion' => $version], $this->withTagOf($path, $own))
             ->assertStatus(422)->assertJsonPath('error.code', 'phoneNotConfirmed');
         $this->settings->set(TextSettings::CONSENT_WORDING, 'Reworded terms for texts.');
-        $this->callOperation('PUT', $path, ['phone' => $confirmed, 'wordingVersion' => $version], $own)
+        $this->callOperation('PUT', $path, ['phone' => $confirmed, 'wordingVersion' => $version], $this->withTagOf($path, $own))
             ->assertStatus(409)->assertJsonPath('error.code', 'consentWordingChanged')->assertJsonStructure(['error' => ['fields' => ['wordingVersion']]]);
-        $this->callOperation('PUT', $path, ['phone' => $confirmed, 'wordingVersion' => $version, 'givenAt' => 'now'], $own)
+        $this->callOperation('PUT', $path, ['phone' => $confirmed, 'wordingVersion' => $version, 'givenAt' => 'now'], $this->withTagOf($path, $own))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['givenAt']]]);
 
         $this->assertSame(0, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
@@ -76,11 +76,11 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         [$person, $own] = $this->signedIn([Permission::MessagesTextConsentGive]);
         $path = "/api/v1/people/{$person->public_id}/textConsent";
         $first = $this->phone($person);
-        $this->callOperation('PUT', $path, ['phone' => $first, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $own)
+        $this->callOperation('PUT', $path, ['phone' => $first, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $this->withTagOf($path, $own))
             ->assertStatus(200)->assertJsonPath('place', 'portal');
         $second = $this->phone($person);
 
-        $this->callOperation('PUT', $path, ['phone' => $second, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $own)->assertStatus(200);
+        $this->callOperation('PUT', $path, ['phone' => $second, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $this->withTagOf($path, $own))->assertStatus(200);
 
         $this->assertSame(2, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
         $this->assertSame(NotificationTextConsentEnding::Withdrawn, (new TextConsent)->newQuery()->where('person_id', $person->id)->orderBy('id')->firstOrFail()->ending);
@@ -92,7 +92,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         [$person, $handOver] = $this->signedIn([Permission::MessagesTextConsentGive], TokenScope::HandOver);
         $number = $this->phone($person);
 
-        $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/textConsent", ['phone' => $number, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $handOver)
+        $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/textConsent", ['phone' => $number, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $this->withTagOf("/api/v1/people/{$person->public_id}/textConsent", $handOver))
             ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
 
         $this->assertSame(0, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
@@ -117,6 +117,6 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         }
         $this->assertNotNull((new TextConsent)->newQuery()->where('person_id', $subject->id)->whereNull('withdrawn_at')->first(), 'Nothing the stranger sent withdrew it.');
         $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200)->assertJsonPath('consented', true);
-        $this->callOperation('DELETE', $path, headers: $asAdmin)->assertStatus(200)->assertJsonPath('consented', false);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $asAdmin))->assertStatus(200)->assertJsonPath('consented', false);
     }
 }

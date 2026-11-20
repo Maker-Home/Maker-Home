@@ -23,9 +23,9 @@ final class ChangeSettingTest extends SystemTestCase
     {
         [$setting, $as] = $this->structured(['a' => 1, 'b' => ['c' => 2, 'd' => 3]]);
 
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['b' => ['c' => 9], 'e' => 'new']], $as)
+        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['b' => ['c' => 9], 'e' => 'new']], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(200)->assertJson(['isSet' => true, 'type' => 'structured', 'value' => ['a' => 1, 'b' => ['c' => 9, 'd' => 3], 'e' => 'new']]);
-        $removed = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => null]], $as);
+        $removed = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => null]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
         $removed->assertStatus(200);
         $this->assertSame(['b' => ['c' => 9, 'd' => 3], 'e' => 'new'], ApiTestCase::withoutTags($removed->json('value')));
@@ -39,13 +39,13 @@ final class ChangeSettingTest extends SystemTestCase
         $uri = '/api/v1/settings/'.$setting->name;
         $stored = static fn (): string => (string) DB::table('settings')->where('name', $setting->name)->value('value');
 
-        $this->callOperation('PATCH', $uri, ['patch' => (object) ['0' => 5, '1' => 7]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => (object) ['0' => 5, '1' => 7]], $this->withTagOf($uri, $as))->assertStatus(200);
         $this->assertSame('{"0":5,"1":7}', $stored());
-        $this->callOperation('PATCH', $uri, ['patch' => (object) ['0' => 6]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => (object) ['0' => 6]], $this->withTagOf($uri, $as))->assertStatus(200);
         $this->assertSame('{"0":6,"1":7}', $stored());
-        $this->callOperation('PATCH', $uri, ['patch' => ['outer' => (object) ['0' => (object) ['a' => 1]]]], $as)->assertStatus(200);
-        $this->callOperation('PATCH', $uri, ['patch' => ['outer' => new \stdClass]], $as)->assertStatus(200);
-        $this->callOperation('PATCH', $uri, ['patch' => ['outer' => (object) ['0' => (object) ['b' => 2]]]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => ['outer' => (object) ['0' => (object) ['a' => 1]]]], $this->withTagOf($uri, $as))->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => ['outer' => new \stdClass]], $this->withTagOf($uri, $as))->assertStatus(200);
+        $this->callOperation('PATCH', $uri, ['patch' => ['outer' => (object) ['0' => (object) ['b' => 2]]]], $this->withTagOf($uri, $as))->assertStatus(200);
 
         $this->assertSame('{"0":6,"1":7,"outer":{"0":{"a":1,"b":2}}}', $stored());
     }
@@ -56,9 +56,9 @@ final class ChangeSettingTest extends SystemTestCase
         $snapshot = $this->app->make(SettingsReader::class);
         $this->assertSame(['first' => 1], ApiTestCase::withoutTags($snapshot->structured($setting->name)));
 
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['second' => 2]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['second' => 2]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $this->assertSame(['first' => 1], ApiTestCase::withoutTags($snapshot->structured($setting->name)), 'This process keeps the snapshot it read.');
-        $last = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['third' => 3]], $as);
+        $last = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['third' => 3]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
         $this->assertSame(['first' => 1, 'second' => 2, 'third' => 3], ApiTestCase::withoutTags($last->json('value')));
     }
@@ -69,7 +69,7 @@ final class ChangeSettingTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $as)
+        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'notStructured');
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
@@ -79,7 +79,7 @@ final class ChangeSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Structured, []);
         [, $as] = $this->person([Permission::SystemSettingManage]);
 
-        $notReached = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $as);
+        $notReached = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
         $missing = $this->callOperation('PATCH', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['patch' => ['a' => 1]], $as);
 
         $notReached->assertStatus(404);
@@ -90,11 +90,11 @@ final class ChangeSettingTest extends SystemTestCase
     {
         [$setting, $as] = $this->structured([]);
 
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1], 'value' => 2], $as)
+        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1], 'value' => 2], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => [1, 2]], $as)
+        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => [1, 2]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['patch']]]);
-        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => 'text'], $as)
+        $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => 'text'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['patch']]]);
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
@@ -106,9 +106,9 @@ final class ChangeSettingTest extends SystemTestCase
         $uri = '/api/v1/settings/'.$setting->name;
 
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]])->assertStatus(401);
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $this->withTagOf($uri, $plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $this->withTagOf($uri, $as))->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
     /**

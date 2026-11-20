@@ -9,6 +9,8 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
+use App\Services\Notifications\NotificationRoles;
+use App\Services\Notifications\NotificationWordings;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\SharedPlace as Place;
@@ -47,6 +49,18 @@ final readonly class Notification
         #[MayBeLeftOut] public ?NotificationShortVersion $shortVersion,
         public array $sharedPlaces,
     ) {}
+
+    /**
+     * The answer for a notification as it stands now, as its read gives it.
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  NotificationRoles  $roles  The roles it tells.
+     * @param  NotificationWordings  $wordings  Its wordings and shared places.
+     */
+    public static function read(NotificationEntry $entry, NotificationRoles $roles, NotificationWordings $wordings): self
+    {
+        return self::of($entry, $roles->roleIdsOf($entry), $wordings->wordingsOf($entry), $wordings->sharedPlacesOf($entry));
+    }
 
     /**
      * The answer for a notification.

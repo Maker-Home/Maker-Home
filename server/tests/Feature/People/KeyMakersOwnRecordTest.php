@@ -100,7 +100,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
         $this->merge($maker, $other, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
             ->assertJsonPath('error.message', 'You cannot merge your own record. Another admin does.');
         $this->merge($other, $maker, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
-        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/signInMerges', ['mergedPersonId' => $maker->public_id, 'keepSignInOfPersonId' => $other->public_id], $this->as($made))
+        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/signInMerges', ['mergedPersonId' => $maker->public_id, 'keepSignInOfPersonId' => $other->public_id], $this->withTagOf('/api/v1/people/'.$other->public_id, $this->as($made)))
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->assertNull($this->fresh($maker)->merged_into_person_id);
         $this->assertNull($this->fresh($other)->merged_into_person_id);
@@ -172,7 +172,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
      */
     private function dateOfBirth(Person $person, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => now()->subYears(30)->format('Y-m-d')], $headers);
+        return $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => now()->subYears(30)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
     }
 
     /**
@@ -184,7 +184,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
      */
     private function statedAge(Person $person, array $headers): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['statedAge' => 'adult'], $headers);
+        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['statedAge' => 'adult'], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
     }
 
     /**
@@ -196,7 +196,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
      */
     private function legalName(Person $person, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Changed Name', 'reason' => 'Name changed at marriage.'], $headers);
+        return $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Changed Name', 'reason' => 'Name changed at marriage.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
     }
 
     /**
@@ -209,7 +209,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
      */
     private function merge(Person $kept, Person $merged, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $headers);
+        return $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $headers));
     }
 
     /**

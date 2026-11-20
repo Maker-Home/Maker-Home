@@ -6,6 +6,7 @@ namespace App\Http\Resources\SignIn;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\TokenScope;
+use App\Support\Contract\Derived;
 
 /**
  * One value a person may choose for a personal token as they make it (docs/design.md API-18, API-24):
@@ -27,7 +28,7 @@ final readonly class PersonalTokenScope
         public TokenScope $scope,
         public ?Area $area,
         public bool $changes,
-        public bool $usable,
+        #[Derived] public bool $usable,
         public string $meaning,
     ) {}
 }

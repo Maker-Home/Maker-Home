@@ -26,15 +26,15 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $path = $this->personPath($person, 'profileFields');
 
-        $set = $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $pronouns->key, 'value' => 'they']]], $as)->assertStatus(200);
+        $set = $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $pronouns->key, 'value' => 'they']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
-        $this->assertSame(['personId', 'nameFields', 'profileFields'], array_keys((array) $set->json()), 'A person does not see the class admins keep for their own work.');
+        $this->assertArrayNotHasKey('adminFields', (array) $set->json(), 'A person does not see the class admins keep for their own work.');
         $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding');
         $this->assertSame(['fieldKey', 'name', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
         $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], ApiTestCase::withoutTags((array) DB::table('audit_entries')->where('record_type', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole()));
 
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $as)->assertStatus(200)->assertJsonPath('profileFields', [])->assertJsonPath('nameFields.0.value', 'they');
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('profileFields', [])->assertJsonPath('nameFields.0.value', 'they');
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->whereKey($value->id)->count());
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
@@ -50,12 +50,12 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $this->fields->retire($retired);
         $path = $this->personPath($person, 'profileFields');
 
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $notes->key, 'value' => 'An admin note']]], $as)
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $notes->key, 'value' => 'An admin note']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.1.fieldKey']]]);
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $retired->key, 'value' => 'Late']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.0.fieldKey']]]);
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'One'], ['fieldKey' => $skills->key, 'value' => 'Two']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.1.fieldKey']]]);
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding', 'shown' => true]]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.0.shown']]]);
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding']], 'everything' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['everything']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $retired->key, 'value' => 'Late']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.0.fieldKey']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'One'], ['fieldKey' => $skills->key, 'value' => 'Two']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.1.fieldKey']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding', 'shown' => true]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.0.shown']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding']], 'everything' => true], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['everything']]]);
 
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->count());
     }
@@ -68,7 +68,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $this->setValue($other, $skills, 'Their own words');
 
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $this->personPath($other, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Changed']]], $as)->assertStatus(404);
+        $this->callOperation('PUT', $this->personPath($other, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Changed']]], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
 
         $this->assertSame('Their own words', $this->stored(ProfileFieldValue::class)->where('person_id', $other->id)->value('value'));
     }
@@ -79,7 +79,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $person = $this->people->person();
         $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
 
-        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $notes->key, 'value' => 'Prefers mornings']]], $as)
+        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $notes->key, 'value' => 'Prefers mornings']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
             ->assertStatus(200)->assertJsonPath('adminFields.0.value', 'Prefers mornings');
 
         [, $own] = $this->signedIn(person: $person);
@@ -124,7 +124,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         ['person' => $person, 'headers' => $as] = $this->callers->withPersonalToken();
         $skills = $this->field();
 
-        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Lathe']]], $as)->assertStatus(200);
+        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Lathe']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Lathe');
         $this->callOperation('GET', '/api/v1/people/'.$this->people->person()->public_id, headers: $as)->assertStatus(404);
     }

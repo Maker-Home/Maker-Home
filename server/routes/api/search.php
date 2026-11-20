@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Search\ListSearchGroups;
 use App\Http\Controllers\Api\Search\ListSearchResults;
 use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
@@ -24,6 +25,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A caller's own search, which `own` gives a person and a grant gives a key: each line is then read as its record's own operation reads it.
@@ -52,4 +54,5 @@ Route::post('/searchRebuilds', [StartSearchRebuild::class, '__invoke'])->middlew
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SearchRunInProgress),
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

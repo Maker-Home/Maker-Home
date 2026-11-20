@@ -6,12 +6,13 @@ namespace App\Http\Controllers\Api\Directory;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Directory\SetPersonPrivatePhotoRequest;
-use App\Http\Resources\Directory\PersonPhoto;
-use App\Models\People\Person;
+use App\Http\Resources\People\Person;
+use App\Models\People\Person as PersonRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\People\PersonPrivatePhotos;
+use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\FileRefused;
@@ -25,7 +26,7 @@ use App\Support\Refusal;
  * maker's, since it acts within its maker's authority; nothing removes one: a wrong one is replaced. Its type is read from its bytes, whatever it is said to
  * be, and it is kept encrypted. Who took it is kept with it, a replacement's taker in place of the one
  * before: a person, or the integration key that took it (API-22). Until the migration that keeps the key
- * has run, a key is refused as unavailable. It is answered as the photo a person gives is.
+ * has run, a key is refused as unavailable. The person is answered as their read now gives them, with their new tag (API-26).
  */
 final readonly class SetPersonPrivatePhoto
 {
@@ -34,26 +35,28 @@ final readonly class SetPersonPrivatePhoto
      * @param  ActedByCaller  $actors  Who takes it: the caller's person, or an integration key.
      * @param  ResponsiblePerson  $responsible  Whether the record is the caller's own, or a key's maker's.
      * @param  KeyColumns  $keyColumns  Whether a photo keeps the key yet.
+     * @param  PersonViews  $views  Reads what the answer says.
      */
     public function __construct(
         private PersonPrivatePhotos $photos,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
+        private PersonViews $views,
     ) {}
 
     /**
      * Keep it.
      *
      * @param  SetPersonPrivatePhotoRequest  $request  The picture.
-     * @param  Person  $personId  The person the path names.
-     * @return PersonPhoto|Refusal A refusal with code `ownRecord` for the caller's own record, or a key's maker's; `fileRefused` for a picture of a type not taken, too
-     *                             large or empty; `requestTooLarge` for a body past what one request may
-     *                             carry; `unavailable` when no file can be kept now, or when fewer bytes
-     *                             arrived than the call stated, or for a key while the update that
-     *                             keeps it has not run.
+     * @param  PersonRecord  $personId  The person the path names.
+     * @return Person|Refusal The person, as their read now gives them; A refusal with code `ownRecord` for the caller's own record, or a key's maker's; `fileRefused` for a picture of a type not taken, too
+     *                        large or empty; `requestTooLarge` for a body past what one request may
+     *                        carry; `unavailable` when no file can be kept now, or when fewer bytes
+     *                        arrived than the call stated, or for a key while the update that
+     *                        keeps it has not run.
      */
-    public function __invoke(SetPersonPrivatePhotoRequest $request, Person $personId): PersonPhoto|Refusal
+    public function __invoke(SetPersonPrivatePhotoRequest $request, PersonRecord $personId): Person|Refusal
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
@@ -76,6 +79,6 @@ final readonly class SetPersonPrivatePhoto
             return $kept->refusal();
         }
 
-        return $kept instanceof Refusal ? $kept : PersonPhoto::of($personId, $kept);
+        return $kept instanceof Refusal ? $kept : Person::of($this->views->of($personId, $caller));
     }
 }

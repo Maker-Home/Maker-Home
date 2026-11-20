@@ -26,6 +26,6 @@ final readonly class ReadDirectoryListing
      */
     public function __invoke(Person $personId): DirectoryListing
     {
-        return DirectoryListing::of($personId, $this->directory->choicesOf($personId), $this->directory->shownOf([$personId])[$personId->id] ?? null, $this->directory->ageReasonOf($personId));
+        return DirectoryListing::read($personId, $this->directory);
     }
 }

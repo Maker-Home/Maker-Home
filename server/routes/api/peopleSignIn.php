@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SignIn\ChangeSignInAddressForPerson;
 use App\Http\Controllers\Api\SignIn\SendEmailConfirmationLink;
 use App\Http\Middleware\AnswerStatus;
@@ -23,6 +24,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
@@ -33,6 +35,7 @@ Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPe
     DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(202),
+    RequireIfMatch::of('personId'),
 ]);
 Route::post('/people/{personId}/emailConfirmationLinks', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonUpdate),
@@ -41,4 +44,5 @@ Route::post('/people/{personId}/emailConfirmationLinks', [SendEmailConfirmationL
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

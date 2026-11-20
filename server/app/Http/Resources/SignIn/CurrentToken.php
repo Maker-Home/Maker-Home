@@ -11,6 +11,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -57,12 +58,12 @@ final readonly class CurrentToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $expiresAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $signInSessionId,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $factors,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $rolePowersLive,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $rolePowersUntil,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $teaching,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $schedulesClasses,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $onFamilyAccount,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $member,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $rolePowersLive,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $rolePowersUntil,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $teaching,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $schedulesClasses,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $onFamilyAccount,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $member,
     ) {}
 
     /**

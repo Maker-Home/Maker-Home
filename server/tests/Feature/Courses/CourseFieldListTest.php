@@ -101,7 +101,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         $this->assertCount(2, $rows);
         [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
 
-        $this->callOperation('DELETE', '/api/v1/profileFields/'.$field->key, headers: $as)->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/profileFields/'.$field->key, headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200);
 
         $this->assertSame(0, $this->stored(CourseEditableField::class)->where('profile_field_id', $field->id)->count());
         $this->assertSame([[], [$kept->key]], array_map(fn (Course $course): array => array_map(static fn (EditableFieldItem $item): ?string => $item->profileFieldKey, $this->app->make(CourseEditableFields::class)->listsOf([$course->id])[$course->id] ?? []), [$one, $two]));

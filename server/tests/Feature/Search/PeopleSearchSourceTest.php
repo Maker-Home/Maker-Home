@@ -137,11 +137,11 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
     {
         [$person, $own] = $this->signedIn();
         $phone = '+1813555'.random_int(1000, 9999);
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => $phone], $own)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => $phone], $this->withTagOf('/api/v1/people/'.$person->public_id, $own))->assertStatus(200);
         $this->drain();
         $this->assertSame($phone, $this->held(SearchGroup::People, $person->public_id)?->fields['phone'] ?? null, 'The number is held while the person has it.');
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => null], $own)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $own))->assertStatus(200);
         $this->assertGreaterThan(0, $this->waiting(), 'Removing the number pushed the job, though the row that held it is gone.');
         $this->drain();
 
@@ -157,7 +157,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->drain();
         $email = $this->word().'@example.org';
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $email], $own)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $email], $this->withTagOf('/api/v1/people/'.$person->public_id, $own))->assertStatus(200);
         $this->assertGreaterThan(0, $this->waiting(), 'The change pushed the job.');
         $this->drain();
 

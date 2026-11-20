@@ -56,7 +56,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
         $person = $this->person();
         $typed = 'typed-'.Str::lower(Str::random(10)).'@example.org';
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $typed], $this->signedIn($person))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $typed], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(200);
         $this->workHooks();
 
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed));
@@ -76,11 +76,11 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
     public function test_a_change_of_the_phone_alone_sends_no_link(): void
     {
         $person = $this->person();
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => 'first-'.Str::lower(Str::random(10)).'@example.org'], $this->signedIn($person))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => 'first-'.Str::lower(Str::random(10)).'@example.org'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(200);
         $this->workHooks();
         $this->assertSame(1, $this->linksSent());
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 010 0042'], $this->signedIn($person))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 010 0042'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(200);
         $this->workHooks();
 
         $this->assertSame(1, $this->linksSent());
@@ -103,10 +103,10 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
         $person = $this->person();
         $free = 'free-'.Str::lower(Str::random(10)).'@example.org';
 
-        $taken = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $theirs], $this->signedIn($person))->assertStatus(200);
+        $taken = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $theirs], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(200);
         $this->workHooks();
         $second = $this->person();
-        $notTaken = $this->callOperation('PATCH', '/api/v1/people/'.$second->public_id, ['email' => $free], $this->signedIn($second))->assertStatus(200);
+        $notTaken = $this->callOperation('PATCH', '/api/v1/people/'.$second->public_id, ['email' => $free], $this->withTagOf('/api/v1/people/'.$second->public_id, $this->signedIn($second)))->assertStatus(200);
         $this->workHooks();
 
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $theirs));
@@ -121,7 +121,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
         $typed = [];
         foreach (range(1, 4) as $change) {
             $typed[$change] = 'many-'.$change.'-'.Str::lower(Str::random(10)).'@example.org';
-            $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $typed[$change]], $this->signedIn($person))->assertStatus(200);
+            $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $typed[$change]], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(200);
             $this->workHooks();
             if ($change === 3) {
                 $this->travel(1)->days();

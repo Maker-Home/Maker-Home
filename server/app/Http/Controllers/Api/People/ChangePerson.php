@@ -10,6 +10,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RecordReach;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
@@ -69,7 +70,8 @@ final readonly class ChangePerson
      *                        admin changes, by setPersonLegalName; for an age saved, `permissionMissing`
      *                        for a caller who may not correct the record, `ownRecord` for their own,
      *                        `inChargeElsewhere`, `dateOfBirthOnRecord`, and `unavailable` while its
-     *                        migration is pending.
+     *                        migration is pending; `malformed` for an age saved by a caller not shown
+     *                        the person's age.
      */
     public function __invoke(ChangePersonRequest $request, PersonRecord $personId): Person|Refusal
     {
@@ -81,6 +83,10 @@ final readonly class ChangePerson
             }
         }
         if ($request->changesStatedAge()) {
+            // A write takes only the fields its caller is given (API-26).
+            if (! in_array(VisibilityClass::Age, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
+                return StandardRefusals::malformed(['statedAge' => 'You are not shown this person\'s age, so you cannot save it.']);
+            }
             $allowed = $this->mayChangeStatedAge($caller, $personId);
             if ($allowed !== true) {
                 return $allowed;

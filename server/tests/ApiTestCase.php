@@ -79,6 +79,64 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
+     * The headers of a write whose record has no read of one and takes the tag of its row of a list
+     * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row of the list's first page
+     * whose field has the value, as the list gives it to the same caller now. Where no row has it, the headers
+     * are given as they are.
+     *
+     * @param  string  $listUri  The path of the list.
+     * @param  string  $field  The field of a row that names the record: `key`.
+     * @param  string  $value  Its value.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return array<string, string>
+     */
+    protected function withRowTagOf(string $listUri, string $field, string $value, array $headers): array
+    {
+        $items = $this->call('GET', $listUri, [], [], [], $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true])))->json('items');
+        foreach (is_array($items) ? $items : [] as $item) {
+            if (is_array($item) && ($item[$field] ?? null) === $value && is_string($item[RecordTag::FIELD] ?? null)) {
+                return [...$headers, RequireIfMatch::HEADER => $item[RecordTag::FIELD]];
+            }
+        }
+
+        return $headers;
+    }
+
+    /**
+     * The headers of a write whose record has no read of one and takes the tag it carries where an answer nests
+     * it (docs/design.md API-26), such as a signature among an agreement's signatures: those given, with
+     * `If-Match` set to the `etag` of the record whose `id` is the one given, found anywhere in the answer the
+     * same caller is given now. Where none has it, the headers are given as they are.
+     *
+     * @param  string  $uri  The path of the read or the list that answers the record.
+     * @param  string  $id  The record's id.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return array<string, string>
+     */
+    protected function withTagFoundIn(string $uri, string $id, array $headers): array
+    {
+        $find = static function (mixed $answer) use (&$find, $id): ?string {
+            if (! is_array($answer)) {
+                return null;
+            }
+            if (($answer['id'] ?? null) === $id && is_string($answer[RecordTag::FIELD] ?? null)) {
+                return $answer[RecordTag::FIELD];
+            }
+            foreach ($answer as $value) {
+                $found = $find($value);
+                if ($found !== null) {
+                    return $found;
+                }
+            }
+
+            return null;
+        };
+        $tag = $find($this->call('GET', $uri, [], [], [], $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true])))->json());
+
+        return $tag === null ? $headers : [...$headers, RequireIfMatch::HEADER => $tag];
+    }
+
+    /**
      * Call an operation with a body that is not JSON, a file's bytes or a form, and check the answer
      * against its declarations.
      *

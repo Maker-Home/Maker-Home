@@ -38,7 +38,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->rebuilt();
         $before = $this->waiting();
 
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Hollis Afterward'], $admin)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Hollis Afterward'], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(200);
 
         $this->assertSame($before + 1, $this->waiting(), 'One job, pushed with the change.');
         $this->assertSame('Hollis Before', $this->held($person->public_id)?->fields['name'], 'Nothing reaches the engine inside the change.');

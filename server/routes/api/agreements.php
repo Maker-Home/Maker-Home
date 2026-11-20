@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
 use App\Http\Controllers\Api\Agreements\ReadSignatureScan;
 use App\Http\Controllers\Api\Agreements\RecordPaperSignature;
@@ -27,6 +28,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -44,6 +46,7 @@ Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
@@ -53,6 +56,7 @@ Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, 
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A scan is set once and never replaced, so a second is refused rather than kept in its place.
 Route::put('/agreementSignatures/{agreementSignatureId}/scan', [SetSignatureScan::class, '__invoke'])->middleware([
@@ -61,6 +65,7 @@ Route::put('/agreementSignatures/{agreementSignatureId}/scan', [SetSignatureScan
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::ScanNotTaken, RefusalCode::Unavailable),
+    RequireIfMatch::of('agreementSignatureId'),
 ]);
 // A signature whose person's name the caller may not see is answered not found, as an id that names nothing.
 Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureScan::class, '__invoke'])->middleware([

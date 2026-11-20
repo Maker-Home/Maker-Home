@@ -41,10 +41,10 @@ final class PrivatePhotoTakenByTest extends DirectoryTestCase
         [$second, $asSecond] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
         $path = $this->personPath($person, 'privatePhoto');
 
-        $this->callOperationWithBody('PUT', $path, self::png(4, 4), 'image/png', $asFirst)->assertStatus(200);
+        $this->callOperationWithBody('PUT', $path, self::png(4, 4), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $asFirst))->assertStatus(200);
         $taken = $this->read($person, $asSecond)->assertJsonPath('privatePhoto.takenBy.id', $first->public_id)->json('privatePhoto.takenAt');
         $this->travelTo(CarbonImmutable::now()->addMinute());
-        $this->callOperationWithBody('PUT', $path, self::png(5, 5), 'image/png', $asSecond)->assertStatus(200);
+        $this->callOperationWithBody('PUT', $path, self::png(5, 5), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $asSecond))->assertStatus(200);
         $again = $this->read($person, $asFirst)->assertJsonPath('privatePhoto.takenBy.id', $second->public_id);
 
         $this->assertGreaterThan(strtotime((string) $taken), strtotime((string) $again->json('privatePhoto.takenAt')), 'When the picture on record now was taken.');

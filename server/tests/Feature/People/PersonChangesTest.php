@@ -76,11 +76,11 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
         foreach (['legalName', 'displayName'] as $field) {
             foreach (['a line feed at the end' => "Ends In A Line\n", 'spaces alone' => '   ', 'a tab' => "Has\tTab", 'a null byte' => "Has\0Null"] as $case => $name) {
-                $this->callOperation('PATCH', $path, [$field => $name], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
+                $this->callOperation('PATCH', $path, [$field => $name], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
                 $this->assertNotSame($name, $this->fresh($person)->{$field === 'legalName' ? 'legal_name' : 'display_name'}, "A {$field} with {$case} is refused.");
             }
         }
-        $this->callOperation('PATCH', $path, ['legalName' => '  Trimmed Legal  ', 'displayName' => ' Trimmed Shown '], $as)->assertStatus(200)
+        $this->callOperation('PATCH', $path, ['legalName' => '  Trimmed Legal  ', 'displayName' => ' Trimmed Shown '], $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('legalName', 'Trimmed Legal')->assertJsonPath('displayName', 'Trimmed Shown');
         $made = $this->callOperation('POST', '/api/v1/people', ['legalName' => ' Made Trimmed '], $this->signedIn($this->staff(Level::Edit)))->assertStatus(201);
         $this->assertSame(['Made Trimmed', 'Made Trimmed'], [$made->json('person.legalName'), $made->json('person.displayName')]);
@@ -136,8 +136,8 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $person = $this->asSomeone(fn (): Person => $this->fixture->personWithEveryDetail());
         $as = $this->signedInWithPersonalToken($person);
 
-        $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0000', 'emergencyContact' => null], $as)->assertStatus(200);
-        $named = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Own', 'legalName' => 'Legal Own'], $as)->assertStatus(200);
+        $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0000', 'emergencyContact' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+        $named = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Own', 'legalName' => 'Legal Own'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
         $this->assertSame(['Shown Own', 'Legal Own'], [$named->json('displayName'), $named->json('legalName')], 'A person changes both their names.');
         $this->assertSame('+1 555 020 0000', $response->json('phone'));
@@ -153,14 +153,14 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $stranger = $this->person();
         $body = ['phone' => '+1 555 030 0000', 'displayName' => 'Kit', 'legalName' => 'Kit Legal'];
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$minor->public_id, $body, $this->signedIn($payer))->assertStatus(200)->assertJsonPath('phone', '+1 555 030 0000')
+        $this->callOperation('PATCH', '/api/v1/people/'.$minor->public_id, $body, $this->withTagOf('/api/v1/people/'.$minor->public_id, $this->signedIn($payer)))->assertStatus(200)->assertJsonPath('phone', '+1 555 030 0000')
             ->assertJsonPath('displayName', 'Kit')->assertJsonPath('legalName', 'Kit Legal');
         $missing = $this->callOperation('PATCH', '/api/v1/people/'.$this->unknownId(), $body, $this->signedIn($stranger))->assertStatus(404);
         foreach (['another adult of the household' => [$adult, $minor], 'the payer, for another adult' => [$payer, $adult], 'a guardian of another' => [$otherGuardian, $minor], 'a stranger' => [$stranger, $payer]] as $case => [$caller, $subject]) {
-            $other = $this->callOperation('PATCH', '/api/v1/people/'.$subject->public_id, $body, $this->signedIn($caller))->assertStatus(404);
+            $other = $this->callOperation('PATCH', '/api/v1/people/'.$subject->public_id, $body, $this->withTagOf('/api/v1/people/'.$subject->public_id, $this->signedIn($caller)))->assertStatus(404);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, another person's record answers as one that does not exist.");
         }
-        $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->signedIn($this->staff(Level::Edit)))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->withTagOf('/api/v1/people/'.$adult->public_id, $this->signedIn($this->staff(Level::Edit))))->assertStatus(200);
         $this->assertSame([$payer->display_name, $payer->legal_name], [$this->fresh($payer)->display_name, $this->fresh($payer)->legal_name], 'Nobody refused changed a name.');
     }
 
@@ -184,12 +184,12 @@ final class PersonChangesTest extends PeopleOperationsTestCase
             return ['Authorization' => 'Bearer '.$token];
         };
 
-        $refused = $this->callOperation('PATCH', $path, ['legalName' => 'Not Allowed', 'displayName' => 'Not Either'], $as($updates))->assertStatus(403);
+        $refused = $this->callOperation('PATCH', $path, ['legalName' => 'Not Allowed', 'displayName' => 'Not Either'], $this->withTagOf($path, $as($updates)))->assertStatus(403);
         $this->assertSame(['permissionMissing', 'members.person.correct'], [$refused->json('error.code'), $refused->json('error.permission')]);
         $this->assertSame([$subject->display_name, $subject->legal_name], [$this->fresh($subject)->display_name, $this->fresh($subject)->legal_name], 'Nothing sent beside it changed.');
-        $this->callOperation('PATCH', $path, ['displayName' => 'Shown By Key'], $as($updates))->assertStatus(200)->assertJsonPath('displayName', 'Shown By Key');
-        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Legal'], $as($corrects))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Legal');
-        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Again'], $this->signedIn($this->staff(Level::Edit)))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Again');
+        $this->callOperation('PATCH', $path, ['displayName' => 'Shown By Key'], $this->withTagOf($path, $as($updates)))->assertStatus(200)->assertJsonPath('displayName', 'Shown By Key');
+        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Legal'], $this->withTagOf($path, $as($corrects)))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Legal');
+        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Again'], $this->withTagOf($path, $this->signedIn($this->staff(Level::Edit))))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Again');
     }
 
     public function test_update_person_details_refuses_an_empty_change_an_undeclared_field_and_a_change_while_the_import_is_in_charge(): void
@@ -198,11 +198,11 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
         $as = $this->signedIn($person);
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['name' => 'Someone Else'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 040 0000'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['legalName' => 'Someone Legal'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Anyway'], $as)->assertStatus(200)->assertJsonPath('displayName', 'Shown Anyway');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['name' => 'Someone Else'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 040 0000'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['legalName' => 'Someone Legal'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Anyway'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('displayName', 'Shown Anyway');
 
         $this->assertNull($this->fresh($person)->emergency_contact_phone);
         $this->assertSame([$person->legal_name, 'Shown Anyway'], [$this->fresh($person)->legal_name, $this->fresh($person)->display_name], 'The import holds the legal name alone; the display name is the person\'s.');
@@ -215,9 +215,9 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $as = $this->signedIn($person);
         $address = ['lines' => ['2 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'];
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['postalAddress' => $address, 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+1 555 050 0000']], $as)
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['postalAddress' => $address, 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+1 555 050 0000']], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
             ->assertStatus(200)->assertJsonPath('postalAddress.lines', ['2 Sample Street'])->assertJsonPath('emergencyContact.name', 'Sample Contact');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => null, 'postalAddress' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => null, 'postalAddress' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
 
         $this->assertSame('2 Sample Street', $this->fresh($person)->postal_line_1, 'A change that touches what the import brings changes nothing.');
     }
@@ -230,9 +230,9 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $path = '/api/v1/people/'.$person->public_id;
 
         foreach (['email' => ' ', 'phone' => '', 'emergencyContact' => ['name' => ' ', 'phone' => '+1 555 060 0000']] as $field => $value) {
-            $this->callOperation('PATCH', $path, [$field => $value], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('PATCH', $path, [$field => $value], $this->withTagOf($path, $own))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         }
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => ''], $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => ''], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
 
         $this->assertSame($person->date_of_birth, $this->fresh($person)->date_of_birth);
         $this->assertNotNull($this->app->make(PersonRecords::class)->email($person));
@@ -245,11 +245,11 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $today = $this->app->make(PersonAges::class)->today();
         $tomorrow = CarbonImmutable::instance($today)->addDay()->format('Y-m-d');
 
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $tomorrow], $admin)
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $tomorrow], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
         $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Sample Future', 'dateOfBirth' => $tomorrow], $admin)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $today->format('Y-m-d')], $admin)
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $today->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))
             ->assertStatus(200)->assertJsonPath('dateOfBirth', $today->format('Y-m-d'));
     }
 
@@ -259,7 +259,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->give($admin, $this->role(['members' => Level::Manage->value]));
         $before = $this->fresh($admin)->date_of_birth;
 
-        $this->callOperation('PUT', '/api/v1/people/'.$admin->public_id.'/dateOfBirth', ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->signedIn($admin))
+        $this->callOperation('PUT', '/api/v1/people/'.$admin->public_id.'/dateOfBirth', ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $this->signedIn($admin)))
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame($before, $this->fresh($admin)->date_of_birth);
@@ -275,18 +275,18 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $path = '/api/v1/people/'.$person->public_id;
         $day = $this->fixture->bornYearsAgo(25)->format('Y-m-d');
 
-        $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $own)->assertStatus(403);
-        $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $admin)->assertStatus(200)->assertJsonPath('legalName', 'A New Name')->assertJsonPath('displayName', 'A New Name');
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $admin)->assertStatus(200)->assertJsonPath('dateOfBirth', $day);
-        $this->callOperation('PUT', $path.'/dateOfBirth', [], $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => null], $admin)->assertStatus(200)->assertJsonPath('dateOfBirth', null);
-        $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name', 'nickname' => 'x'], $admin)->assertStatus(400);
+        $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $this->withTagOf($path, $own))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $own))->assertStatus(403);
+        $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('legalName', 'A New Name')->assertJsonPath('displayName', 'A New Name');
+        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', $day);
+        $this->callOperation('PUT', $path.'/dateOfBirth', [], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => null], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', null);
+        $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name', 'nickname' => 'x'], $this->withTagOf($path, $admin))->assertStatus(400);
 
         $this->assertSame('A New Name', $this->fresh($person)->display_name);
         $this->assertNull($this->fresh($person)->date_of_birth);
-        $this->callOperation('PUT', '/api/v1/people/'.$charged->public_id.'/legalName', ['legalName' => 'Another'], $admin)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PUT', '/api/v1/people/'.$charged->public_id.'/dateOfBirth', ['dateOfBirth' => null], $admin)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PUT', '/api/v1/people/'.$charged->public_id.'/legalName', ['legalName' => 'Another'], $this->withTagOf('/api/v1/people/'.$charged->public_id, $admin))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PUT', '/api/v1/people/'.$charged->public_id.'/dateOfBirth', ['dateOfBirth' => null], $this->withTagOf('/api/v1/people/'.$charged->public_id, $admin))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->assertNotNull($this->fresh($charged)->date_of_birth);
     }
 

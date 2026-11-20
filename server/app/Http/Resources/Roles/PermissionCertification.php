@@ -6,6 +6,7 @@ namespace App\Http\Resources\Roles;
 
 use App\Enums\Contract\StringFormat;
 use App\Enums\Permissions\GivenWithin;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -29,6 +30,6 @@ final readonly class PermissionCertification
         public ?string $name,
         public GivenWithin $within,
         #[Format(StringFormat::Date)] public ?string $countsUntil,
-        public ?\DateTimeInterface $lastUsedAt,
+        #[Derived] public ?\DateTimeInterface $lastUsedAt,
     ) {}
 }

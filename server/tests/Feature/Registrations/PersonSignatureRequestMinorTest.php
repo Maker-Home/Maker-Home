@@ -118,7 +118,7 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
      */
     private function stateAge(Person $person, string $statedAge, array $as): TestResponse
     {
-        $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['statedAge' => $statedAge], $as);
+        $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['statedAge' => $statedAge], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
         $this->app->forgetInstance(ChangePersonRequest::class);
 
         return $response;

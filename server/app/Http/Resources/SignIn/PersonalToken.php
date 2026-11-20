@@ -11,6 +11,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -36,7 +37,7 @@ final readonly class PersonalToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PersonSummary $person,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $expiresAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $scopes,
         private PublicId $personId,

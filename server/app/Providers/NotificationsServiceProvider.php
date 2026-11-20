@@ -13,6 +13,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Notifications\TextConsents;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
@@ -46,10 +47,12 @@ use App\Services\Notifications\MessageActivitySource;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationPathResolver;
+use App\Services\Notifications\NotificationRecordAnswer;
 use App\Services\Notifications\NotificationReferenceHolder;
 use App\Services\Notifications\PersonMessagesInclude;
 use App\Services\Notifications\QueuedJobTries;
 use App\Services\Notifications\RecordedNotificationPreferences;
+use App\Services\Notifications\TextConsentAnswer;
 use App\Services\Notifications\TextConsentBook;
 use App\Services\Notifications\TextReplyService;
 use App\Services\Notifications\WordingVersionColumn;
@@ -136,8 +139,8 @@ final class NotificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Follow the tries of the job a message is sent in; declare the setting, the path parameter and the
-     * notices; add the activity source; register the holder of references, the records' person fields and, once every part has
+     * Follow the tries of the job a message is sent in; declare the setting, the path parameter, the answers a
+     * write's If-Match is compared with (a notification's and a person's consent to texts) and the notices; add the activity source; register the holder of references, the records' person fields and, once every part has
      * booted, the listener.
      */
     public function boot(): void
@@ -167,7 +170,10 @@ final class NotificationsServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, [QueuedJobTries::class, 'starting']);
         Event::listen([JobProcessed::class, JobReleasedAfterException::class, JobFailed::class], [QueuedJobTries::class, 'ended']);
 
-        $this->app->make(PathRecords::class)->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
+        $paths->registerAnswer(NotificationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(NotificationRecordAnswer::class));
+        $paths->registerAnswer(TextConsentAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TextConsentAnswer::class));
         $this->app->make(PathParameterSchemas::class)->declare(
             'notificationKey',
             'The notification\'s key in the catalogue of notifications.',

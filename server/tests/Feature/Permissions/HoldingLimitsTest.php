@@ -302,16 +302,16 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
         $first = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
 
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => $first], $as)->assertStatus(200)->assertJsonPath('limit', $first);
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => $first], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('limit', $first);
         $this->assertRefused('permissionMissing', $this->answers()->forRecord($this->callerOf($person), Permission::MessagesBlastSend, new SentToLists([$this->lists[1]])));
-        $this->callOperation('PATCH', $path, ['endsAt' => null], $as)->assertStatus(200)->assertJsonPath('limit', $first);
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->ids->next()->value]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => null], $as)->assertStatus(200)->assertJsonPath('limit', null);
+        $this->callOperation('PATCH', $path, ['endsAt' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('limit', $first);
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->ids->next()->value]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('limit', null);
         $this->assertTrue($this->answers()->forRecord($this->callerOf($person), Permission::MessagesBlastSend, new SentToLists([$this->lists[1]])), 'With the limit taken away the role gives it everywhere.');
 
         $limited = $this->giveLimited($person, $role, $this->lists[1]);
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$limited->public_id, ['endsAt' => null, 'limit' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$limited->public_id, ['endsAt' => null, 'limit' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
         $this->assertSame($this->lists[1], $limited->fresh()?->limit_record);
         $this->assertNull($grant->fresh()?->limit_record);
     }

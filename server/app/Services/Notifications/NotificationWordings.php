@@ -214,6 +214,18 @@ final readonly class NotificationWordings
     }
 
     /**
+     * Take the lock a change of one notification holds, until the caller's transaction ends: every change takes
+     * it before any row is read, and so does the check of a change's `If-Match` (docs/design.md API-26).
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @return bool Whether it was taken within the wait.
+     */
+    public function lockToChange(NotificationEntry $entry): bool
+    {
+        return $this->locks->takeForTransaction(self::LOCK_PREFIX.$entry->key, self::LOCK_WAIT_SECONDS, $this->connections->connection());
+    }
+
+    /**
      * Change the wording in the versions sent, and replace the shared places when they are sent.
      *
      * @param  NotificationEntry  $entry  The notification.
@@ -254,7 +266,7 @@ final readonly class NotificationWordings
 
         return $this->connections->connection()->transaction(function () use ($entry, $wordings, $places, $placeRows): true|Refusal {
             // Before any row is read, so a second change waits and then finds the row the first one made.
-            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$entry->key, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            if (! $this->lockToChange($entry)) {
                 return new Refusal(RefusalCode::Unavailable, 'Another change of this notification is still being saved. Try again shortly.', 'Another change of the notification held it for longer than the wait.');
             }
             foreach ($wordings as $wording) {

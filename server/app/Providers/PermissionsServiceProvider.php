@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
@@ -47,6 +48,7 @@ use App\Services\Permissions\RoleAnnouncements;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RolePathResolver;
+use App\Services\Permissions\RoleRecordAnswer;
 use App\Services\Permissions\RoleSearchSource;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
@@ -139,8 +141,8 @@ final class PermissionsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Point the gate at the permission function, resolve the part's path parameters, register the part's
-     * holder of references to people, make the starting roles after every run of migrations, and
+     * Point the gate at the permission function, resolve the part's path parameters and register the role's
+     * answer a write's If-Match is compared with, register the part's holder of references to people, make the starting roles after every run of migrations, and
      * register and schedule the job that announces the holdings that reached their end.
      */
     public function boot(): void
@@ -168,6 +170,7 @@ final class PermissionsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('roleId', fn (): PathRecordResolver => $this->app->make(RolePathResolver::class));
+        $paths->registerAnswer(RoleRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RoleRecordAnswer::class));
         $paths->register('givenRoleId', fn (): PathRecordResolver => $this->app->make(GivenRolePathResolver::class));
         $paths->register('permissionKey', fn (): PathRecordResolver => $this->app->make(PermissionKeyPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);

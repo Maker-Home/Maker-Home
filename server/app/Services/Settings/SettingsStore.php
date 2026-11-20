@@ -86,6 +86,21 @@ final readonly class SettingsStore
     }
 
     /**
+     * One setting as stored now, read under the locks a writer of it takes, in their order, held until the
+     * caller's transaction ends: what a write's `If-Match` is compared with (docs/design.md API-26).
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     *
+     * @throws \RuntimeException When a lock is held past its wait, or its stored secret does not decrypt.
+     */
+    public function viewToWrite(SettingDeclaration $declaration): SettingView
+    {
+        $this->lockFirst($declaration->name);
+
+        return $this->viewOf($declaration, $this->lockedRow($declaration));
+    }
+
+    /**
      * One page of every declared setting, in name order.
      *
      * @param  PageRequest  $page  The page asked for.

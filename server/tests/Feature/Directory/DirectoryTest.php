@@ -229,17 +229,17 @@ final class DirectoryTest extends DirectoryTestCase
         $this->assertSame(['personId', 'etag', 'listed', 'showPhoto', 'showCertifications', 'shownFields', 'shown', 'ageReason'], array_keys((array) $before->json()));
         $before->assertJsonPath('listed', false)->assertJsonPath('shown', false);
 
-        $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$skills->key]], $as)->assertStatus(200)
+        $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$skills->key]], $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('listed', true)->assertJsonPath('shownFields', [$skills->key])->assertJsonPath('shown', true);
-        $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$unset->key, $adminNotes->key]], $as)
+        $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$unset->key, $adminNotes->key]], $this->withTagOf($path, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shownFields.0', 'shownFields.1']]]);
-        $this->callOperation('PUT', $path, ['listed' => true, 'showRoles' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['showRoles']]]);
-        $this->callOperation('PUT', $path, ['listed' => true, 'showEmail' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['showEmail']]]);
-        $this->callOperation('PUT', $path, ['showPhoto' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['listed']]]);
+        $this->callOperation('PUT', $path, ['listed' => true, 'showRoles' => true], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['showRoles']]]);
+        $this->callOperation('PUT', $path, ['listed' => true, 'showEmail' => true], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['showEmail']]]);
+        $this->callOperation('PUT', $path, ['showPhoto' => true], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['listed']]]);
 
         [, $other] = $this->member();
         $this->callOperation('GET', $path, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $path, ['listed' => false], $other)->assertStatus(404);
+        $this->callOperation('PUT', $path, ['listed' => false], $this->withTagOf($path, $other))->assertStatus(404);
         $this->assertSame([$skills->key], $this->directory->choicesOf($person)->shownFields);
         $this->assertTrue($this->directory->choicesOf($person)->listed);
     }
@@ -248,7 +248,7 @@ final class DirectoryTest extends DirectoryTestCase
     {
         ['person' => $person, 'headers' => $as] = $this->callers->withPersonalToken();
 
-        $this->callOperation('PUT', $this->personPath($person, 'directoryListing'), ['listed' => true], $as)->assertStatus(200)->assertJsonPath('listed', true)->assertJsonPath('shown', false);
+        $this->callOperation('PUT', $this->personPath($person, 'directoryListing'), ['listed' => true], $this->withTagOf($this->personPath($person, 'directoryListing'), $as))->assertStatus(200)->assertJsonPath('listed', true)->assertJsonPath('shown', false);
     }
 
     /**

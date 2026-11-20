@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Directory;
 
 use App\Http\Requests\Directory\SetPersonPhotoRequest;
-use App\Http\Resources\Directory\PersonPhoto;
-use App\Models\People\Person;
+use App\Http\Resources\People\Person;
+use App\Models\People\Person as PersonRecord;
 use App\Services\People\PersonPhotos;
+use App\Services\People\PersonViews;
+use App\Support\Api\Caller;
 use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 
@@ -20,20 +22,24 @@ final readonly class SetPersonPhoto
 {
     /**
      * @param  PersonPhotos  $photos  Keeps the photo.
+     * @param  PersonViews  $views  Reads what the answer says.
      */
-    public function __construct(private PersonPhotos $photos) {}
+    public function __construct(
+        private PersonPhotos $photos,
+        private PersonViews $views,
+    ) {}
 
     /**
      * Keep it.
      *
      * @param  SetPersonPhotoRequest  $request  The picture.
-     * @param  Person  $personId  The person the path names.
-     * @return PersonPhoto|Refusal A refusal with code `fileRefused` for a picture of a type not taken, too
-     *                             large or empty; `requestTooLarge` for a body past what one request may
-     *                             carry; `unavailable` when no file can be kept now, or when fewer bytes
-     *                             arrived than the call stated.
+     * @param  PersonRecord  $personId  The person the path names.
+     * @return Person|Refusal The person, as their read now gives them; A refusal with code `fileRefused` for a picture of a type not taken, too
+     *                        large or empty; `requestTooLarge` for a body past what one request may
+     *                        carry; `unavailable` when no file can be kept now, or when fewer bytes
+     *                        arrived than the call stated.
      */
-    public function __invoke(SetPersonPhotoRequest $request, Person $personId): PersonPhoto|Refusal
+    public function __invoke(SetPersonPhotoRequest $request, PersonRecord $personId): Person|Refusal
     {
         $sent = $request->sentFile($this->photos->largestBytes());
         if ($sent instanceof Refusal) {
@@ -44,6 +50,6 @@ final readonly class SetPersonPhoto
             return $kept->refusal();
         }
 
-        return $kept instanceof Refusal ? $kept : PersonPhoto::of($personId, $kept);
+        return $kept instanceof Refusal ? $kept : Person::of($this->views->of($personId, Caller::of($request)));
     }
 }

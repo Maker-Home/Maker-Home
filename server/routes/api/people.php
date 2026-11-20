@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\People\AddGuardian;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
@@ -37,6 +38,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $admin = static fn (Permission $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
@@ -68,7 +70,7 @@ Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
-Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201)]);
+Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
 // Whose badge a scanned code is, answered as a row of the list of people; the code is used once, and a code
 // refused is a failure of the check-in class (SEC-7). A person the caller may not see is answered not found (R129).
 Route::post('/people/identifications', [IdentifyPerson::class, '__invoke'])->middleware([
@@ -77,19 +79,23 @@ Route::post('/people/identifications', [IdentifyPerson::class, '__invoke'])->mid
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::CredentialNotAccepted),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
 Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
     ...$member(Permission::MembersPersonUpdate),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked, RefusalCode::OwnRecord, RefusalCode::DateOfBirthOnRecord, RefusalCode::Unavailable),
+    RequireIfMatch::of('personId'),
 ]);
 Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
+    RequireIfMatch::of('personId'),
 ]);
 Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
+    RequireIfMatch::of('personId'),
 ]);
 // A student's fields that their course lists, set by an instructor of it: the one decider of a course's fields reaches the
 // person for any field (R129), and the operation asks it again for the course named and each field sent.
@@ -99,6 +105,7 @@ Route::patch('/people/{personId}/courseFields', [SetPersonCourseFields::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    RequireIfMatch::of('personId'),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 // Only a caller who lists every person compares records, which the operation asks: an instructor's students are no list to compare.
@@ -119,22 +126,29 @@ Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invok
 Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMerge),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::LegalNameConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered, RefusalCode::Unavailable),
+    // A merge takes both people's ledger locks before the kept person's row, as the merge itself does.
+    RequireIfMatch::of('personMerge'),
 ]);
 Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMergeWithSignIn, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::LegalNameConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered, RefusalCode::Unavailable),
+    // A merge takes both people's ledger locks before the kept person's row, as the merge itself does.
+    RequireIfMatch::of('personMerge'),
 ]);
 Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonSuspend, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::AlreadySuspended, RefusalCode::Unavailable),
+    RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware([
-    ...$naming(Permission::MembersPersonSuspend, Reauthentication::Recent),
+    ...$admin(Permission::MembersPersonSuspend, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('personId'),
 ]);
 Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
     ...$naming(Permission::MembersGuardianManage),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware($naming(Permission::MembersGuardianManage));
+Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(Permission::MembersGuardianManage), RequireIfMatch::none(NoIfMatch::SetMember)]);
 Route::get('/households/{householdId}', [ReadHousehold::class, '__invoke'])->middleware($member(Permission::MembersMembershipView));

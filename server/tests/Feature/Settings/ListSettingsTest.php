@@ -107,7 +107,7 @@ final class ListSettingsTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         foreach ([1, 2] as $value) {
-            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200);
+            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
         $cursor = $this->callOperation('GET', '/api/v1/auditEntries?recordType=setting&recordId='.$recordId.'&limit=1', headers: $as)->assertStatus(200)->json('nextCursor');

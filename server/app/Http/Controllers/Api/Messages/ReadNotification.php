@@ -34,6 +34,6 @@ final readonly class ReadNotification
      */
     public function __invoke(NotificationEntry $notificationKey): Notification
     {
-        return Notification::of($notificationKey, $this->roles->roleIdsOf($notificationKey), $this->wordings->wordingsOf($notificationKey), $this->wordings->sharedPlacesOf($notificationKey));
+        return Notification::read($notificationKey, $this->roles, $this->wordings);
     }
 }

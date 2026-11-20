@@ -80,11 +80,11 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $unexpected = $this->makeKey($admin['headers'], ['system.job.view']);
         $revoked = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
         $cleared = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
         $this->travel(5)->minutes();
         $this->runJob();
         $this->assertCount(1, $this->about(HookName::IntegrationQuiet, $cleared['id']));
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$cleared['id'], ['heartbeatIntervalSeconds' => null], $admin['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$cleared['id'], ['heartbeatIntervalSeconds' => null], $this->withTagOf('/api/v1/integrationKeys/'.$cleared['id'], $admin['headers']))->assertStatus(200);
         $this->runJob();
 
         $this->assertSame([], $this->about(HookName::IntegrationQuiet, $unexpected['id']));

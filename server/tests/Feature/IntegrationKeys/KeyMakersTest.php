@@ -53,7 +53,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
         $this->assertSame([$working['id'], $ending['id'], $revoked['id']], array_values(array_intersect($this->outliving(), [$revoked['id'], $ending['id'], $working['id']])));
 
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->viewer ?? [])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $this->viewer ?? []))->assertStatus(200);
         $this->travel(3)->days();
         $this->viewer = null;
 
@@ -100,7 +100,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $stale = $keys->find($made['id']);
         $this->assertInstanceOf(IntegrationKey::class, $stale);
 
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $admin['headers']))->assertStatus(200);
         $keys->revoke($stale);
         $replaced = $keys->replace($stale, $admin['person']->publicId());
         $changed = $keys->change($stale, 'Renamed late', false, null);
@@ -167,7 +167,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.job.view']);
         $other = $this->admin();
 
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $other['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $other['headers']))->assertStatus(200);
 
         $this->assertSame([['integrationKeyId' => $made['id'], 'madeByPersonId' => $maker['personId']]], $this->announced(HookName::IntegrationKeyRevoked));
     }

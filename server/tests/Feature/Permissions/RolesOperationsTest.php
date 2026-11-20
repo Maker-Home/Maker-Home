@@ -161,8 +161,8 @@ final class RolesOperationsTest extends PermissionsTestCase
         $body = ['name' => 'Nope', 'levels' => self::NO_LEVELS, 'permissionsApart' => []];
 
         $this->callOperation('POST', '/api/v1/roles', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'Nope'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'Nope'], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', '/api/v1/roles/'.$role->public_id, headers: $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/roles', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
@@ -190,14 +190,14 @@ final class RolesOperationsTest extends PermissionsTestCase
         $holderAs = $this->signedIn($holder);
         $this->callOperation('GET', '/api/v1/roles', headers: $holderAs)->assertStatus(403);
 
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['levels' => [...self::NO_LEVELS, 'system' => 'view']], $as)
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['levels' => [...self::NO_LEVELS, 'system' => 'view']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))
             ->assertStatus(200)->assertJsonPath('name', $role->name)->assertJsonPath('levels.system', 'view')->assertJsonPath('levels.events', 'none');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => ['reports.personalData.export']], $as)
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => ['reports.personalData.export']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))
             ->assertStatus(200)->assertJsonPath('permissionsApart', ['reports.personalData.export'])->assertJsonPath('levels.system', 'view');
 
         $this->callOperation('GET', '/api/v1/roles', headers: $holderAs)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'X', 'type' => 'y'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, [], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'X', 'type' => 'y'], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->callOperation('PATCH', '/api/v1/roles/'.$this->ids->next()->value, ['name' => 'X'], $as)->assertStatus(404);
     }
 
@@ -210,7 +210,7 @@ final class RolesOperationsTest extends PermissionsTestCase
             $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
             $this->assertInstanceOf(Role::class, $role);
 
-            $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => []], $as)
+            $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => []], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))
                 ->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
         });
     }
@@ -222,9 +222,9 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->give($this->person(), $held);
         $free = $this->role();
 
-        $this->callOperation('DELETE', '/api/v1/roles/'.$held->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'roleStillHeld');
-        $this->callOperation('DELETE', '/api/v1/roles/'.$free->public_id, headers: $as)->assertStatus(204)->assertContent('');
-        $this->callOperation('DELETE', '/api/v1/roles/'.$free->public_id, headers: $as)->assertStatus(404);
+        $this->callOperation('DELETE', '/api/v1/roles/'.$held->public_id, headers: $this->withTagOf('/api/v1/roles/'.$held->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleStillHeld');
+        $this->callOperation('DELETE', '/api/v1/roles/'.$free->public_id, headers: $this->withTagOf('/api/v1/roles/'.$free->public_id, $as))->assertStatus(204)->assertContent('');
+        $this->callOperation('DELETE', '/api/v1/roles/'.$free->public_id, headers: $this->withTagOf('/api/v1/roles/'.$free->public_id, $as))->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/roles/'.$held->public_id.'?force=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['force']]]);
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $free->public_id)->orderBy('sequence')->pluck('action')->all());
     }
@@ -249,16 +249,16 @@ final class RolesOperationsTest extends PermissionsTestCase
         $path = '/api/v1/roles/'.$held->public_id;
 
         $carried = array_map(static fn (Permission $permission): string => $permission->value, $this->app->make(RoleHoldings::class)->apartOf([$systemAdmin])[$systemAdmin->id] ?? []);
-        $this->callOperation('PATCH', '/api/v1/roles/'.$systemAdmin->public_id, ['permissionsApart' => [...$carried, 'members.person.suspend']], $as)
+        $this->callOperation('PATCH', '/api/v1/roles/'.$systemAdmin->public_id, ['permissionsApart' => [...$carried, 'members.person.suspend']], $this->withTagOf('/api/v1/roles/'.$systemAdmin->public_id, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', $path, ['permissionsApart' => ['members.person.suspend', 'reports.personalData.export']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $path, ['permissionsApart' => ['members.person.suspend', 'reports.personalData.export']], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->assertNotContains('members.person.suspend', DB::table('role_permissions_apart')->where('role_id', $systemAdmin->id)->pluck('permission')->all());
         $this->assertSame('edit', $held->fresh()?->events_level);
 
-        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $as)
+        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $this->withTagOf($path, $as))
             ->assertStatus(200)->assertJsonPath('levels.events', 'view')->assertJsonPath('permissionsApart', []);
-        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $this->signedIn($this->admin()))
+        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $this->withTagOf($path, $this->signedIn($this->admin())))
             ->assertStatus(200)->assertJsonPath('levels.events', 'manage');
     }
 
@@ -269,7 +269,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $before = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->json('updatedAt');
         $this->travelTo(CarbonImmutable::now()->addMinutes(5));
 
-        $after = $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => ['members.person.suspend']], $as)->assertStatus(200)->json('updatedAt');
+        $after = $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => ['members.person.suspend']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(200)->json('updatedAt');
 
         $this->assertIsString($before);
         $this->assertIsString($after);

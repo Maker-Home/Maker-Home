@@ -232,11 +232,11 @@ foreach (\$values as \$value) {
 \$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","secret":false,"isSet":true,"type":"structured","keyed":false,"value":{},"updatedAt":null,"default":{}}'));
 foreach (\$read as \$value) {
     \$transport->answers[] = \$answer;
-    \$client->setSetting('sample', new SetSettingRequest(\$value));
+    \$client->setSetting('sample', new SetSettingRequest(\$value), '"r0123456789abcdef0123456789abcdef"');
 }
 foreach (\$read as \$value) {
     \$transport->answers[] = \$answer;
-    \$client->changeSetting('sample', new ChangeSettingRequest(\$value));
+    \$client->changeSetting('sample', new ChangeSettingRequest(\$value), '"r0123456789abcdef0123456789abcdef"');
 }
 
 echo json_encode([

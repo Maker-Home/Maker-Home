@@ -29,15 +29,16 @@ final class PersonPhotoTest extends DirectoryTestCase
     {
         [$person, $as] = $this->signedIn();
         $path = $this->personPath($person, 'photo');
-        $this->callOperationWithBody('PUT', $path, self::png(4, 4).random_bytes(900), 'image/gif', $as)->assertStatus(200);
+        $this->callOperationWithBody('PUT', $path, self::png(4, 4).random_bytes(900), 'image/gif', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         $picture = self::png(6, 3).random_bytes(2000);
 
-        $kept = $this->callOperationWithBody('PUT', $path, $picture, 'application/octet-stream', $as)->assertStatus(200);
+        $kept = $this->callOperationWithBody('PUT', $path, $picture, 'application/octet-stream', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
-        $this->assertSame(['personId', 'type', 'sizeBytes', 'keptAt'], array_keys((array) $kept->json()));
-        $this->assertSame(['png', strlen($picture)], [$kept->json('type'), $kept->json('sizeBytes')], 'Its type is read from its bytes, never from what it is said to be.');
+        $kept->assertJsonPath('id', $person->public_id)->assertJsonPath('hasPhoto', true);
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('etag'), $kept->json('etag'), 'The person is answered with the tag their read now gives.');
         $photo = $this->stored(PersonPhoto::class)->where('person_id', $person->id)->sole();
         $file = $this->stored(StoredFile::class)->where('purpose', PersonPhotos::PURPOSE)->where('owner_id', $photo->id)->sole();
+        $this->assertSame(['png', strlen($picture)], [$file->file_type->value, $file->size_bytes], 'Its type is read from its bytes, never from what it is said to be.');
         $this->assertNotNull($file->encrypted_key, 'A photo replaced leaves one file, kept encrypted.');
 
         $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
@@ -52,10 +53,12 @@ final class PersonPhotoTest extends DirectoryTestCase
         [$person, $as] = $this->signedIn();
         $path = $this->personPath($person, 'photo');
 
-        $this->callOperationWithBody('PUT', $path, self::jpeg(640, 480), 'image/jpeg', $as)->assertStatus(200)->assertJsonPath('type', 'jpeg');
-        $this->callOperationWithBody('PUT', $path, self::webp(480, 640), 'image/webp', $as)->assertStatus(200)->assertJsonPath('type', 'webp');
+        $this->callOperationWithBody('PUT', $path, self::jpeg(640, 480), 'image/jpeg', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+        $this->assertSame('jpeg', $this->keptType($person));
+        $this->callOperationWithBody('PUT', $path, self::webp(480, 640), 'image/webp', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+        $this->assertSame('webp', $this->keptType($person));
         $gif = 'GIF89a'.pack('vv', 2, 2)."\x80\0\0\0\0\0\xFF\xFF\xFF,\0\0\0\0\x02\0\x02\0\0\x02\x02D\x01\0;";
-        $this->callOperationWithBody('PUT', $path, $gif, 'image/gif', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+        $this->callOperationWithBody('PUT', $path, $gif, 'image/gif', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
 
         $this->assertSame('webp', $this->app->make(PersonPhotos::class)->fileOf($person)?->file_type->value, 'A refused picture leaves the photo kept before.');
     }
@@ -68,17 +71,18 @@ final class PersonPhotoTest extends DirectoryTestCase
         $largest = $head.str_repeat("\xA5", max(0, PersonPhotos::MAX_BYTES - strlen($head)));
         $over = $largest."\xA5";
 
-        $this->callOperationWithBody('PUT', $path, $over, 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+        $this->callOperationWithBody('PUT', $path, $over, 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         foreach ([[PersonPhotos::MAX_WIDTH + 1, 10], [10, PersonPhotos::MAX_HEIGHT + 1]] as [$width, $height]) {
-            $this->callOperationWithBody('PUT', $path, self::png($width, $height), 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
-            $this->callOperationWithBody('PUT', $path, self::jpeg($width, $height), 'image/jpeg', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+            $this->callOperationWithBody('PUT', $path, self::png($width, $height), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+            $this->callOperationWithBody('PUT', $path, self::jpeg($width, $height), 'image/jpeg', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         }
-        $this->callOperationWithBody('PUT', $path, self::PNG.random_bytes(500), 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
-        $this->callOperationWithBody('PUT', $path, "\xFF\xD8\xFF\xE0".random_bytes(500), 'image/jpeg', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+        $this->callOperationWithBody('PUT', $path, self::PNG.random_bytes(500), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+        $this->callOperationWithBody('PUT', $path, "\xFF\xD8\xFF\xE0".random_bytes(500), 'image/jpeg', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $person->id)->count(), 'A refused picture leaves no photo record.');
 
-        $this->callOperationWithBody('PUT', $path, $largest, 'image/png', $as)->assertStatus(200)->assertJsonPath('sizeBytes', PersonPhotos::MAX_BYTES);
-        $this->callOperationWithBody('PUT', $path, self::png(PersonPhotos::MAX_WIDTH, PersonPhotos::MAX_HEIGHT), 'image/png', $as)->assertStatus(200);
+        $this->callOperationWithBody('PUT', $path, $largest, 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+        $this->assertSame(PersonPhotos::MAX_BYTES, $this->keptFile($person)->size_bytes);
+        $this->callOperationWithBody('PUT', $path, self::png(PersonPhotos::MAX_WIDTH, PersonPhotos::MAX_HEIGHT), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
     }
 
     public function test_a_body_past_what_one_request_carries_is_too_large_and_keeps_nothing(): void
@@ -86,7 +90,7 @@ final class PersonPhotoTest extends DirectoryTestCase
         [$person, $as] = $this->signedIn();
         $this->settings->set(LimitRequestSize::SETTING, 4000);
 
-        $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), self::png(3, 3).random_bytes(5000), 'image/png', $as)->assertStatus(413)->assertJsonPath('error.code', 'requestTooLarge');
+        $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), self::png(3, 3).random_bytes(5000), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(413)->assertJsonPath('error.code', 'requestTooLarge');
 
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $person->id)->count());
     }
@@ -96,7 +100,7 @@ final class PersonPhotoTest extends DirectoryTestCase
         [$person, $as] = $this->signedIn();
         $path = $this->personPath($person, 'photo');
 
-        $this->callOperationWithBody('PUT', $path, '%PDF-1.7 not a picture', 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+        $this->callOperationWithBody('PUT', $path, '%PDF-1.7 not a picture', 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $this->callOperationWithBody('PUT', $path.'?name=me', self::png(2, 2), 'image/png', $as)->assertStatus(400)->assertJsonPath('error.fields.name', 'The operation takes no such field.');
 
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $person->id)->count(), 'A refused picture leaves no photo record.');
@@ -110,8 +114,8 @@ final class PersonPhotoTest extends DirectoryTestCase
         $theirs = $this->photo($other);
 
         $this->callOperation('GET', $this->personPath($other, 'photo'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationWithBody('PUT', $this->personPath($other, 'photo'), self::png(2, 2), 'image/png', $as)->assertStatus(404);
-        $this->callOperation('DELETE', $this->personPath($other, 'photo'), headers: $as)->assertStatus(404);
+        $this->callOperationWithBody('PUT', $this->personPath($other, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
+        $this->callOperation('DELETE', $this->personPath($other, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
 
         $this->assertTheirs($other, $theirs);
     }
@@ -129,8 +133,8 @@ final class PersonPhotoTest extends DirectoryTestCase
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/photo', headers: $as);
             $read = $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
             $this->assertSame($unknown->getContent(), $read->getContent(), "{$who} is answered as for an id that names nobody.");
-            $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), self::png(2, 2), 'image/png', $as)->assertStatus(404);
-            $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
+            $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
+            $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
             $this->assertTheirs($person, $theirs);
         }
     }
@@ -142,9 +146,9 @@ final class PersonPhotoTest extends DirectoryTestCase
         $path = $this->personPath($minor, 'photo');
         $picture = self::png(5, 5);
 
-        $this->callOperationWithBody('PUT', $path, $picture, 'image/png', $as)->assertStatus(200);
+        $this->callOperationWithBody('PUT', $path, $picture, 'image/png', $this->withTagOf('/api/v1/people/'.$minor->public_id, $as))->assertStatus(200);
         $this->assertSame($picture, $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->streamedContent());
-        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf('/api/v1/people/'.$minor->public_id, $as))->assertStatus(200)->assertJsonPath('hasPhoto', false);
 
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $minor->id)->count());
     }
@@ -181,11 +185,11 @@ final class PersonPhotoTest extends DirectoryTestCase
         $this->photo($person);
         $photo = $this->stored(PersonPhoto::class)->where('person_id', $person->id)->sole();
 
-        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('hasPhoto', false);
 
         $this->assertSame(0, $this->stored(PersonPhoto::class)->whereKey($photo->id)->count());
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', PersonPhotos::PURPOSE)->where('owner_id', $photo->id)->count());
-        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
+        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
         $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
     }
 
@@ -247,5 +251,27 @@ final class PersonPhotoTest extends DirectoryTestCase
     private function sensitiveReads(string $personId): int
     {
         return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $personId)->where('operation_id', 'readPersonPhoto')->count();
+    }
+
+    /**
+     * The file of the photo a person gave.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function keptFile(Person $person): StoredFile
+    {
+        $photo = $this->stored(PersonPhoto::class)->where('person_id', $person->id)->sole();
+
+        return $this->stored(StoredFile::class)->where('purpose', PersonPhotos::PURPOSE)->where('owner_id', $photo->id)->sole();
+    }
+
+    /**
+     * The type the photo a person gave was kept as, read from its bytes.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function keptType(Person $person): string
+    {
+        return $this->keptFile($person)->file_type->value;
     }
 }

@@ -27,6 +27,6 @@ final readonly class ReadPersonTextConsent
      */
     public function __invoke(Person $personId): NotificationTextConsent
     {
-        return NotificationTextConsent::of($personId->publicId(), $this->consents->wording(), $this->consents->wordingVersion(), $this->consents->standing($personId), $this->consents->numberFor($personId) !== null);
+        return NotificationTextConsent::read($personId, $this->consents);
     }
 }

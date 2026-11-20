@@ -35,15 +35,17 @@ final class PrivatePhotoTest extends DirectoryTestCase
         $person = $this->people->withSignIn();
         [, $admin] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
         $path = $this->personPath($person, 'privatePhoto');
-        $this->callOperationWithBody('PUT', $path, self::png(4, 4).random_bytes(700), 'image/png', $admin)->assertStatus(200);
+        $this->callOperationWithBody('PUT', $path, self::png(4, 4).random_bytes(700), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(200);
         $picture = self::jpeg(640, 480).random_bytes(900);
 
-        $kept = $this->callOperationWithBody('PUT', $path, $picture, 'application/octet-stream', $admin)->assertStatus(200);
+        $kept = $this->callOperationWithBody('PUT', $path, $picture, 'application/octet-stream', $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(200);
 
-        $this->assertSame(['personId', 'type', 'sizeBytes', 'keptAt'], array_keys((array) $kept->json()));
-        $this->assertSame(['jpeg', strlen($picture)], [$kept->json('type'), $kept->json('sizeBytes')]);
+        $kept->assertJsonPath('id', $person->public_id);
+        $this->assertNotNull($kept->json('privatePhoto'), 'The person is answered with their private photo on record.');
         $photo = $this->stored(PersonPrivatePhoto::class)->where('person_id', $person->id)->sole();
-        $this->assertNotNull($this->stored(StoredFile::class)->where('purpose', PersonPrivatePhotos::PURPOSE)->where('owner_id', $photo->id)->sole()->encrypted_key, 'A photo replaced leaves one file, kept encrypted.');
+        $file = $this->stored(StoredFile::class)->where('purpose', PersonPrivatePhotos::PURPOSE)->where('owner_id', $photo->id)->sole();
+        $this->assertSame(['jpeg', strlen($picture)], [$file->file_type->value, $file->size_bytes]);
+        $this->assertNotNull($file->encrypted_key, 'A photo replaced leaves one file, kept encrypted.');
         [, $asOwn] = $this->signedIn(person: $person);
         foreach (['the person' => $asOwn, 'an admin' => $admin] as $who => $as) {
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
@@ -59,9 +61,9 @@ final class PrivatePhotoTest extends DirectoryTestCase
         $theirs = $this->privatePhoto($person);
         $this->photo($person);
 
-        $this->callOperationWithBody('PUT', $this->personPath($person, 'privatePhoto'), self::png(2, 2), 'image/png', $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationWithBody('PUT', $this->personPath($person, 'privatePhoto'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNotSame(204, $this->callOperation('DELETE', $this->personPath($person, 'privatePhoto'), headers: $as)->status(), 'No operation removes it.');
-        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
         $this->assertSame($theirs, $this->callOperation('GET', $this->personPath($person, 'privatePhoto'), headers: $as)->assertStatus(200)->streamedContent());
     }
@@ -70,7 +72,7 @@ final class PrivatePhotoTest extends DirectoryTestCase
     {
         [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
 
-        $this->callOperationWithBody('PUT', $this->personPath($admin, 'privatePhoto'), self::png(2, 2), 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->callOperationWithBody('PUT', $this->personPath($admin, 'privatePhoto'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $admin->id)->count());
     }
@@ -83,9 +85,9 @@ final class PrivatePhotoTest extends DirectoryTestCase
         [, $nameless] = $this->signedIn([Permission::MembersPrivatePhotoSet]);
         $path = $this->personPath($person, 'privatePhoto');
 
-        $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->callers->signedIn($admin, secondFactor: false)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $this->callers->signedIn($admin, secondFactor: false)['headers']))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $unknown = $this->callOperationWithBody('PUT', '/api/v1/people/'.$this->unknownId()->value.'/privatePhoto', self::png(2, 2), 'image/png', $nameless)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $nameless)->assertStatus(404)->getContent());
+        $this->assertSame($unknown->getContent(), $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $nameless))->assertStatus(404)->getContent());
 
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $person->id)->count());
     }
@@ -116,8 +118,8 @@ final class PrivatePhotoTest extends DirectoryTestCase
         [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
         $path = $this->personPath($person, 'privatePhoto');
 
-        $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', ['MH-Integration-Key' => $made->text->text()])->status(), 'A key alone never holds a permission for a person only.');
-        $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $personal)->status(), 'A personal token is shut out by its scope.');
+        $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, ['MH-Integration-Key' => $made->text->text()]))->status(), 'A key alone never holds a permission for a person only.');
+        $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $personal))->status(), 'A personal token is shut out by its scope.');
 
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $person->id)->count());
     }

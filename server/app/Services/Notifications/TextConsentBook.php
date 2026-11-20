@@ -342,13 +342,14 @@ final readonly class TextConsentBook implements TextConsents
     }
 
     /**
-     * Take the lock a person's consent is written under.
+     * Take the lock a person's consent is written under, until the caller's transaction ends: every write of it
+     * takes it, and so does the check of a write's `If-Match` (docs/design.md API-26) before it reads the consent.
      *
      * @param  Person  $person  The person.
      *
      * @throws \RuntimeException When another write for the person holds it past the wait.
      */
-    private function lock(Person $person): void
+    public function lock(Person $person): void
     {
         if (! $this->locks->takeForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of the person\'s consent to texts held its lock.');

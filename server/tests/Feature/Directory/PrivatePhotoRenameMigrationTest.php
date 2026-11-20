@@ -154,6 +154,6 @@ final class PrivatePhotoRenameMigrationTest extends DirectoryTestCase
      */
     private function setPhoto(Person $person, array $as): TestResponse
     {
-        return $this->callOperationWithBody('PUT', $this->personPath($person, 'privatePhoto'), self::png(4, 4), 'image/png', $as);
+        return $this->callOperationWithBody('PUT', $this->personPath($person, 'privatePhoto'), self::png(4, 4), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 }

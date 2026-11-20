@@ -72,10 +72,10 @@ final class ClientOperationsTest extends SignInTestCase
         $client = $this->callers->client();
         $other = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
-        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $this->withTagOf($path, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->prove($admin, 'changeClient', ['clientId' => $other['client']->public_id]);
 
-        $response = $this->callOperation('PATCH', $path, ['returnAddresses' => ['https://elsewhere.example.org/back']], $admin['headers']);
+        $response = $this->callOperation('PATCH', $path, ['returnAddresses' => ['https://elsewhere.example.org/back']], $this->withTagOf($path, $admin['headers']));
 
         $response->assertStatus(200)->assertJsonPath('returnAddresses', ['https://elsewhere.example.org/back'])->assertJsonPath('name', $client['client']->name);
         $this->assertSame(1, $this->entries('client', $client['client']->public_id, 'updated'));
@@ -86,15 +86,15 @@ final class ClientOperationsTest extends SignInTestCase
         $admin = $this->admin();
         $client = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertFalse((bool) DB::table('oauth_clients')->where('public_id', $client['client']->public_id)->value('revoked'));
         $this->prove($admin, 'removeClient', ['clientId' => $client['client']->public_id]);
 
-        $response = $this->callOperation('DELETE', $path, headers: $admin['headers']);
+        $response = $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']));
 
         $response->assertStatus(204);
         $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(404);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(404);
         $this->assertTrue((bool) DB::table('oauth_clients')->where('public_id', $client['client']->public_id)->value('revoked'), 'It is kept, revoked.');
     }
 
@@ -107,15 +107,15 @@ final class ClientOperationsTest extends SignInTestCase
 
         $this->callOperation('GET', '/api/v1/clients', headers: $plain['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path, headers: $plain['headers'])->assertStatus(403);
-        $this->callOperation('DELETE', $path, headers: $plain['headers'])->assertStatus(403);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $plain['headers']))->assertStatus(403);
         $this->callOperation('GET', '/api/v1/clients?name=x', headers: $admin['headers'])->assertStatus(400);
         $this->callOperation('GET', $path.'?full=1', headers: $admin['headers'])->assertStatus(400);
         $this->callOperation('DELETE', $path.'?now=1', headers: $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/clients', ['name' => 'X', 'returnAddresses' => ['https://x.example.org/'], 'secret' => 'mine'], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
         $this->callOperation('POST', '/api/v1/clients', ['name' => 'X', 'returnAddresses' => ['not an address']], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', $path, [], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', $path, ['name' => 'X', 'grantTypes' => ['password']], $admin['headers'])->assertStatus(400);
+        $this->callOperation('PATCH', $path, [], $this->withTagOf($path, $admin['headers']))->assertStatus(400);
+        $this->callOperation('PATCH', $path, ['name' => 'X', 'grantTypes' => ['password']], $this->withTagOf($path, $admin['headers']))->assertStatus(400);
         $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('name', $client['client']->name);
     }
 
@@ -140,7 +140,7 @@ final class ClientOperationsTest extends SignInTestCase
             $this->callOperation('POST', '/api/v1/clients', ['name' => 'Refused', 'returnAddresses' => [$address]], $admin['headers'])
                 ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
             $this->prove($admin, 'changeClient', ['clientId' => $client['client']->public_id]);
-            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['returnAddresses' => [$address]], $admin['headers'])
+            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['returnAddresses' => [$address]], $this->withTagOf('/api/v1/clients/'.$client['client']->public_id, $admin['headers']))
                 ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
         }
         $this->prove($admin, 'registerClient', []);

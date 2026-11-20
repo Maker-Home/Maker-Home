@@ -66,7 +66,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $admin['headers'])->assertStatus(200);
         $list = $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200);
-        $changed = $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$id, ['name' => 'Door program, renamed'], $admin['headers'])->assertStatus(200);
+        $changed = $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$id, ['name' => 'Door program, renamed'], $this->withTagOf('/api/v1/integrationKeys/'.$id, $admin['headers']))->assertStatus(200);
         $byKey = $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $this->withKey($key))->assertStatus(200);
         foreach ([$read, $list, $changed, $byKey] as $later) {
             $this->assertStringNotContainsString($secret, (string) $later->getContent(), 'No later answer carries the secret.');
@@ -168,7 +168,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'heartbeatIntervalSeconds' => $tooLong], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
         $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => IntegrationKeyFields::MOST_EXPECTED_SECONDS]);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['heartbeatIntervalSeconds' => 3_000_000_000], $admin['headers'])
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['heartbeatIntervalSeconds' => 3_000_000_000], $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $admin['headers']))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
     }
 

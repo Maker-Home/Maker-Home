@@ -148,7 +148,7 @@ final class KeyPrivatePhotoTest extends DirectoryTestCase
      */
     private function setPhoto(Person $person, array $headers): TestResponse
     {
-        return $this->callOperationWithBody('PUT', $this->personPath($person, 'privatePhoto'), self::png(4, 4), 'image/png', $headers);
+        return $this->callOperationWithBody('PUT', $this->personPath($person, 'privatePhoto'), self::png(4, 4), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
     }
 
     /**

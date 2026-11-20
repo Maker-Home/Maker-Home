@@ -496,10 +496,11 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             'mergePeopleWithSignIn' => ['/api/v1/people/'.$kept->public_id.'/signInMerges', static fn (string $id): array => ['mergedPersonId' => $id, 'keepSignInOfPersonId' => $kept->public_id]],
         ];
         foreach ($calls as $operation => [$path, $body]) {
+            $tagged = $this->withTagOf(dirname($path), $as);
             $rows = $this->rowCounts();
 
-            $nobody = $this->callOperation('POST', $path, $body($unknown), $as);
-            $merged = $this->callOperation('POST', $path, $body($hidden->public_id), $as);
+            $nobody = $this->callOperation('POST', $path, $body($unknown), $tagged);
+            $merged = $this->callOperation('POST', $path, $body($hidden->public_id), $tagged);
 
             $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'), $operation);
             $this->assertSame($nobody->getContent(), $merged->getContent(), "{$operation} answers a hidden person in its body as for nobody.");

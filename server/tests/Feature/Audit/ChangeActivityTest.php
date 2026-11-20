@@ -36,7 +36,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         [$admin, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
         $this->travel(1)->minutes();
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Shown Name'], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Shown Name'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
         $response = $this->changes($person, $as)->assertStatus(200);
 
@@ -72,7 +72,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         [$admin, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
         $this->travel(1)->minutes();
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Hidden By'], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Hidden By'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         // The source is made the first time the type is asked, with whose names the caller may see: here, nobody's.
         $this->app->instance(VisibleClassesOfMany::class, new class implements VisibleClassesOfMany
         {
@@ -104,7 +104,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         $person = $this->people->person();
         $this->travel(1)->minutes();
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Key Name'], $key['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Key Name'], $this->withTagOf('/api/v1/people/'.$person->public_id, $key['headers']))->assertStatus(200);
 
         $response = $this->changes($person, $as)->assertStatus(200);
         $response->assertJsonPath('items.0.what', 'changed')->assertJsonPath('items.0.byKey', $key['id']);
@@ -119,7 +119,7 @@ final class ChangeActivityTest extends MembershipsTestCase
             if ($index === 2) {
                 $this->travel(1)->minutes();
             }
-            $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Name '.$name], $as)->assertStatus(200);
+            $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Name '.$name], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         }
         $whole = $this->changes($person, $as)->assertStatus(200)->json('items.*.recordId');
         $this->assertSame($this->entryIds($person), $whole);

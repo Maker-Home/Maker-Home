@@ -117,17 +117,18 @@ final class ShellAccessMergeTest extends PermissionsTestCase
         $uri = '/api/v1/people/'.$kept->public_id.'/signInMerges';
         $body = ['mergedPersonId' => $listed->public_id, 'keepSignInOfPersonId' => $listed->public_id];
 
-        $refused = $this->callOperation('POST', $uri, $body, $this->signedIn($manager));
+        $refused = $this->callOperation('POST', $uri, $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $this->signedIn($manager)));
 
         $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.setting.manage');
         $this->assertNull($this->stored(Person::class)->whereKey($listed->id)->value('merged_into_person_id'));
         $this->assertTrue($this->listed()[$listed->public_id] ?? null, 'The list is as it was.');
         $admin = $this->admin();
         $this->give($admin, $this->role(['members' => Level::Manage->value], [Permission::MembersPersonMergeWithSignIn]));
-        $this->callOperation('POST', $uri, $body, $this->signedIn($admin))->assertStatus(200);
+        $this->callOperation('POST', $uri, $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $this->signedIn($admin)))->assertStatus(200);
         $this->assertSame([$kept->public_id => true], array_intersect_key($this->listed(), [$listed->public_id => true, $kept->public_id => true]));
         $unlisted = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $this->callOperation('POST', '/api/v1/people/'.$this->person()->public_id.'/signInMerges', ['mergedPersonId' => $unlisted->public_id, 'keepSignInOfPersonId' => $unlisted->public_id], $this->signedIn($manager))
+        $into = $this->person();
+        $this->callOperation('POST', '/api/v1/people/'.$into->public_id.'/signInMerges', ['mergedPersonId' => $unlisted->public_id, 'keepSignInOfPersonId' => $unlisted->public_id], $this->withTagOf('/api/v1/people/'.$into->public_id, $this->signedIn($manager)))
             ->assertStatus(200);
     }
 

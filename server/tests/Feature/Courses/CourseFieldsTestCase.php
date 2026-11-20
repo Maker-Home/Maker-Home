@@ -138,7 +138,7 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      */
     protected function setFields(Person $person, Course|string $course, array $fields, array $as): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/courseFields', ['course' => $course instanceof Course ? $course->public_id : $course, ...$fields], $as);
+        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/courseFields', ['course' => $course instanceof Course ? $course->public_id : $course, ...$fields], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 
     /**
@@ -150,7 +150,7 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      */
     protected function setPhoto(Person $person, array $as): TestResponse
     {
-        return $this->callOperationWithBody('PUT', '/api/v1/people/'.$person->public_id.'/privatePhoto', self::png(), 'image/png', $as);
+        return $this->callOperationWithBody('PUT', '/api/v1/people/'.$person->public_id.'/privatePhoto', self::png(), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 
     /**

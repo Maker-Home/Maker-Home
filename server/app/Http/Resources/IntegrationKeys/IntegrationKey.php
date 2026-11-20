@@ -9,6 +9,7 @@ use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
+use App\Support\Contract\Derived;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\PublicId;
@@ -55,20 +56,20 @@ final readonly class IntegrationKey
         public ?\DateTimeInterface $expiresAt,
         public ?PersonSummary $madeBy,
         public \DateTimeInterface $createdAt,
-        public ?\DateTimeInterface $lastUsedAt,
+        #[Derived] public ?\DateTimeInterface $lastUsedAt,
         public ?int $heartbeatIntervalSeconds,
-        public bool $quiet,
+        #[Derived] public bool $quiet,
         public ?\DateTimeInterface $revokedAt,
-        public IntegrationKeyState $state,
+        #[Derived] public IntegrationKeyState $state,
         public IntegrationKeyType $type,
-        public array $permissionsHeld,
-        public bool $outlivesMaker,
-        public bool $readsPersonalData,
-        public array $unusualUses,
+        #[Derived] public array $permissionsHeld,
+        #[Derived] public bool $outlivesMaker,
+        #[Derived] public bool $readsPersonalData,
+        #[Derived] public array $unusualUses,
         public bool $firstParty,
         public ?PublicId $clientId,
-        public ?string $clientName,
-        public ?string $clientVersion,
+        #[Derived] public ?string $clientName,
+        #[Derived] public ?string $clientVersion,
     ) {}
 
     /**

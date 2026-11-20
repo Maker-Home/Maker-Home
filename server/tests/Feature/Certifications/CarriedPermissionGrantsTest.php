@@ -201,7 +201,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->travel(self::VALIDITY_DAYS + 3)->days();
         [, $asMerger] = $this->signedIn([Permission::MembersPersonMerge, Permission::MembersPersonView]);
         [, $asAdmin] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $merge = fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $as);
+        $merge = fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $as));
 
         $merge($asMerger)->assertStatus(403)->assertJsonPath('error.code', 'roleHolder')
             ->assertJsonPath('error.message', "The record merged away holds {$steward->name}, which carries permissions, so a system admin merges them.");

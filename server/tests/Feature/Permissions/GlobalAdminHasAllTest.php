@@ -152,16 +152,16 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $levels = ['members' => 'none', 'money' => 'manage', 'events' => 'view', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'];
         $path = '/api/v1/roles/'.$role->public_id;
 
-        $this->callOperation('PATCH', $path, ['levels' => $levels], $as)->assertStatus(422)
+        $this->callOperation('PATCH', $path, ['levels' => $levels], $this->withTagOf($path, $as))->assertStatus(422)
             ->assertJsonPath('error.code', 'roleHasAllPermissions')->assertJsonPath('error.message', 'This role has all permissions, so its levels cannot be changed.');
-        $this->callOperation('PATCH', $path, ['name' => 'Renamed '.$this->ids->next()->value, 'levels' => $levels], $as)->assertStatus(422)->assertJsonPath('error.code', 'roleHasAllPermissions');
+        $this->callOperation('PATCH', $path, ['name' => 'Renamed '.$this->ids->next()->value, 'levels' => $levels], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'roleHasAllPermissions');
         $this->assertSame('none', $this->stored(Role::class)->findOrFail($role->id)->money_level);
 
         $name = 'Renamed '.$this->ids->next()->value;
-        $this->callOperation('PATCH', $path, ['name' => $name, 'levels' => [...$levels, 'money' => 'none']], $as)->assertStatus(200)->assertJsonPath('name', $name);
-        $this->callOperation('PATCH', $path, ['name' => $name.' again'], $as)->assertStatus(200)->assertJsonPath('name', $name.' again');
+        $this->callOperation('PATCH', $path, ['name' => $name, 'levels' => [...$levels, 'money' => 'none']], $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('name', $name);
+        $this->callOperation('PATCH', $path, ['name' => $name.' again'], $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('name', $name.' again');
         $plain = $this->role(['events' => 'view']);
-        $this->callOperation('PATCH', '/api/v1/roles/'.$plain->public_id, ['levels' => $levels], $as)->assertStatus(200)->assertJsonPath('levels.money', 'manage');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$plain->public_id, ['levels' => $levels], $this->withTagOf('/api/v1/roles/'.$plain->public_id, $as))->assertStatus(200)->assertJsonPath('levels.money', 'manage');
     }
 
     public function test_a_key_made_by_a_global_admin_may_be_given_any_permission_a_role_gives_and_none_only_a_relationship_gives(): void

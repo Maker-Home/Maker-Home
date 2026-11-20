@@ -41,7 +41,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $path = '/api/v1/people/'.$member->public_id;
 
         $this->callOperation('GET', $path, headers: $read)->assertStatus(200)->assertJsonPath('id', $member->public_id);
-        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0101'], $read)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes')
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0101'], $this->withTagOf($path, $read))->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes')
             ->assertJsonPath('error.message', 'This token was not given Members: read and change. Make a new token that includes it.')
             ->assertJsonPath('error.devMessage', "The token's scopes do not include membersChange, which this operation needs (API-24).");
         $this->callOperation('GET', $path.'/eventRegistrations', headers: $read)->assertStatus(403)
@@ -49,7 +49,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->assertNotSame('+1 555 020 0101', $this->callOperation('GET', $path, headers: $read)->json('phone'), 'A refused change changes nothing.');
 
         $this->callOperation('GET', $path, headers: $change)->assertStatus(200);
-        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0102'], $change)->assertStatus(200)->assertJsonPath('phone', '+1 555 020 0102');
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0102'], $this->withTagOf($path, $change))->assertStatus(200)->assertJsonPath('phone', '+1 555 020 0102');
     }
 
     public function test_events_change_registers_for_a_priced_class_and_pays_only_with_money_change_and_money_read_never_pays(): void
@@ -85,7 +85,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $whole = ['Authorization' => 'Bearer '.$made->json('token')];
         $event = $this->membersClass(seats: 3, price: 2500);
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0103'], $whole)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0103'], $this->withTagOf('/api/v1/people/'.$member->public_id, $whole))->assertStatus(200);
         $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$whole, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $whole)->assertStatus(200)->assertJsonPath('scopes', ['everything']);
         $this->assertSame(['everything'], json_decode((string) DB::table('sign_in_sessions')->where('public_id', $made->json('personalToken.id'))->value('scopes'), true));
@@ -141,8 +141,8 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $path = '/api/v1/people/'.$minor->public_id;
 
         $this->callOperation('GET', $path, headers: $read)->assertStatus(200)->assertJsonPath('id', $minor->public_id);
-        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0104'], $read)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0105'], $change)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0104'], $this->withTagOf($path, $read))->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0105'], $this->withTagOf($path, $change))->assertStatus(200);
     }
 
     public function test_an_include_of_an_area_not_given_is_left_out_and_given_with_its_area(): void
@@ -237,7 +237,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $member = $this->member();
         $before = $this->callers->withPersonalToken($member);
         $this->keepScopes($before['session'], null);
-        $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0106'], $before['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0106'], $this->withTagOf('/api/v1/people/'.$member->public_id, $before['headers']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $before['headers'])->assertStatus(200)->assertJsonPath('scopes', ['everything']);
 
         $narrowed = $this->callers->withPersonalToken($member, [TokenScope::MembersRead]);
@@ -275,7 +275,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $member = $this->member();
         $made = $this->callers->withPersonalToken($member, [TokenScope::MembersChange, TokenScope::EventsRead]);
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0107'], $made['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0107'], $this->withTagOf('/api/v1/people/'.$member->public_id, $made['headers']))->assertStatus(200);
 
         $this->assertSame(['membersChange eventsRead'], DB::table('audit_entries')->where('sign_in_session_id', $made['session']->public_id)->distinct()->pluck('credential_scope')->all());
     }

@@ -16,6 +16,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SignIn\ChangeClient;
 use App\Http\Controllers\Api\SignIn\EndAllSignInSessions;
 use App\Http\Controllers\Api\SignIn\EndSignInSession;
@@ -39,6 +40,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Making a person's own personal token, and listing the choices for one: named in the path and checked
@@ -77,16 +79,17 @@ Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware
     ...$current(CheckScope::everyPersonalToken()),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
-Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($current(CheckScope::everyPersonalToken()));
+Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware([...$current(CheckScope::everyPersonalToken()), RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
 Route::post('/reauthenticationRequests', [RequestReauthentication::class, '__invoke'])->middleware([
     ...$current(),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked, RefusalCode::ReturnAddressRefused),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 
 Route::get('/people/{personId}/signInSessions', [ListSignInSessions::class, '__invoke'])->middleware($revoke());
-Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class, '__invoke'])->middleware($revoke());
-Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($revoke());
+Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class, '__invoke'])->middleware([...$revoke(), RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
+Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware([...$revoke(), RequireIfMatch::none(NoIfMatch::SetMember)]);
 
 Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($revoke());
 // Every person's live tokens, for a caller who holds the permission apart from any one person: each row only
@@ -104,19 +107,22 @@ Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__i
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($revoke());
+Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware([...$revoke(), RequireIfMatch::none(NoIfMatch::SetMember)]);
 
 Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(Permission::SystemClientView, Reauthentication::None));
 Route::post('/clients', [RegisterClient::class, '__invoke'])->middleware([
     ...$clients(Permission::SystemClientManage, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/clients/{clientId}', [ReadClient::class, '__invoke'])->middleware($clients(Permission::SystemClientView, Reauthentication::None));
 Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middleware([
     ...$clients(Permission::SystemClientManage, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('clientId'),
 ]);
 // Removing a client asks a reauthentication each time (D185): one call could otherwise lock everyone out.
-Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware($clients(Permission::SystemClientManage, Reauthentication::Recent));
+Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware([...$clients(Permission::SystemClientManage, Reauthentication::Recent), RequireIfMatch::of('clientId')]);

@@ -152,10 +152,10 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $endsAt = CarbonImmutable::now()->addDays(3)->startOfSecond();
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
 
-        $this->callOperation('PATCH', $path, ['endsAt' => $endsAt->format('Y-m-d\TH:i:sP')], $as)->assertStatus(200)->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'));
-        $this->callOperation('PATCH', $path, ['endsAt' => null], $as)->assertStatus(200)->assertJsonPath('endsAt', null);
-        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsAt']]]);
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'roleId' => $grant->public_id], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['roleId']]]);
+        $this->callOperation('PATCH', $path, ['endsAt' => $endsAt->format('Y-m-d\TH:i:sP')], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'));
+        $this->callOperation('PATCH', $path, ['endsAt' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('endsAt', null);
+        $this->callOperation('PATCH', $path, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsAt']]]);
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'roleId' => $grant->public_id], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['roleId']]]);
         $this->assertSame(['created', 'updated', 'updated'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $grant->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
@@ -167,8 +167,8 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $grant = $this->give($person, $this->role());
         $this->give($other, $this->role());
 
-        $underOther = $this->callOperation('PATCH', '/api/v1/people/'.$other->public_id.'/givenRoles/'.$grant->public_id, ['endsAt' => null], $as)->assertStatus(404);
-        $missing = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$this->ids->next()->value, ['endsAt' => null], $as)->assertStatus(404);
+        $underOther = $this->callOperation('PATCH', '/api/v1/people/'.$other->public_id.'/givenRoles/'.$grant->public_id, ['endsAt' => null], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
+        $missing = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$this->ids->next()->value, ['endsAt' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/people/'.$other->public_id.'/givenRoles/'.$grant->public_id, headers: $as)->assertStatus(404);
 
         $this->assertSame($missing->getContent(), $underOther->getContent());
@@ -199,7 +199,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $grant = $this->give($admin, $this->role());
         $path = '/api/v1/people/'.$admin->public_id.'/givenRoles/'.$grant->public_id;
 
-        $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
 
         $this->assertNull($this->stored(RoleGrant::class)->findOrFail($grant->id)->ends_at);
@@ -218,7 +218,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             $this->give($limited, $this->stored(Role::class)->findOrFail($grant->role_id), CarbonImmutable::now()->addDay());
 
             $this->callOperation('DELETE', $path, headers: $limitedAs)->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
-            $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $limitedAs)->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
+            $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $limitedAs))->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
             $this->assertNull($grant->fresh()?->ends_at);
         });
     }

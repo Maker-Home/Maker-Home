@@ -7,18 +7,23 @@ namespace App\Providers;
 use App\Console\Commands\OneOff\PeopleThroughKeyCommand;
 use App\Contracts\IntegrationKeys\KeySecretCheck;
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
+use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\AuditReader;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
+use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
@@ -28,7 +33,10 @@ use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Services\Queues\Facts\GoneQuiet;
+use App\Support\Api\Caller;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Hardware\Demonstration;
 use App\Support\IntegrationKeys\HashedSecretCheck;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
@@ -80,7 +88,8 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, resolve the part's path parameter, register its job, and schedule the jobs.
+     * Declare the settings, resolve the part's path parameter and register the key's answer a write's If-Match
+     * is compared with, register its job, and schedule the jobs.
      */
     public function boot(): void
     {
@@ -98,7 +107,9 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $checks->add(IntegrationKeySettings::DEMONSTRATION_MINUTES, SettingChecks::between(1, Demonstration::MOST_MINUTES));
         $checks->add(IntegrationKeySettings::BUILDING_NETWORK_RANGES, IntegrationKeySettings::buildingNetworkCheck());
 
-        $this->app->make(PathRecords::class)->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
+        $paths->registerAnswer('integrationKeyId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyAnswer => $this->app->make(KeyAnswers::class)->one($key, $caller)));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceQuietKeys::class);
         $this->app->make(NotificationCatalogue::class)->declare(KeySummaries::notification());

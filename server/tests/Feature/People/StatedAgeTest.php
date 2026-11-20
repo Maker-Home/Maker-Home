@@ -57,7 +57,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
 
         $person = $this->noAge();
         $this->state($person, 'adult', $this->signedIn($person))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.correct');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Name', 'statedAge' => 'adult'], $this->signedIn($person))->assertStatus(403);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Name', 'statedAge' => 'adult'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(403);
         $this->assertSame($person->display_name, $this->fresh($person)->display_name, 'Nothing sent beside it changed.');
 
         $own = $this->noAge();
@@ -93,7 +93,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
 
             $this->state($person, 'adult', $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->read($person, $as)->assertJsonPath('statedAge', null);
-            $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Changed While Pending'], $as)->assertStatus(200)->assertJsonPath('displayName', 'Changed While Pending');
+            $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Changed While Pending'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('displayName', 'Changed While Pending');
         } finally {
             DB::rollBack();
         }
@@ -140,7 +140,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
      */
     private function state(Person $person, ?string $statedAge, array $as): TestResponse
     {
-        $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['statedAge' => $statedAge], $as);
+        $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['statedAge' => $statedAge], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
         $this->app->forgetInstance(ChangePersonRequest::class);
 
         return $response;

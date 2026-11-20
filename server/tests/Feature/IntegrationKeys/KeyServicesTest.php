@@ -67,7 +67,7 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $this->assertNull($verifier->verify(KeyText::PREFIX.strrev($text->shortId).'_'.$text->secret, $this->address, null), 'A short id that names no key.');
         $this->assertNull($verifier->verify(KeyText::PREFIX.$text->shortId.'_'.strrev($text->secret), $this->address, null), 'A wrong secret.');
         $this->assertNull($verifier->verify(substr($made['key'], 0, -1), $this->address, null), 'Not the shape of a key.');
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $admin['headers']))->assertStatus(200);
         $this->assertNull($verifier->verify($made['key'], $this->address, null), 'A revoked key.');
     }
 

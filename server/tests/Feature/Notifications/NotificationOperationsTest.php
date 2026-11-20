@@ -108,7 +108,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $long = ['subject' => 'Password changed for {name}', 'body' => 'Dear {name}, your password changed at {when}.'];
         $shortBefore = $this->callOperation('GET', '/api/v1/notifications/security.passwordChanged', headers: $as)->json('shortVersion');
 
-        $response = $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => $long], $as);
+        $response = $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => $long], $this->withTagOf('/api/v1/notifications/security.passwordChanged', $as));
 
         $response->assertStatus(200)->assertJsonPath('longVersion', [...$long, 'channels' => ['email']])->assertJsonPath('shortVersion', $shortBefore);
         $this->assertAnswersAsDeclared($response);
@@ -123,7 +123,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $this->assertSame('Password changed for Sample Member Two', $this->outbox->to($this->emailOf($person))[0]->subject);
 
-        $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => ['subject' => 'Your password was changed', 'body' => 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.']], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => ['subject' => 'Your password was changed', 'body' => 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.']], $this->withTagOf('/api/v1/notifications/security.passwordChanged', $as))->assertStatus(200);
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->count(), 'Wording set back to the default leaves no row.');
     }
 
@@ -140,7 +140,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $changed = $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', [
             'longVersion' => ['subject' => 'Your password changed', 'body' => 'Dear {name}, your password changed at {when}.'],
             'shortVersion' => ['body' => 'The password of {name} changed at {when}.'],
-        ], $as);
+        ], $this->withTagOf('/api/v1/notifications/security.passwordChanged', $as));
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 
         $changed->assertStatus(200)->assertJsonPath('shortVersion.body', 'The password of {name} changed at {when}.')->assertJsonPath('longVersion.subject', 'Your password changed');
@@ -151,7 +151,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', [
             'longVersion' => ['subject' => 'Your password was changed', 'body' => $default],
             'shortVersion' => ['body' => $default],
-        ], $as)->assertStatus(200);
+        ], $this->withTagOf('/api/v1/notifications/security.passwordChanged', $as))->assertStatus(200);
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->count(), 'Both versions set back to the default leave no row.');
     }
 
@@ -161,9 +161,9 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [, $viewer] = $this->signedIn([Permission::MessagesNotificationView]);
         $body = ['longVersion' => ['subject' => 'S', 'body' => 'B']];
 
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $this->withTagOf('/api/v1/notifications/security.roleEnded', $viewer))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $this->withTagOf('/api/v1/notifications/security.roleEnded', $as))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.roleEnded')->count());
     }
 
@@ -185,7 +185,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $inSubject->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.subject']]]);
         $this->assertArrayNotHasKey('longVersion.body', (array) $inSubject->json('error.fields'), 'A value named in the subject is the subject\'s fault.');
         $secret = $this->declareNotification(secretParameters: ['link']);
-        $both = $this->callOperation('PATCH', '/api/v1/notifications/'.$secret->key, ['longVersion' => ['subject' => 'Open {link}', 'body' => 'Hello {nickname}.']], $as);
+        $both = $this->callOperation('PATCH', '/api/v1/notifications/'.$secret->key, ['longVersion' => ['subject' => 'Open {link}', 'body' => 'Hello {nickname}.']], $this->withTagOf('/api/v1/notifications/'.$secret->key, $as));
         $both->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.subject', 'longVersion.body']]]);
         $this->assertStringContainsString('nickname', (string) $both->json('error.fields')['longVersion.body'], 'Every fault of the wording is answered at once.');
         $this->assertStringContainsString('secret', (string) $both->json('error.fields')['longVersion.subject']);
@@ -196,9 +196,9 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertNotSame([], array_filter(array_keys((array) $byChannel->json('error.fields')), static fn (string $field): bool => str_starts_with($field, 'wording')), 'A wording by channel is a field the operation does not declare.');
         $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
-        $this->callOperation('PATCH', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, ['shortVersion' => ['body' => 'Your link: {link}']], $as)
+        $this->callOperation('PATCH', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, ['shortVersion' => ['body' => 'Your link: {link}']], $this->withTagOf('/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion']]]);
-        $this->callOperation('PATCH', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, ['longVersion' => ['subject' => 'New', 'body' => '{queueName} {link}']], $as)
+        $this->callOperation('PATCH', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, ['longVersion' => ['subject' => 'New', 'body' => '{queueName} {link}']], $this->withTagOf('/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
         $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['security.roleGiven', $secret->key, SignInPagesNotices::SIGN_IN_LINK, QueueSummaries::NEW_ITEM_KEY])->count());
     }
@@ -223,8 +223,8 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertSame(1, DB::table('notification_wordings')->where('notification_key', 'board.systemAdminMade')->count());
 
         $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => $default]], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'A role ended.']], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'Hello {name}. A role you had in {organization} ended at {when}.']], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'A role ended.']], $this->withTagOf('/api/v1/notifications/security.roleEnded', $as))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'Hello {name}. A role you had in {organization} ended at {when}.']], $this->withTagOf('/api/v1/notifications/security.roleEnded', $as))->assertStatus(200);
         $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['board.systemAdminMade', 'security.roleEnded'])->count(), 'A notice the person it is about receives may say less.');
     }
 
@@ -236,13 +236,13 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $directOnly = $this->transport(['carriesChat']);
         $path = '/api/v1/notifications/'.$entry->key;
 
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $directOnly->id->value, 'place' => 'placeholderChannel']]], $as)
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $directOnly->id->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sharedPlaces.0.pluginId']]]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $changed = $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $as);
+        $changed = $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as));
         $changed->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $as)
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as))
             ->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
     }
 
@@ -388,7 +388,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->callOperation('PATCH', '/api/v1/notifications/'.$entry->key, [
             'shortVersion' => ['body' => 'Edited: a change was made at {organization}.'],
             'sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => $place]],
-        ], $as)->assertStatus(200);
+        ], $this->withTagOf('/api/v1/notifications/'.$entry->key, $as))->assertStatus(200);
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $this->knownPerson()->public_id]));
 
         $posts = $this->outbox->to($place);

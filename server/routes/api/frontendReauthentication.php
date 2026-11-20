@@ -16,6 +16,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendReauthentication\AnswerReauthentication;
 use App\Http\Controllers\Api\FrontendReauthentication\AnswerReauthenticationByLink;
 use App\Http\Controllers\Api\FrontendReauthentication\BeginReauthentication;
@@ -28,6 +29,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Each acts on a reauthentication of the caller's own sign-in session: one asked by the call, or one its path names.
@@ -41,24 +43,29 @@ $own = static fn (bool $pathNamesReauthentication): array => [
 Route::post('/frontendReauthentications', [BeginReauthentication::class, '__invoke'])->middleware([
     ...$own(false),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/openedLinks', [OpenReauthenticationLink::class, '__invoke'])->middleware([
     ...$own(false),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendReauthentications/linkPresses', [AnswerReauthenticationByLink::class, '__invoke'])->middleware([
     ...$own(false),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/answers', [AnswerReauthentication::class, '__invoke'])->middleware([
     ...$own(true),
     DeclareRefusals::using(RefusalCode::PasswordTooShort),
     KeepsOwnTransactions::class,
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/links', [SendReauthenticationLink::class, '__invoke'])->middleware([
     ...$own(true),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

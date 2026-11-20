@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Roles\ChangeGivenRole;
 use App\Http\Controllers\Api\Roles\ChangeRole;
 use App\Http\Controllers\Api\Roles\CreateRole;
@@ -31,6 +32,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/permissions', [ListPermissions::class, '__invoke'])->middleware([
@@ -57,6 +59,7 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRoleView),
@@ -70,6 +73,7 @@ Route::patch('/roles/{roleId}', [ChangeRole::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::RoleHasAllPermissions),
+    RequireIfMatch::of('roleId'),
 ]);
 Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemGlobalAdmin),
@@ -77,6 +81,7 @@ Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RoleStillHeld, RefusalCode::NoticesGoToRole),
+    RequireIfMatch::of('roleId'),
 ]);
 Route::get('/givenRoles', [ListGivenRoles::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRoleView),
@@ -91,6 +96,7 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRoles, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld, RefusalCode::LimitNotAllowed, RefusalCode::Unavailable),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemGlobalAdmin),
@@ -98,6 +104,7 @@ Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::cl
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::LimitNotAllowed, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld),
+    RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
@@ -105,6 +112,7 @@ Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::clas
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::get('/people/{personId}/permissions', [ListPersonPermissions::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::SystemRoleView),

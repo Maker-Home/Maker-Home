@@ -8,8 +8,10 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\DirectoryAgeReason;
 use App\Models\People\Person;
+use App\Services\Directory\DirectoryListings;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Directory\ListingChoices;
 use App\Support\Directory\ShownEntry;
 use App\Support\PublicId;
@@ -37,8 +39,8 @@ final readonly class DirectoryListing implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showPhoto,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showCertifications,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public array $shownFields,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $shown,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?DirectoryAgeReason $ageReason,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] #[Derived] public bool $shown,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] #[Derived] public ?DirectoryAgeReason $ageReason,
     ) {}
 
     /**
@@ -52,6 +54,17 @@ final readonly class DirectoryListing implements PersonRecordAnswer
     public static function of(Person $person, ListingChoices $choices, ?ShownEntry $shown, ?DirectoryAgeReason $ageReason): self
     {
         return new self($person->publicId(), $choices->listed, $choices->showPhoto, $choices->showCertifications, $choices->shownFields, $shown !== null, $ageReason);
+    }
+
+    /**
+     * The answer for a person's listing as it stands now, as its read gives it.
+     *
+     * @param  Person  $person  The person.
+     * @param  DirectoryListings  $directory  Reads their choices and what the directory shows of them.
+     */
+    public static function read(Person $person, DirectoryListings $directory): self
+    {
+        return self::of($person, $directory->choicesOf($person), $directory->shownOf([$person])[$person->id] ?? null, $directory->ageReasonOf($person));
     }
 
     /**

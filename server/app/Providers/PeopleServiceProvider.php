@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\ChatAccounts;
@@ -45,8 +46,10 @@ use App\Services\People\OnFileAddresses;
 use App\Services\People\PeopleReferenceHolder;
 use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonAgeService;
+use App\Services\People\PersonMergeAnswer;
 use App\Services\People\PersonMergeService;
 use App\Services\People\PersonPathResolver;
+use App\Services\People\PersonReadAnswer;
 use App\Services\People\PersonRecordService;
 use App\Services\People\PersonRelationshipReader;
 use App\Services\People\PlanChildService;
@@ -118,10 +121,11 @@ final class PeopleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, resolve the part's path parameters, register the part's own
-     * holder, name the records whose kept-apart values in the trail are a person's fields, offer the
-     * people to search, declare and schedule the notice ahead of a change of age band, and declare the
-     * onboarding tool's roster type, whose reads the part owns.
+     * Declare the settings and their checks, resolve the part's path parameters and register the answers a
+     * write's If-Match is compared with (the person's, and the person a merge keeps), register the part's own
+     * holder, name the records whose kept-apart values in the trail are a person's fields, offer the people to
+     * search, declare and schedule the notice ahead of a change of age band, and declare the onboarding tool's
+     * roster type, whose reads the part owns.
      */
     public function boot(): void
     {
@@ -137,6 +141,8 @@ final class PeopleServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
+        $paths->registerAnswer(PersonReadAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PersonReadAnswer::class));
+        $paths->registerAnswer(PersonMergeAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(PersonMergeAnswer::class));
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 

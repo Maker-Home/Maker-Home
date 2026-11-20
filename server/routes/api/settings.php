@@ -22,6 +22,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/settings', [ListSettings::class, '__invoke'])->middleware([
@@ -42,6 +43,7 @@ Route::put('/settings/{settingKey}', [SetSetting::class, '__invoke'])->middlewar
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::KeyedSetting),
+    RequireIfMatch::of('settingKey'),
 ]);
 Route::patch('/settings/{settingKey}', [ChangeSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
@@ -49,6 +51,7 @@ Route::patch('/settings/{settingKey}', [ChangeSetting::class, '__invoke'])->midd
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotStructured),
+    RequireIfMatch::of('settingKey'),
 ]);
 Route::delete('/settings/{settingKey}', [ClearSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
@@ -56,4 +59,5 @@ Route::delete('/settings/{settingKey}', [ClearSetting::class, '__invoke'])->midd
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::KeyedSetting),
+    RequireIfMatch::of('settingKey'),
 ]);

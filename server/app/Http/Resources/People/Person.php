@@ -22,6 +22,7 @@ use App\Services\People\PersonViews;
 use App\Support\Api\SeenBeyondClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -64,7 +65,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public string $legalName;
 
     /** @var bool Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13). */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $legalNameLocked;
 
     /** @var ?string The address messages are sent to. It need not be the sign-in address. */
@@ -72,7 +73,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?string $email;
 
     /** @var bool Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14). */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $emailConfirmed;
 
     /** @var ?string Their phone number. */
@@ -88,7 +89,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?EmergencyContact $emergencyContact;
 
     /** @var list<ContactPoint> Each way the person can be reached and whether it works. Derived. */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public array $contactPoints;
 
     /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). */
@@ -100,11 +101,11 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public array $guardianOf;
 
     /** @var bool True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25). */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $inChargeElsewhere;
 
     /** @var ?\DateTimeInterface When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29). */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public ?\DateTimeInterface $importedAt;
 
     // Of the class the photo's purpose declares (PersonPhotos::purpose()), so it is given to exactly those
@@ -122,7 +123,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?StatedAge $statedAge;
 
     /** @var ?bool Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read. */
-    #[Visibility(VisibilityClass::Age)]
+    #[Visibility(VisibilityClass::Age)] #[Derived]
     public ?bool $under18;
 
     /** @var ?string The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20). */
@@ -130,7 +131,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?string $signInAddress;
 
     /** @var bool Whether the person has a second factor set up. */
-    #[Visibility(VisibilityClass::SignIn)]
+    #[Visibility(VisibilityClass::SignIn)] #[Derived]
     public bool $secondFactorSetUp;
 
     // Of the class the person sees of themselves and an admin who looks people up sees of anyone, so it
@@ -148,19 +149,19 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public bool $suspended;
 
     /** @var ?Standing Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6). */
-    #[Visibility(VisibilityClass::Account)]
+    #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?Standing $standing;
 
     /** @var ?PlanSummary The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6). */
-    #[Visibility(VisibilityClass::Account)]
+    #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?PlanSummary $plan;
 
     /** @var ?string The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6). */
-    #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)]
+    #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)] #[Derived]
     public ?string $paidThrough;
 
     /** @var ?\DateTimeInterface When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived. */
-    #[Visibility(VisibilityClass::Account)]
+    #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?\DateTimeInterface $registrationBlockedUntil;
 
     /** @var ?Suspension The suspension that holds now. */
@@ -192,7 +193,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?array $adminFields;
 
     /** @var bool Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read. */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $mayBeTexted;
 
     /** @var ?Household The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on. Null where they are in none. */
@@ -200,7 +201,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?Household $household;
 
     /** @var list<Membership> The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships). */
-    #[Visibility(VisibilityClass::Account)] #[ReadAlone]
+    #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?array $memberships;
 
     /** @var list<GivenRole> The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. */
@@ -208,11 +209,11 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?array $roles;
 
     /** @var ?NoShowWarning Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21). */
-    #[Visibility(VisibilityClass::Account)] #[ReadAlone]
+    #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?NoShowWarning $noShowWarning;
 
     /** @var LedgerBalance What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money. */
-    #[Visibility(VisibilityClass::Money)] #[ReadAlone]
+    #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived]
     public ?LedgerBalance $balance;
 
     /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */

@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Messages\AnswerPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\BeginPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
@@ -40,6 +41,7 @@ use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/notifications', [ListNotifications::class, '__invoke'])->middleware([
@@ -60,6 +62,7 @@ Route::patch('/notifications/{notificationKey}', [ChangeNotification::class, '__
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::WordingDropsParameter),
+    RequireIfMatch::of('notificationKey'),
 ]);
 Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),
@@ -67,6 +70,7 @@ Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::c
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::WordingDropsParameter),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),
@@ -76,6 +80,7 @@ Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::cla
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesRecordView),
@@ -95,12 +100,14 @@ Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class,
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // What a person chose for each notification, and their consent to texts. A person whose details the
 // caller may not see is answered not found, as an id that names nobody (R129).
@@ -116,6 +123,7 @@ Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [Chan
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::ConsentNeeded),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::get('/people/{personId}/textConsent', [ReadPersonTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesPreferenceView),
@@ -130,12 +138,14 @@ Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'
     // A hand-over gives no consent to texts: consent is not one of the forms of ADM-10 (SEC-33).
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PhoneNotConfirmed, RefusalCode::ConsentWordingChanged),
+    RequireIfMatch::of('textConsent'),
 ]);
 Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentWithdraw),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('textConsent'),
 ]);
 // Confirming a person's phone number by a code texted to it, which the person asks for and types back
 // themself (SEC-14). The answer carries the code, a secret, so only a first-party frontend calls it, and it
@@ -149,6 +159,7 @@ Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::cl
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoPhoneOnRecord, RefusalCode::NoWorkingChannel),
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/phoneConfirmations/answers', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentGive),
@@ -159,4 +170,5 @@ Route::post('/people/{personId}/phoneConfirmations/answers', [AnswerPhoneConfirm
     FirstPartyOnly::class,
     KeepsOwnTransactions::class,
     DeclareRefusals::using(RefusalCode::PhoneCodeWrong, RefusalCode::PhoneCodeRanOut),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

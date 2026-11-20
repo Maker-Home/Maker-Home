@@ -18,6 +18,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendAuthenticators\BeginAuthenticatorSetUp;
 use App\Http\Controllers\Api\FrontendAuthenticators\ConfirmAuthenticatorSetUp;
 use App\Http\Controllers\Api\FrontendAuthenticators\MakeRecoveryCodes;
@@ -31,6 +32,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person's own second factors, named in the path and checked against it.
@@ -45,6 +47,7 @@ Route::get('/people/{personId}/secondFactors', [ReadSecondFactors::class, '__inv
 Route::post('/people/{personId}/authenticatorSetUps', [BeginAuthenticatorSetUp::class, '__invoke'])->middleware([
     ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
     ChangesCredentials::using(CredentialChange::SecondFactor),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // The set-up that waits in this browser is the gate, so no reauthentication is asked again; the code is a guess.
 Route::post('/people/{personId}/authenticators', [ConfirmAuthenticatorSetUp::class, '__invoke'])->middleware([
@@ -52,14 +55,17 @@ Route::post('/people/{personId}/authenticators', [ConfirmAuthenticatorSetUp::cla
     ChangesCredentials::using(CredentialChange::SecondFactor),
     KeepsOwnTransactions::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/authenticators/{authenticatorId}', [RemoveAuthenticator::class, '__invoke'])->middleware([
     ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
     ChangesCredentials::using(CredentialChange::SecondFactor),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/people/{personId}/recoveryCodeSets', [MakeRecoveryCodes::class, '__invoke'])->middleware([
     ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     DeclareRefusals::using(RefusalCode::NoSecondFactor),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

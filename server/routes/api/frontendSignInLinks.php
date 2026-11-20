@@ -13,6 +13,7 @@ declare(strict_types=1);
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendSignInLinks\OpenSignInLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\PressSignInLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\RequestSignInLink;
@@ -24,6 +25,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invoke'])->middleware([
@@ -34,6 +36,7 @@ Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invok
     DeclareRefusals::using(RefusalCode::PermissionMissing),
     AnswerStatus::using(202),
     KeepsOwnTransactions::class,
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendSignIns/openedLinks', [OpenSignInLink::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -41,6 +44,7 @@ Route::post('/frontendSignIns/openedLinks', [OpenSignInLink::class, '__invoke'])
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendSignIns/linkPresses', [PressSignInLink::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -49,6 +53,7 @@ Route::post('/frontendSignIns/linkPresses', [PressSignInLink::class, '__invoke']
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
     KeepsOwnTransactions::class,
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -57,4 +62,5 @@ Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__inv
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
     KeepsOwnTransactions::class,
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

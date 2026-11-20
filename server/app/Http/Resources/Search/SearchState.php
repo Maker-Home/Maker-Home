@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Search;
 
+use App\Support\Contract\Derived;
 use App\Support\Search\SearchGroupCount;
 use App\Support\Search\SearchStateView;
 
@@ -21,9 +22,9 @@ final readonly class SearchState
      */
     public function __construct(
         public bool $setUp,
-        public bool $working,
-        public bool $rebuilding,
-        public array $groups,
+        #[Derived] public bool $working,
+        #[Derived] public bool $rebuilding,
+        #[Derived] public array $groups,
     ) {}
 
     /**

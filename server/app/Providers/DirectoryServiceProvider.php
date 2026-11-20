@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Http\Controllers\Api\Directory\ListProfileFields;
+use App\Http\Controllers\Api\Directory\ReadDirectoryListing;
+use App\Http\Resources\Directory\DirectoryListing;
+use App\Http\Resources\Directory\ProfileField as ProfileFieldAnswer;
+use App\Models\People\Person;
+use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
 use App\Services\Directory\DirectoryListings;
 use App\Services\Directory\DirectoryReferenceHolder;
@@ -19,7 +26,9 @@ use App\Services\People\PersonPrivatePhotos;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
 use App\Services\People\TakenColumns;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Directory\DirectorySettings;
@@ -74,8 +83,8 @@ final class DirectoryServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the photos' purposes, the search's limit, the path parameter, the holder and the record's
-     * person fields.
+     * Declare the photos' purposes, the search's limit, the path parameter and the answers a write's
+     * If-Match is compared with (a field's and a person's listing), the holder and the record's person fields.
      */
     public function boot(): void
     {
@@ -88,7 +97,12 @@ final class DirectoryServiceProvider extends ServiceProvider
         $this->app->make(FilePurposes::class)->declare(PersonPhotos::purpose());
         $this->app->make(FilePurposes::class)->declare(PersonPrivatePhotos::purpose());
 
-        $this->app->make(PathRecords::class)->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
+        // A field has no read of one: its answer is its row of the list of fields.
+        $paths->registerAnswer('profileFieldKey', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, static fn (ProfileField $field): ProfileFieldAnswer => ProfileFieldAnswer::of($field)));
+        // A person's listing is named by nothing of its own, and is answered under its type, held by the person's row.
+        $paths->registerAnswer('directoryListing', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadDirectoryListing::class, fn (Person $person): DirectoryListing => DirectoryListing::read($person, $this->app->make(DirectoryListings::class))));
         $this->app->make(PathParameterSchemas::class)->declare('profileFieldKey', 'The key of a field in use.', pattern: ProfileFieldPathResolver::KEY_PATTERN, maxLength: ProfileFieldPathResolver::KEY_MAX_LENGTH);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(DirectoryReferenceHolder::class));

@@ -12,8 +12,12 @@ use App\Enums\People\PersonInclude;
 use App\Http\Resources\Agreements\AgreementSignature;
 use App\Http\Resources\Agreements\PersonAgreement;
 use App\Http\Resources\Agreements\PersonAgreementList;
+use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Agreements\PersonAgreementState;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
@@ -55,22 +59,66 @@ final readonly class PersonAgreementsInclude implements RecordInclude
             return $agreements;
         }
         $states = $this->signatures->statesOf($person, $agreements->items, $this->days->now());
+        $rows = $this->signatureRows($states);
+        $items = [];
+        foreach ($states as $index => $state) {
+            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $rows[$index]);
+        }
+
+        return new PersonAgreementList($items, $agreements->nextCursor);
+    }
+
+    /**
+     * One signature as the list of the person's agreements gives it among their agreement's signatures, the
+     * record it is named by where it has no read of one (docs/design.md API-26); null where its person or its
+     * agreement is no longer on file, or the list no longer shows it.
+     *
+     * @param  AgreementSignatureRecord  $signature  The signature.
+     */
+    public function signature(AgreementSignatureRecord $signature): ?AgreementSignature
+    {
+        $person = Person::query()->find($signature->person_id);
+        $documentKey = DocumentVersion::query()->whereKey($signature->document_version_id)->value('document_id');
+        $agreement = $documentKey === null ? null : Document::query()->find($documentKey);
+        if (! $person instanceof Person || ! $agreement instanceof Document) {
+            return null;
+        }
+        $states = $this->signatures->statesOf($person, [$agreement], $this->days->now());
+        foreach ($this->signatureRows($states) as $rows) {
+            foreach ($rows as $row) {
+                if ($row->id->value === $signature->public_id) {
+                    return $row;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The signatures of each agreement's state, as the list gives them, in the states' order.
+     *
+     * @param  list<PersonAgreementState>  $states  Where the person stands in each agreement.
+     * @return list<list<AgreementSignature>>
+     */
+    private function signatureRows(array $states): array
+    {
         $signed = [];
         foreach ($states as $state) {
             $signed = [...$signed, ...$state->signatures];
         }
         $people = $this->signatures->peopleNamedBy($signed);
         $scanned = $this->scans->scanned($signed);
-        $items = [];
+        $rows = [];
         foreach ($states as $state) {
             $signatures = [];
             foreach ($state->signatures as $signature) {
                 $signatures[] = AgreementSignature::of($signature, $state->agreement->publicId(), $state->versionNumbers[$signature->document_version_id], $people, isset($state->counting[$signature->id]), isset($state->voided[$signature->id]), isset($scanned[$signature->id]));
             }
-            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $signatures);
+            $rows[] = $signatures;
         }
 
-        return new PersonAgreementList($items, $agreements->nextCursor);
+        return $rows;
     }
 
     /**

@@ -37,7 +37,7 @@ final class DirectoryRelationshipsTest extends DirectoryTestCase
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/directoryListing', headers: $as);
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(404);
             $this->assertSame($unknown->getContent(), $read->getContent(), "{$who} is answered as for an id that names nobody.");
-            $this->callOperation('PUT', $path, ['listed' => true], $as)->assertStatus(404);
+            $this->callOperation('PUT', $path, ['listed' => true], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
             $this->assertSame(0, $this->stored(DirectoryListing::class)->where('person_id', $person->id)->count(), "{$who} lists nobody.");
         }
     }
@@ -50,13 +50,13 @@ final class DirectoryRelationshipsTest extends DirectoryTestCase
         $pronouns = $this->field(ProfileFieldVisibility::Name);
         [, $asGuardian] = $this->signedIn(person: $guardian);
 
-        $this->callOperation('PUT', $this->personPath($child, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Robotics']]], $asGuardian)
+        $this->callOperation('PUT', $this->personPath($child, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Robotics']]], $this->withTagOf('/api/v1/people/'.$child->public_id, $asGuardian))
             ->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Robotics');
         $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $asGuardian)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Robotics');
 
         foreach (['the payer, of another adult' => [$payer, $adult], 'another adult, of the payer' => [$adult, $payer], 'a person under 18, of another adult' => [$minor, $adult]] as $who => [$caller, $person]) {
             [, $as] = $this->signedIn(person: $caller);
-            $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $pronouns->key, 'value' => 'set by another']]], $as)->assertStatus(404);
+            $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $pronouns->key, 'value' => 'set by another']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
             $this->assertNoValues($person, "{$who} sets nothing.");
         }
     }

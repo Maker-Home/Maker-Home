@@ -11,6 +11,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -57,9 +58,9 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigningPlace $place,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $nameAsSigned,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $voided,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $voided,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $counts,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $counts,
     ) {}
 
     /**

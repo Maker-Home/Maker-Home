@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\CallerIdentifier;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\ReauthenticationVerifier;
@@ -15,6 +16,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\SignIn\ReadClient;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
 use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
@@ -22,6 +24,7 @@ use App\Http\Middleware\SignIn\IssueInOneTransaction;
 use App\Http\Middleware\SignIn\LimitTokenAddress;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
 use App\Http\Middleware\SignInPages\StartPagesSession;
+use App\Http\Resources\SignIn\Client as ClientAnswer;
 use App\Jobs\SignIn\PurgeOAuthRows;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
@@ -44,7 +47,9 @@ use App\Services\SignIn\SignInReferenceHolder;
 use App\Services\SignIn\SignInSessionPathResolver;
 use App\Services\SignIn\SignInSessionProvider;
 use App\Services\SignIn\SignInSessionService;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Hooks\HookListeners;
 use App\Support\People\PersonReferenceHolders;
@@ -158,8 +163,9 @@ final class SignInServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings, give Passport its scopes, lifetimes, keys and user provider, register the two
-     * OAuth addresses, resolve the part's path parameters, schedule the daily purge of the library's rows,
-     * and forget a reauthentication named for a call that ended without claiming it.
+     * OAuth addresses, resolve the part's path parameters and register the client's answer a write's If-Match
+     * is compared with, schedule the daily purge of the library's rows, and forget a reauthentication named
+     * for a call that ended without claiming it.
      */
     public function boot(): void
     {
@@ -181,6 +187,7 @@ final class SignInServiceProvider extends ServiceProvider
         $paths->register('signInSessionId', fn (): PathRecordResolver => $this->app->make(SignInSessionPathResolver::class));
         $paths->register('personalTokenId', fn (): PathRecordResolver => $this->app->make(PersonalTokenPathResolver::class));
         $paths->register('clientId', fn (): PathRecordResolver => $this->app->make(ClientPathResolver::class));
+        $paths->registerAnswer('clientId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientAnswer => ClientAnswer::of($client)));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(SignInSession::class);

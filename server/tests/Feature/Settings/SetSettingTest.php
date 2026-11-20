@@ -27,7 +27,7 @@ final class SetSettingTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
-        $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'after'], $as);
+        $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'after'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
         $response->assertStatus(200)->assertJson(['key' => $setting->name, 'secret' => false, 'isSet' => true, 'type' => 'text', 'value' => 'after']);
         $this->assertNotNull($response->json('updatedAt'));
@@ -46,7 +46,7 @@ final class SetSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
 
-        $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret], $as);
+        $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
         $response->assertStatus(200)->assertJson(['secret' => true, 'isSet' => true, 'value' => null]);
         $this->assertStringNotContainsString($secret, (string) $response->getContent());
@@ -65,8 +65,8 @@ final class SetSettingTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'first', 'secret' => true], $as)->assertStatus(200)->assertJson(['secret' => true]);
-        $second = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'second', 'secret' => false], $as);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'first', 'secret' => true], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => true]);
+        $second = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'second', 'secret' => false], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
         $second->assertStatus(200)->assertJson(['secret' => true, 'value' => null]);
         $row = DB::table('settings')->where('name', $setting->name)->first();
@@ -82,9 +82,9 @@ final class SetSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $this->permissions->reachSetting($adminId, SystemSettings::ORGANIZATION_CURRENCY);
 
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'five'], $as)
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'five'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['value']]]);
-        $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_CURRENCY, ['value' => 'dollars'], $as)
+        $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_CURRENCY, ['value' => 'dollars'], $this->withTagOf('/api/v1/settings/'.SystemSettings::ORGANIZATION_CURRENCY, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
 
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
@@ -98,8 +98,8 @@ final class SetSettingTest extends SystemTestCase
         $secret = 'plugin-key-'.$this->ids->next()->value;
         $uri = '/api/v1/settings/'.$setting->name;
 
-        $asNumber = $this->callOperation('PUT', $uri, ['value' => $secret, 'secret' => 1], $as);
-        $asText = $this->callOperation('PUT', $uri, ['value' => $secret, 'secret' => '1'], $as);
+        $asNumber = $this->callOperation('PUT', $uri, ['value' => $secret, 'secret' => 1], $this->withTagOf($uri, $as));
+        $asText = $this->callOperation('PUT', $uri, ['value' => $secret, 'secret' => '1'], $this->withTagOf($uri, $as));
         $inQuery = $this->callOperation('PUT', $uri.'?secret=1', ['value' => $secret], $as);
 
         foreach ([$asNumber, $asText, $inQuery] as $response) {
@@ -118,16 +118,16 @@ final class SetSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $text->name);
         $this->permissions->reachSetting($adminId, $structured->name);
 
-        $this->callOperation('PUT', '/api/v1/settings/'.$text->name, ['value' => ''], $as)->assertStatus(200)->assertJsonPath('value', '');
+        $this->callOperation('PUT', '/api/v1/settings/'.$text->name, ['value' => ''], $this->withTagOf('/api/v1/settings/'.$text->name, $as))->assertStatus(200)->assertJsonPath('value', '');
         $this->assertSame('""', DB::table('settings')->where('name', $text->name)->value('value'));
-        $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => []], $as)->assertStatus(200)->assertJsonPath('value', []);
+        $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => []], $this->withTagOf('/api/v1/settings/'.$structured->name, $as))->assertStatus(200)->assertJsonPath('value', []);
         $this->assertSame([], $this->freshReader()->structured($structured->name));
-        $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => ['b' => 2]], $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => new \stdClass], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => ['b' => 2]], $this->withTagOf('/api/v1/settings/'.$structured->name, $as))->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => new \stdClass], $this->withTagOf('/api/v1/settings/'.$structured->name, $as))->assertStatus(200);
         $this->assertSame('{}', DB::table('settings')->where('name', $structured->name)->value('value'), 'An empty object stays an object.');
-        $this->callOperation('PUT', '/api/v1/settings/'.$text->name, ['value' => null], $as)
+        $this->callOperation('PUT', '/api/v1/settings/'.$text->name, ['value' => null], $this->withTagOf('/api/v1/settings/'.$text->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
-        $this->callOperation('PUT', '/api/v1/settings/'.$text->name, [], $as)
+        $this->callOperation('PUT', '/api/v1/settings/'.$text->name, [], $this->withTagOf('/api/v1/settings/'.$text->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
         $this->assertSame('""', DB::table('settings')->where('name', $text->name)->value('value'));
     }
@@ -141,7 +141,7 @@ final class SetSettingTest extends SystemTestCase
         $values = ['{}', '{"0":1}', '{"people":{},"list":[{}]}', '[]', '[1,2]'];
 
         foreach ($values as $json) {
-            $set = $this->callOperation('PUT', $uri, ['value' => json_decode($json, false, 16, JSON_THROW_ON_ERROR)], $as)->assertStatus(200);
+            $set = $this->callOperation('PUT', $uri, ['value' => json_decode($json, false, 16, JSON_THROW_ON_ERROR)], $this->withTagOf($uri, $as))->assertStatus(200);
             $read = $this->callOperation('GET', $uri, headers: $as)->assertStatus(200);
 
             $this->assertSame($json, DB::table('settings')->where('name', $structured->name)->value('value'), $json);
@@ -159,9 +159,9 @@ final class SetSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;
         $first = $this->ids->next()->value;
-        $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $as)->assertStatus(200)->assertJson(['keyed' => true]);
+        $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $this->withTagOf($uri, $as))->assertStatus(200)->assertJson(['keyed' => true]);
 
-        $refused = $this->callOperation('PUT', $uri, ['value' => [$this->ids->next()->value => true]], $as);
+        $refused = $this->callOperation('PUT', $uri, ['value' => [$this->ids->next()->value => true]], $this->withTagOf($uri, $as));
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'keyedSetting');
         $this->assertStringContainsString('changeSetting', (string) $refused->json('error.devMessage'));
@@ -169,7 +169,7 @@ final class SetSettingTest extends SystemTestCase
         $this->callOperation('GET', $uri, headers: $as)->assertStatus(200)->assertJson(['keyed' => true]);
         $plain = $this->declareSetting(SettingType::Structured, []);
         $this->permissions->reachSetting($adminId, $plain->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$plain->name, ['value' => ['a' => 1]], $as)->assertStatus(200)->assertJson(['keyed' => false]);
+        $this->callOperation('PUT', '/api/v1/settings/'.$plain->name, ['value' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$plain->name, $as))->assertStatus(200)->assertJson(['keyed' => false]);
     }
 
     public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
@@ -177,7 +177,7 @@ final class SetSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, 'kept');
         [, $as] = $this->person([Permission::SystemSettingManage]);
 
-        $notReached = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'changed'], $as);
+        $notReached = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'changed'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
         $missing = $this->callOperation('PUT', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['value' => 'changed'], $as);
 
         $notReached->assertStatus(404);
@@ -192,9 +192,9 @@ final class SetSettingTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['a' => 1], 'reason' => 'none'], $as)
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['a' => 1], 'reason' => 'none'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['bands' => [['name' => 'young', 'below' => 13]]]], $as)
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['bands' => [['name' => 'young', 'below' => 13]]]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(200)->assertJsonPath('value.bands.0.below', 13);
     }
 
@@ -207,9 +207,9 @@ final class SetSettingTest extends SystemTestCase
         $uri = '/api/v1/settings/'.$setting->name;
 
         $this->callOperation('PUT', $uri, ['value' => 'x'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('PUT', $uri, ['value' => 'x'], $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PUT', $uri, ['value' => 'x'], $this->withTagOf($uri, $plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperation('PUT', $uri, ['value' => 'x'], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('PUT', $uri, ['value' => 'x'], $this->withTagOf($uri, $as))->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
