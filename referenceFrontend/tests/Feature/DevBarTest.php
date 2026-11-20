@@ -39,7 +39,7 @@ final class DevBarTest extends TestCase
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/publicMailingLists', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/organization', 200, self::ORGANIZATION);
         $this->app->instance(ApiTransport::class, $this->api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {

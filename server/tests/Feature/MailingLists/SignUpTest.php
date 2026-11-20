@@ -30,21 +30,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class SignUpTest extends MailingListsTestCase
 {
-    public function test_the_public_reads_the_lists_it_may_join_and_nothing_else(): void
-    {
-        $open = $this->lists->subscribed();
-        $closed = $this->lists->subscribed(openToPublic: false);
-        $imported = $this->lists->inSourceCharge();
-
-        $response = $this->callOperation('GET', '/api/v1/publicMailingLists?limit=200')->assertStatus(200);
-
-        $ids = array_column((array) $response->json('items'), 'id');
-        $this->assertContains($open->public_id, $ids);
-        $this->assertNotContains($closed->public_id, $ids);
-        $this->assertNotContains($imported->public_id, $ids, 'A list the import source is in charge of takes no sign-up here.');
-        $this->assertSame(['id', 'name', 'description'], array_keys((array) $response->json('items.0')));
-    }
-
     public function test_asking_answers_the_same_whatever_is_on_file_and_adds_nobody(): void
     {
         $list = $this->lists->subscribed();
@@ -71,7 +56,7 @@ final class SignUpTest extends MailingListsTestCase
     {
         $list = $this->lists->subscribed();
         $closed = $this->lists->subscribed(openToPublic: false);
-        $path = "/api/v1/publicMailingLists/{$list->public_id}/subscriptionRequests";
+        $path = "/api/v1/mailingLists/{$list->public_id}/subscriptionRequests";
 
         $this->callOperation('POST', $path, ['address' => $this->lists->newAddress()])->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->askToJoin($closed->public_id, $this->lists->newAddress())->assertStatus(404)->assertJsonPath('error.code', 'notFound');

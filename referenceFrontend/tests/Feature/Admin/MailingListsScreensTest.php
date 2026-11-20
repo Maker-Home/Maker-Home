@@ -7,7 +7,9 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\MailingLists\ShowMailingList;
 use App\Http\Middleware\AnswerModal;
+use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -85,6 +87,32 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         }
         $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported', 'subscribed', inCharge: 'source'));
         self::assertControlDisabled($this->get('/admin/mailingLists/'.A::id('imported')), 'takeOverMailingList');
+    }
+
+    public function test_a_person_whose_role_does_not_view_the_lists_is_refused_the_list_and_the_api_is_not_asked(): void
+    {
+        $this->signInHolding(['members.person.list']);
+        $this->api->fallback('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed', openToPublic: true)]));
+
+        $page = $this->get('/admin/mailingLists');
+
+        self::assertAdminPage($page, 403);
+        $page->assertSee('data-code="permissionMissing"', false)->assertSee('You do not have permission to do that.')->assertDontSee('Newsletter');
+        $this->assertSame([], $this->api->callsTo('GET', self::LISTS), 'The list is not asked for what the page would not draw.');
+    }
+
+    public function test_an_admin_whose_roles_powers_have_lapsed_is_led_to_the_second_factor_and_never_shown_the_public_lists(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, ['messages.list.view']));
+        $this->api->fallback('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed', openToPublic: true)]));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+
+        $refused = $this->get('/admin/mailingLists');
+
+        self::assertAdminPage($refused, 403);
+        $refused->assertSee('data-code="secondFactorNeeded"', false)->assertSee('data-testid="secondFactorAgain"', false)->assertDontSee('Newsletter');
+        $this->assertSame([], $this->api->callsTo('GET', self::LISTS));
     }
 
     public function test_the_new_form_offers_each_set_in_its_words_and_the_records_of_each_type(): void
@@ -376,13 +404,15 @@ final class MailingListsScreensTest extends AdminScreenTestCase
      * @param  bool  $openToPublic  Whether the public may ask to join it.
      * @param  int  $size  How many it reaches.
      * @param  string  $description  What it is for.
-     * @return array<string, mixed>
+     * @return array<string, mixed> A set or a retirement the list does not have is left out, as the API leaves it out.
      */
     private static function list(string $word, string $name, string $type, ?array $peopleSet = null, string $inCharge = 'system', ?string $retiredAt = null, bool $openToPublic = false, int $size = 3, string $description = ''): array
     {
-        return [
-            'id' => A::id($word), 'name' => $name, 'description' => $description, 'type' => $type, 'peopleSet' => $peopleSet, 'openToPublic' => $openToPublic,
+        $takesSignUps = $type === 'subscribed' && $openToPublic && $retiredAt === null && $inCharge === 'system';
+
+        return array_filter([
+            'id' => A::id($word), 'name' => $name, 'description' => $description, 'takesSignUps' => $takesSignUps, 'type' => $type, 'peopleSet' => $peopleSet, 'openToPublic' => $openToPublic,
             'inCharge' => $inCharge, 'size' => $size, 'createdAt' => A::MOMENT, 'retiredAt' => $retiredAt,
-        ];
+        ], static fn (mixed $value): bool => $value !== null);
     }
 }

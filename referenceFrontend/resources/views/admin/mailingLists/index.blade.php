@@ -27,8 +27,8 @@
                 @foreach ($lists->items as $list)
                     <tr data-testid="mailingListRow">
                         <td><a href="{{ route('admin.mailingLists.show', ['mailingListId' => $list->id]) }}">{{ $list->name }}</a></td>
-                        <td>{{ MailingListWords::type($list->type) }}</td>
-                        <td>{{ $list->size }}</td>
+                        <td>{{ MailingListWords::type($list->type ?? '') }}</td>
+                        <td>{{ $list->size ?? 0 }}</td>
                         <td data-testid="mailingListStatus">{{ MailingListWords::status($list) }}</td>
                     </tr>
                 @endforeach

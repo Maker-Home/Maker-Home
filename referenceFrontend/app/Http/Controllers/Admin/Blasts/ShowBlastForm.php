@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Blasts;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Capability;
+use App\ApiClient\CurrentToken;
 use App\ApiClient\MailingListView;
 use App\ApiClient\MailingListViewList;
 use App\ApiClient\PermissionKey;
@@ -24,8 +25,8 @@ use Illuminate\Http\Response;
  * carries and the text version a text and a chat channel carry; the mailing lists it goes to, each list in
  * use that `listMailingLists` answers, with its recipients, one still kept by the import drawn disabled; and
  * for a chat channel, the rows of chat service and channel the notification page draws, a service chosen
- * by name where the person may list plugins and typed by its id otherwise. Where the lists cannot be read
- * the field is drawn disabled and says so, and a change then leaves the lists as they are. A new one
+ * by name where the person may list plugins and typed by its id otherwise. The lists are read only for a
+ * person whose role views them, its powers live now, since the API's list is open to anyone. Where the lists are not read, or cannot be, the field is drawn disabled and says so, and a change then leaves the lists as they are. A new one
  * carries the idempotency key its save sends. The list and the blast's page open it in a modal, and it is a
  * page of its own with script off.
  */
@@ -36,7 +37,7 @@ final readonly class ShowBlastForm
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  Whether the chat services can be listed.
+     * @param  CurrentPerson  $access  Whether the mailing lists and the chat services can be listed.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  A new one's idempotency key.
      * @param  Factory  $views  Blade.
@@ -64,7 +65,9 @@ final readonly class ShowBlastForm
                 return $this->pages->refusedPage($blast, 'readBlast', 'Edit the blast');
             }
         }
-        $lists = $this->api->listMailingLists(null, self::MOST);
+        $token = $this->access->token();
+        $readsLists = $this->access->holds(PermissionKey::MessagesListView) && $token instanceof CurrentToken && $token->rolePowersLive;
+        $lists = $readsLists ? $this->api->listMailingLists(limit: self::MOST) : null;
         $transports = $this->access->holds(PermissionKey::SystemPluginView)
             ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)
             : null;

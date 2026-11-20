@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
 use App\Models\MailingLists\MailingList;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\TokenChoice;
 use App\Support\MailingLists\MailingListChange;
 use App\Support\MailingLists\MailingListWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -36,6 +40,9 @@ use Psr\Clock\ClockInterface;
  * ({@see createInSourceCharge()}), and is read-only here until an admin takes it into this system's
  * charge: once and for good, so a list is never handed back. A retired list is kept, sent nothing, and
  * changed no more.
+ *
+ * Who is given which lists is asked here alone ({@see readable()}): a caller who reads every list is given
+ * every one, and anyone else the lists that take a sign-up from the public.
  */
 final readonly class MailingListBook
 {
@@ -44,12 +51,14 @@ final readonly class MailingListBook
      * @param  CursorPager  $pager  Pages the lists.
      * @param  PeopleSets  $sets  The sets a computed list may name.
      * @param  ClockInterface  $clock  The time a list is retired.
+     * @param  PermissionAnswer  $permissions  Whether a caller reads every list.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private PeopleSets $sets,
         private ClockInterface $clock,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -152,34 +161,56 @@ final readonly class MailingListBook
     }
 
     /**
-     * One page of every list, retired ones included, the first made first.
+     * Whether the caller reads every list whole: they hold the permission to view the lists, or to manage them,
+     * for every record, by a role live now or a key's grant. A caller who may write a list reads it, since every
+     * write answers the list whole; a role that manages the lists holds the permission to view them by its
+     * levels, and a key that is given the one is given the other here. A link's token never does, and a token
+     * its owner narrowed does only where its choice gives the messages area, as it was given the whole list
+     * before; otherwise it reads the lists that take a sign-up, as anyone may.
      *
+     * @param  Caller  $caller  Who is calling.
+     */
+    public function readsEvery(Caller $caller): bool
+    {
+        return (TokenChoice::givesArea($caller, Permission::MessagesListView) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesListView) === true)
+            || (TokenChoice::givesArea($caller, Permission::MessagesListManage) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesListManage) === true);
+    }
+
+    /**
+     * One page of the lists the caller may read, the first made first, in one query: every list, retired ones
+     * included, for a caller who reads every list ({@see readsEvery()}), and the lists that take a sign-up from
+     * the public ({@see takesSignUps()}) for anyone else, a caller with no credential included.
+     *
+     * @param  bool  $readsEvery  Whether the caller reads every list, as {@see readsEvery()} answers, asked
+     *                            once for the call.
      * @param  PageRequest  $request  The page asked for.
+     * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.
      * @return Page<MailingList>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function all(PageRequest $request): Page|Refusal
+    public function readable(bool $readsEvery, PageRequest $request, ?bool $takesSignUps): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = MailingList::query()->orderBy('id');
+        if ($takesSignUps === true || ! $readsEvery) {
+            $query->where(self::takingSignUps(...));
+        }
+        if ($takesSignUps === false) {
+            $query->whereNot(self::takingSignUps(...));
+        }
 
         /** @var Page<MailingList>|Refusal */
         return $this->pager->page($query, $request);
     }
 
     /**
-     * One page of the lists that take a sign-up from the public, the first made first.
+     * Keep the lists that take a sign-up from the public, as {@see takesSignUps()} says of one.
      *
-     * @param  PageRequest  $request  The page asked for.
-     * @return Page<MailingList>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  Builder<Model>  $query  The lists.
      */
-    public function takingSignUps(PageRequest $request): Page|Refusal
+    private static function takingSignUps(Builder $query): void
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = MailingList::query()->where('type', MailingListType::Subscribed->value)->where('open_to_public', true)
-            ->whereNull('retired_at')->where('in_charge', MailingListCharge::System->value)->orderBy('id');
-
-        /** @var Page<MailingList>|Refusal */
-        return $this->pager->page($query, $request);
+        $query->where('type', MailingListType::Subscribed->value)->where('open_to_public', true)
+            ->whereNull('retired_at')->where('in_charge', MailingListCharge::System->value);
     }
 
     /**

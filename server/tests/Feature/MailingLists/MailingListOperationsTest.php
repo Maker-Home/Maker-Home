@@ -37,8 +37,8 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $second = $this->callOperation('POST', '/api/v1/mailingLists', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(['id', 'name', 'description', 'type', 'peopleSet', 'openToPublic', 'inCharge', 'size', 'createdAt', 'retiredAt'], array_keys((array) $first->json()));
-        $first->assertJsonPath('inCharge', 'system')->assertJsonPath('size', 0)->assertJsonPath('description', '')->assertJsonPath('peopleSet', null);
+        $this->assertSame(['id', 'name', 'description', 'takesSignUps', 'type', 'openToPublic', 'inCharge', 'size', 'createdAt'], array_keys((array) $first->json()), 'A set and a retirement a list does not have are left out.');
+        $first->assertJsonPath('inCharge', 'system')->assertJsonPath('size', 0)->assertJsonPath('description', '')->assertJsonPath('takesSignUps', true);
         $this->assertSame(1, DB::table('mailing_lists')->where('name', $body['name'])->count());
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
@@ -64,7 +64,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_list_shows_its_size_now_and_lists_need_their_permission(): void
+    public function test_a_list_shows_its_size_now_and_its_read_needs_its_permission(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesListView]);
         [, $nobody] = $this->signedIn();
@@ -105,7 +105,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->callOperation('PATCH', $path, ['retired' => true], $as)->assertStatus(200);
         $this->callOperation('PATCH', $path, ['description' => 'Later'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
         $this->assertNotNull(DB::table('mailing_lists')->where('id', $list->id)->value('retired_at'));
-        $this->assertNotContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/publicMailingLists?limit=200')->json('items'), 'id'));
+        $this->assertNotContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/mailingLists?limit=200')->json('items'), 'id'));
     }
 
     #[Group('slow')]

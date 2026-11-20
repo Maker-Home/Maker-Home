@@ -169,6 +169,6 @@ final class CalendarFeedTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/organization', 200, ['calendarFeedAddress' => self::FEED] + A::organization('UTC'));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([C::category('category', 'Sample category')]));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/publicMailingLists', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
     }
 }

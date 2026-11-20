@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Lists;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\MailingListPublic;
+use App\ApiClient\MailingListView;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminFeedback;
@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Reads what the card a visitor joins a mailing list from draws ({@see JoinCard}): the lists open to the
- * public, from one call of listPublicMailingLists, and what the last press of the card left in this
+ * public, from one call of listMailingLists that keeps the lists that take a sign-up, and what the last press of the card left in this
  * browser's session. The card is drawn where a list is open to the public, or where the last press asked
  * for the email that confirms; otherwise there is no card.
  */
@@ -47,20 +47,20 @@ final readonly class JoinCards
     /**
      * The lists open to the public.
      *
-     * @return list<MailingListPublic>|string The lists, as the server orders them; where they cannot be
-     *                                        read, the server's words for why, or {@see self::UNREADABLE}.
+     * @return list<MailingListView>|string The lists, as the server orders them; where they cannot be
+     *                                      read, the server's words for why, or {@see self::UNREADABLE}.
      */
     public function lists(): array|string
     {
         try {
-            $answer = $this->api->listPublicMailingLists(null, self::MOST);
+            $answer = $this->api->listMailingLists(takesSignUps: true, limit: self::MOST);
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The mailing lists open to the public could not be read', ['reason' => $failure->getMessage()]);
 
             return self::UNREADABLE;
         }
         if ($answer instanceof Refusal) {
-            return $this->refusals->forPerson($answer, 'listPublicMailingLists')->message;
+            return $this->refusals->forPerson($answer, 'listMailingLists')->message;
         }
 
         return $answer->items;
@@ -70,7 +70,7 @@ final readonly class JoinCards
      * The card, from the lists read.
      *
      * @param  Request  $request  The page's request, with what the last press of the card left.
-     * @param  list<MailingListPublic>  $lists  The lists open to the public.
+     * @param  list<MailingListView>  $lists  The lists open to the public.
      * @param  string  $from  The page it is drawn on: {@see JoinCard::FROM_HOME} or {@see JoinCard::FROM_PAGE}.
      * @param  ?string  $asked  The list the page's address chooses (`?list=`); null for none.
      * @return ?JoinCard Null where no list is open to the public and nothing was just asked.
@@ -81,7 +81,7 @@ final readonly class JoinCards
         if ($lists === [] && ! $sent) {
             return null;
         }
-        $ids = array_map(static fn (MailingListPublic $list): string => $list->id, $lists);
+        $ids = array_map(static fn (MailingListView $list): string => $list->id, $lists);
         $old = $request->old(JoinCard::LIST);
         $chosen = is_string($old) ? $old : $asked;
 

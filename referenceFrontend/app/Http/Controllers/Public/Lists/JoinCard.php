@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Lists;
 
-use App\ApiClient\MailingListPublic;
+use App\ApiClient\MailingListView;
 use App\Support\Admin\FormFaults;
 
 /**
  * What the card a visitor joins a mailing list from draws (docs/design.md MSG-3,
  * `public/lists/joinCard.blade.php`), on the visitor's home and on its own page ({@see ShowListJoin}): the
- * lists open to the public as listPublicMailingLists answered them, which one is chosen, the form's
+ * lists open to the public as listMailingLists answered them, which one is chosen, the form's
  * idempotency key, the page the press comes back to, and whether the last press asked for the email that
  * confirms, which draws the card as the one sentence {@see self::SENT}. Built by {@see JoinCards}.
  */
@@ -44,9 +44,9 @@ final readonly class JoinCard
     public const string SENT = 'Check your email. Open the link in it to confirm.';
 
     /**
-     * @param  list<MailingListPublic>  $lists  The lists open to the public, as the server orders them; empty
-     *                                          only where the email was asked for and the lists could then
-     *                                          not be read.
+     * @param  list<MailingListView>  $lists  The lists open to the public, as the server orders them; empty
+     *                                        only where the email was asked for and the lists could then
+     *                                        not be read.
      * @param  ?string  $chosen  The id of the list chosen, from the press refused or the page's address; null for none.
      * @param  string  $key  The form's idempotency key.
      * @param  string  $from  The page the press comes back to: {@see self::FROM_HOME} or {@see self::FROM_PAGE}.
@@ -65,9 +65,9 @@ final readonly class JoinCard
     /**
      * The one list the card is for, where only one is open to the public.
      *
-     * @return ?MailingListPublic Null where there are several, or none.
+     * @return ?MailingListView Null where there are several, or none.
      */
-    public function only(): ?MailingListPublic
+    public function only(): ?MailingListView
     {
         return count($this->lists) === 1 ? $this->lists[0] : null;
     }

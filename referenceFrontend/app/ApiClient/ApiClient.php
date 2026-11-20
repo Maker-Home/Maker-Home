@@ -5818,18 +5818,22 @@ final readonly class ApiClient
     }
 
     /**
-     * List every mailing list, retired ones included, the first made first.
+     * List the mailing lists.
      *
-     * `GET /api/v1/mailingLists`, permission messages.list.view.
+     * `GET /api/v1/mailingLists`, public.
      *
+     * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMailingLists(?string $cursor = null, ?int $limit = null): MailingListViewList|Refusal
+    public function listMailingLists(?bool $takesSignUps = null, ?string $cursor = null, ?int $limit = null): MailingListViewList|Refusal
     {
         $query = [];
+        if ($takesSignUps !== null) {
+            $query['takesSignUps'] = $takesSignUps ? 'true' : 'false';
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -5934,6 +5938,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask for an address to join a mailing list.
+     *
+     * `POST /api/v1/mailingLists/{mailingListId}/subscriptionRequests`, public.
+     *
+     * @param  string  $mailingListId  The mailing list's id.
+     * @param  RequestListSubscriptionRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestListSubscription(string $mailingListId, RequestListSubscriptionRequest $body, string $idempotencyKey): MailingListSignUpAsked|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/mailingLists/{mailingListId}/subscriptionRequests', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MailingListSignUpAsked::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * A mail application's one-click unsubscribe.
      *
      * `POST /api/v1/oneClickUnsubscribes`, public.
@@ -6022,56 +6049,6 @@ final readonly class ApiClient
         }
 
         return MailingListPeopleSetList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the mailing lists the public may ask to join.
-     *
-     * `GET /api/v1/publicMailingLists`, public.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPublicMailingLists(?string $cursor = null, ?int $limit = null): MailingListPublicList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/publicMailingLists', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return MailingListPublicList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Ask for an address to join a mailing list.
-     *
-     * `POST /api/v1/publicMailingLists/{mailingListId}/subscriptionRequests`, public.
-     *
-     * @param  string  $mailingListId  The mailing list's id.
-     * @param  RequestListSubscriptionRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function requestListSubscription(string $mailingListId, RequestListSubscriptionRequest $body, string $idempotencyKey): MailingListSignUpAsked|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/publicMailingLists/{mailingListId}/subscriptionRequests', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return MailingListSignUpAsked::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -18,7 +18,8 @@ use Illuminate\Http\Response;
  * `GET /admin/mailingLists`: the Mailing lists page (docs/design.md MSG-3, MIG-25): a page of the API's
  * list, each list with its type, how many it reaches now and its status, its name a link to its page.
  * New mailing list opens the form in a modal, and is drawn disabled where the person may not manage
- * lists. Its pager redraws the list in place ({@see self::PART}).
+ * lists. Its pager redraws the list in place ({@see self::PART}). It opens only for a person whose role
+ * views the lists ({@see AdminAnswers::unlessRoleGives()}), since the API's list is open to anyone.
  */
 final readonly class ListMailingLists
 {
@@ -45,8 +46,12 @@ final readonly class ListMailingLists
      */
     public function __invoke(Request $request): Response
     {
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesListView, 'Mailing lists');
+        if ($unopened !== null) {
+            return $unopened;
+        }
         $cursor = FormInput::query($request, 'cursor');
-        $lists = $this->api->listMailingLists($cursor);
+        $lists = $this->api->listMailingLists(cursor: $cursor);
         if ($lists instanceof Refusal) {
             return $this->pages->refusedPage($lists, 'listMailingLists', 'Mailing lists');
         }

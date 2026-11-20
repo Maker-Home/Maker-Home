@@ -12,9 +12,10 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 
 /**
- * The answer of a mailing list to an admin (docs/design.md MSG-3): the list with its size now, which is
- * worked out when asked, and the record its set names by its name, read for a whole page in a fixed
- * number of statements.
+ * The answer of a mailing list (docs/design.md MSG-3, API-25): for a caller who reads every list, the list
+ * whole, with its size now, which is worked out when asked, and the record its set names by its name, read for
+ * a whole page in a fixed number of statements; for anyone else what it is called, what it is for and whether
+ * it takes a sign-up, with nothing else worked out.
  */
 final readonly class MailingListAnswers
 {
@@ -28,23 +29,31 @@ final readonly class MailingListAnswers
     ) {}
 
     /**
-     * The answer for a list.
+     * The answer for a list, whole: its read and its writes are called only by a caller who views or manages
+     * the lists.
      *
      * @param  MailingList  $list  The list.
      */
     public function view(MailingList $list): MailingListView
     {
-        return $this->views([$list])[0];
+        return $this->views([$list], true)[0];
     }
 
     /**
      * The answers for some lists, in their order.
      *
      * @param  list<MailingList>  $lists  The lists.
+     * @param  bool  $whole  Whether the caller reads every list, so is given each whole; otherwise only what
+     *                       every caller is given is worked out.
      * @return list<MailingListView>
      */
-    public function views(array $lists): array
+    public function views(array $lists, bool $whole): array
     {
+        if (! $whole) {
+            return array_map(static fn (MailingList $list): MailingListView => new MailingListView(
+                $list->publicId(), $list->name, $list->description, MailingListBook::takesSignUps($list), null, null, null, null, null, null, null,
+            ), $lists);
+        }
         $sets = array_values(array_filter(array_map(static fn (MailingList $list): ?PeopleSetChoice => $list->peopleSet(), $lists)));
         $names = $this->sets->recordNames($sets);
 
@@ -55,6 +64,7 @@ final readonly class MailingListAnswers
                 $list->publicId(),
                 $list->name,
                 $list->description,
+                MailingListBook::takesSignUps($list),
                 $list->type,
                 $set === null ? null : new MailingListSet($set->key, PeopleSetRecord::of($set, $names)),
                 $list->open_to_public,

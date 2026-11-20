@@ -257,7 +257,6 @@ final class BlastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.blast.view', 'messages.blast.write']);
         $this->api->answer('GET', self::API, 200, self::blast());
-        $this->api->answer('GET', '/api/v1/mailingLists', 403, A::refusal('permissionMissing', 'You may not see mailing lists.', [], 'messages.list.view'));
         $this->api->answer('PATCH', self::API, 200, self::blast());
 
         $form = $this->get(self::PAGE.'/edit')->assertOk();
@@ -266,6 +265,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $form->assertSee('You can\'t see mailing lists.', false);
         $this->assertMatchesRegularExpression('#<fieldset[^>]*data-testid="blastLists"[^>]*disabled#', (string) $form->getContent());
         $form->assertDontSee('name="listsShown"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists are not asked of a person whose role does not view them.');
         $body = $this->api->callsTo('PATCH', self::API)[0]['body'];
         $this->assertIsArray($body);
         $this->assertArrayNotHasKey('lists', $body);
@@ -564,8 +564,8 @@ final class BlastsScreensTest extends AdminScreenTestCase
     private static function mailingList(string $word, string $name, int $size, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => 'A list.', 'type' => 'subscribed', 'peopleSet' => null, 'openToPublic' => false,
-            'inCharge' => 'system', 'size' => $size, 'createdAt' => A::MOMENT, 'retiredAt' => null, ...$fields,
+            'id' => A::id($word), 'name' => $name, 'description' => 'A list.', 'takesSignUps' => false, 'type' => 'subscribed', 'openToPublic' => false,
+            'inCharge' => 'system', 'size' => $size, 'createdAt' => A::MOMENT, ...$fields,
         ];
     }
 }

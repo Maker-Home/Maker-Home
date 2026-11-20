@@ -29,7 +29,7 @@ use Tests\TestCase;
  */
 final class ListJoinTest extends TestCase
 {
-    private const string LISTS = '/api/v1/publicMailingLists';
+    private const string LISTS = '/api/v1/mailingLists';
 
     private const string ADDRESS = 'visitor@example.test';
 
@@ -47,16 +47,16 @@ final class ListJoinTest extends TestCase
     }
 
     /**
-     * A list open to the public, as listPublicMailingLists answers it.
+     * A list open to the public, as listMailingLists answers it to a visitor.
      *
      * @param  string  $word  Its id's word.
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for.
-     * @return array<string, string>
+     * @return array<string, string|bool>
      */
     private static function publicList(string $word, string $name, string $description = ''): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'description' => $description];
+        return ['id' => A::id($word), 'name' => $name, 'description' => $description, 'takesSignUps' => true];
     }
 
     /** Two lists open to the public. */
@@ -72,7 +72,7 @@ final class ListJoinTest extends TestCase
      */
     private static function signUps(string $word): string
     {
-        return '/api/v1/publicMailingLists/'.A::id($word).'/subscriptionRequests';
+        return '/api/v1/mailingLists/'.A::id($word).'/subscriptionRequests';
     }
 
     /**
@@ -116,6 +116,9 @@ final class ListJoinTest extends TestCase
         $this->assertSame(2, substr_count($card, 'type="radio"'));
         $this->assertStringContainsString('When classes are posted.', $card);
         $this->assertStringNotContainsString('checked', $card);
+        $read = $this->api->callsTo('GET', self::LISTS);
+        $this->assertCount(1, $read, 'The lists are read in one call.');
+        $this->assertSame('true', $read[0]['query']['takesSignUps'] ?? null, 'The one list keeps the lists that take a sign-up.');
     }
 
     public function test_with_no_public_list_or_a_read_refused_the_home_draws_no_card_and_the_rest_as_it_is(): void

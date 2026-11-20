@@ -31,7 +31,7 @@ final class PublicHomeTest extends TestCase
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/publicMailingLists', 200, ['items' => [], 'nextCursor' => null]);
+            ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
@@ -63,7 +63,7 @@ final class PublicHomeTest extends TestCase
         $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'), 'Fresh for a minute at most, now that it shows seats.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/publicMailingLists'), 'The lists open to the public are read once.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists open to the public are read once.');
         $this->assertCount(4, $this->api->calls, 'Nothing else is asked.');
     }
 

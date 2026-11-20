@@ -1,8 +1,9 @@
 <?php
 
 /*
- * The operations of the mailingLists tag (docs/design.md MSG-3, MSG-5, MSG-11, MIG-25, SEC-14): the lists
- * the public may ask to join and the asking; confirming a sign-up and managing an address's subscriptions,
+ * The operations of the mailingLists tag (docs/design.md MSG-3, MSG-5, MSG-11, MIG-25, SEC-14, API-25): the
+ * one list of the lists, which answers each caller what they may see, and the public's asking to join one;
+ * confirming a sign-up and managing an address's subscriptions,
  * each from a link sent to the address, whose token may name no person; a mail application's one-click
  * unsubscribe; a person's own subscriptions; and the lists themselves, their members and the sets a
  * computed list may be, for the admins who keep them. Loaded under /api/v1 in the api group.
@@ -25,7 +26,6 @@ use App\Http\Controllers\Api\MailingLists\ListMailingListMembers;
 use App\Http\Controllers\Api\MailingLists\ListMailingLists;
 use App\Http\Controllers\Api\MailingLists\ListPeopleSets;
 use App\Http\Controllers\Api\MailingLists\ListPersonSubscriptions;
-use App\Http\Controllers\Api\MailingLists\ListPublicMailingLists;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Controllers\Api\MailingLists\RequestListSubscription;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
@@ -54,14 +54,15 @@ $manage = [
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/publicMailingLists', [ListPublicMailingLists::class, '__invoke'])->middleware([
+// Anyone may call it: a caller who reads every list is given every list whole, and anyone else the lists that take a sign-up.
+Route::get('/mailingLists', [ListMailingLists::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 // Counted by the address typed too, under the one count every email to a typed address shares (SEC-14).
-Route::post('/publicMailingLists/{mailingListId}/subscriptionRequests', [RequestListSubscription::class, '__invoke'])->middleware([
+Route::post('/mailingLists/{mailingListId}/subscriptionRequests', [RequestListSubscription::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CountTarget::typedAddress('address'),
@@ -118,7 +119,6 @@ Route::put('/people/{personId}/listSubscriptions/{mailingListId}', [ChangePerson
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::InChargeElsewhere),
 ]);
 
-Route::get('/mailingLists', [ListMailingLists::class, '__invoke'])->middleware($view);
 Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware([
     ...$manage,
     DeclareRefusals::using(RefusalCode::UnknownReference),

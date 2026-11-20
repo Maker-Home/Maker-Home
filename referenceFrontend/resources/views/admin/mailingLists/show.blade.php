@@ -56,7 +56,7 @@
                     <dt class="col-5">Description</dt>
                     <dd class="col-7">{{ $list->description === '' ? '—' : $list->description }}</dd>
                     <dt class="col-5">Type</dt>
-                    <dd class="col-7">{{ MailingListWords::type($list->type) }}</dd>
+                    <dd class="col-7">{{ MailingListWords::type($list->type ?? '') }}</dd>
                     @if ($people !== null)
                         <dt class="col-5">People</dt>
                         <dd class="col-7" data-testid="mailingListPeople">{{ $people }}</dd>
@@ -77,7 +77,7 @@
             @elseif ($members instanceof \App\Support\Api\ShownRefusal)
                 <div class="card-body"><x-refusal :refusal="$members" /></div>
             @else
-                <div class="card-body pb-0"><p class="mb-2" data-testid="recipientsCount">{{ MailingListWords::recipients($list->size) }}</p></div>
+                <div class="card-body pb-0"><p class="mb-2" data-testid="recipientsCount">{{ MailingListWords::recipients($list->size ?? 0) }}</p></div>
                 @if ($members->items === [])
                     <x-empty testid="noRecipients">Nobody is on this list now.</x-empty>
                 @else

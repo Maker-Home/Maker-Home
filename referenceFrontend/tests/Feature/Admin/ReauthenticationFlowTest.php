@@ -154,7 +154,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->assertIsArray(session(Reauthentications::AFTER_SIGN_IN_KEY));
         $this->api->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null]);
         $this->api->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->always('GET', '/api/v1/publicMailingLists', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null]);
 
         $this->get('/')->assertOk();
         $this->assertIsArray(session(Reauthentications::AFTER_SIGN_IN_KEY), 'It waits while its time runs.');
