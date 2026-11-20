@@ -368,8 +368,8 @@ final readonly class ReportEngine
 
     /**
      * Check what a run is asked for against its report, and give the query it is run with: the day of a
-     * report of one day, today where none is given; both days of a report of a period; neither after
-     * today; a period before set beside only where the report compares periods; a group only by one of
+     * report of one day, today where none is given; both days of a report of a period; none for a report
+     * of the state now, which is run for today as it stands; neither after today; a period before set beside only where the report compares periods; a group only by one of
      * its columns; only its own parameters, each with one of its choices where it lists them; and an order
      * only of a list's report, one of its list's. A preset of days given is turned into its range's bounds,
      * counted from the run's last day, so the query, and the run kept with it, holds the days it covers.
@@ -382,7 +382,12 @@ final readonly class ReportEngine
     {
         $faults = [];
         $today = $this->days->today();
-        if ($definition->period() === ReportPeriodType::Day) {
+        if ($definition->period() === ReportPeriodType::Now) {
+            if ($input->on !== null || $input->from !== null || $input->to !== null) {
+                $faults['on'] = 'This report shows things as they stand when it is run, and takes no day.';
+            }
+            $from = $to = $today;
+        } elseif ($definition->period() === ReportPeriodType::Day) {
             if ($input->from !== null || $input->to !== null) {
                 $faults['from'] = 'This report is run for one day, given as on.';
             }

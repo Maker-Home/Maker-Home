@@ -33,6 +33,7 @@ use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Access\CertificationShortfall;
+use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 
@@ -217,7 +218,72 @@ final readonly class AccessDecision
         if ($keys === []) {
             return [[], false];
         }
-        $standings = $this->certifications->standingsOf($person, $keys, $question->at);
+        [$shortfalls, $due] = self::lacking($asked, $this->certifications->standingsOf($person, $keys, $question->at));
+        if ($shortfalls !== [] && $membershipAllowed && $this->byRegistration($person, $question, AccessAnswer::refused(AccessReason::NoMembership))->allowed) {
+            return [[], false];
+        }
+
+        return [$shortfalls, $due];
+    }
+
+    /**
+     * Step 7's certifications alone (ACC-2, CERT-2) for each of some people at a place, by the one rule
+     * the step reads ({@see lacking()}), what the place asks read as the step reads it: the people who lack
+     * nothing the place asks. Nothing else of the decision is taken: not the standing, the waiver, the age
+     * line, a registration or whether the place is in service.
+     *
+     * @param  Tool|Area  $place  The tool or the area.
+     * @param  list<Person>  $people  The people.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The row keys of those who lack nothing, in the order given.
+     */
+    public function certifiedAmong(Tool|Area $place, array $people, \DateTimeImmutable $at): array
+    {
+        return $this->certifiedAt([$this->certifications->askedAt($place)], $people, $at)[0];
+    }
+
+    /**
+     * As {@see certifiedAmong()}, at each of some places whose asks are already read, with the people's
+     * holdings of everything any of them asks read once for them all: a reader that asks of many places
+     * reads each place once.
+     *
+     * @param  array<array-key, PlaceCertifications>  $asked  What each place asks, as {@see AccessCertifications::askedAt()} reads it.
+     * @param  list<Person>  $people  The people.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<array-key, list<int>> By the place's key in `$asked`, the row keys of those who lack nothing, in the order given.
+     */
+    public function certifiedAt(array $asked, array $people, \DateTimeImmutable $at): array
+    {
+        $keys = [];
+        foreach ($asked as $place) {
+            array_push($keys, ...$place->keys());
+        }
+        $keys = array_values(array_unique($keys));
+        $standings = $keys === [] ? [] : $this->certifications->standingsOfEach($people, $keys, $at);
+        $certified = [];
+        foreach ($asked as $index => $place) {
+            $certified[$index] = [];
+            foreach ($people as $person) {
+                if (self::lacking($place, $standings[$person->id] ?? [])[0] === []) {
+                    $certified[$index][] = $person->id;
+                }
+            }
+        }
+
+        return $certified;
+    }
+
+    /**
+     * The rule of step 7 over a person's holdings: what a place asks that they lack, a required one first,
+     * the top first, then the tool's own, then each area's any-one-of; and whether one that counted is due
+     * for renewal. {@see certified()} and {@see certifiedAmong()} both read it.
+     *
+     * @param  PlaceCertifications  $asked  What the place asks.
+     * @param  array<int, CertificationState>  $standings  Where the person's holdings of what it asks stand, by the certification's row key.
+     * @return array{0: list<CertificationShortfall>, 1: bool} What lacks, and whether one that counted is due for renewal.
+     */
+    private static function lacking(PlaceCertifications $asked, array $standings): array
+    {
         $shortfalls = [];
         $named = [];
         $due = false;
@@ -256,9 +322,6 @@ final readonly class AccessDecision
             if (array_intersect($level->inside, $lacking) === []) {
                 $shortfalls[] = new CertificationShortfall(AccessReason::CertificationMissing, null, $level->area, $level->choices);
             }
-        }
-        if ($shortfalls !== [] && $membershipAllowed && $this->byRegistration($person, $question, AccessAnswer::refused(AccessReason::NoMembership))->allowed) {
-            return [[], false];
         }
 
         return [$shortfalls, $due];

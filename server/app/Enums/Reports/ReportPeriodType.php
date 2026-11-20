@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\Reports;
 
 /**
- * What a report is run for (docs/design.md REP-2, REP-9): the state on one day, or what happened over a
- * period of days, which can be set beside the period of the same length just before it.
+ * What a report is run for (docs/design.md REP-2, REP-9): the state on one day, what happened over a
+ * period of days, which can be set beside the period of the same length just before it, or the state as
+ * it stands when the report is run.
  */
 enum ReportPeriodType: string
 {
@@ -15,4 +16,7 @@ enum ReportPeriodType: string
 
     /** What happened from one day to another, both counted: what was raised in a month. */
     case Period = 'period';
+
+    /** The state as it stands when the report is run, which takes no day: who is certified for each tool. */
+    case Now = 'now';
 }

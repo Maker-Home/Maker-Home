@@ -102,17 +102,32 @@ final readonly class AccessCertificationReader implements AccessCertifications
     #[\Override]
     public function standingsOf(Person $person, array $certificationKeys, \DateTimeImmutable $at): array
     {
-        if ($certificationKeys === []) {
+        return $this->standingsOfEach([$person], $certificationKeys, $at)[$person->id] ?? [];
+    }
+
+    /**
+     * Where each of some people's holdings of some certifications stand on the organization's day of a
+     * moment, in three statements for them all.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, array<int, CertificationState>> By the person's row key, then the certification's.
+     */
+    #[\Override]
+    public function standingsOfEach(array $people, array $certificationKeys, \DateTimeImmutable $at): array
+    {
+        if ($people === [] || $certificationKeys === []) {
             return [];
         }
-        $holdings = CertificationHolding::query()->with('certification')->where('person_id', $person->id)->whereIn('certification_id', $certificationKeys)->whereNull('revoked_at')->get()->all();
+        $holdings = CertificationHolding::query()->with('certification')->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->whereIn('certification_id', $certificationKeys)->whereNull('revoked_at')->get()->all();
         $last = $this->holdings->lastGrants(array_values($holdings));
         $day = $this->days->dayOf($at);
         $standings = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? null;
             if ($grant !== null) {
-                $standings[$holding->certification_id] = $this->holdings->standingOf($holding, $holding->certification, $grant, $day)->state;
+                $standings[$holding->person_id][$holding->certification_id] = $this->holdings->standingOf($holding, $holding->certification, $grant, $day)->state;
             }
         }
 

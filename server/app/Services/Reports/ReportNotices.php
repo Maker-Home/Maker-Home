@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -45,11 +46,13 @@ final readonly class ReportNotices
 
     /**
      * @param  Notifier  $notifier  Sends them.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  SettingsReader  $settings  The frontend's address, and the organization's time zone.
+     * @param  ReportDefinitions  $definitions  Whether a run's report shows the state as it stands when run.
      */
     public function __construct(
         private Notifier $notifier,
         private SettingsReader $settings,
+        private ReportDefinitions $definitions,
     ) {}
 
     /**
@@ -124,7 +127,7 @@ final readonly class ReportNotices
     {
         $this->notifier->send(self::RUN_READY, new NotificationTarget(Recipient::person($person), [
             'reportName' => $reportName,
-            'day' => self::days($run),
+            'day' => $this->days($run),
             'link' => $this->link('/admin/reportRuns/'.$run->publicId->value),
         ]), self::RUN_READY.'.'.$run->publicId->value);
     }
@@ -142,7 +145,7 @@ final readonly class ReportNotices
     {
         $this->notifier->send(self::RUN_FAILED, new NotificationTarget(Recipient::person($person), [
             'reportName' => $reportName,
-            'day' => self::days($run),
+            'day' => $this->days($run),
             'link' => $this->link('/admin/reports'),
         ]), self::RUN_FAILED.'.'.$run->publicId->value);
     }
@@ -161,21 +164,26 @@ final readonly class ReportNotices
      */
     public function posted(SharedPlace $place, string $reportName, KeptReportRun $run, ?int $rowCount, string $origin): void
     {
-        $values = ['reportName' => $reportName, 'day' => self::days($run), 'link' => $this->link('/admin/reports')];
+        $values = ['reportName' => $reportName, 'day' => $this->days($run), 'link' => $this->link('/admin/reports')];
         $key = $rowCount === null ? self::POSTED_PERSONAL : self::POSTED;
         if ($rowCount !== null) {
-            $values = ['reportName' => $reportName, 'day' => self::days($run), 'rowCount' => (string) $rowCount, 'link' => $values['link']];
+            $values = ['reportName' => $reportName, 'day' => $this->days($run), 'rowCount' => (string) $rowCount, 'link' => $values['link']];
         }
         $this->notifier->send($key, new NotificationTarget(Recipient::place($place), $values), $key.'.'.$origin);
     }
 
     /**
-     * The day or the period a run is for, as words.
+     * The day or the period a run is for, as words; for a report of the state now, the moment it was run,
+     * in the organization's time zone.
      *
      * @param  KeptReportRun  $run  The run.
      */
-    private static function days(KeptReportRun $run): string
+    private function days(KeptReportRun $run): string
     {
+        if ($this->definitions->find($run->reportKey)?->period() === ReportPeriodType::Now) {
+            return $run->at->setTimezone(new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)))->format('Y-m-d H:i');
+        }
+
         return $run->from === $run->to ? $run->from : $run->from.' to '.$run->to;
     }
 

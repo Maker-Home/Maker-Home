@@ -101,6 +101,7 @@ final readonly class ShowReport
         return new Response($this->pages->make('admin.reports.show', [
             'report' => $report,
             'forADay' => $forADay,
+            'readsNow' => ReportWords::readsNow($report),
             'views' => $views,
             'view' => $view,
             'run' => $run,

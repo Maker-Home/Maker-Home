@@ -113,13 +113,27 @@ final class ReportWords
     }
 
     /**
-     * What a run was asked for: its day, or its period.
+     * Whether a report shows the state as it stands when it is run, and takes no day.
+     *
+     * @param  Report  $report  The report.
+     */
+    public static function readsNow(Report $report): bool
+    {
+        return $report->period === ReportPeriodType::Now;
+    }
+
+    /**
+     * What a run was asked for: its day, its period, or the moment it was run.
      *
      * @param  Report  $report  The report.
      * @param  ReportRun  $run  The run.
      */
     public static function runFor(Report $report, ReportRun $run): string
     {
-        return self::forADay($report) ? 'On '.$run->from : 'From '.$run->from.' to '.$run->to;
+        return match (true) {
+            self::readsNow($report) => 'As of when it was run',
+            self::forADay($report) => 'On '.$run->from,
+            default => 'From '.$run->from.' to '.$run->to,
+        };
     }
 }

@@ -566,7 +566,8 @@ final readonly class ReportSchedules
 
     /**
      * The query a schedule's report is run with for a day it was due: the day before for a report of
-     * one day, and for a report of a period the period from the day it was due before to the day before.
+     * one day, today as it stands at the send for a report of the state now, and for a report of a period
+     * the period from the day it was due before to the day before.
      * A preset of days the schedule keeps is counted from that day before, so a monthly "this month" sent
      * on the first covers the month just ended.
      *
@@ -579,6 +580,9 @@ final readonly class ReportSchedules
         [$from, $to] = ScheduleDays::periodOf($schedule->frequency, $this->days->dayOf($schedule->created_at), $day);
         if ($definition->period() === ReportPeriodType::Day) {
             $from = $to;
+        }
+        if ($definition->period() === ReportPeriodType::Now) {
+            $from = $to = $this->days->today();
         }
 
         return new ReportQuery($from, $to, $this->days->momentOf($to), $this->ranges->parameters($definition, $schedule->parameters, $to), $schedule->sort);

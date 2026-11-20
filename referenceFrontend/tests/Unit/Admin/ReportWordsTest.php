@@ -86,6 +86,7 @@ final class ReportWordsTest extends TestCase
         $this->assertSame('Every other day', ReportWords::frequency('everyOtherDay'));
         $this->assertSame('On one day', ReportWords::runFor(self::report('people', 'members.person.list'), self::reportRun('one day', 'one day')));
         $this->assertSame('From first to last', ReportWords::runFor(self::report('income', 'money.payment.list', ReportPeriodType::Period), self::reportRun('first', 'last')));
+        $this->assertSame('As of when it was run', ReportWords::runFor(self::report('toolCertifiedMembers', 'certifications.holding.view', ReportPeriodType::Now), self::reportRun('today', 'today')));
     }
 
     public function test_the_run_form_sends_only_what_was_given(): void

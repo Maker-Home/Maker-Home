@@ -11,7 +11,8 @@
     Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
 
     Then the form, filled from $choices (the run shown, the view open, or nothing; what was typed after a
-    refusal): On for a report of one day, or From and To for a report of a period; each of its own
+    refusal): On for a report of one day, From and To for a report of a period, and neither for a report
+    of the state when it is run ($readsNow); each of its own
     parameters, a choice where it lists choices; Group by, over its columns that are not added up; Compare
     with the previous period where it compares periods; and Run. Beside it, Definitions: how each thing it
     shows is counted.
@@ -105,7 +106,7 @@
                 @endif
                 @if ($forADay)
                     @include('admin.shared.field', ['field' => 'on', 'name' => 'on', 'label' => 'On', 'type' => 'date', 'value' => $choices->on, 'hint' => 'A past day shows what was true at the end of that day. Leave it empty for today.'])
-                @else
+                @elseif (! $readsNow)
                     <div class="row g-2">
                         <div class="col-sm-6">
                             @include('admin.shared.field', ['field' => 'from', 'name' => 'from', 'label' => 'From', 'type' => 'date', 'required' => true, 'value' => $choices->from])

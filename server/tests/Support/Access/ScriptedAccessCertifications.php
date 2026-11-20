@@ -62,4 +62,25 @@ final class ScriptedAccessCertifications implements AccessCertifications
 
         return array_intersect_key($this->standings, array_flip($certificationKeys));
     }
+
+    /**
+     * Where each person's holdings stand: what the test said, the same for every person.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, array<int, CertificationState>>
+     */
+    #[\Override]
+    public function standingsOfEach(array $people, array $certificationKeys, \DateTimeImmutable $at): array
+    {
+        $this->questions[] = 'standingsOfEach';
+        $standings = array_intersect_key($this->standings, array_flip($certificationKeys));
+        $each = [];
+        foreach ($people as $person) {
+            $each[$person->id] = $standings;
+        }
+
+        return $each;
+    }
 }
