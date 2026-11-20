@@ -6,7 +6,10 @@
     listed, A new channel is drawn disabled and says to choose an existing one. People is one of $sets
     (listPeopleSets, by key, or its refusal) in its words, with the record a set names chosen from $records
     (by the type of record: its records by id, or the refusal of their read, when the field is drawn
-    disabled), as the mailing list form has them. It carries $idempotencyKey, the key its save sends.
+    disabled), as the mailing list form has them. Where its address fixes the set ($fixed, from
+    ChannelInput::fixed()), People is one line, "People: Completed Laser cutting", and the set and its
+    record are hidden fields with the mark that the form was sent fixed; a fixed set the form would not
+    offer is refused above the usual choices. It carries $idempotencyKey, the key its save sends.
     formFits.js shows only what the choices take; with script off all of it shows. Where the read of the
     channels was refused ($channelsRefusal), the refusal is drawn with no form. It is a form's own page
     (<x-modal-page>): the Channels page opens it in a modal, and it is a page of its own with script off.
@@ -96,50 +99,62 @@
                     </div>
                 </div>
             @endif
-            <fieldset class="mb-3" data-testid="channelSets">
-                <legend class="form-label required">People</legend>
-                @if ($sets instanceof ShownRefusal)
-                    <x-refusal :refusal="$sets" />
-                @else
-                    @foreach ($sets as $key => $set)
-                        <label class="form-check">
-                            <input @class(['form-check-input', 'is-invalid' => $setFault !== null]) type="radio" name="{{ MailingListInput::SET }}" value="{{ $key }}" @checked($chosenSet === $key)>
-                            <span class="form-check-label">{{ MailingListWords::set($set) }}</span>
-                        </label>
-                    @endforeach
-                    @if ($setFault !== null)
-                        <div class="invalid-feedback d-block">{{ $setFault }}</div>
-                    @endif
+            @if (is_array($fixed))
+                <input type="hidden" name="{{ ChannelInput::FIXED }}" value="1">
+                <input type="hidden" name="{{ MailingListInput::SET }}" value="{{ $fixed['set'] }}">
+                @if ($fixed['field'] !== null)
+                    <input type="hidden" name="{{ $fixed['field'] }}" value="{{ $fixed['recordId'] }}">
                 @endif
-            </fieldset>
-            @foreach ($records as $recordTypeValue => $choices)
-                @php
-                    $recordType = PeopleSetRecordType::from($recordTypeValue);
-                    $field = MailingListInput::recordField($recordType);
-                    $fieldId = $form.'-'.$field;
-                    $chosen = $typed ? (string) old($field, '') : '';
-                    $fault = $recordFault !== null && in_array($chosenSet, $setsOf($recordType), true) ? $recordFault : null;
-                @endphp
-                <div class="mb-3" data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="channelRecord-{{ $recordTypeValue }}">
-                    <label class="form-label" for="{{ $fieldId }}">{{ MailingListWords::recordLabel($recordType) }}</label>
-                    @if ($choices instanceof ShownRefusal)
-                        <select class="form-select" id="{{ $fieldId }}" disabled aria-describedby="{{ $fieldId }}-hint">
-                            <option value="">{{ MailingListWords::cannotSee($recordType) }}</option>
-                        </select>
-                        <div class="form-hint" id="{{ $fieldId }}-hint">{{ MailingListWords::cannotSee($recordType) }}</div>
+                <p class="mb-3" data-testid="channelFixedPeople">People: {{ $fixed['words'] }}</p>
+            @else
+                <fieldset class="mb-3" data-testid="channelSets">
+                    <legend class="form-label required">People</legend>
+                    @if ($fixed instanceof ShownRefusal)
+                        <div data-testid="channelFixedRefused"><x-refusal :refusal="$fixed" /></div>
+                    @endif
+                    @if ($sets instanceof ShownRefusal)
+                        <x-refusal :refusal="$sets" />
                     @else
-                        <select @class(['form-select', 'is-invalid' => $fault !== null]) id="{{ $fieldId }}" name="{{ $field }}" @if ($fault !== null) aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @endif>
-                            <option value="">Choose one</option>
-                            @foreach ($choices as $recordId => $words)
-                                <option value="{{ $recordId }}" @selected($chosen === (string) $recordId)>{{ $words }}</option>
-                            @endforeach
-                        </select>
-                        @if ($fault !== null)
-                            <div class="invalid-feedback" id="{{ $fieldId }}-error">{{ $fault }}</div>
+                        @foreach ($sets as $key => $set)
+                            <label class="form-check">
+                                <input @class(['form-check-input', 'is-invalid' => $setFault !== null]) type="radio" name="{{ MailingListInput::SET }}" value="{{ $key }}" @checked($chosenSet === $key)>
+                                <span class="form-check-label">{{ MailingListWords::set($set) }}</span>
+                            </label>
+                        @endforeach
+                        @if ($setFault !== null)
+                            <div class="invalid-feedback d-block">{{ $setFault }}</div>
                         @endif
                     @endif
-                </div>
-            @endforeach
+                </fieldset>
+                @foreach ($records as $recordTypeValue => $choices)
+                    @php
+                        $recordType = PeopleSetRecordType::from($recordTypeValue);
+                        $field = MailingListInput::recordField($recordType);
+                        $fieldId = $form.'-'.$field;
+                        $chosen = $typed ? (string) old($field, '') : '';
+                        $fault = $recordFault !== null && in_array($chosenSet, $setsOf($recordType), true) ? $recordFault : null;
+                    @endphp
+                    <div class="mb-3" data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="channelRecord-{{ $recordTypeValue }}">
+                        <label class="form-label" for="{{ $fieldId }}">{{ MailingListWords::recordLabel($recordType) }}</label>
+                        @if ($choices instanceof ShownRefusal)
+                            <select class="form-select" id="{{ $fieldId }}" disabled aria-describedby="{{ $fieldId }}-hint">
+                                <option value="">{{ MailingListWords::cannotSee($recordType) }}</option>
+                            </select>
+                            <div class="form-hint" id="{{ $fieldId }}-hint">{{ MailingListWords::cannotSee($recordType) }}</div>
+                        @else
+                            <select @class(['form-select', 'is-invalid' => $fault !== null]) id="{{ $fieldId }}" name="{{ $field }}" @if ($fault !== null) aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @endif>
+                                <option value="">Choose one</option>
+                                @foreach ($choices as $recordId => $words)
+                                    <option value="{{ $recordId }}" @selected($chosen === (string) $recordId)>{{ $words }}</option>
+                                @endforeach
+                            </select>
+                            @if ($fault !== null)
+                                <div class="invalid-feedback" id="{{ $fieldId }}-error">{{ $fault }}</div>
+                            @endif
+                        @endif
+                    </div>
+                @endforeach
+            @endif
             <p class="form-hint mb-0" data-testid="channelWithin">{{ ChannelWords::WITHIN }}</p>
         </x-modal-page>
     @endif

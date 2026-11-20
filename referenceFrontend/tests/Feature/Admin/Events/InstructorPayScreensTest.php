@@ -196,7 +196,8 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
             $this->scriptCourse(self::arrangement(self::flat()));
             $this->api->fallback('GET', self::COURSE_PATH.'/instructors', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
-        }, ['scheduleClass']);
+            $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
+        }, ['scheduleClass', 'addCourseChannel']);
     }
 
     public function test_nothing_is_offered_once_the_class_is_canceled_or_its_attendance_submitted(): void

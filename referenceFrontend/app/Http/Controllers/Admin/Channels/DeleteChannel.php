@@ -15,9 +15,10 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/channels/{automaticChannelId}`: delete an automatic channel (docs/design.md SLK-4,
- * deleteAutomaticChannel), sent from the confirm on its row, and go back to the Channels page, whose list
- * the confirm redraws in place. The channel and the people in it stay at the chat service, and nobody is
- * added or removed any more. A refusal is drawn at the top of the list, in the API's words.
+ * deleteAutomaticChannel), sent from the confirm on its row, and go back to the Channels page, or to the
+ * course's page the confirm was drawn on ({@see ChannelInput::backTo()}), whose list the confirm redraws in
+ * place. The channel and the people in it stay at the chat service, and nobody is added or removed any
+ * more. A refusal is drawn at the top of the list, in the API's words.
  */
 final readonly class DeleteChannel
 {
@@ -45,7 +46,7 @@ final readonly class DeleteChannel
      */
     public function __invoke(Request $request, string $automaticChannelId): RedirectResponse
     {
-        $list = $this->urls->route('admin.channels.index');
+        $list = ChannelInput::backTo($request, $this->urls, $this->urls->route('admin.channels.index'));
         $deleted = $this->api->deleteAutomaticChannel($automaticChannelId);
         if ($deleted instanceof Refusal) {
             return $this->outcome->refused($request, $deleted, 'deleteAutomaticChannel', self::FORM, $list);

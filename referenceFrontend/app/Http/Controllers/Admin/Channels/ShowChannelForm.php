@@ -21,7 +21,8 @@ use Illuminate\Http\Response;
  * yet, or a new channel by its name, private or not, where every listed channel comes from one plugin; and
  * the sets of people with the records a set names ({@see MailingListChoices}). It carries the idempotency
  * key its save sends. A refused read of the channels is drawn with no form. The Channels page opens it in
- * a modal, and it is a page of its own with script off.
+ * a modal, and it is a page of its own with script off. A course's page opens it with its set of people
+ * fixed to those who completed the course ({@see ChannelInput::fixed()}).
  */
 final readonly class ShowChannelForm
 {
@@ -46,24 +47,26 @@ final readonly class ShowChannelForm
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with what the last sending of the form left.
+     * @param  Request  $request  The request, with what the last sending of the form left, and the set fixed in its query.
      */
     public function __invoke(Request $request): Response
     {
         $channels = $this->chatChannels();
         if ($channels instanceof ShownRefusal) {
             return new Response($this->views->make('admin.channels.form', [
-                'channelsRefusal' => $channels, 'channels' => [], 'pluginIds' => [], 'sets' => [], 'records' => [], 'idempotencyKey' => '',
+                'channelsRefusal' => $channels, 'channels' => [], 'pluginIds' => [], 'sets' => [], 'records' => [], 'fixed' => null, 'idempotencyKey' => '',
             ])->render());
         }
         $sets = $this->choices->sets();
+        $records = $sets instanceof ShownRefusal ? [] : $this->choices->records($sets);
 
         return new Response($this->views->make('admin.channels.form', [
             'channelsRefusal' => null,
             'channels' => array_values(array_filter($channels, static fn (ChatChannel $channel): bool => $channel->automaticChannelId === null)),
             'pluginIds' => array_values(array_unique(array_map(static fn (ChatChannel $channel): string => $channel->pluginId, $channels))),
             'sets' => $sets,
-            'records' => $sets instanceof ShownRefusal ? [] : $this->choices->records($sets),
+            'records' => $records,
+            'fixed' => ChannelInput::fixed($request, $sets, $records),
             'idempotencyKey' => $this->keys->forForm($request, AddChannel::FORM),
         ])->render());
     }

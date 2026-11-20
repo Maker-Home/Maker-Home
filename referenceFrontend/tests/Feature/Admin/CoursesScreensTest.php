@@ -236,12 +236,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
     public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        // Schedule a class goes with the upcoming classes, a card the view permission alone is not shown.
+        // Schedule a class goes with the upcoming classes, a card the view permission alone is not shown;
+        // Add a channel goes with a course's channels shown to be none, which it does not see either.
         $this->assertControlsDisabledNotLeftOut('/admin/courses/'.A::id('members'), [PermissionKey::EventsCourseView], function (): void {
             $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
             $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
             $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
-        }, ['scheduleClass']);
+            $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
+        }, ['scheduleClass', 'addCourseChannel']);
     }
 
     public function test_the_list_drawn_with_the_view_permission_alone_leaves_out_no_control(): void

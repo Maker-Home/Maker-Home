@@ -33,8 +33,9 @@ use Psr\Clock\ClockInterface;
  * page (listManagedEvents for the course, from today), for a person who may see every event, and, on a
  * course not retired, Schedule a class, which opens the event form with the course chosen, drawn disabled
  * for one who may not manage events. Under its
- * certifications stand its instructors ({@see CourseInstructorCard}), and, for a person who may read the pay
- * of instructors, how they are paid ({@see InstructorPayCard}).
+ * certifications stand its instructors ({@see CourseInstructorCard}), then the chat channel of the people who
+ * completed it ({@see CourseChannelCard}), and, for a person who may read the pay of instructors, how they
+ * are paid ({@see InstructorPayCard}).
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowCourse
@@ -57,6 +58,7 @@ final readonly class ShowCourse
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
+     * @param  CourseChannelCard  $channel  The Channel card.
      * @param  InstructorPayCard  $pay  The Instructor pay card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.
@@ -71,6 +73,7 @@ final readonly class ShowCourse
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
         private CourseInstructorCard $instructors,
+        private CourseChannelCard $channel,
         private InstructorPayCard $pay,
         private ExpiringDemand $expiring,
         private UrlGenerator $urls,
@@ -106,6 +109,7 @@ final readonly class ShowCourse
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'classes' => $classes,
             'instructors' => $this->instructors->of($courseId, FormInput::query($request, CourseInstructorCard::CURSOR)),
+            'channel' => $this->channel->of($courseId),
             'pay' => $this->pay->ofCourse($course),
             'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage),
             'requestsLink' => $this->access->holds(PermissionKey::EventsClassRequestView) ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id]) : null,

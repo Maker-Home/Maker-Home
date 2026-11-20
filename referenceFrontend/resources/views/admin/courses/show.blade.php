@@ -15,23 +15,37 @@
     one press that asks nothing, and Remove behind a box that asks first. Add an instructor heads the card,
     except on a retired course, which takes none. Each is drawn disabled, with the kit's sentence, where the
     admin lacks its permission (<x-permitted-action>); "No instructors yet" for none. The header says
-    "Needs more instructors" where the API says the course does, which a retired course never does. Then,
+    "Needs more instructors" where the API says the course does, which a retired course never does. Then
+    its chat channel ($channel, App\Http\Controllers\Admin\Courses\CourseChannelCard): each automatic
+    channel of the people who completed it, with Private where it is, Last synced and Status, and Delete,
+    the Channels page's confirm, which redraws the card; with none, "No channel." and Add a channel, on a course not
+    retired, which opens the Channels form in a modal with People fixed to this course and redraws the
+    card on its save. Both are drawn disabled where the admin may not manage channels, and the card says
+    "You can't see channels." in place of its rows where they may not see them. Then,
     where $pay is given, how they are paid (admin/instructorPay/card.blade.php). Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, on a course not retired, Schedule a class, which opens the event form with the course
     chosen, drawn disabled where the person may not manage events ($maySchedule).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
-    everything under it (#courseBody), which holds the instructors (#instructorsList) and how they are
-    paid (#instructorPay). Edit's save and Delete redraw the head and the body (ShowCourse::WHOLE), Delete's
-    refusal drawn at the top of the body; a row's Mark active, Mark not active and Remove redraw the
-    instructors and the head (ShowCourse::INSTRUCTORS), their refusal drawn in the card. Add an
-    instructor opens the page that finds a person in a modal, whose Add redraws the same parts. Schedule a
-    class opens the event form in a modal, and its save goes on to the new event's page.
+    everything under it (#courseBody), which holds the instructors (#instructorsList), its chat channel
+    (#courseChannel) and how they are paid (#instructorPay). Edit's save and Delete redraw the head and
+    the body (ShowCourse::WHOLE), Delete's refusal drawn at the top of the body; a row's Mark active, Mark
+    not active and Remove redraw the instructors and the head (ShowCourse::INSTRUCTORS), their refusal
+    drawn in the card. Add an instructor opens the page that finds a person in a modal, whose Add redraws
+    the same parts. Schedule a class opens the event form in a modal, and its save goes on to the new
+    event's page. Add a channel's save and a channel's Delete redraw the channel's card
+    (CourseChannelCard::PART), a Delete's refusal drawn in the card.
 --}}
+@use('App\ApiClient\PeopleSetKey')
+@use('App\ApiClient\PeopleSetRecordType')
+@use('App\Http\Controllers\Admin\Channels\DeleteChannel')
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
+@use('App\Http\Controllers\Admin\Courses\CourseChannelCard')
 @use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
+@use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
+@use('App\Support\Admin\ChannelWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -174,6 +188,52 @@
                         @endforeach
                     </x-table>
                     <x-admin.pager target="instructorsList" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+                @endif
+            </section>
+            <section id="courseChannel" data-mh-part class="card mt-3" aria-labelledby="courseChannelTitle" data-testid="courseChannel">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title" id="courseChannelTitle">{{ ChannelWords::COURSE_TITLE }}</h2>
+                        <p class="card-subtitle mb-0">{{ ChannelWords::COURSE_LINE }}</p>
+                    </div>
+                </div>
+                @if ($faults->refusalFor(DeleteChannel::FORM) !== null)
+                    <div class="card-body pb-0" data-testid="courseChannelRefused"><x-refusal :refusal="$faults->refusalFor(DeleteChannel::FORM)" /></div>
+                @endif
+                @if ($channel['list'] === null)
+                    <x-empty testid="courseChannelHidden">{{ ChannelWords::CANNOT_SEE }}</x-empty>
+                @elseif ($channel['list'] instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$channel['list']" /></div>
+                @elseif ($channel['list']->items === [])
+                    <x-empty testid="noCourseChannel">
+                        {{ ChannelWords::COURSE_EMPTY }}
+                        @if ($course->retiredAt === null)
+                            <x-slot:action>
+                                <x-permitted-action :when="$channel['mayManage']" :label="ChannelWords::ADD" testid="addCourseChannel">
+                                    <a class="btn btn-outline-primary" href="{{ route('admin.channels.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\CourseChannelCard::PART }}" data-testid="addCourseChannel">{{ ChannelWords::ADD }}</a>
+                                </x-permitted-action>
+                            </x-slot:action>
+                        @endif
+                    </x-empty>
+                @else
+                    <x-table label="{{ ChannelWords::COURSE_TITLE }}" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
+                        @foreach ($channel['list']->items as $row)
+                            <tr data-testid="courseChannelRow">
+                                <td>{{ $row->name }}@if ($row->private) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
+                                <td data-testid="courseChannelSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ ChannelWords::NOT_YET }} @endif</td>
+                                <td data-testid="courseChannelStatus">{{ ChannelWords::status($row) }}</td>
+                                <td>
+                                    <x-permitted-action :when="$channel['mayManage']" label="Delete" testid="deleteCourseChannel" small>
+                                        <x-confirm-action :id="'deleteCourseChannel-'.$row->id" testid="deleteCourseChannel" label="Delete" :title="ChannelWords::DELETE_TITLE" confirm="Delete"
+                                                          :action="route('admin.channels.delete', ['automaticChannelId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseChannelCard::PART">
+                                            <x-slot:fields><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
+                                            <p>{{ ChannelWords::DELETE_SAYS }}</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
                 @endif
             </section>
             <div id="instructorPay" data-mh-part>

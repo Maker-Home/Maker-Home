@@ -22,9 +22,10 @@ use Illuminate\Http\Request;
  * form ({@see ChannelInput}), with the idempotency key the form drew, so a second press makes it once.
  * The API asks for a recent reauthentication: the modal then closes and the one dialog that confirms it
  * is you is drawn over the Channels page, whose one answer sends this form again as it was typed, key and
- * all ({@see FormOutcome::refused()}). Done, the browser goes back to the Channels page, which the modal
- * redraws in place. Refused, the form is drawn again with the refusal in the API's words, and what was
- * typed put back.
+ * all ({@see FormOutcome::refused()}). Done, the browser goes back to the Channels page, or to the course's
+ * page the form was opened on ({@see ChannelInput::backTo()}), which the modal redraws in place. Refused,
+ * the form is drawn again with the refusal in the API's words, what was typed put back, and its set fixed
+ * where it was opened so ({@see ChannelInput::formAgain()}).
  */
 final readonly class AddChannel
 {
@@ -53,8 +54,8 @@ final readonly class AddChannel
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.channels.new');
         $sets = $this->choices->sets();
+        $backTo = ChannelInput::formAgain($request, $this->urls, $sets instanceof ShownRefusal ? [] : $sets);
         $create = ChannelInput::toCreate($request, $sets instanceof ShownRefusal ? [] : $sets);
         if ($create instanceof ShownRefusal) {
             $this->feedback->refused($sets instanceof ShownRefusal ? $sets : $create, self::FORM);
@@ -67,6 +68,6 @@ final readonly class AddChannel
             return $this->outcome->refused($request, $made, 'createAutomaticChannel', self::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.channels.index'), ChannelWords::ADDED);
+        return $this->outcome->done($request, ChannelInput::backTo($request, $this->urls, $this->urls->route('admin.channels.index')), ChannelWords::ADDED);
     }
 }

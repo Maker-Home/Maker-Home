@@ -48,6 +48,33 @@ final readonly class ChannelWords
     /** What a set's record that is gone reads. */
     public const string RECORD_GONE = 'No longer on record';
 
+    /** The title of a course's card. */
+    public const string COURSE_TITLE = 'Channel';
+
+    /** The line under the title of a course's card. */
+    public const string COURSE_LINE = 'Everyone who completes a class of this course is added. Nobody is removed.';
+
+    /** A course's card with no channel. */
+    public const string COURSE_EMPTY = 'No channel.';
+
+    /** A course's card for a person who may not see channels. */
+    public const string CANNOT_SEE = "You can't see channels.";
+
+    /** The status of a channel that has not synced yet. */
+    public const string NOT_YET = 'Not yet';
+
+    /**
+     * The people a form opened with its set fixed adds, after "People: ": "Completed {course}" for the
+     * people who completed a course, and the set's words with its record's name for any other.
+     *
+     * @param  MailingListPeopleSet  $set  The set, as listPeopleSets gave it.
+     * @param  string  $recordName  The name of the record it names, as the form's choices give it.
+     */
+    public static function fixedPeople(MailingListPeopleSet $set, string $recordName): string
+    {
+        return $set->set === PeopleSetKey::CompletedCourse ? 'Completed '.$recordName : MailingListWords::set($set).': '.$recordName;
+    }
+
     /**
      * The people a channel follows: the set's words with its record's name, or with a sentence where the
      * record it names is gone. A set the read of the sets does not give is named by its key in words.
