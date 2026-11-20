@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\People\Households;
+use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\BillingSwitch\SourceRoll;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportTally;
@@ -47,6 +50,11 @@ use Psr\Clock\ClockInterface;
  * the source's standing is read only for those. The records it keeps switched off are one line of their
  * own, for a whole run: how many the source gives against how many of them still stand good or in grace
  * here, each of which is listed as a difference by its person (the ruling on who is a member).
+ *
+ * For a membership this system bills, the billing switch's roll decides instead (MIG-42): a record the
+ * source keeps switched off is a difference only where the roll wants its person in force there, and a
+ * record in force only where the roll wants its person not in force there. It decides nothing of them
+ * itself.
  */
 final readonly class ImportComparison
 {
@@ -56,6 +64,7 @@ final readonly class ImportComparison
      * @param  ClockInterface  $clock  The time now.
      * @param  Households  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
+     * @param  SourceRoll  $roll  What the source should show of each membership billed here.
      */
     public function __construct(
         private ImportLinks $links,
@@ -63,6 +72,7 @@ final readonly class ImportComparison
         private ClockInterface $clock,
         private Households $households,
         private MembershipPlans $plans,
+        private SourceRoll $roll,
     ) {}
 
     /**
@@ -132,7 +142,8 @@ final readonly class ImportComparison
      * The line of the records of memberships the source has switched off: how many it gives, against how
      * many of them are linked to a membership here that still stands good or in grace, which should be
      * none; each that does is listed as a difference by the person the source's record is of, saying only
-     * that it differs (SEC-10). None where the source switched none off.
+     * that it differs (SEC-10). A membership billed here counts and is listed only where the roll wants it
+     * in force there. None where the source switched none off.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportTally  $tally  What the run read.
@@ -148,11 +159,15 @@ final readonly class ImportComparison
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());
         $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        $wanted = $this->wantedHere($memberships);
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $off), static fn (?string $reference): bool => $reference !== null)));
         $held = 0;
         foreach ($off as $one) {
             $standing = $one['membershipId'] === null ? null : ($standings[$one['membershipId']] ?? null);
-            if ($standing === Standing::Good || $standing === Standing::Grace) {
+            $differs = $one['membershipId'] !== null && array_key_exists($one['membershipId'], $wanted)
+                ? self::wantsOf($wanted[$one['membershipId']], $recordPeople[$one['personReference'] ?? ''] ?? null, true)
+                : $standing === Standing::Good || $standing === Standing::Grace;
+            if ($differs) {
                 $held++;
                 $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
             }
@@ -162,7 +177,9 @@ final readonly class ImportComparison
     }
 
     /**
-     * The memberships by plan, and by plan and standing where the source gives one.
+     * The memberships by plan, and by plan and standing where the source gives one. A membership billed
+     * here is listed as a difference not by its standing but only where the roll wants it not in force
+     * there.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportTally  $tally  What the run read.
@@ -186,7 +203,13 @@ final readonly class ImportComparison
         }
         $plans = Plan::query()->whereIn('id', $planIds)->orderBy('name')->orderBy('id')->get();
         $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        $wanted = $this->wantedHere($memberships);
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
+        foreach ($read as $one) {
+            if ($one['membershipId'] !== null && array_key_exists($one['membershipId'], $wanted) && self::wantsOf($wanted[$one['membershipId']], $recordPeople[$one['personReference'] ?? ''] ?? null, false)) {
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has it in force, and here its person does not stand good or in grace.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+            }
+        }
 
         $rows = [];
         foreach ($plans as $plan) {
@@ -206,7 +229,7 @@ final readonly class ImportComparison
                     $hereStanding = $linkedHere ? ($standings[$one['membershipId']] ?? null) : null;
                     if ($hereStanding === $one['standing']) {
                         $byStanding[$one['standing']->value]['here']++;
-                    } elseif ($hereStanding !== null && $one['planId'] === $plan->id) {
+                    } elseif ($hereStanding !== null && $one['planId'] === $plan->id && ! array_key_exists((int) $one['membershipId'], $wanted)) {
                         // Standing is a field of the person's account, so the line names who it is about and says no more (SEC-10).
                         $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its standing here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
                     }
@@ -221,6 +244,43 @@ final readonly class ImportComparison
         }
 
         return $rows;
+    }
+
+    /**
+     * What the roll wants the source to show of each person some memberships billed here cover, by the
+     * memberships' row keys and then the people's; every membership billed here is there, and one the
+     * source bills is left out.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, array<int, SourceRollWanted>>
+     */
+    private function wantedHere(array $memberships): array
+    {
+        $here = array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here));
+        $wanted = array_fill_keys(array_map(static fn (Membership $membership): int => $membership->id, $here), []);
+        foreach ($this->roll->of($here) as $entry) {
+            $wanted[$entry->membership->id][$entry->person->id] = $entry->facts->wanted;
+        }
+
+        return $wanted;
+    }
+
+    /**
+     * Whether the roll wants a record of a membership billed here in force there, or not in force there,
+     * as asked: by what it wants of the person the record is of; for a record of nobody it judges, as of
+     * one record for a whole household, in force where it wants anyone in force, and not in force where
+     * it wants nobody in force.
+     *
+     * @param  array<int, SourceRollWanted>  $wanted  What the roll wants of each person the membership covers, by their row keys.
+     * @param  ?int  $personKey  The person here the record is of; null for none known.
+     * @param  bool  $inForce  Whether the question is in force there, rather than not in force.
+     */
+    private static function wantsOf(array $wanted, ?int $personKey, bool $inForce): bool
+    {
+        $theirs = $personKey !== null && isset($wanted[$personKey]) ? [$wanted[$personKey]] : array_values($wanted);
+        $anyInForce = array_filter($theirs, static fn (SourceRollWanted $one): bool => $one !== SourceRollWanted::NotInForce) !== [];
+
+        return $inForce ? $anyInForce : $theirs !== [] && ! $anyInForce;
     }
 
     /**

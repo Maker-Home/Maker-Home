@@ -27,7 +27,8 @@ use App\Support\Queues\QueueItemState;
  * queue of instructor applications names the course applied for. A payment's item of the queue of payments
  * with no member whose refund for a canceled event was not made says what is owed back and why. An item of
  * the queue of instructor pay says what the line of earnings is: its class, its amount and its status. An
- * item of the queue of listings to post says which event, at which place, and what is due there.
+ * item of the queue of listings to post says which event, at which place, and what is due there. An item
+ * of the queue out of step with the source says what the source should show of the membership.
  */
 final readonly class QueueItem
 {
@@ -49,6 +50,7 @@ final readonly class QueueItem
      * @param  ?QueueItemRefundNotMade  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
      * @param  ?QueueItemInstructorEarning  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item.
      * @param  ?QueueItemEventListing  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item.
+     * @param  ?QueueItemSourceRoll  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item.
      */
     public function __construct(
         public PublicId $id,
@@ -68,6 +70,7 @@ final readonly class QueueItem
         public ?QueueItemRefundNotMade $refundNotMade,
         public ?QueueItemInstructorEarning $instructorEarning,
         public ?QueueItemEventListing $eventListing,
+        public ?QueueItemSourceRoll $sourceRoll,
     ) {}
 
     /**
@@ -102,6 +105,7 @@ final readonly class QueueItem
             $queueKey === QueueKey::PaymentsWithNoMember && $fact->refundNotMade !== null ? QueueItemRefundNotMade::of($fact->refundNotMade) : null,
             $queueKey === QueueKey::InstructorPay && $fact->instructorEarning !== null ? QueueItemInstructorEarning::of($fact->instructorEarning) : null,
             $queueKey === QueueKey::ListingsToPost && $fact->eventListing !== null ? QueueItemEventListing::of($fact->eventListing) : null,
+            $queueKey === QueueKey::SourceOutOfStep && $fact->sourceRoll !== null ? QueueItemSourceRoll::of($fact->sourceRoll) : null,
         );
     }
 }

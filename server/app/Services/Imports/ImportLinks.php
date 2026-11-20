@@ -88,6 +88,26 @@ final readonly class ImportLinks
     }
 
     /**
+     * The source's ids of the records of people live-linked to each of some people, in one statement.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  list<int>  $personIds  The people's row keys.
+     * @return array<int, list<string>> By the people's row keys; a person linked to none is left out.
+     */
+    public function personReferencesOf(int $pluginId, array $personIds): array
+    {
+        if ($personIds === []) {
+            return [];
+        }
+        $references = [];
+        foreach ($this->live()->where('plugin_id', $pluginId)->where('type', ImportLinkType::Person->value)->whereIn('person_id', $personIds)->orderBy('id')->get(['person_id', 'source_reference']) as $link) {
+            $references[(int) $link->person_id][] = (string) $link->source_reference;
+        }
+
+        return $references;
+    }
+
+    /**
      * End a live link, inside the caller's transaction: it leads nowhere from now on.
      *
      * @param  ImportLink  $link  The link, live.

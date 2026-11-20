@@ -31,6 +31,7 @@ final readonly class QueueItem
      * @param  QueueItemRefundNotMade|null  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
      * @param  QueueItemInstructorEarning|null  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item.
      * @param  QueueItemEventListing|null  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item.
+     * @param  QueueItemSourceRoll|null  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item.
      */
     public function __construct(
         public string $id,
@@ -50,6 +51,7 @@ final readonly class QueueItem
         public ?QueueItemRefundNotMade $refundNotMade,
         public ?QueueItemInstructorEarning $instructorEarning,
         public ?QueueItemEventListing $eventListing,
+        public ?QueueItemSourceRoll $sourceRoll,
     ) {}
 
     /**
@@ -79,6 +81,7 @@ final readonly class QueueItem
             refundNotMade: (Decode::field($data, 'refundNotMade')) === null ? null : QueueItemRefundNotMade::fromArray(Decode::asObject(Decode::field($data, 'refundNotMade'))),
             instructorEarning: (Decode::field($data, 'instructorEarning')) === null ? null : QueueItemInstructorEarning::fromArray(Decode::asObject(Decode::field($data, 'instructorEarning'))),
             eventListing: (Decode::field($data, 'eventListing')) === null ? null : QueueItemEventListing::fromArray(Decode::asObject(Decode::field($data, 'eventListing'))),
+            sourceRoll: (Decode::field($data, 'sourceRoll')) === null ? null : QueueItemSourceRoll::fromArray(Decode::asObject(Decode::field($data, 'sourceRoll'))),
         );
     }
 
@@ -107,6 +110,7 @@ final readonly class QueueItem
         $fields['refundNotMade'] = $this->refundNotMade === null ? null : $this->refundNotMade->toArray();
         $fields['instructorEarning'] = $this->instructorEarning === null ? null : $this->instructorEarning->toArray();
         $fields['eventListing'] = $this->eventListing === null ? null : $this->eventListing->toArray();
+        $fields['sourceRoll'] = $this->sourceRoll === null ? null : $this->sourceRoll->toArray();
 
         return $fields;
     }
