@@ -207,6 +207,20 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::TOKENS));
     }
 
+    public function test_the_card_is_drawn_disabled_and_reads_nothing_where_the_record_does_not_show_the_persons_sign_in(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInRevoke, PermissionKey::MembersSignInAddressChangeForAnother);
+        $notShown = self::person(self::OTHER);
+        unset($notShown['signInAddress'], $notShown['secondFactorSetUp']);
+        $this->api->answer('GET', self::PERSON, 200, $notShown);
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
+
+        InPlace::assertDisabledIn($card, 'endAllSignIns');
+        $this->assertSame([], $this->api->callsTo('GET', self::SESSIONS), 'The record does not show the sign-in, so none of it is asked for.');
+        $this->assertSame([], $this->api->callsTo('GET', self::TOKENS));
+    }
+
     public function test_on_the_admins_own_record_the_card_leads_to_their_own_sign_ins_and_draws_no_end_revoke_or_sign_out_everywhere(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInRevoke);

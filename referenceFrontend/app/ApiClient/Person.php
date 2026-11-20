@@ -28,6 +28,7 @@ final readonly class Person
      * @param  list<PersonSummary>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
+     * @param  bool|null  $hasPhoto  Whether the person has given a photo, the one readPersonPhoto gives.
      * @param  string|null  $dateOfBirth  The day of birth.
      * @param  StatedAge|string|null  $statedAge  The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22).
      * @param  bool|null  $under18  Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read.
@@ -72,6 +73,7 @@ final readonly class Person
         public ?array $guardianOf,
         public ?bool $inChargeElsewhere,
         public ?\DateTimeImmutable $importedAt,
+        public ?bool $hasPhoto,
         public ?string $dateOfBirth,
         public StatedAge|string|null $statedAge,
         public ?bool $under18,
@@ -126,6 +128,7 @@ final readonly class Person
             guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
             inChargeElsewhere: ($data['inChargeElsewhere'] ?? null) === null ? null : Decode::asBool($data['inChargeElsewhere'] ?? null),
             importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
+            hasPhoto: ($data['hasPhoto'] ?? null) === null ? null : Decode::asBool($data['hasPhoto'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
             statedAge: ($data['statedAge'] ?? null) === null ? null : Decode::caseOrValue(StatedAge::class, Decode::asString($data['statedAge'] ?? null)),
             under18: ($data['under18'] ?? null) === null ? null : Decode::asBool($data['under18'] ?? null),
@@ -179,6 +182,7 @@ final readonly class Person
         $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->guardianOf);
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
+        $fields['hasPhoto'] = $this->hasPhoto;
         $fields['dateOfBirth'] = $this->dateOfBirth;
         $fields['statedAge'] = $this->statedAge === null ? null : ($this->statedAge instanceof StatedAge ? $this->statedAge->value : $this->statedAge);
         $fields['under18'] = $this->under18;

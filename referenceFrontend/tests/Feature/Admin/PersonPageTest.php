@@ -49,8 +49,6 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER.'/signInSessions',
             'GET /api/v1/people/'.self::OTHER.'/personalTokens',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
-            'GET /api/v1/people/'.self::OTHER.'/photo',
-            'GET /api/v1/people/'.self::OTHER.'/orientationPhoto',
             'GET /api/v1/organization',
         ], $asked, 'No certifications, registrations, no-shows, messages, chat services, people or history are read for the Overview.');
         $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
@@ -107,7 +105,7 @@ final class PersonPageTest extends AdminTestCase
         }
         $page->assertDontSee('Unlink')->assertDontSee('Reset second factor');
         $page->assertSee('data-testid="details"', false)->assertSee('data-testid="signIn"', false)->assertSee('Not set up');
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', self::PERSON.'/photo', self::PERSON.'/orientationPhoto', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+        $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'));
     }
 
     public function test_each_tab_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void

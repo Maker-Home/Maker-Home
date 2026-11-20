@@ -12,7 +12,6 @@ use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -37,15 +36,17 @@ use Illuminate\Http\Response;
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's orientation photo
- * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
- * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
- * none, and where the caller may not see it. The person's own photo (readPersonPhoto, MEM-13), part of
- * their profile, is read where the read gave their contact details, which are of the same class, and
- * drawn into the Details card alike. Where the Sign-in card is drawn, the record is not the caller's own,
- * and the caller may end a person's sign-ins and revoke their tokens (`members.signIn.revoke`, with the
- * reach to see the person), the first page of where the person is signed in and of their personal tokens
- * is read ({@see PersonSignIns}), and the card is drawn disabled where the API answers that the caller is
- * not shown the person's sign-in. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the activity and the ways to the history the Activity tab's, the chat
+ * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people and the record
+ * says there is one (`orientationPhoto`), and drawn into the page as the member's own photo is
+ * ({@see PictureData}). The person's own photo (readPersonPhoto, MEM-13), part of their profile, is read
+ * where the read gave their contact details, which are of the same class, and says they have one
+ * (`hasPhoto`), and drawn into the Details card alike. Where the record says there is no photo, none is
+ * asked for, and a refusal of a photo asked for is drawn as any refused part is. Where the Sign-in card
+ * is drawn, the record is not the caller's own, the caller may end a person's sign-ins and revoke their
+ * tokens (`members.signIn.revoke`, with the reach to see the person), and the record shows their sign-in
+ * (`secondFactorSetUp`), the first page of where the person is signed in and of their personal tokens
+ * is read ({@see PersonSignIns}); the card is drawn disabled where the record does not show the
+ * person's sign-in, or the API answers that the caller is not shown it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the activity and the ways to the history the Activity tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
  * guardian and that merge. A part the API refuses
  * shows its refusal in its place.
@@ -161,7 +162,7 @@ final readonly class ShowPerson
         $may = $this->may();
         $signInShown = $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother);
         $ownRecord = $this->access->id() === $person->id;
-        $signIns = $signInShown && $may['mayRevokeSignIns'] && ! $ownRecord
+        $signIns = $person->secondFactorSetUp !== null && $may['mayRevokeSignIns'] && ! $ownRecord
             ? $this->signIns->of($personId, $this->access->id(), FormInput::query($request, PersonSignIns::SESSIONS_CURSOR), FormInput::query($request, PersonSignIns::TOKENS_CURSOR))
             : null;
 
@@ -184,8 +185,8 @@ final readonly class ShowPerson
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $ownRecord,
-            'personPhoto' => $person->contactPoints !== null ? $this->personPhoto($personId) : null,
-            'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
+            'personPhoto' => $person->contactPoints !== null ? $this->personPhoto($person) : null,
+            'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($person) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
@@ -264,34 +265,34 @@ final readonly class ShowPerson
 
     /**
      * The person's photo as the Details card draws it: the picture as a `data:` address, false where the
-     * API answers that there is none, or its refusal fit to show.
+     * record says there is none, or the refusal of its read fit to show.
      *
-     * @param  string  $personId  The person's id.
+     * @param  Person  $person  The person, as read.
      */
-    private function personPhoto(string $personId): string|false|ShownRefusal
+    private function personPhoto(Person $person): string|false|ShownRefusal
     {
-        $photo = $this->api->readPersonPhoto($personId);
-        if ($photo instanceof FileAnswer) {
-            return PictureData::of($photo) ?? false;
+        if ($person->hasPhoto !== true) {
+            return false;
         }
+        $photo = $this->api->readPersonPhoto($person->id);
 
-        return $photo->error->code === RefusalCode::NotFound->value ? false : $this->refusals->forPerson($photo, 'readPersonPhoto');
+        return $photo instanceof FileAnswer ? PictureData::of($photo) ?? false : $this->refusals->forPerson($photo, 'readPersonPhoto');
     }
 
     /**
      * The person's orientation photo as its card draws it: the picture as a `data:` address, false where
-     * the API answers that there is none, or its refusal fit to show.
+     * the record says there is none, or the refusal of its read fit to show.
      *
-     * @param  string  $personId  The person's id.
+     * @param  Person  $person  The person, as read.
      */
-    private function orientationPhoto(string $personId): string|false|ShownRefusal
+    private function orientationPhoto(Person $person): string|false|ShownRefusal
     {
-        $photo = $this->api->readPersonOrientationPhoto($personId);
-        if ($photo instanceof FileAnswer) {
-            return PictureData::of($photo) ?? false;
+        if ($person->orientationPhoto === null) {
+            return false;
         }
+        $photo = $this->api->readPersonOrientationPhoto($person->id);
 
-        return $photo->error->code === RefusalCode::NotFound->value ? false : $this->refusals->forPerson($photo, 'readPersonOrientationPhoto');
+        return $photo instanceof FileAnswer ? PictureData::of($photo) ?? false : $this->refusals->forPerson($photo, 'readPersonOrientationPhoto');
     }
 
     /**

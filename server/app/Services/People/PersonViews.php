@@ -13,6 +13,7 @@ use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
 use App\Contracts\People\Minors;
+use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
@@ -60,7 +61,9 @@ use Psr\Clock\ClockInterface;
  * (AGR-8), read for a page in at most one statement. Whether a person's legal name is locked
  * is derived from the checks on record (MEM-13), and a page reads it in one statement too. When and by
  * whom each orientation photo was taken is read for a page in two statements: the photos, and the people
- * who took them.
+ * who took them. Whether a person has given a photo is read for a page in one statement, by the rule the
+ * directory follows ({@see PersonPhotoFiles::givenHolders()}); who is told it is the answer writer's, by
+ * the class the photo's purpose declares.
  *
  * One person read alone is read whole: with what a row of a list leaves out ({@see PersonWholeFields}).
  */
@@ -88,6 +91,7 @@ final readonly class PersonViews
      * @param  PersonOrientationPhotos  $orientationPhotos  When and by whom each orientation photo was taken.
      * @param  Minors  $minors  Whether a person is under 18, the one place it is decided.
      * @param  IntegrationKeyService  $keys  The integration key that suspended a person, where a key did.
+     * @param  PersonPhotoFiles  $photos  Who has given a photo.
      */
     public function __construct(
         private PersonRecords $people,
@@ -111,6 +115,7 @@ final readonly class PersonViews
         private PersonOrientationPhotos $orientationPhotos,
         private Minors $minors,
         private IntegrationKeyService $keys,
+        private PersonPhotoFiles $photos,
     ) {}
 
     /**
@@ -126,7 +131,7 @@ final readonly class PersonViews
 
         $phone = $this->people->phone($person);
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->orientationPhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)));
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->orientationPhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), isset($this->photos->givenHolders([$person->id])[$person->id]));
     }
 
     /**
@@ -157,13 +162,14 @@ final readonly class PersonViews
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $locked = $this->locks->lockedOf($keys);
         $photos = $this->orientationPhotos->viewsOf($keys);
+        $given = $this->photos->givenHolders($keys);
         $ages = $this->minors->agesOnRecord($people);
 
-        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $ages): PersonView {
+        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $given, $ages): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
 
-            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]));
+            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), isset($given[$person->id]));
         }, $people);
     }
 
@@ -211,8 +217,9 @@ final readonly class PersonViews
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name.
      * @param  ?OrientationPhotoView  $orientationPhoto  Their orientation photo on record; null where there is none.
      * @param  ?bool  $under18  Whether they are under 18 now; null where nothing says how old they are.
+     * @param  bool  $hasPhoto  Whether they have given a photo.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?OrientationPhotoView $orientationPhoto, ?bool $under18): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?OrientationPhotoView $orientationPhoto, ?bool $under18, bool $hasPhoto): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -248,6 +255,7 @@ final readonly class PersonViews
             $legalNameLocked,
             $orientationPhoto,
             $this->keys->publicIdOf($suspension?->suspended_by_integration_key_id),
+            $hasPhoto,
         );
     }
 

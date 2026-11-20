@@ -30,7 +30,7 @@ final class PersonPhotoTest extends AdminTestCase
     public function test_the_card_draws_the_photo_into_the_page_with_change_and_remove(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -55,15 +55,29 @@ final class PersonPhotoTest extends AdminTestCase
         $this->assertStringContainsString('No photo.', $card);
         $this->assertStringContainsString('href="http://localhost'.self::FORM.'/edit" data-mh-modal data-mh-target="'.ShowPerson::DETAILS.'" data-testid="addPersonPhoto">Add a photo</a>', $card);
         $this->assertStringNotContainsString('Remove the photo', $card);
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/photo'), 'The record says there is none, so none is asked for.');
+    }
+
+    public function test_a_photo_the_record_says_is_there_and_is_not_found_is_drawn_as_a_refusal_once(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->answer('GET', self::PERSON.'/photo', 404, self::refusal('notFound', 'There is no such photo.'));
+
+        $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
+
+        $this->assertSame(1, substr_count($card, 'There is no such photo.'));
+        $this->assertStringNotContainsString('No photo.', $card);
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'));
     }
 
     public function test_a_refused_read_is_drawn_in_the_card_and_a_person_whose_contact_details_are_not_given_reads_none(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answer('GET', self::PERSON.'/photo', 503, self::refusal('unavailable', 'Photos cannot be read just now.'));
         $notShown = self::person(self::OTHER);
-        unset($notShown['contactPoints']);
+        unset($notShown['contactPoints'], $notShown['hasPhoto']);
         $this->api->answer('GET', self::PERSON, 200, $notShown);
 
         $refused = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -79,7 +93,7 @@ final class PersonPhotoTest extends AdminTestCase
     public function test_an_admin_who_may_not_change_the_person_finds_the_three_controls_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
@@ -98,7 +112,7 @@ final class PersonPhotoTest extends AdminTestCase
         $kept = ['personId' => self::OTHER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => self::at('-1 minute')];
         $this->api->answer('PUT', self::PERSON.'/photo', 200, $kept);
         $this->api->answer('PUT', self::PERSON.'/photo', 200, $kept);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $form = $this->get(self::FORM.'/edit')->assertOk();

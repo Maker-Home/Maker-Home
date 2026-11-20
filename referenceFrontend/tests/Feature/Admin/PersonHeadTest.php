@@ -41,7 +41,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"[^>]*\saria-current="page"\s*>Overview</a>#', (string) $page->getContent());
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-billing-payer"  >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
         $page->assertDontSee('data-testid="money"', false)->assertDontSee('Their account')->assertDontSee('/account"', false);
-        $this->assertSame([self::PERSON, self::PERSON.'/photo', self::PERSON.'/orientationPhoto'], array_values(array_filter(array_column($this->api->calls, 'path'), static fn (string $path): bool => str_starts_with($path, '/api/v1/people'))), 'The head reads nothing beside the person, and the Overview the two photos.');
+        $this->assertSame([self::PERSON], array_values(array_filter(array_column($this->api->calls, 'path'), static fn (string $path): bool => str_starts_with($path, '/api/v1/people'))), 'The head reads nothing beside the person, and the Overview no photo of a person who has none.');
         self::assertNothingInline($page);
     }
 

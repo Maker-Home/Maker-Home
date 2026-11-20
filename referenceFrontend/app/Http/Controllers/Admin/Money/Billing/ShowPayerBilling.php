@@ -71,10 +71,13 @@ final readonly class ShowPayerBilling
         }
         /** @var array<string, ?list<RenewalHoldReason|string>> $holds */
         $holds = [];
+        // A membership is read only by someone who may read memberships: the page asks for nothing it
+        // would be refused, and shows no hold reasons to anyone else, as before.
+        $mayReadMemberships = $this->access->holds(PermissionKey::MembersMembershipView);
         foreach ($account->things as $thing) {
             if ($thing->type === InvoiceLineType::MembershipTerm && ! array_key_exists($thing->forId, $holds)) {
-                $membership = $this->api->readMembership($thing->forId);
-                $holds[$thing->forId] = $membership instanceof Refusal ? null : $membership->renewalHoldReasons;
+                $membership = $mayReadMemberships ? $this->api->readMembership($thing->forId) : null;
+                $holds[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->renewalHoldReasons;
             }
         }
 

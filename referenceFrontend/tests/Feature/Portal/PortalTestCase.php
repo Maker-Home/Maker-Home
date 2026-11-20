@@ -22,8 +22,8 @@ abstract class PortalTestCase extends AdminScreenTestCase
     /**
      * Give what a page that lists a person's agreements reads of every member, which a test scripts
      * itself only to say something else: no agreement. The home and the profile read them with the
-     * record ({@see self::agreementsIncluded()}). The profile also reads the person's two photos, which by
-     * default they have none of, and their certifications, which by default they hold none of. The
+     * record ({@see self::agreementsIncluded()}). The person's record says by default that they have neither
+     * photo, so the profile reads none; it reads their certifications, which by default they hold none of. The
      * Billing page draws the card Recurring, which by default holds nothing. The security page reads
      * what a personal token may be limited to, which by default is every choice, each usable.
      */
@@ -32,8 +32,6 @@ abstract class PortalTestCase extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/orientationPhoto', 404, A::refusal('notFound', 'There is no such photo.'));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
@@ -147,6 +145,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'guardians' => [],
             'guardianOf' => [],
             'inChargeElsewhere' => false,
+            'hasPhoto' => false,
             'dateOfBirth' => self::day('-34 years'),
             'under18' => false,
             'signInAddress' => 'member@example.org',

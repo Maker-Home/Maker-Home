@@ -142,7 +142,6 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->api->answer('GET', self::PERSON, 200, $person);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list($required ? [$this->orientationCertification()] : []));
         $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'photo.png');
-        $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 
     /**
@@ -153,6 +152,22 @@ final class OnboardingPersonTest extends PortalTestCase
     private function today(string $time): string
     {
         return $this->now->setTimeFromTimeString($time)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    public function test_with_no_orientation_photo_the_head_reads_the_persons_own_photo_only_where_the_record_says_there_is_one(): void
+    {
+        $this->scriptPage(self::newMember(fields: ['hasPhoto' => true]));
+        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE.'own', 'image/png', 'photo.png');
+        $with = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::HEAD);
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'));
+        $this->scriptPage(self::newMember());
+
+        $without = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::HEAD);
+
+        $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE.'own').'"', $with);
+        $this->assertStringNotContainsString('<img', $without);
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The record says there is none the second time, so none is asked for.');
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'));
     }
 
     public function test_the_page_reads_the_person_once_with_what_the_steps_need_and_draws_both_names_the_photo_and_the_standing_and_nothing_else(): void

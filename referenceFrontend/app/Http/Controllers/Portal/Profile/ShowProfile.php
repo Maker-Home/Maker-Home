@@ -13,7 +13,6 @@ use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -45,10 +44,11 @@ use Illuminate\Http\Response;
  * shows the text of the version signed and when (POR-9, D297). Where the list is refused, the card says
  * so in the server's words.
  *
- * Their photo, drawn into the page (`readPersonPhoto`, which answers not found where there is none), with
- * Change and Remove, or Add a photo; under it their orientation photo, the one the organization took,
- * where it has one (`readPersonOrientationPhoto`, which answers not found where there is none), drawn
- * into the page alike with nothing to press (MEM-13, MEM-18); and their values of the fields the
+ * Their photo, drawn into the page (`readPersonPhoto`, read only where their record says they have one,
+ * `hasPhoto`), with Change and Remove, or Add a photo; under it their orientation photo, the one the
+ * organization took, where their record says it has one (`orientationPhoto`, read by
+ * `readPersonOrientationPhoto`), drawn into the page alike with nothing to press (MEM-13, MEM-18); a
+ * refusal of either read is drawn in the card; and their values of the fields the
  * organization defines for itself, as their record carries them (MEM-13), with Edit.
  *
  * The certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
@@ -112,8 +112,8 @@ final readonly class ShowProfile
         }
 
         $agreements = $this->person->agreements();
-        $photo = $this->api->readPersonPhoto($record->id);
-        $orientationPhoto = $this->api->readPersonOrientationPhoto($record->id);
+        $photo = $record->hasPhoto === true ? $this->api->readPersonPhoto($record->id) : null;
+        $orientationPhoto = $record->orientationPhoto !== null ? $this->api->readPersonOrientationPhoto($record->id) : null;
         $certifications = $this->api->listPersonCertificationHoldings($record->id);
 
         return new Response($this->views->make('portal.profile.show', [
@@ -122,8 +122,9 @@ final readonly class ShowProfile
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $record->displayName), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
-            'photoRefused' => $photo instanceof Refusal && $photo->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
+            'photoRefused' => $photo instanceof Refusal ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
             'orientationPhoto' => $orientationPhoto instanceof FileAnswer ? PictureData::of($orientationPhoto) : null,
+            'orientationPhotoRefused' => $orientationPhoto instanceof Refusal ? $this->refusals->forPerson($orientationPhoto, 'readPersonOrientationPhoto') : null,
             'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
             'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
             'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,

@@ -23,6 +23,9 @@ final class ProfileMoreTest extends PortalTestCase
     /** A picture's bytes: the eight bytes that begin every PNG, and a little more. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nsamplePictureBytes";
 
+    /** The orientation photo, as the member's record says it was taken. */
+    private const array ORIENTATION_PHOTO = ['takenAt' => A::MOMENT, 'takenBy' => null];
+
     /**
      * The member's path at the API.
      */
@@ -33,7 +36,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_the_profile_draws_the_photo_into_the_page_with_change_and_remove(): void
     {
-        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->signInAsMember(['hasPhoto' => true, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $page = $this->get('/portal/profile');
@@ -46,7 +49,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_under_their_own_photo_the_profile_draws_the_orientation_photo_with_nothing_to_press(): void
     {
-        $this->signInAsMember();
+        $this->signInAsMember(['hasPhoto' => true, 'orientationPhoto' => self::ORIENTATION_PHOTO]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', $this->person().'/orientationPhoto', self::PICTURE.'2', 'image/jpeg', 'orientationPhoto.jpg');
 
@@ -62,29 +65,43 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/orientationPhoto'));
     }
 
-    public function test_with_no_orientation_photo_the_profile_draws_none(): void
+    public function test_with_no_orientation_photo_the_profile_draws_none_and_asks_for_none(): void
     {
         $this->signInAsMember();
 
         $page = $this->get('/portal/profile')->assertOk();
 
         $page->assertDontSee('data-testid="orientationPhoto"', false)->assertDontSee('Orientation photo');
-        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/orientationPhoto'));
+        $this->assertSame([], $this->api->callsTo('GET', $this->person().'/orientationPhoto'), 'The record says there is none, so none is asked for.');
     }
 
-    public function test_with_no_photo_the_profile_offers_to_add_one(): void
+    public function test_with_no_photo_the_profile_offers_to_add_one_and_asks_for_none(): void
     {
         $this->signInAsMember();
 
         $this->get('/portal/profile')->assertOk()->assertSee('data-testid="noPhoto"', false)->assertSee('Add a photo')->assertSee('Add details');
+        $this->assertSame([], $this->api->callsTo('GET', $this->person().'/photo'), 'The record says there is none, so none is asked for.');
     }
 
-    public function test_a_photo_read_the_server_refuses_otherwise_says_so(): void
+    public function test_a_photo_read_the_server_refuses_says_so_even_where_it_is_not_found(): void
     {
-        $this->signInAsMember();
+        $this->signInAsMember(['hasPhoto' => true]);
         $this->api->answer('GET', $this->person().'/photo', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
+        $this->api->answer('GET', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
 
         $this->get('/portal/profile')->assertOk()->assertSeeText('Too many requests just now. Try again in a minute.')->assertDontSee('Add a photo');
+        $this->get('/portal/profile')->assertOk()->assertSeeText('There is no such photo.')->assertDontSee('Add a photo');
+    }
+
+    public function test_an_orientation_photo_read_the_server_refuses_says_so_once(): void
+    {
+        $this->signInAsMember(['orientationPhoto' => self::ORIENTATION_PHOTO]);
+        $this->api->answer('GET', $this->person().'/orientationPhoto', 404, A::refusal('notFound', 'There is no such photo.'));
+
+        $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'There is no such photo.'));
+        $this->assertStringNotContainsString('data-testid="orientationPhoto"', $html);
     }
 
     public function test_the_photo_form_sends_a_file_and_the_bytes_chosen_go_to_the_api(): void
@@ -108,7 +125,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->call('PUT', '/portal/profile/photo', [], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::fromModal(url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
         $this->drawAfresh();
-        $this->signInAsMember();
+        $this->signInAsMember(['hasPhoto' => true]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::PHOTO))->assertOk()->getContent();
 

@@ -22,7 +22,7 @@ use Tests\TestCase;
  * the API faked by answers shaped as the contract describes them, by method and path. What the
  * person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted by
  * {@see holding()}, which also scripts the organization, whose time zone ({@see ZONE}) times are shown in.
- * A person's page reads the orientation photo, which by default none of the three people has.
+ * A person's record says by default that they have no photo and no orientation photo, so a page reads none.
  */
 abstract class AdminTestCase extends TestCase
 {
@@ -49,17 +49,14 @@ abstract class AdminTestCase extends TestCase
     }
 
     /**
-     * Fake the API afresh, with nothing scripted but what every page reads: the organization, the three
-     * people's photos and orientation photos, which none has, and the person's saved views, of which there are none.
+     * Fake the API afresh, with nothing scripted but what every page reads: the organization and the
+     * person's saved views, of which there are none. A photo is read only where a record says there is one,
+     * so a read nobody scripted fails the test.
      */
     private function freshApi(): void
     {
         $this->api = new ScriptedApi;
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
-        foreach ([self::ME, self::OTHER, self::THIRD] as $personId) {
-            $this->api->always('GET', '/api/v1/people/'.$personId.'/photo', 404, self::refusal('notFound', 'There is no such photo.'));
-            $this->api->always('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, self::refusal('notFound', 'There is no such photo.'));
-        }
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         $this->app->instance(ApiTransport::class, $this->api);
@@ -222,6 +219,7 @@ abstract class AdminTestCase extends TestCase
             'guardians' => [],
             'guardianOf' => [],
             'inChargeElsewhere' => false,
+            'hasPhoto' => false,
             'dateOfBirth' => self::on('-34 years'),
             'under18' => false,
             'signInAddress' => null,

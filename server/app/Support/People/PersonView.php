@@ -45,6 +45,8 @@ final readonly class PersonView
      * @param  ?\DateTimeImmutable  $registrationBlockedUntil  When the block from registering that holds now ends; null where none holds.
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name, derived from the checks on record (MEM-13).
      * @param  ?OrientationPhotoView  $orientationPhoto  Their orientation photo on record, when and by whom it was taken; null where there is none.
+     * @param  ?PublicId  $suspendedByIntegrationKeyId  The integration key that made the suspension; null where a person did, or none holds.
+     * @param  bool  $hasPhoto  Whether they have given a photo, as the directory decides who has one.
      */
     public function __construct(
         public Person $person,
@@ -72,5 +74,6 @@ final readonly class PersonView
         public bool $legalNameLocked = false,
         public ?OrientationPhotoView $orientationPhoto = null,
         public ?PublicId $suspendedByIntegrationKeyId = null,
+        public bool $hasPhoto = false,
     ) {}
 }

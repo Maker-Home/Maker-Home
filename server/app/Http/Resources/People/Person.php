@@ -35,8 +35,8 @@ use App\Support\PublicId;
  * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15, R581, R585): one operation's
  * answer for every caller, carrying only the fields whose visibility class the caller may see for this
  * person, so every field but the id and the display name can be absent. The age, whether they are under 18, the standing with its plan and
- * paid-through day, whether the person works at a channel, whether they may be texted and what they owe
- * are derived when read.
+ * paid-through day, whether the person works at a channel, whether they may be texted, whether they
+ * have given a photo and what they owe are derived when read.
  *
  * The fields read alone ({@see ReadAlone}) are given by the person's own read and by every answer that
  * gives the record as its read does, and a row of the list of people leaves them out: their values of the
@@ -102,6 +102,12 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     /** @var ?\DateTimeInterface When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29). */
     #[Visibility(VisibilityClass::Profile)]
     public ?\DateTimeInterface $importedAt;
+
+    // Of the class the photo's purpose declares (PersonPhotos::purpose()), so it is given to exactly those
+    // whom readPersonPhoto gives the picture, and its value is the directory's rule of who has one.
+    /** @var bool Whether the person has given a photo, the one readPersonPhoto gives. */
+    #[Visibility(VisibilityClass::Profile)]
+    public bool $hasPhoto;
 
     /** @var ?string The day of birth. */
     #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)]
@@ -246,6 +252,7 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
         $this->guardianOf = array_map(PersonSummary::of(...), $view->guardianOf);
         $this->inChargeElsewhere = $view->inChargeElsewhere;
         $this->importedAt = $view->importedAt;
+        $this->hasPhoto = $view->hasPhoto;
         $this->dateOfBirth = $person->date_of_birth;
         $this->statedAge = $person->statedAge();
         $this->under18 = $view->under18;

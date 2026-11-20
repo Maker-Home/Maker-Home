@@ -27,10 +27,13 @@ final class OrientationPhotoTest extends AdminTestCase
     /** A picture's bytes, as the server would answer them. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
 
+    /** When the orientation photo was taken, as the person's record says. */
+    private const array TAKEN = ['takenAt' => '2030-01-15T09:30:00Z', 'takenBy' => null];
+
     public function test_the_card_draws_the_photo_into_the_page_with_replace_and_no_remove_and_the_page_loads_the_camera(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersOrientationPhotoSet);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['orientationPhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'orientationPhoto.png');
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -55,12 +58,13 @@ final class OrientationPhotoTest extends AdminTestCase
         $this->assertStringContainsString('No orientation photo', $card);
         $this->assertStringContainsString('href="http://localhost'.self::FORM.'/edit" data-mh-modal data-mh-target="'.ShowPerson::PHOTO.'" data-testid="addOrientationPhoto">Add a photo</a>', $card);
         $this->assertStringNotContainsString('<img', $card);
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'), 'The record says there is none, so none is asked for.');
     }
 
     public function test_an_admin_who_may_see_the_photo_and_not_set_it_finds_replace_and_add_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['orientationPhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'orientationPhoto.png');
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
@@ -118,7 +122,7 @@ final class OrientationPhotoTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersOrientationPhotoSet);
         $this->api->answer('PUT', self::PERSON.'/orientationPhoto', 200, ['personId' => self::OTHER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => self::at('-1 minute')]);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['orientationPhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'orientationPhoto.png');
 
         $this->call('PUT', self::FORM, [], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal('http://localhost'.self::PAGE))

@@ -449,13 +449,17 @@ final readonly class ShowOnboardingPerson
 
     /**
      * The picture of the head as a `data:` address: the orientation photo where one is on record, else the
-     * person's own photo; null where neither is given.
+     * person's own photo where the record says they have one (`hasPhoto`); null where neither is given.
      *
      * @param  Person  $person  The person, as read.
      */
     private function picture(Person $person): ?string
     {
-        $file = $person->orientationPhoto !== null ? $this->api->readPersonOrientationPhoto($person->id) : $this->api->readPersonPhoto($person->id);
+        $file = match (true) {
+            $person->orientationPhoto !== null => $this->api->readPersonOrientationPhoto($person->id),
+            $person->hasPhoto === true => $this->api->readPersonPhoto($person->id),
+            default => null,
+        };
 
         return $file instanceof FileAnswer ? PictureData::of($file) : null;
     }

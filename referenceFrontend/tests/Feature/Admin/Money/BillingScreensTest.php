@@ -159,7 +159,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
     public function test_a_payers_billing_page_draws_its_acts_disabled_for_a_person_who_may_not_run_billing(): void
     {
-        $this->signInHolding(['money.billing.view', 'money.account.view', 'members.person.view']);
+        $this->signInHolding(['money.billing.view', 'money.account.view', 'members.person.view', 'members.membership.view']);
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
 
         $page = $this->get('/admin/people/'.A::id('payer').'/billing');
@@ -168,9 +168,20 @@ final class BillingScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'chargeSavedMethod');
         self::assertControlDisabled($page, 'resumeRenewal');
         $page->assertDontSee('/billing/memberships/'.A::id('membership').'/bySavedMethod', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer').'/billing', [PermissionKey::MoneyBillingView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer').'/billing', [PermissionKey::MoneyBillingView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView], function (): void {
             $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
         }, ['merge']);
+    }
+
+    public function test_a_payers_billing_page_reads_no_membership_for_a_person_who_may_not_read_memberships(): void
+    {
+        $this->signInHolding(['money.billing.view', 'money.account.view', 'members.person.view']);
+        $this->scriptPayer([B::billedThing()], ['termRefunded']);
+
+        $page = $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk();
+
+        $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'The page asks for nothing it would be refused.');
+        $page->assertSee('Sample Plan dues')->assertDontSee('Renewal is on hold');
     }
 
     public function test_a_membership_is_billed_by_invoice_and_charged_to_the_saved_method_again(): void
