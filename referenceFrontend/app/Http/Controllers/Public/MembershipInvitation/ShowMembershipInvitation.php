@@ -6,11 +6,13 @@ namespace App\Http\Controllers\Public\MembershipInvitation;
 
 use App\ApiClient\MembershipInvitation;
 use App\ApiClient\MembershipInvitationState;
+use App\ApiClient\OwnMembershipEnding;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\MoneyWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -21,8 +23,10 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /membershipInvitation/{membershipInvitationId}`: the page an invitation's link opens (docs/design.md MEM-2,
  * D271). With the link's token it reads the invitation (`readMembershipInvitation`), and says who invited the
- * person to which plan, and that the adults on a plan see each other's payments, classes and visits. It asks
- * their date of birth, and offers Accept and Decline. After an answer it says what became of it, from what the
+ * person to which plan, and that the adults on a plan see each other's payments, classes and visits. Where
+ * the person pays for a membership of their own, it says, from the read alone, that accepting ends it, how much
+ * of what is left of it goes back to the payment method that paid and how much is kept as their credit; there is
+ * nothing to choose between the two. It asks their date of birth, and offers Accept and Decline. After an answer it says what became of it, from what the
  * press left in this browser's session, since the link then no longer works. Where this browser holds no token
  * for the invitation, it says to open the link from the message again; one that no longer waits leads to the
  * page that says the invitation no longer works.
@@ -80,6 +84,42 @@ final readonly class ShowMembershipInvitation
         }
 
         return $this->page(['invitation' => $invitation, 'faults' => FormFaults::fromSession($this->session)]);
+    }
+
+    /**
+     * What accepting does to the membership of their own that the person pays for, as the read gives it, one
+     * sentence each: that it ends, what goes back to the payment method, what is kept as their credit, or
+     * that nothing is left of its present term.
+     *
+     * @param  OwnMembershipEnding  $own  The membership of their own, as the read gives it.
+     * @return list<string>
+     */
+    public static function ownMembershipLines(OwnMembershipEnding $own): array
+    {
+        return ['Accepting ends your own '.$own->plan->name.' membership, and your place on this one starts today.', ...self::givenBackLines($own)];
+    }
+
+    /**
+     * What ending the membership of their own gives back, as the read or the accept's answer gives it: what
+     * goes back to the payment method that paid, what is kept as their credit, or that nothing is left.
+     *
+     * @param  OwnMembershipEnding  $own  The membership of their own.
+     * @return list<string>
+     */
+    public static function givenBackLines(OwnMembershipEnding $own): array
+    {
+        if (MoneyWords::isNothing($own->unusedPart)) {
+            return ['Nothing is left of its present term to give back.'];
+        }
+        $lines = [];
+        if ($own->refundAmount->amount > 0) {
+            $lines[] = MoneyWords::money($own->refundAmount).' goes back to the payment method that paid for it.';
+        }
+        if ($own->creditAmount->amount > 0) {
+            $lines[] = MoneyWords::money($own->creditAmount).' can\'t go back to that payment method, so it is kept as your credit here. It shows on your Billing page.';
+        }
+
+        return $lines;
     }
 
     /**

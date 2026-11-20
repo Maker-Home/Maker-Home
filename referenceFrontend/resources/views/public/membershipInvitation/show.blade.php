@@ -1,7 +1,10 @@
 {{--
     The page an invitation to take a place on a plan opens (App\Http\Controllers\Public\MembershipInvitation\ShowMembershipInvitation,
     MEM-2, D271): who invited the person to which plan, and that the adults on a plan see each other's payments,
-    classes and visits. It asks their date of birth, and offers Accept and Decline. After an answer it says what
+    classes and visits. Where the person pays for a membership of their own, it says above Accept, from the read
+    alone, that accepting ends it and what of it goes back to the payment method or is kept as their credit, and
+    the form carries the refund it showed; nothing is offered to choose. It asks their date of birth, and offers
+    Accept and Decline. After an answer it says what
     became of it. Where the browser holds no token for the invitation, it says to open the link from the message
     again.
 --}}
@@ -31,6 +34,15 @@
                         <div class="invalid-feedback" id="membershipInvitation-dateOfBirth-error">{{ $fault }}</div>
                     @endif
                 </div>
+                @if ($invitation->ownMembership !== null)
+                    <div class="mb-3" data-testid="membershipInvitationOwnMembership">
+                        @foreach (ShowMembershipInvitation::ownMembershipLines($invitation->ownMembership) as $line)
+                            <p @class(['mb-0' => $loop->last, 'mb-1' => ! $loop->last])>{{ $line }}</p>
+                        @endforeach
+                    </div>
+                    <input type="hidden" name="refundAmount" value="{{ $invitation->ownMembership->refundAmount->amount }}">
+                    <input type="hidden" name="refundCurrency" value="{{ $invitation->ownMembership->refundAmount->currency }}">
+                @endif
                 <div class="d-flex flex-wrap gap-2">
                     <button type="submit" name="response" value="accepted" class="btn btn-primary" data-testid="membershipInvitationAccept">Accept</button>
                     <button type="submit" name="response" value="declined" class="btn btn-outline-secondary" data-testid="membershipInvitationDecline">Decline</button>

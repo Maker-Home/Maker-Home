@@ -21,6 +21,7 @@ final readonly class OwnMembershipEnding
      * @param  Plan  $plan  Its plan.
      * @param  Money  $unusedPart  What is left of its present term from today, tax included; nothing where none is.
      * @param  Money  $refundAmount  How much of it goes back to the payment method that paid the term; nothing where none can.
+     * @param  Money  $creditAmount  How much of it is kept as the person's credit because it cannot go back to the method that paid; nothing where none is.
      * @param  ?UnusedPart  $unused  What is left with the line it is part of; null where nothing is.
      * @param  list<array{payment: Payment, amount: int}>  $refunds  What goes back through each of the person's payments that paid the term, the newest first; none where nothing goes back.
      */
@@ -29,6 +30,7 @@ final readonly class OwnMembershipEnding
         public Plan $plan,
         public Money $unusedPart,
         public Money $refundAmount,
+        public Money $creditAmount,
         public ?UnusedPart $unused = null,
         public array $refunds = [],
     ) {}

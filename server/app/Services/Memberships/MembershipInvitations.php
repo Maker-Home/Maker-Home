@@ -399,7 +399,7 @@ final readonly class MembershipInvitations
         $creditKeys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
         $unused = array_sum(array_map(static fn (Credit $credit): int => $credit->amount, $credits));
         $refunded = $creditKeys === [] ? 0 : (int) RefundOrder::query()->whereIn('credit_id', $creditKeys)->sum('amount');
-        $ending = new OwnMembershipEnding($ended, $plan, new Money($unused, $plan->price_currency), new Money($refunded, $plan->price_currency));
+        $ending = new OwnMembershipEnding($ended, $plan, new Money($unused, $plan->price_currency), new Money($refunded, $plan->price_currency), new Money($unused - $refunded, $plan->price_currency));
 
         return new InvitationView($view->invitation, $view->membershipId, $view->payer, $view->plan, $view->state, $ending);
     }
@@ -636,16 +636,19 @@ final readonly class MembershipInvitations
 
     /**
      * What a void of an amount of a line gives back of each payment that paid it, by the payment's row key,
-     * worked out before it is written, as the ledger's void gives it back: each that paid the line, a payment,
-     * a credit spent or a line that gives back, takes what it paid of the line less what was given back of it
-     * and refunded of it already, the newest to pay first, until the amount is given back. Read under the
-     * ledger locks of the line's payers to be relied on.
+     * and what it gives a person back as credit from anything else that paid it, worked out before it is
+     * written, as the ledger's void gives it back: each that paid the line, a payment, a credit spent or a
+     * line that gives back, takes what it paid of the line less what was given back of it and refunded of it
+     * already, the newest to pay first, until the amount is given back. Credit spent goes back to whose
+     * credit it was, and a line that gives back to the payer the line's invoice was raised for. Read under
+     * the ledger locks of the line's payers to be relied on.
      *
      * @param  InvoiceLine  $line  The line.
      * @param  int  $amount  What the void gives back.
-     * @return array<int, int>
+     * @param  Person  $person  The person whose credit from anything but a payment is counted.
+     * @return array{0: array<int, int>, 1: int} What goes back of each payment, and the person's credit from the rest.
      */
-    private function givenBackOf(InvoiceLine $line, int $amount): array
+    private function givenBackOf(InvoiceLine $line, int $amount, Person $person): array
     {
         $left = [];
         $newest = [];
@@ -667,6 +670,8 @@ final readonly class MembershipInvitations
         }
         arsort($newest);
         $shares = [];
+        $otherCredit = 0;
+        $invoicePayer = (int) Invoice::query()->whereKey($line->invoice_id)->value('payer_person_id');
         foreach (array_keys($newest) as $source) {
             $part = min($amount, max(0, $left[$source] ?? 0));
             if ($part <= 0) {
@@ -674,6 +679,8 @@ final readonly class MembershipInvitations
             }
             if (str_starts_with($source, 'payment:')) {
                 $shares[(int) substr($source, strlen('payment:'))] = $part;
+            } elseif ($source === "credit:{$person->id}" || (str_starts_with($source, 'line:') && $invoicePayer === $person->id)) {
+                $otherCredit += $part;
             }
             $amount -= $part;
             if ($amount <= 0) {
@@ -681,7 +688,7 @@ final readonly class MembershipInvitations
             }
         }
 
-        return $shares;
+        return [$shares, $otherCredit];
     }
 
     /**
@@ -715,9 +722,10 @@ final readonly class MembershipInvitations
 
     /**
      * What ending a membership of a person's own gives back today: what is left of its present term, what of
-     * that the void gives back of each of the person's payments that paid the term ({@see givenBackOf()}), and
-     * how much of each that payment's method can take back ({@see RefundOrders::backThrough()}). Read under
-     * the person's ledger lock to be relied on.
+     * that the void gives back of each of the person's payments that paid the term ({@see givenBackOf()}), how
+     * much of each that payment's method can take back ({@see RefundOrders::backThrough()}), and the person's
+     * credit: what of each of their payments its method cannot take, with what the void gives them back of
+     * anything else that paid the term. Read under the person's ledger lock to be relied on.
      *
      * @param  Membership  $membership  The membership.
      * @param  Person  $person  The person who pays for it.
@@ -728,9 +736,10 @@ final readonly class MembershipInvitations
         $plan = $this->plans->on($membership, $today);
         $unused = $this->terms->unused($membership, $today);
         $refunds = [];
-        $shares = $unused === null ? [] : $this->givenBackOf($unused->line, $unused->amount->amount);
+        [$shares, $credit] = $unused === null ? [[], 0] : $this->givenBackOf($unused->line, $unused->amount->amount, $person);
         foreach (Payment::query()->whereKey(array_keys($shares))->where('payer_person_id', $person->id)->orderByDesc('id')->get() as $payment) {
             $back = $this->refunds->backThrough($payment, $shares[$payment->id]);
+            $credit += $shares[$payment->id] - $back;
             if ($back > 0) {
                 $refunds[] = ['payment' => $payment, 'amount' => $back];
             }
@@ -741,6 +750,7 @@ final readonly class MembershipInvitations
             $plan,
             $unused === null ? new Money(0, $plan->price_currency) : $unused->amount,
             new Money(array_sum(array_column($refunds, 'amount')), $plan->price_currency),
+            new Money($credit, $plan->price_currency),
             $unused,
             $refunds,
         );

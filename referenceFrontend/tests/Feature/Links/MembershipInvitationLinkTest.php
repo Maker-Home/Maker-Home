@@ -6,6 +6,7 @@ namespace Tests\Feature\Links;
 
 use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Session\Session;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -14,7 +15,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * faked: the landing exchanges the secret and goes on to an address with none; the page says who invited the
  * person to which plan, asks a date of birth and offers Accept and Decline; each press answers with the link's
  * token and the page then says what became of it; a refusal is shown in its own words, the date typed kept; and a
- * link that no longer works leads to the page that says so.
+ * link that no longer works leads to the page that says so. Where the person pays for a membership of their own,
+ * the page says what accepting does to it from the read alone, and Accept sends the refund the page showed.
  */
 final class MembershipInvitationLinkTest extends PortalTestCase
 {
@@ -59,7 +61,76 @@ final class MembershipInvitationLinkTest extends PortalTestCase
         $page = $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $page->assertSeeText('Sample Payer invited you to their Family membership with Sample organization. The adults on this plan can see each other\'s payments, classes and visits.')
-            ->assertSeeText('Date of birth')->assertSee('value="accepted"', false)->assertSee('>Accept</button>', false)->assertSee('>Decline</button>', false);
+            ->assertSeeText('Date of birth')->assertSee('value="accepted"', false)->assertSee('>Accept</button>', false)->assertSee('>Decline</button>', false)
+            ->assertDontSee('membershipInvitationOwnMembership', false)->assertDontSee('name="refundAmount"', false);
+    }
+
+    /**
+     * What is left of the person's own membership, as the read splits it, and the lines the page then says.
+     *
+     * @return array<string, array{0: int, 1: int, 2: int, 3: list<string>, 4: list<string>}>
+     */
+    public static function ownMemberships(): array
+    {
+        $refund = '$12.50 goes back to the payment method that paid for it.';
+        $credit = 'can\'t go back to that payment method, so it is kept as your credit here. It shows on your Billing page.';
+        $nothing = 'Nothing is left of its present term to give back.';
+
+        return [
+            'all of it refunded' => [1250, 1250, 0, [$refund], ['can\'t go back', $nothing]],
+            'part refunded and the rest kept as credit' => [2000, 1250, 750, [$refund, '$7.50 '.$credit], [$nothing]],
+            'all of it kept as credit' => [900, 0, 900, ['$9.00 '.$credit], ['goes back to the payment method', $nothing]],
+            'nothing left' => [0, 0, 0, [$nothing], ['goes back to the payment method', 'can\'t go back']],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $said  The lines the page says.
+     * @param  list<string>  $unsaid  What it does not say.
+     */
+    #[DataProvider('ownMemberships')]
+    public function test_the_page_says_what_accepting_does_to_their_own_membership_and_offers_no_choice(int $unused, int $refund, int $credit, array $said, array $unsaid): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own($unused, $refund, $credit)));
+
+        $page = $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()
+            ->assertSeeText('Accepting ends your own Individual membership, and your place on this one starts today.');
+        foreach ($said as $line) {
+            $page->assertSeeText($line);
+        }
+        foreach ($unsaid as $line) {
+            $page->assertDontSeeText($line);
+        }
+        $page->assertSee('name="refundAmount" value="'.$refund.'"', false)->assertDontSee('type="radio"', false)->assertDontSee('<select', false);
+    }
+
+    public function test_accepting_sends_the_refund_the_page_showed_and_then_says_their_own_membership_ended(): void
+    {
+        $own = $this->own(2000, 1250, 750);
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($own));
+        $this->api->answer('PUT', $this->response(), 200, ['state' => 'accepted'] + $this->invitation($own));
+
+        $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-04-02', 'refundAmount' => '1250', 'refundCurrency' => 'USD']);
+
+        $this->assertSame(['response' => 'accepted', 'dateOfBirth' => '1990-04-02', 'refundAmount' => ['amount' => 1250, 'currency' => 'USD']], $this->api->callsTo('PUT', $this->response())[0]['body']);
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()
+            ->assertSeeText('You are now on Sample Payer\'s Family membership. Your own Individual membership has ended. $12.50 goes back to the payment method that paid for it. $7.50 can\'t go back');
+    }
+
+    public function test_a_refund_that_changed_draws_the_page_again_from_a_fresh_read_with_the_server_s_words(): void
+    {
+        $this->holdToken();
+        // The press reads the invitation first, and the page drawn again reads it afresh.
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(2000, 1250, 750)))
+            ->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(1900, 1100, 800)));
+        $this->api->answer('PUT', $this->response(), 400, A::refusal('malformed', 'The refund is now $11.00. Review it again.', ['refundAmount' => 'The refund is now $11.00. Review it again.']));
+        $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-04-02', 'refundAmount' => '1250', 'refundCurrency' => 'USD']);
+
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()
+            ->assertSeeText('The refund is now $11.00. Review it again.')->assertSeeText('$11.00 goes back to the payment method that paid for it.')
+            ->assertSee('name="refundAmount" value="1100"', false)->assertSee('value="1990-04-02"', false)->assertDontSeeText('$12.50');
     }
 
     public function test_accepting_sends_the_date_of_birth_with_the_link_s_token_and_the_page_then_says_where_they_are(): void
@@ -119,15 +190,32 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     }
 
     /**
-     * The invitation as its link reads it.
+     * The membership of their own that accepting ends, as the read gives it.
      *
+     * @param  int  $unused  What is left of its present term.
+     * @param  int  $refund  How much of it goes back to the payment method.
+     * @param  int  $credit  How much of it is kept as credit.
      * @return array<string, mixed>
      */
-    private function invitation(): array
+    private function own(int $unused, int $refund, int $credit): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+
+        return ['membershipId' => A::id('ownMembership'), 'plan' => ['id' => A::id('ownPlan'), 'etag' => '"rbbcea86dec00727737d4e877b057ce61"', 'name' => 'Individual'],
+            'unusedPart' => $money($unused), 'refundAmount' => $money($refund), 'creditAmount' => $money($credit)];
+    }
+
+    /**
+     * The invitation as its link reads it.
+     *
+     * @param  ?array<string, mixed>  $own  The membership of their own that accepting ends; null for none.
+     * @return array<string, mixed>
+     */
+    private function invitation(?array $own = null): array
     {
         return ['id' => $this->invitationId, 'etag' => '"r292090d7ce2ee6d25e3ec6fbf5ec071a"', 'membershipId' => A::id('membership'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
             'ageBand' => 18, 'payer' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'etag' => '"r0e2c17574768f58c53350a0616ab37ae"', 'name' => 'Family'],
-            'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => null];
+            'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => $own];
     }
 
     /**

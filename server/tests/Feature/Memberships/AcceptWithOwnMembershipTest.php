@@ -101,12 +101,14 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
             ->assertJsonPath('ownMembership.membershipId', $own['membership']->public_id)
             ->assertJsonPath('ownMembership.plan.id', $own['plan']->public_id)
             ->assertJsonPath('ownMembership.unusedPart', ['amount' => $unused, 'currency' => self::CURRENCY])
-            ->assertJsonPath('ownMembership.refundAmount', ['amount' => $unused, 'currency' => self::CURRENCY]);
+            ->assertJsonPath('ownMembership.refundAmount', ['amount' => $unused, 'currency' => self::CURRENCY])
+            ->assertJsonPath('ownMembership.creditAmount', ['amount' => 0, 'currency' => self::CURRENCY]);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
 
         $this->accept($invited, $unused)->assertStatus(200)->assertJsonPath('state', 'accepted')
             ->assertJsonPath('ownMembership.membershipId', $own['membership']->public_id)
-            ->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', $unused);
+            ->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', $unused)
+            ->assertJsonPath('ownMembership.creditAmount.amount', 0);
 
         $ended = $this->stored(Membership::class)->whereKey($own['membership']->id)->sole();
         $this->assertSame([MembershipTermDays::before($own['today']), 'Took a place on another payer\'s plan'], [$ended->ends_on, $ended->end_reason]);
@@ -163,7 +165,8 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $own = $this->ownTerm(paidBy: 'hand');
         $invited = $this->invited($own['person']);
         $unused = $this->unusedOf($own, 2500, 0);
-        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', 0);
+        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', 0)
+            ->assertJsonPath('ownMembership.creditAmount.amount', $unused);
 
         $this->accept($invited, 1)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.refundAmount', 'The refund is now $0.00. Review it again.');
         $this->assertNull($this->stored(Membership::class)->whereKey($own['membership']->id)->value('ends_on'), 'Nothing is written.');
@@ -225,7 +228,8 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
     {
         $own = $this->ownTerm(codeOff: 2500, paidBy: 'none');
         $invited = $this->invited($own['person']);
-        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', 0)->assertJsonPath('ownMembership.refundAmount.amount', 0);
+        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', 0)->assertJsonPath('ownMembership.refundAmount.amount', 0)
+            ->assertJsonPath('ownMembership.creditAmount.amount', 0);
 
         $this->accept($invited, 0)->assertStatus(200);
 
@@ -350,8 +354,10 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $unused = $this->unusedOf($own, 2500, 0);
         $this->assertGreaterThan(1000, $unused);
 
-        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', $unused - 1000);
-        $this->accept($invited, $unused - 1000)->assertStatus(200)->assertJsonPath('ownMembership.refundAmount.amount', $unused - 1000);
+        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', $unused - 1000)
+            ->assertJsonPath('ownMembership.creditAmount.amount', 1000);
+        $this->accept($invited, $unused - 1000)->assertStatus(200)->assertJsonPath('ownMembership.refundAmount.amount', $unused - 1000)
+            ->assertJsonPath('ownMembership.creditAmount.amount', 1000);
 
         $this->assertSame([$this->paymentOf($own)->id => $unused - 1000, $cash->id => 1000], $this->creditsOfTheVoid($own), 'The void gives back the hand payment\'s share and the card\'s.');
         $this->assertSame([$unused - 1000], $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($own)->id)->where('reason', 'like', 'Took a place%')->pluck('amount')->all(), 'The card\'s share goes back to the card.');
@@ -418,7 +424,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $again = $this->app->make(MembershipInvitations::class)->respond($invitation, MembershipInvitationResponse::Accepted, (string) $own['person']->date_of_birth, new Money(1, self::CURRENCY));
 
         $this->assertInstanceOf(InvitationView::class, $again);
-        $this->assertSame([$own['membership']->id, $unused, $unused], [$again->ownMembership?->membership->id, $again->ownMembership?->unusedPart->amount, $again->ownMembership?->refundAmount->amount], 'It answers what the accept ended and refunded, from what it recorded.');
+        $this->assertSame([$own['membership']->id, $unused, $unused, 0], [$again->ownMembership?->membership->id, $again->ownMembership?->unusedPart->amount, $again->ownMembership?->refundAmount->amount, $again->ownMembership?->creditAmount->amount], 'It answers what the accept ended, refunded and kept as credit, from what it recorded.');
         $this->assertSame($writes, $this->auditEntries(), 'Nothing is written again.');
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($own)->id)->count());
     }
