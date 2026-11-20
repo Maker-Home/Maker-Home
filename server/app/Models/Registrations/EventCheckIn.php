@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\InstructedRecord;
+use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
@@ -50,7 +50,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('event_check_ins')]
 #[Fillable(['event_registration_id', 'event_meeting_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'credential_type', 'guests_present'])]
-final class EventCheckIn extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
+final class EventCheckIn extends Model implements AuditedRecord, PointedHardwareRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;

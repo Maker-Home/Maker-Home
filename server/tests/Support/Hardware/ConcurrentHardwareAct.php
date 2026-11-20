@@ -6,9 +6,13 @@ namespace Tests\Support\Hardware;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
+use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
+use App\Models\People\Person;
+use App\Services\Hardware\HardwarePointing;
 use App\Services\Hardware\HardwareService;
 use App\Services\Tools\Tools;
+use App\Support\ActedBy;
 use App\Support\Hardware\HardwareKeyMade;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel;
@@ -21,8 +25,8 @@ use Tests\Support\FakeActorContext;
  * run together against the run's database, each booting the application afresh, so their transactions
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
- * `done` for a demonstration set or cleared, `key` for a set-up code that brought a key, and `notFound`
- * for one that did not.
+ * `done` for a demonstration set or cleared or a piece pointed, `key` for a set-up code that brought a key,
+ * `notFound` for one that did not, and the code of a refusal of a move or a pointing.
  */
 final class ConcurrentHardwareAct
 {
@@ -37,6 +41,12 @@ final class ConcurrentHardwareAct
 
     /** Locate the piece at a tool, the subject being the piece's id and the tool's with a colon between. */
     public const string LOCATE = 'locate';
+
+    /**
+     * Point the piece at an event, the subject being the piece's id, the event's and the id of the person
+     * who points it, with a colon between each.
+     */
+    public const string POINT = 'point';
 
     /**
      * The `php -r` code that starts one act.
@@ -56,7 +66,8 @@ final class ConcurrentHardwareAct
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $act  One of this class's acts.
      * @param  string  $subject  The piece's public id, or for a hand-in the code, or to locate it the piece's
-     *                           id and the tool's with a colon between.
+     *                           id and the tool's with a colon between, or to point it the piece's id, the
+     *                           event's and the person's with a colon between each.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the piece is not on file, or
      *                           a demonstration's act was refused.
@@ -67,7 +78,7 @@ final class ConcurrentHardwareAct
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
         $hardware = $app->make(HardwareService::class);
-        [$subject, $toolId] = [...explode(':', $subject, 2), ''];
+        [$subject, $toolId, $personId] = [...explode(':', $subject, 3), '', ''];
         $piece = $act === self::SET_UP ? null : $hardware->find($subject);
         if ($act !== self::SET_UP && ! $piece instanceof Hardware) {
             throw new \RuntimeException('The piece is not on file.');
@@ -80,6 +91,14 @@ final class ConcurrentHardwareAct
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
+        if ($act === self::POINT && $piece !== null) {
+            $event = (new Event)->newQuery()->where('public_id', $toolId)->first() ?? throw new \RuntimeException('The event is not on file.');
+            $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('The person is not on file.');
+            $pointed = $app->make(HardwarePointing::class)->point($piece, $event, ActedBy::person($person));
+            fwrite(STDOUT, $pointed instanceof Refusal ? $pointed->code->value : 'done');
+
+            return;
+        }
         if ($act === self::LOCATE && $piece !== null) {
             $located = $app->make(ConnectionInterface::class)->transaction(static fn (): Hardware|Refusal => $hardware->setLocation($piece, $app->make(Tools::class)->inUseForUpdate($toolId) ?? throw new \RuntimeException('The tool is not on file.')));
             fwrite(STDOUT, $located instanceof Refusal ? $located->code->value : 'done');

@@ -9,6 +9,7 @@ use App\Contracts\IntegrationKeys\KeySecretCheck;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\RandomSource;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
@@ -419,17 +420,30 @@ final readonly class IntegrationKeyService
      */
     public function heldBy(PublicId $integrationKeyId): array
     {
+        return $this->keyAndStanding($integrationKeyId)[1]->held ?? [];
+    }
+
+    /**
+     * A key by its id, revoked or not, and where it stands now ({@see KeyStanding}), for a caller that
+     * needs both, such as the permission function's reading of where a hardware's key holds its shape.
+     *
+     * @param  PublicId  $integrationKeyId  The key's id.
+     * @return ?array{0: IntegrationKey, 1: KeyStanding} Null for a key not on file, or before the keys'
+     *                                                   table is there.
+     */
+    public function keyAndStanding(PublicId $integrationKeyId): ?array
+    {
         try {
             $key = $this->find($integrationKeyId->value);
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
-                return [];
+                return null;
             }
 
             throw $exception;
         }
 
-        return $key === null ? [] : $this->standingOf($key)->held;
+        return $key === null ? null : [$key, $this->standingOf($key)];
     }
 
     /**
@@ -460,7 +474,7 @@ final readonly class IntegrationKeyService
         /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
         $holdings = [];
         $standings = [];
-        $shapes = $this->hardwareShapes($keys);
+        $types = $this->hardwareTypes($keys);
         foreach ($keys as $key) {
             $state = match (true) {
                 $key->revoked_at !== null => IntegrationKeyState::Revoked,
@@ -472,31 +486,31 @@ final readonly class IntegrationKeyService
                 $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
             }
             $makerHolds = $state === IntegrationKeyState::Working && $maker !== null ? $holdings[$maker->id] : null;
-            $standings[$key->id] = KeyStanding::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $shapes[$key->hardware_id ?? 0] ?? []);
+            $standings[$key->id] = KeyStanding::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $types[$key->hardware_id ?? 0] ?? null);
         }
 
         return $standings;
     }
 
     /**
-     * What each hardware some keys were made for gives a key: its type's permissions, read in one
-     * statement for all of them.
+     * The type of each hardware some keys were made for, whose permissions are what it gives a key, read
+     * in one statement for all of them.
      *
      * @param  list<IntegrationKey>  $keys  The keys.
-     * @return array<int, list<Permission>> By the hardware's row key.
+     * @return array<int, HardwareType> By the hardware's row key.
      */
-    private function hardwareShapes(array $keys): array
+    private function hardwareTypes(array $keys): array
     {
         $hardwareIds = array_values(array_unique(array_filter(array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, $keys), static fn (?int $id): bool => $id !== null)));
         if ($hardwareIds === []) {
             return [];
         }
-        $shapes = [];
+        $types = [];
         foreach (Hardware::query()->whereIn('id', $hardwareIds)->get(['id', 'type']) as $hardware) {
-            $shapes[$hardware->id] = $hardware->typeOf()->permissions();
+            $types[$hardware->id] = $hardware->typeOf();
         }
 
-        return $shapes;
+        return $types;
     }
 
     /**

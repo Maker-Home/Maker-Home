@@ -25,4 +25,15 @@ final readonly class NoKeyPermissions implements KeyPermissions
     {
         return [];
     }
+
+    /**
+     * Nothing, for every record.
+     *
+     * @param  PublicId  $integrationKeyId  The key's id.
+     */
+    #[\Override]
+    public function holdingOf(PublicId $integrationKeyId): KeyHolding
+    {
+        return KeyHolding::everyRecord([]);
+    }
 }

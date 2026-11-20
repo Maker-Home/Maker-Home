@@ -324,7 +324,7 @@ final class HardwarePagesTest extends TestCase
     {
         return $fields + [
             'id' => A::id('frontScreen'), 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'whosHereScreen', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
-            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => A::MOMENT, 'software' => null,
+            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => A::MOMENT, 'software' => null, 'pointedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
     }

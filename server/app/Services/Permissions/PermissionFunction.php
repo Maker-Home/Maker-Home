@@ -22,6 +22,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RecordPaidByPerson;
 use App\Contracts\Permissions\RecordReach;
@@ -144,7 +145,10 @@ use Psr\Clock\ClockInterface;
  *   is read from the caller's scopes, which a token always carries, and never from whether it names a
  *   person.
  * - A key that calls alone holds what it was given ({@see KeyPermissions}) of the permissions a role can
- *   give, money included: no permission is for a person only (PRM-14). A key given the global admin
+ *   give, money included: no permission is for a person only (PRM-14). The key of hardware pointed at an
+ *   event, a check-in tablet's, holds its shape only at the event its hardware reaches now, its
+ *   registrations and their check-ins, as an instructor of that one class reaches them, and for no other record and no path that
+ *   names none ({@see pointedAt()}, HW-11); while it reaches none it holds nothing. A key given the global admin
  *   permission holds every permission a role can give, as its maker does (PRM-3, PRM-12), but those of a
  *   fixed shape's own: it never states a caller's address or passes on a sign-in, which only a frontend's
  *   key does (SEC-54). A permission no role gives no key holds. A key that comes beside a person's token calls for that person, who is asked
@@ -215,7 +219,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     {
         $byAgreementManager = in_array(Relationship::AgreementManager, $permission->relationships(), true);
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MembersAgreementManage))
+            return $this->keyHolds($caller, $permission) || $this->keyHoldsAtAnEvent($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MembersAgreementManage))
                 ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
@@ -291,6 +295,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return true;
         }
         if (! self::cameWithToken($caller)) {
+            if ($this->pointedAt($caller, $permission, $record)) {
+                return true;
+            }
+
             return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
         }
         $limited = $this->limitedReach($caller, $permission, $record);
@@ -530,7 +538,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     /**
      * Whether the caller teaches the class a record a path names is of, by a permission the relationship
      * `instructor` gives, with a credential that lets that relationship count, their second factor live
-     * or not.
+     * or not; or, for a key that calls alone, whether it is the key of hardware pointed at that class
+     * ({@see pointedAt()}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
@@ -539,8 +548,35 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     #[\Override]
     public function teachesClassOf(Caller $caller, Permission $permission, object $record): bool
     {
-        return in_array(Relationship::Instructor, $permission->relationships(), true) && self::cameWithToken($caller)
+        if (! self::cameWithToken($caller)) {
+            return $this->pointedAt($caller, $permission, $record);
+        }
+
+        return in_array(Relationship::Instructor, $permission->relationships(), true)
             && self::withinScope($caller, [Relationship::Instructor]) !== [] && $this->teaches($caller, $record);
+    }
+
+    /**
+     * Whether a key that calls alone reaches a record by a permission only as the key of hardware pointed
+     * at the record's event (HW-11): its hardware reaches the event now, the key holds the permission, the
+     * permission is one an instructor of a class holds over it, and the record is the event, one of its
+     * registrations or one of their check-ins ({@see PointedHardwareRecord}). Such a key reaches, by its
+     * shape, those records of that one class, and nothing else of it, such as the hardware pointed at it,
+     * and nothing of another event.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record.
+     */
+    #[\Override]
+    public function pointedAt(Caller $caller, Permission $permission, object $record): bool
+    {
+        if (self::cameWithToken($caller) || $caller->integrationKeyId === null || ! $record instanceof PointedHardwareRecord || ! in_array(Relationship::Instructor, $permission->relationships(), true)) {
+            return false;
+        }
+        $holding = $this->keys->holdingOf($caller->integrationKeyId);
+
+        return ! $holding->everyRecord && $holding->eventKey !== null && in_array($permission, $holding->held, true) && $record->instructedEventKey() === $holding->eventKey;
     }
 
     /**
@@ -869,14 +905,38 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if ($caller->integrationKeyId === null || ! in_array($permission, LevelPermissions::givenByAnyRole(), true)) {
             return false;
         }
-        $held = $this->keys->heldBy($caller->integrationKeyId);
-        if (in_array($permission, $held, true)) {
+        $holding = $this->keys->holdingOf($caller->integrationKeyId);
+        // A key that holds its shape at one event alone holds nothing for every record (HW-11).
+        if (! $holding->everyRecord) {
+            return false;
+        }
+        if (in_array($permission, $holding->held, true)) {
             return true;
         }
 
         // Global admin gives a key no permission of a fixed shape: only a frontend's own key states the
         // caller's address or passes on a sign-in (SEC-54, API-17), and a key of fixed shape is its shape alone.
-        return in_array(Permission::SystemGlobalAdmin, $held, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
+        return in_array(Permission::SystemGlobalAdmin, $holding->held, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
+    }
+
+    /**
+     * Whether a key that calls alone holds a permission at one event alone, the event its hardware reaches
+     * now or none (HW-11), where the permission is one an instructor of a class holds over it: the step for
+     * the operation lets it on, and the step for each record asks which event the record is of
+     * ({@see pointedAt()}). A path that names no record is then asked for every record, which such a key
+     * never holds.
+     *
+     * @param  Caller  $caller  A caller with no token.
+     * @param  Permission  $permission  The permission.
+     */
+    private function keyHoldsAtAnEvent(Caller $caller, Permission $permission): bool
+    {
+        if ($caller->integrationKeyId === null || ! in_array(Relationship::Instructor, $permission->relationships(), true)) {
+            return false;
+        }
+        $holding = $this->keys->holdingOf($caller->integrationKeyId);
+
+        return ! $holding->everyRecord && in_array($permission, $holding->held, true);
     }
 
     /**

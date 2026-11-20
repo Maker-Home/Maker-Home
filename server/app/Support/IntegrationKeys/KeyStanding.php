@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\IntegrationKeys;
 
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -41,11 +42,14 @@ final readonly class KeyStanding
      * @param  list<Permission>  $held  What it holds now; none where it is not working.
      * @param  bool  $outlivesMaker  Whether it is working and its maker is gone, suspended, or no longer
      *                               holds every permission it was given.
+     * @param  ?HardwareType  $hardwareType  For a hardware's key, the type of its hardware, which says
+     *                                       where its shape is held; null for any other key.
      */
     public function __construct(
         public IntegrationKeyState $state,
         public array $held,
         public bool $outlivesMaker,
+        public ?HardwareType $hardwareType = null,
     ) {}
 
     /**
@@ -56,15 +60,18 @@ final readonly class KeyStanding
      * @param  list<Permission>  $given  What it was given.
      * @param  ?PersonHoldings  $maker  What its maker's roles give now; null where the maker is gone or
      *                                  suspended.
-     * @param  list<Permission>  $hardwareShape  For a hardware's key, what its hardware's type gives a key.
+     * @param  ?HardwareType  $hardwareType  For a hardware's key, its hardware's type, whose permissions are
+     *                                       what it gives a key; null where none is on file.
      */
-    public static function of(IntegrationKeyState $state, IntegrationKeyType $type, array $given, ?PersonHoldings $maker, array $hardwareShape = []): self
+    public static function of(IntegrationKeyState $state, IntegrationKeyType $type, array $given, ?PersonHoldings $maker, ?HardwareType $hardwareType = null): self
     {
         if ($state !== IntegrationKeyState::Working) {
-            return new self($state, [], false);
+            return new self($state, [], false, $hardwareType);
         }
         if ($type === IntegrationKeyType::Hardware) {
-            return new self($state, array_values(array_filter($given, static fn (Permission $permission): bool => in_array($permission, $hardwareShape, true))), false);
+            $shape = $hardwareType?->permissions() ?? [];
+
+            return new self($state, array_values(array_filter($given, static fn (Permission $permission): bool => in_array($permission, $shape, true))), false, $hardwareType);
         }
         $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::makerGives($maker, $type, $permission)));
 

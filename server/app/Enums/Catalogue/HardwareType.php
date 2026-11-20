@@ -30,6 +30,13 @@ enum HardwareType: string
     case WhosHereScreen = 'whosHereScreen';
 
     /**
+     * A check-in tablet left at a class's room (HW-11, EVT-9): an instructor points it at their own class,
+     * and until the class's window ends its key checks people in there by a scan or a typed name, and makes
+     * a waiver request at check-in. It never reads the roster or takes attendance.
+     */
+    case CheckInTablet = 'checkInTablet';
+
+    /**
      * The permissions a key of this type holds, and the only ones it holds, whoever set it up: its fixed
      * shape (ACC-24). A key reads its own state with no permission.
      *
@@ -40,6 +47,7 @@ enum HardwareType: string
         return match ($this) {
             self::Reader => [Permission::AccessCheckStart],
             self::WhosHereScreen => [Permission::AccessPresenceView],
+            self::CheckInTablet => [Permission::EventsCheckInMake],
         };
     }
 
@@ -53,7 +61,8 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => [HardwareLocationType::Tool, HardwareLocationType::Area],
-            self::WhosHereScreen => [HardwareLocationType::Area],
+            self::WhosHereScreen,
+            self::CheckInTablet => [HardwareLocationType::Area],
         };
     }
 
@@ -65,7 +74,8 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => 30,
-            self::WhosHereScreen => 60,
+            self::WhosHereScreen,
+            self::CheckInTablet => 60,
         };
     }
 
@@ -77,15 +87,17 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader,
-            self::WhosHereScreen => true,
+            self::WhosHereScreen,
+            self::CheckInTablet => true,
         };
     }
 
     /**
      * The types of credential a piece of this type reads where it is added with none chosen (ACC-24): a
      * reader starts from the codes a camera reads, and reads cards once an admin says it does. A who's-here
-     * screen asks no access check, so what it reads is used by nothing; every piece reads one type at
-     * least, and it starts as a reader does.
+     * screen and a check-in tablet ask no access check, so what they read is used by nothing, a check-in
+     * reading a badge and a class pass whatever reads them; every piece reads one type at least, and they
+     * start as a reader does.
      *
      * @return list<AccessCredentialType>
      */
@@ -93,7 +105,23 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader,
-            self::WhosHereScreen => AccessCredentialType::codes(),
+            self::WhosHereScreen,
+            self::CheckInTablet => AccessCredentialType::codes(),
+        };
+    }
+
+    /**
+     * Whether a piece of this type is pointed at one event, and its key holds its shape only there (HW-11):
+     * at that event and the records under it, while the pointing stands and the event's window lasts, and
+     * for no other record and no path that names none. A key of any other type holds its shape for every
+     * record.
+     */
+    public function pointsAtAnEvent(): bool
+    {
+        return match ($this) {
+            self::CheckInTablet => true,
+            self::Reader,
+            self::WhosHereScreen => false,
         };
     }
 

@@ -56,7 +56,8 @@ interface PathPersons
      * Whether the caller teaches the class a record a path names is of, by a permission the relationship
      * `instructor` gives, their second factor live or not: the step for records then gives them the
      * record's person, as the class's roster does (EVT-11), and a second factor that is not live is still
-     * asked for.
+     * asked for. A key that calls alone takes the class's check-in so where it is the key of hardware
+     * pointed at that class (HW-11).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.

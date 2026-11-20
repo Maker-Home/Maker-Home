@@ -35,7 +35,8 @@ use Tests\Support\Hardware\BuildingNetwork;
  * twice makes the set once, each person stays in their standing years on, and the command prints the key
  * and each code with its label, and that anyone who can reach the server can use them, each time. The
  * building's network that lists nothing is set to a development site's, so the bench reader is answered
- * from an address of the containers' network, and a list someone set is kept.
+ * from an address of the containers' network, and a list someone set is kept. A check-in tablet, not set up,
+ * waits at the bench's area.
  */
 final class AccessBenchFixtureTest extends PrintedCodesTestCase
 {
@@ -122,6 +123,18 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareType::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->typeOf(), $reader->screen()->layout]);
         $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
         $this->assertSame(AccessBenchFixture::READER_AREA, $reader->area?->name, 'The bench reader is placed at the building.');
+    }
+
+    public function test_the_sample_load_adds_one_check_in_tablet_at_the_benchs_area_not_set_up(): void
+    {
+        $this->runCommand('mh:db:load-samples');
+        $this->runCommand('mh:db:load-samples');
+
+        $tablets = $this->stored(Hardware::class)->where('type', HardwareType::CheckInTablet->value)->where('name', AccessBenchFixture::TABLET_NAME)->get();
+        $this->assertCount(1, $tablets, 'A second load adds no second tablet.');
+        $tablet = $tablets->sole();
+        $this->assertSame(AccessBenchFixture::READER_AREA, $tablet->area?->name);
+        $this->assertSame(0, $this->stored(IntegrationKey::class)->where('hardware_id', $tablet->id)->count(), 'It is not set up.');
     }
 
     public function test_the_sample_load_adds_a_site_with_its_address_a_building_inside_it_with_nine_areas_inside_that_and_twelve_tools(): void

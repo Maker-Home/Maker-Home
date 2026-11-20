@@ -13,4 +13,5 @@ enum HardwareType: string
 {
     case Reader = 'reader';
     case WhosHereScreen = 'whosHereScreen';
+    case CheckInTablet = 'checkInTablet';
 }

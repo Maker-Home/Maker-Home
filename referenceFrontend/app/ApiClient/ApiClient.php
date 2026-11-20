@@ -9259,6 +9259,65 @@ final readonly class ApiClient
     }
 
     /**
+     * List the check-in tablets for a class's page, to point one at the class.
+     *
+     * `GET /api/v1/events/{eventId}/checkInTablets`, permission events.checkIn.make.
+     *
+     * @param  string  $eventId  The event's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventCheckInTablets(string $eventId): CheckInTabletList|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/checkInTablets', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CheckInTabletList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Point a check-in tablet at a class.
+     *
+     * `PUT /api/v1/events/{eventId}/checkInTablets/{hardwareId}`, permission events.checkIn.make.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function pointCheckInTablet(string $eventId, string $hardwareId): CheckInTablet|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/checkInTablets/{hardwareId}', ['{eventId}' => rawurlencode((string) $eventId), '{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CheckInTablet::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Release a check-in tablet from a class sooner than the class's window ends.
+     *
+     * `DELETE /api/v1/events/{eventId}/checkInTablets/{hardwareId}`, permission events.checkIn.make.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function releaseCheckInTablet(string $eventId, string $hardwareId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/events/{eventId}/checkInTablets/{hardwareId}', ['{eventId}' => rawurlencode((string) $eventId), '{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * List the hardware.
      *
      * `GET /api/v1/hardware`, permission access.hardware.view.
@@ -11013,7 +11072,7 @@ final readonly class ApiClient
     /**
      * Show code to sign, or Email the link.
      *
-     * `POST /api/v1/eventCheckIns/{eventCheckInId}/signatureRequests`, permission events.attendance.take.
+     * `POST /api/v1/eventCheckIns/{eventCheckInId}/signatureRequests`, permission events.checkIn.make.
      *
      * @param  string  $eventCheckInId  The event check in's id.
      * @param  CreateSignatureRequestRequest  $body  What the operation takes.
@@ -11381,9 +11440,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Check a person in at a meeting of a class, called by the teacher card and the roster's page when an instructor of the class, or an admin who takes attendance, taps a name or scans the code a person shows.
+     * Check a person in at a meeting of a class, called by the teacher card and the roster's page when an instructor of the class, or an admin who checks people in to every class, taps a name or scans the code a person shows, and by a check-in tablet pointed at the class for a scan or a name found as it is typed.
      *
-     * `POST /api/v1/events/{eventId}/checkIns`, permission events.attendance.take.
+     * `POST /api/v1/events/{eventId}/checkIns`, permission events.checkIn.make.
      *
      * @param  string  $eventId  The event's id.
      * @param  CheckInRegistrationRequest  $body  What the operation takes.
@@ -11480,6 +11539,28 @@ final readonly class ApiClient
         }
 
         return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Find a person registered for a class by their name as it is typed at check-in.
+     *
+     * `GET /api/v1/events/{eventId}/registrationSearch`, permission events.checkIn.make.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $name  What was typed of the person's name, 3 to 100 characters: a registration is found where a word of its person's display name starts with it, ignoring case and accents. Spaces and hyphens are not counted toward the three.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function searchEventRegistrations(string $eventId, string $name): RegistrationMatchList|Refusal
+    {
+        $query = [];
+        $query['name'] = $name;
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/registrationSearch', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationMatchList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

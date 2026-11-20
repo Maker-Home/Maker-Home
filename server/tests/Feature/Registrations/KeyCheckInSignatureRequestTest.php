@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An integration key makes a signature request for a person who waits on the waiver at a check-in
- * (docs/design.md AGR-6, API-22, AUD-1): a key given the permission to take attendance makes one for any
+ * (docs/design.md AGR-6, API-22, AUD-1): a key given the permission to check people in makes one for any
  * class, and the request names the key and no person, with the key as its audit entry's actor. A repeat
  * of the same press makes one. The key is given only to a reader who may see integration keys. The request
  * reads open while the key holds the permission, and ended once the key is revoked. A key without the
@@ -28,7 +28,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
     use KeyActs;
 
     /** What making a request for any class asks. */
-    private const array TAKING = [Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView];
+    private const array TAKING = [Permission::EventsCheckInMake, Permission::EventsRosterView, Permission::MembersPersonView];
 
     public function test_a_key_makes_a_code_once_in_its_own_name_and_it_reads_open_until_the_key_is_revoked(): void
     {

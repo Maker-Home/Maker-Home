@@ -29,8 +29,9 @@ use App\Support\Refusal;
  * the one before it. The link is sent by email to the person's address, or to one the instructor typed for
  * this one message, and for a person under 18 to each parent or guardian on record as well; the answer is
  * the last request made. A typed address is counted under the one count every message to a typed address
- * shares (SEC-14). An integration key given the permission makes one, for any class, and the request
- * records the key as who made it (API-22); it stays open while the key holds the permission. Until the
+ * shares (SEC-14). An integration key given the permission makes one, for any class, and a check-in
+ * tablet's key for the class it is pointed at (HW-11), and the request records the key as who made it
+ * (API-22); it stays open while the key holds the permission at that class. Until the
  * migration that keeps the key has run, a key is refused as unavailable.
  */
 final readonly class CreateSignatureRequest

@@ -12,6 +12,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
+use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
@@ -23,6 +24,9 @@ use Psr\Clock\ClockInterface;
  * The answers for hardware (docs/design.md D38, INT-14, SEC-10, R129): the one place a piece's answer is
  * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
  * the same few statements as one, its location and the areas above it among them, however deep they sit. What its keys say of it is {@see HardwareService::factsOf()}'s.
+ *
+ * The class a check-in tablet reaches now is worked out at each answer ({@see PointedEvents}), and costs
+ * no statement for a page of pieces none of which is pointed at one.
  *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
@@ -37,6 +41,8 @@ final readonly class HardwareAnswers
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  ClockInterface  $clock  The moment of the answer, against which a demonstration lasts.
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
+     * @param  PointedEvents  $pointed  The event each check-in tablet reaches now.
+     * @param  EventRules  $rules  The title of each event a tablet reaches.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -44,6 +50,8 @@ final readonly class HardwareAnswers
         private NamesShown $names,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
+        private PointedEvents $pointed,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -97,6 +105,12 @@ final readonly class HardwareAnswers
         }
         $keyIds = $this->keys->publicIdsOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_integration_key_id : null, $hardware));
         $shown = $this->names->for($caller);
+        $reached = $this->pointed->reachedBy($hardware);
+        $events = [];
+        foreach ($reached as $event) {
+            $events[$event->id] = $event;
+        }
+        $rules = $events === [] ? [] : $this->rules->of(array_values($events));
         $now = $this->clock->now();
         $answers = [];
         foreach ($hardware as $piece) {
@@ -110,6 +124,8 @@ final readonly class HardwareAnswers
                 $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,
                 $now,
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
+                $reached[$piece->id] ?? null,
+                isset($reached[$piece->id]) ? $rules[$reached[$piece->id]->id]->title : '',
             );
         }
 

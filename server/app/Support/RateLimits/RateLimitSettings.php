@@ -255,7 +255,9 @@ final class RateLimitSettings
             RateLimitClass::IncomingNotification => 10,
             RateLimitClass::HardwareSetUp => 3,
             RateLimitClass::ClassScheduling => 10,
-            RateLimitClass::CheckIn => 15,
+            // One tablet's key is shared by everyone at a class's door, and each person who arrives before
+            // check-in opens is refused: a number that a line of early arrivals does not reach.
+            RateLimitClass::CheckIn => 40,
             RateLimitClass::EventWalkInCode => 5,
         };
     }

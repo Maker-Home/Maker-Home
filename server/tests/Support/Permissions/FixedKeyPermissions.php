@@ -6,6 +6,7 @@ namespace Tests\Support\Permissions;
 
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Permission;
+use App\Support\Permissions\KeyHolding;
 use App\Support\PublicId;
 
 /**
@@ -28,5 +29,16 @@ final readonly class FixedKeyPermissions implements KeyPermissions
     public function heldBy(PublicId $integrationKeyId): array
     {
         return $this->held[$integrationKeyId->value] ?? [];
+    }
+
+    /**
+     * What the key was given, for every record.
+     *
+     * @param  PublicId  $integrationKeyId  The key's id.
+     */
+    #[\Override]
+    public function holdingOf(PublicId $integrationKeyId): KeyHolding
+    {
+        return KeyHolding::everyRecord($this->heldBy($integrationKeyId));
     }
 }

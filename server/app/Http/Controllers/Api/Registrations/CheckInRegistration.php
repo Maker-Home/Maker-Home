@@ -24,9 +24,10 @@ use App\Support\Registrations\ScannedRegistration;
 use Psr\Log\LoggerInterface;
 
 /**
- * Check a person in at a meeting of a class (docs/design.md EVT-9, AGR-6, POR-12), called by the teacher
- * card and the roster's page when an instructor of the class, or an admin who takes attendance, taps a
- * name or scans the code a person shows: a member's badge, or the pass of a nonmember's confirmation. The
+ * Check a person in at a meeting of a class (docs/design.md EVT-9, AGR-6, POR-12, HW-11), called by the
+ * teacher card and the roster's page when an instructor of the class, or an admin who checks people in to
+ * every class, taps a name or scans the code a person shows, and by a check-in tablet pointed at the class
+ * for a scan or a name found as it is typed: a member's badge, or the pass of a nonmember's confirmation. The
  * registration must be the class's and confirmed, and the meeting the class's. A check-in is taken without
  * a word from the organization's minutes before the meeting starts; one earlier is answered `tooEarly`,
  * with the meeting's time, and taken once it is sent again with `allowEarly`, or, where the organization

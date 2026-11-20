@@ -69,7 +69,10 @@ final readonly class RosterReach implements PersonReach
     /**
      * The registrations of an event whose people a caller is given, the one rule for the roster, the
      * check-ins, the answer of each mark and the roster's photo: every one for a caller who reaches the
-     * event through the relationship `instructor`, and for anyone else those whose names they may see. A
+     * event through the relationship `instructor`, and for the key of hardware pointed at the event, a
+     * check-in tablet's, which checks them in as an instructor does (HW-11); and for anyone else those whose
+     * names they may see. A tablet's key never holds what lists the roster, so it is given a person only
+     * one at a time, by a scan or a name typed. A
      * list asks it before its page is cut, so neither a count nor an empty page tells of a person left out;
      * a mark or the photo asks it of its one registration and answers one left out as not found.
      *
@@ -80,7 +83,8 @@ final readonly class RosterReach implements PersonReach
      */
     public function shown(Caller $caller, Event $event, array $registrations): array
     {
-        if ($registrations === [] || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsRosterView, $event), true)) {
+        if ($registrations === [] || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsRosterView, $event), true)
+            || $this->reach->pointedAt($caller, Permission::EventsCheckInMake, $event)) {
             return $registrations;
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();

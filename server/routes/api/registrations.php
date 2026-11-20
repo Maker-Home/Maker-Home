@@ -50,6 +50,7 @@ use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
+use App\Http\Controllers\Api\Registrations\SearchEventRegistrations;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
@@ -230,16 +231,25 @@ Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEn
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Taking a class's attendance, by an instructor of the class or an admin who takes attendance (EVT-9, EVT-10).
-// A tap on a name or a scan of a code, counted in a class of its own (POR-12).
+// Checking a person in, by an instructor of the class, an admin who checks people in to any class, or a
+// check-in tablet pointed at the class (EVT-9, HW-11). A tap on a name or a scan of a code, counted in a
+// class of its own (POR-12).
 Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::using(Permission::EventsCheckInMake),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::TooEarly, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn, RefusalCode::NotRegistered, RefusalCode::CredentialNotAccepted, RefusalCode::OverLimit),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+]);
+// Finding a person registered for a class by a typed name, at most five, for a tap that checks them in: a
+// check-in tablet's way to a name without the roster (EVT-9, HW-11), counted in the check-in's class.
+Route::get('/events/{eventId}/registrationSearch', [SearchEventRegistrations::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::CheckIn),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
 ]);
 Route::get('/events/{eventId}/checkIns', [ListEventCheckIns::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRosterView),
@@ -327,11 +337,12 @@ Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class,
     CheckScope::none(),
 ]);
 // Show code to sign, or Email the link: a code or links for one person who waits on the waiver, made by an
-// instructor of the class through the relationship or an admin who takes any class's attendance (AGR-6). A
-// person the roster does not give the caller is answered not found before the body is read. An address
-// typed is counted by the operation, as for joining a waitlist (SEC-14).
+// instructor of the class through the relationship, an admin who checks people in to any class, or a
+// check-in tablet pointed at the class (AGR-6, HW-11). A person the roster does not give the caller is
+// answered not found before the body is read. An address typed is counted by the operation, as for joining
+// a waitlist (SEC-14).
 Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatureRequest::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsCheckInMake),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

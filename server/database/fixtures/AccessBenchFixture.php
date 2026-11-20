@@ -173,6 +173,9 @@ final readonly class AccessBenchFixture
     /** The name of the sample who's-here screen. */
     public const string SCREEN_NAME = 'Sample who\'s-here screen';
 
+    /** The name of the sample check-in tablet. */
+    public const string TABLET_NAME = 'Sample check-in tablet';
+
     /** The layout the sample reader's key is told to show. */
     public const string SCREEN_LAYOUT = 'welcome';
 
@@ -298,6 +301,7 @@ final readonly class AccessBenchFixture
             $this->buildingLine();
             $this->placeReader();
             $this->whosHereScreen($admin);
+            $this->checkInTablet($admin);
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
             }
@@ -477,6 +481,22 @@ final readonly class AccessBenchFixture
             return;
         }
         self::accepted($this->hardware->add(self::SCREEN_NAME, HardwareType::WhosHereScreen, ActedBy::person($admin), self::accepted($this->areas->inUseForUpdate($site->public_id))));
+    }
+
+    /**
+     * Add the sample check-in tablet, located at the bench's area, where the bench reader is, and not set
+     * up, where it is not there yet: a tablet is set up from a browser on the bench, with a code an admin
+     * makes for it then.
+     *
+     * @param  Person  $admin  The sample admin, who adds it.
+     */
+    private function checkInTablet(Person $admin): void
+    {
+        $area = $this->areas->named(self::READER_AREA);
+        if ($area === null || (new Hardware)->newQuery()->where('type', HardwareType::CheckInTablet->value)->where('name', self::TABLET_NAME)->exists()) {
+            return;
+        }
+        self::accepted($this->hardware->add(self::TABLET_NAME, HardwareType::CheckInTablet, ActedBy::person($admin), self::accepted($this->areas->inUseForUpdate($area->public_id))));
     }
 
     /**

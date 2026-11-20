@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\InstructedRecord;
+use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\EventGround\RegistrationState;
@@ -94,7 +94,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('event_registrations')]
 #[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'no_show_excuse_reason', 'registered_by_integration_key_id'])]
-final class Registration extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
+final class Registration extends Model implements AuditedRecord, PointedHardwareRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;

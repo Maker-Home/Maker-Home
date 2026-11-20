@@ -58,8 +58,9 @@ use Psr\Log\LoggerInterface;
  * Signature requests (docs/design.md AGR-6, MEM-22): the one place a request is made and signed through,
  * and where each stands, worked out each time and never stored ({@see statusesOf()}).
  *
- * An instructor's press, or an admin's who takes any class's attendance, makes a request for one person
- * who waits on the waiver at a class's check-in. At onboarding, an admin who records paper signatures by a
+ * An instructor's press, an admin's who checks people in to any class, or a key's that holds the class's
+ * check-in, a check-in tablet's among them, makes a request for one person who waits on the waiver at a
+ * class's check-in. At onboarding, an admin who records paper signatures by a
  * role makes one for a person to sign one agreement, with no check-in: a request made for a person, signed
  * at the place `onboarding`. A code's secret, 256 random bits, is shown once, in the
  * answer of the press alone, and kept only as a fingerprint, as an event walk-in code's is: its id alone
@@ -81,7 +82,7 @@ final readonly class SignatureRequests
     /**
      * @param  ConnectionInterface  $database  The transaction a request is made and signed in.
      * @param  Teaching  $teaching  Whether its maker teaches the class.
-     * @param  RoleHoldings  $holdings  Whether its maker takes every class's attendance by a role.
+     * @param  RoleHoldings  $holdings  Whether its maker checks people in to every class by a role.
      * @param  Suspensions  $suspensions  Whether its maker is suspended.
      * @param  RegistrationChecks  $checks  The waiver an event asks, and who is current in it.
      * @param  CheckIns  $checkIns  Whether a person is current in the waiver an event asks.
@@ -229,8 +230,8 @@ final readonly class SignatureRequests
     /**
      * A check-in that still waits on the waiver, for a request to be made for it, under the event's lock,
      * taken as a check-in takes it: the event for share, then the registration and the check-in for
-     * update. Its maker is asked again to teach the class or to take every class's attendance, a key to
-     * hold the taking of every class's attendance as its permissions and its maker give it now, and the
+     * update. Its maker is asked again to teach the class or to check people in to every class, a key to
+     * hold the class's check-in as its permissions and its maker give it now, and the
      * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day of
      * the check-in's meeting, and the person to wait on the waiver still. Called inside the transaction the
      * request is made in.
@@ -249,7 +250,7 @@ final readonly class SignatureRequests
         $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
         $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
         $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
-        if ($stored === null || ! $this->mayTake($by, $event->id)) {
+        if ($stored === null || ! $this->mayTake($by, $event)) {
             return StandardRefusals::notFound();
         }
         if ($event->canceled_at !== null) {
@@ -597,8 +598,8 @@ final readonly class SignatureRequests
      *   meeting, so it ends with that day whatever its link has left; its registration is confirmed; its
      *   check-in still waits, not checked in and its person not current in the waiver the event asks; the
      *   event is neither canceled nor submitted; its maker is not suspended
-     *   and still teaches the class or takes every class's attendance by a role; and, for a code, it is the
-     *   newest code of its check-in;
+     *   and still teaches the class or checks people in to every class by a role, or, made by a key, the
+     *   key still holds the class's check-in; and, for a code, it is the newest code of its check-in;
      * - `ended`: otherwise.
      *
      * A request made for a person, at onboarding:
@@ -714,7 +715,15 @@ final readonly class SignatureRequests
         }
         $makerKeys = array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests))));
         $mayTake = $this->makersWhoMayTake($makerKeys, array_keys($events), $now);
-        $keysMayTake = $this->keysWhoMayTake(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests)))));
+        $keyPairs = [];
+        foreach ($requests as $request) {
+            $checkIn = $checkIns[(int) $request->event_check_in_id] ?? null;
+            $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
+            if ($request->made_by_integration_key_id !== null && $registration !== null) {
+                $keyPairs[$registration->event_id.':'.$request->made_by_integration_key_id] = [$request->made_by_integration_key_id, $registration->event_id];
+            }
+        }
+        $keysMayTake = $this->keysWhoMayTake(array_values($keyPairs), $events);
 
         $statuses = [];
         foreach ($requests as $request) {
@@ -733,7 +742,7 @@ final readonly class SignatureRequests
                     && isset($waiting[$checkInKey])
                     && $event->canceled_at === null
                     && $event->attendance_submitted_at === null
-                    && ($request->made_by_person_id !== null ? isset($mayTake[$event->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$request->made_by_integration_key_id ?? 0]))
+                    && ($request->made_by_person_id !== null ? isset($mayTake[$event->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$event->id.':'.($request->made_by_integration_key_id ?? 0)]))
                     && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$checkInKey] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
             };
@@ -776,24 +785,24 @@ final readonly class SignatureRequests
 
     /**
      * Whether a maker may make a request for a class now: a person who teaches it, or whom a role gives
-     * every class's attendance, as {@see makersWhoMayTake()} asks it; a key that holds every class's
-     * attendance, as {@see keysWhoMayTake()} asks it.
+     * every class's check-in, as {@see makersWhoMayTake()} asks it; a key that holds the class's check-in,
+     * as {@see keysWhoMayTake()} asks it.
      *
      * @param  ActedBy  $by  The person, or the integration key; the system makes none.
-     * @param  int  $eventKey  The event's row key.
+     * @param  Event  $event  The class.
      */
-    private function mayTake(ActedBy $by, int $eventKey): bool
+    private function mayTake(ActedBy $by, Event $event): bool
     {
         if ($by->key !== null) {
-            return $this->keysWhoMayTake([$by->key->id]) !== [];
+            return $this->keysWhoMayTake([[$by->key->id, $event->id]], [$event->id => $event]) !== [];
         }
 
-        return $by->person !== null && isset($this->makersWhoMayTake([$by->person->id], [$eventKey], CarbonImmutable::instance($this->days->now()))[$eventKey.':'.$by->person->id]);
+        return $by->person !== null && isset($this->makersWhoMayTake([$by->person->id], [$event->id], CarbonImmutable::instance($this->days->now()))[$event->id.':'.$by->person->id]);
     }
 
     /**
      * The makers who still may let a person sign at each of some classes: not suspended, and teaching the
-     * class or holding `events.attendance.take` for every class by a role.
+     * class or holding `events.checkIn.make` for every class by a role.
      *
      * @param  list<int>  $makerKeys  The makers' row keys.
      * @param  list<int>  $eventKeys  The events' row keys.
@@ -808,7 +817,7 @@ final readonly class SignatureRequests
             if (isset($suspended[$makerKey])) {
                 continue;
             }
-            $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsAttendanceTake);
+            $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsCheckInMake);
             foreach ($everywhere ? $eventKeys : $this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
                 $may[$eventKey.':'.$makerKey] = true;
             }
@@ -865,19 +874,24 @@ final readonly class SignatureRequests
     }
 
     /**
-     * The integration keys that still may let a person sign at a check-in: each live, and holding
-     * `events.attendance.take` as its permissions and its maker give it now, which reaches every class,
-     * asked once for each key.
+     * The integration keys that still may let a person sign at a check-in of a class: each live, and
+     * holding `events.checkIn.make` at that class as its permissions and its maker give it now, which a
+     * general key holds at every class and a check-in tablet's key only at the class its hardware reaches
+     * now (HW-11), asked once for each key and class.
      *
-     * @param  list<int>  $keyKeys  The keys' row keys.
-     * @return array<int, true> By the keys' row keys.
+     * @param  list<array{0: int, 1: int}>  $pairs  Each key's row key and the class's.
+     * @param  array<int, Event>  $events  The classes, by their row keys.
+     * @return array<string, true> By `eventKey:keyKey`.
      */
-    private function keysWhoMayTake(array $keyKeys): array
+    private function keysWhoMayTake(array $pairs, array $events): array
     {
+        $keys = $pairs === [] ? [] : IntegrationKey::query()->whereKey(array_values(array_unique(array_map(static fn (array $pair): int => $pair[0], $pairs))))->get()->keyBy('id')->all();
         $may = [];
-        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
-            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsAttendanceTake) === true) {
-                $may[$key->id] = true;
+        foreach ($pairs as [$keyKey, $eventKey]) {
+            $key = $keys[$keyKey] ?? null;
+            $event = $events[$eventKey] ?? null;
+            if ($key !== null && $event !== null && $this->permissions->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInMake, $event) === true) {
+                $may[$eventKey.':'.$keyKey] = true;
             }
         }
 

@@ -4,7 +4,8 @@
  * The operations of the hardware tag (docs/design.md D38, R586, R519, R576, INT-14): what the organization
  * attaches or places, where it is located, what it reads, its set-up code, the key the hardware is given for it, what it shows and its
  * demonstration. Loaded under /api/v1 in the api group. The hand-in of a set-up code is at
- * /hardwareKeys, the collection of what it makes, and takes no credential.
+ * /hardwareKeys, the collection of what it makes, and takes no credential. A check-in tablet is pointed at a
+ * class under the class's path, and asked of the class as a check-in is, never of the hardware (HW-11).
  */
 
 declare(strict_types=1);
@@ -18,8 +19,11 @@ use App\Http\Controllers\Api\Hardware\AddHardware;
 use App\Http\Controllers\Api\Hardware\ChangeHardware;
 use App\Http\Controllers\Api\Hardware\ClearHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\ClearHardwareLocation;
+use App\Http\Controllers\Api\Hardware\ListEventCheckInTablets;
 use App\Http\Controllers\Api\Hardware\ListHardware;
+use App\Http\Controllers\Api\Hardware\PointCheckInTablet;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
+use App\Http\Controllers\Api\Hardware\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
 use App\Http\Controllers\Api\Hardware\RevokeHardwareKey;
 use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
@@ -129,4 +133,27 @@ Route::post('/hardwareKeys', [SetUpHardware::class, '__invoke'])->middleware([
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NotFound),
     AnswerStatus::using(201),
+]);
+// The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
+// and the tablet in the path is resolved under the class, so seeing hardware is not asked.
+Route::get('/events/{eventId}/checkInTablets', [ListEventCheckInTablets::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
+]);
+// Pointing a tablet already pointed here changes nothing, so a repeat is answered as it stands.
+Route::put('/events/{eventId}/checkInTablets/{hardwareId}', [PointCheckInTablet::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
+    DeclareRefusals::using(RefusalCode::TakenByAnother, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+]);
+// A tablet that does not reach this class is answered the same, and nothing is written.
+Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
 ]);

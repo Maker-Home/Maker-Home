@@ -1321,12 +1321,21 @@ enum Permission: string
     case EventsRegistrationManage = 'events.registration.manage';
 
     /**
-     * Take attendance at a class: check people in, mark who completed, and submit attendance. An instructor
-     * of the class holds it for that class alone.
+     * Take attendance at a class: change and remove check-ins, mark late arrivals, no-shows and who
+     * completed, and submit attendance. An instructor of the class holds it for that class alone.
      *
      * @see docs/design.md EVT-9, EVT-11, PRM-15
      */
     case EventsAttendanceTake = 'events.attendance.take';
+
+    /**
+     * Check a person in to a class, find a person registered for it by a typed name, and make a waiver
+     * request at check-in. An instructor of the class holds it for that class alone, and a check-in
+     * tablet's key for the class it is pointed at.
+     *
+     * @see docs/design.md EVT-9, HW-11, AGR-5, PRM-15
+     */
+    case EventsCheckInMake = 'events.checkIn.make';
 
     /**
      * Prove the address a registration's confirmation was sent to, by the button in that email. No role gives
@@ -1926,6 +1935,7 @@ enum Permission: string
             self::EventsRosterView,
             self::EventsRegistrationManage,
             self::EventsAttendanceTake,
+            self::EventsCheckInMake,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
@@ -2214,7 +2224,8 @@ enum Permission: string
             self::EventsRegistrationManage,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => Level::Manage,
-            self::EventsAttendanceTake => Level::Edit,
+            self::EventsAttendanceTake,
+            self::EventsCheckInMake => Level::Edit,
             // The calendar feeds part: a person's own feed alone, which no level gives.
             self::EventsCalendarFeedManage => Level::None,
             // The class requests part: a person asks for themselves through a relationship alone.
@@ -2389,7 +2400,8 @@ enum Permission: string
             self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
             // An instructor of a class reads its roster and takes its attendance, for that class alone.
             self::EventsRosterView,
-            self::EventsAttendanceTake => [Relationship::Instructor],
+            self::EventsAttendanceTake,
+            self::EventsCheckInMake => [Relationship::Instructor],
             // A place on a waitlist is its person's, and its link reaches that one place.
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
@@ -2542,6 +2554,7 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
             self::EventsAttendanceTake,
+            self::EventsCheckInMake,
             self::EventsRosterView,
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.

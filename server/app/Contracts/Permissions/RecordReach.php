@@ -27,4 +27,16 @@ interface RecordReach
      * @return list<Relationship> In the catalogue row's order.
      */
     public function reachedThrough(Caller $caller, Permission $permission, object $record): array;
+
+    /**
+     * Whether a key that calls alone reaches the record by the permission only as the key of hardware
+     * pointed at the record's event, a check-in tablet's (HW-11): its hardware reaches that event now, and
+     * the key reaches the event and what is under it as an instructor of that one class does. False for
+     * every other caller.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record.
+     */
+    public function pointedAt(Caller $caller, Permission $permission, object $record): bool;
 }

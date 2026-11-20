@@ -13,6 +13,7 @@ use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\UnderAreaLimit;
+use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -43,6 +44,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * order of their cases, which its type starts it from and an admin sets. A credential of another type
  * shown to it is nobody's.
  *
+ * A check-in tablet is pointed at one event, by a person or an integration key, or at nothing (HW-11):
+ * the pointing is the act and is kept, and whether it reaches the event now is read from the event's window
+ * at each call and stored nowhere.
+ *
  * It is located at one tool or one area, or nowhere (HW-5). The area it belongs to is worked out when
  * asked and kept nowhere (P6): the area it is located at, or its tool's area; none where it is located
  * nowhere. It is under the limits of that area and every area above it (ACC-29, D126, D284, D285).
@@ -62,6 +67,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
  * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
  * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
+ * @property ?int $pointed_event_id The event a check-in tablet was pointed at; null while it is pointed at nothing. What it reaches now is worked out from it and the event's window (HW-11).
+ * @property ?CarbonImmutable $pointed_at When it was pointed there; null while it is pointed at nothing.
+ * @property ?int $pointed_by_person_id Who pointed it there; null where an integration key did, or it is pointed at nothing.
+ * @property ?int $pointed_by_integration_key_id The integration key that pointed it there, where a key called alone; null otherwise.
  * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (docs/design.md P6), and a new piece leaves it null.
  * @property ?int $tool_id The tool it is located at; null where it is not.
  * @property ?int $area_id The area it is located at; null where it is not.
@@ -72,7 +81,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'set_up_by_person_id', 'set_up_by_integration_key_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'set_up_by_person_id', 'set_up_by_integration_key_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -104,6 +113,10 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'demonstration_name' => AuditClass::Ordinary,
             'demonstration_ends_at' => AuditClass::Ordinary,
             'credential_types' => AuditClass::Ordinary,
+            'pointed_event_id' => AuditClass::Ordinary,
+            'pointed_at' => AuditClass::Ordinary,
+            'pointed_by_person_id' => AuditClass::Ordinary,
+            'pointed_by_integration_key_id' => AuditClass::Ordinary,
             'added_for_area_id' => AuditClass::Ordinary,
             'tool_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
@@ -126,6 +139,9 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'added_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'set_up_by_person_id' => AuditReference::toRecord(Person::class),
             'set_up_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'pointed_event_id' => AuditReference::toRecord(Event::class),
+            'pointed_by_person_id' => AuditReference::toRecord(Person::class),
+            'pointed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'added_for_area_id' => AuditReference::toRecord(Area::class),
             'tool_id' => AuditReference::toRecord(Tool::class),
             'area_id' => AuditReference::toRecord(Area::class),
@@ -285,6 +301,9 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'added_by_integration_key_id' => 'integer',
             'set_up_by_person_id' => 'integer',
             'set_up_by_integration_key_id' => 'integer',
+            'pointed_event_id' => 'integer',
+            'pointed_by_person_id' => 'integer',
+            'pointed_by_integration_key_id' => 'integer',
             'added_for_area_id' => 'integer',
             'tool_id' => 'integer',
             'area_id' => 'integer',
@@ -292,6 +311,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'credential_types' => 'array',
             'set_up_expires_at' => 'immutable_datetime',
             'demonstration_ends_at' => 'immutable_datetime',
+            'pointed_at' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

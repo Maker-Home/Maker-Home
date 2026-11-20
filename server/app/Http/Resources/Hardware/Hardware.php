@@ -11,6 +11,7 @@ use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Events\Event;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\ShownWith;
@@ -42,6 +43,7 @@ final readonly class Hardware
      * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
      * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
+     * @param  ?HardwarePointedAt  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  ?PersonSummary  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  ?PublicId  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
@@ -62,6 +64,7 @@ final readonly class Hardware
         public ?HardwareSoftware $software,
         public HardwareScreen $screen,
         public ?HardwareDemonstration $demonstration,
+        public ?HardwarePointedAt $pointedAt,
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $addedByIntegrationKeyId = null,
@@ -77,11 +80,13 @@ final readonly class Hardware
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
      * @param  \DateTimeInterface  $now  The moment of the answer, against which a code and a demonstration last.
      * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
+     * @param  ?Event  $pointedAt  The event it reaches now; null for none.
+     * @param  string  $pointedAtTitle  That event's title as people read it; empty for none.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?Event $pointedAt = null, string $pointedAtTitle = ''): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -108,6 +113,7 @@ final readonly class Hardware
             $seen?->clientName === null ? null : new HardwareSoftware($seen->clientName, $seen->clientVersion),
             HardwareScreen::of($hardware->screen()),
             HardwareDemonstration::of($hardware->demonstrationAt($now)),
+            HardwarePointedAt::of($pointedAt, $pointedAtTitle),
             $key,
             $addedBy,
             $addedByKey,
