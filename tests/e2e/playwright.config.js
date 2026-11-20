@@ -47,6 +47,5 @@ export default defineConfig({
         { name: 'tablet', testDir: './tablet', use: { ...devices['Galaxy Tab S4'] } },
         { name: 'stage', testDir: './stage', use: { ...devices['Desktop Chrome'] } },
         { name: 'signIn', testDir: './signIn', use: { ...devices['Desktop Chrome'] } },
-        { name: 'hardware', testDir: './hardware', use: { ...devices['Desktop Chrome'] } },
     ],
 });

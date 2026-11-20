@@ -54,8 +54,8 @@
     the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
     as it always is, so with script off the dialog is a box above it.
 
-    `kiosk` marks a page shown on a screen that people walk past and may touch, such as the who's-here
-    screen (docs/design.md HW-10): it draws nothing a touch could follow, so the brand is its name with no
+    `kiosk` marks a page shown on a screen that people walk past and may touch, such as the hardware's
+    own page (docs/design.md HW-13): it draws nothing a touch could follow, so the brand is its name with no
     link and the footer with the link to the source is left out.
 
     On a development site alone, the foot of the page is the development bar (<x-dev-bar>, D236, R571),

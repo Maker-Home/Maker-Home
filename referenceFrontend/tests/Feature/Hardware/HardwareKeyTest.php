@@ -58,7 +58,6 @@ final class HardwareKeyTest extends TestCase
         $this->answers = [
             '/hardwareKeys' => [201, HardwarePagesTest::handedOut($this->key)],
             '/integrationKeys/current' => [200, HardwarePagesTest::current()],
-            '/presences' => [200, A::list([HardwarePagesTest::presence('Robin T.')])],
             '/organization' => [200, A::organization('UTC')],
             '/tokens/current' => [200, A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')],
         ];
@@ -109,10 +108,10 @@ final class HardwareKeyTest extends TestCase
             }
             $this->withSession($session);
 
-            $this->get('/hardware')->assertOk()->assertSee('Robin T.');
+            $this->get('/hardware')->assertOk()->assertSee('There is nothing to show here.');
 
             $front = $this->app->make(FrontendWiring::class)->frontendKey();
-            foreach (['/integrationKeys/current', '/presences', '/organization'] as $end) {
+            foreach (['/integrationKeys/current', '/organization'] as $end) {
                 Http::assertSent(fn (SentRequest $sent): bool => str_ends_with((string) parse_url($sent->url(), PHP_URL_PATH), $end)
                     && $sent->header('MH-Hardware-Key') === [$this->key] && $sent->header('MH-Integration-Key') === [$front]
                     && $sent->header('MH-Caller-Address') === [self::BROWSER] && $sent->hasHeader('MH-Request-Id') && ! $sent->hasHeader('Authorization'));
@@ -128,11 +127,9 @@ final class HardwareKeyTest extends TestCase
         $pages = [(string) $this->get('/hardware')->getContent(), (string) $this->get('/hardware/setUp')->getContent()];
         $this->answers['/integrationKeys/current'] = [500, '<html>The web server failed</html>'];
         $pages[] = (string) $this->get('/hardware')->getContent();
-        $this->answers['/integrationKeys/current'] = [200, HardwarePagesTest::current()];
-        $this->answers['/presences'] = [403, A::refusal('addressNotAllowed', 'This screen works only from inside the building.')];
+        $this->answers['/integrationKeys/current'] = [403, A::refusal('addressNotAllowed', 'This hardware works only from inside the building.')];
         $pages[] = (string) $this->get('/hardware')->getContent();
 
-        $this->assertStringContainsString('This screen works only from inside the building.', $pages[3]);
         foreach ($pages as $at => $page) {
             $this->assertStringNotContainsString($this->key, $page, "Page {$at} holds no key.");
         }
@@ -160,18 +157,14 @@ final class HardwareKeyTest extends TestCase
 
     public function test_an_answer_of_no_credential_forgets_the_key_and_the_next_load_shows_the_set_up_page(): void
     {
-        foreach (['/integrationKeys/current', '/presences'] as $refusing) {
-            $this->answers['/integrationKeys/current'] = [200, HardwarePagesTest::current()];
-            $this->answers['/presences'] = [200, A::list([])];
-            $this->answers[$refusing] = [401, A::refusal('noCredential', 'This key is not one the system takes.')];
-            $this->withSession([HardwareKeys::SESSION => HardwarePagesTest::kept($this->key)]);
+        $this->answers['/integrationKeys/current'] = [401, A::refusal('noCredential', 'This key is not one the system takes.')];
+        $this->withSession([HardwareKeys::SESSION => HardwarePagesTest::kept($this->key)]);
 
-            $this->get('/hardware')->assertRedirect('/hardware/setUp');
+        $this->get('/hardware')->assertRedirect('/hardware/setUp');
 
-            $this->assertNull($this->app->make(HardwareKeys::class)->key(), "Refused at {$refusing}, the key is forgotten.");
-            $this->assertNull(session(HardwareKeys::SESSION));
-            $this->get('/hardware/setUp')->assertOk()->assertSee('name="code"', false);
-        }
+        $this->assertNull($this->app->make(HardwareKeys::class)->key(), 'The key is forgotten.');
+        $this->assertNull(session(HardwareKeys::SESSION));
+        $this->get('/hardware/setUp')->assertOk()->assertSee('name="code"', false);
     }
 
     /**

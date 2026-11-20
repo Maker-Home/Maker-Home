@@ -11,6 +11,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -213,12 +214,77 @@ final class HardwareScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSee('Edit screen')->assertSee('Save screen');
         $form->assertSee('value="welcome"', false)->assertSee('value="heading"', false)->assertSee('name="_method" value="PUT"', false);
+        $form->assertSee('<input type="text" class="form-control" id="screenLayout" name="layout"', false)->assertSee('name="lineName7"', false)->assertDontSee('<select', false);
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']]] + $this->piece('front', 'Front door'));
 
         $this->put('/admin/hardware/'.$id.'/screen', ['layout' => 'welcome', 'lineName0' => 'note', 'lineText0' => 'Scan here', 'lineName1' => 'heading', 'lineText1' => 'Hello', 'lineName2' => '', 'lineText2' => ''])
             ->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door shows the screen welcome now.');
 
         $this->assertSame(['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0]['body']);
+    }
+
+    public function test_the_screen_form_of_a_wall_display_is_one_select_of_none_and_each_layout_with_the_present_one_chosen(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('wall');
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->wallDisplay('upcomingEvents'));
+
+        $form = $this->get('/admin/hardware/'.$id.'/screen')->assertOk();
+
+        $select = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR)->getElementById('screenLayout');
+        $this->assertNotNull($select);
+        $this->assertSame('SELECT', $select->tagName);
+        $this->assertSame('Screen', trim((string) $select->ownerDocument?->querySelector('label[for="screenLayout"]')?->textContent));
+        $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
+        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true]], $options);
+        $form->assertDontSee('name="lineName0"', false)->assertDontSee('name="lineText0"', false);
+    }
+
+    public function test_saving_a_wall_displays_screen_sends_the_layout_chosen_and_no_values(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('wall');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, $this->wallDisplay('whosHere'));
+
+        $this->call('PUT', '/admin/hardware/'.$id.'/screen', ['layout' => 'whosHere'], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+
+        $this->assertSame(['layout' => 'whosHere', 'values' => []], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0]['body']);
+        $this->assertSame("Wall by the door shows the screen Who's here now.", session(AdminFeedback::DONE));
+    }
+
+    public function test_a_refused_wall_display_screen_is_drawn_by_the_field_in_the_servers_words(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('wall');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 400, A::refusal('malformed', "Choose one of this type's screens.", ['layout' => "Choose one of this type's screens."]));
+
+        $this->call('PUT', '/admin/hardware/'.$id.'/screen', ['layout' => 'welcome'], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertRedirect('http://localhost/admin/hardware/'.$id.'/screen');
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->wallDisplay(''));
+        $form = $this->get('/admin/hardware/'.$id.'/screen')->assertOk();
+
+        $form->assertSee('data-mh-modal-refusal', false);
+        $error = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR)->getElementById('screenLayoutError');
+        $this->assertStringContainsString("Choose one of this type's screens.", (string) $error?->textContent);
+        $form->assertSee('class="form-select is-invalid" id="screenLayout"', false);
+    }
+
+    public function test_the_screen_column_says_a_wall_displays_layout_in_words_and_none_for_an_empty_one(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
+            $this->wallDisplay('whosHere'),
+            ['id' => A::id('hall'), 'name' => 'Hall display'] + $this->wallDisplay('upcomingEvents'),
+            ['id' => A::id('spare'), 'name' => 'Spare display'] + $this->wallDisplay(''),
+            $this->piece('mill', 'Mill'),
+        ]));
+
+        $list = InPlace::part((string) $this->get('/admin/hardware')->assertOk()->getContent(), ListHardware::LIST);
+
+        foreach (["Who's here", 'Upcoming events', 'None', 'Default'] as $words) {
+            $this->assertStringContainsString('data-testid="hardwareScreen" data-label="Screen">'.$words.'</td>', $list);
+        }
     }
 
     public function test_starting_a_demonstration_asks_for_the_reauthentication_and_ending_one_asks_none(): void
@@ -513,6 +579,17 @@ final class HardwareScreensTest extends AdminScreenTestCase
             'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'key' => null, 'addedBy' => null,
         ];
+    }
+
+    /**
+     * A wall display as the API answers it.
+     *
+     * @param  string  $layout  The layout it shows, or empty for none.
+     * @return array<string, mixed>
+     */
+    private function wallDisplay(string $layout): array
+    {
+        return ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => $layout, 'values' => new \stdClass]] + $this->piece('wall', 'Wall by the door');
     }
 
     /**

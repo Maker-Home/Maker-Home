@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
 
 /**
  * The screen a browser that is hardware shows for its type (docs/design.md HW-13): one class for each
- * type that has one, named by the type's value in {@see ShowHardware::SCREENS}, each with its own view.
+ * type that has one, named by the type's value in {@see ShowHardware::screens()}, each with its own view.
  * It reads what it draws through the hardware's own client, and decides nothing about the type.
  */
 interface HardwareScreen

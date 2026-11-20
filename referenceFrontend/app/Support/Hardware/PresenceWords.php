@@ -6,9 +6,7 @@ namespace App\Support\Hardware;
 
 /**
  * The words of the pages of who is in the building and of setting up a browser as hardware (docs/design.md
- * HW-10, HW-13, SEC-67): the set-up page, the hardware's own page, the who's-here screen and the admin's
- * Who's here page. Each count and each time is the server's or the moment of the read, never one the page
- * worked out.
+ * HW-10, HW-13, SEC-67): the set-up page, the hardware's own page and the admin's Who's here page.
  */
 final class PresenceWords
 {
@@ -24,7 +22,7 @@ final class PresenceWords
     /** The button that hands the code in. */
     public const string SET_UP = 'Set up';
 
-    /** The title of the who's-here screen and of the admin's page. */
+    /** The title of the admin's page. */
     public const string TITLE = "Who's here";
 
     /** The line under the admin's title. */
@@ -32,9 +30,6 @@ final class PresenceWords
 
     /** A roster with nobody on it. */
     public const string NOBODY = 'Nobody is in the building.';
-
-    /** A roster not updated for too long, whose names are no longer shown. */
-    public const string STALE = 'Not updated for a while, so no names are shown.';
 
     /** A roster longer than the pages read. */
     public const string MORE = 'More people are in the building than are shown here.';
@@ -66,26 +61,5 @@ final class PresenceWords
     public static function nothingToShow(string $name): string
     {
         return self::SET_UP_AS.$name.'. There is nothing to show here.';
-    }
-
-    /**
-     * How many are in the building, by the rows the server answered.
-     *
-     * @param  int  $count  The rows.
-     */
-    public static function inTheBuilding(int $count): string
-    {
-        return $count.' in the building';
-    }
-
-    /**
-     * The first words of the line under the roster, before the time of the last read answered.
-     *
-     * @param  bool  $read  Whether this read was answered.
-     * @param  bool  $readBefore  Whether any read was answered, so a time follows.
-     */
-    public static function updated(bool $read, bool $readBefore): string
-    {
-        return $read ? 'Updated' : ($readBefore ? 'Not updated since' : 'Not updated');
     }
 }

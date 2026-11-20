@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Hardware;
+use App\ApiClient\HardwareLayout;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
 
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
- * the types of credential it reads, its location, its status, when it was last seen and its version, in plain words. Every word is worked out
+ * the types of credential it reads, its location, its status, when it was last seen, its version and its screen, in plain words. Every word is worked out
  * from what the API answered, and decides nothing.
  */
 final readonly class HardwareWords
@@ -27,6 +28,50 @@ final readonly class HardwareWords
             HardwareType::WallDisplay => 'Wall display',
             default => Words::of($type),
         };
+    }
+
+    /**
+     * The layouts a piece's type states, in the catalogue's order; null for a type that states none, or
+     * one this frontend does not know.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @return ?list<HardwareLayout>
+     */
+    public static function layouts(Hardware $hardware): ?array
+    {
+        return $hardware->type instanceof HardwareType ? $hardware->type->layouts() : null;
+    }
+
+    /**
+     * A layout in words, None for the empty one.
+     *
+     * @param  HardwareLayout|string  $layout  The layout, as a case of the client's enum or as the text the API sent.
+     */
+    public static function layout(HardwareLayout|string $layout): string
+    {
+        $case = $layout instanceof HardwareLayout ? $layout : HardwareLayout::tryFrom($layout);
+
+        return match ($case) {
+            HardwareLayout::WhosHere => "Who's here",
+            HardwareLayout::UpcomingEvents => 'Upcoming events',
+            null => $layout === '' ? 'None' : Words::of($layout),
+        };
+    }
+
+    /**
+     * A piece's screen, in words: for a type that states layouts, its layout's words; for any other, the
+     * layout's name as it was set, or Default for none.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function screen(Hardware $hardware): string
+    {
+        $layout = $hardware->screen->layout;
+        if (self::layouts($hardware) !== null) {
+            return self::layout($layout);
+        }
+
+        return $layout === '' ? 'Default' : $layout;
     }
 
     /**

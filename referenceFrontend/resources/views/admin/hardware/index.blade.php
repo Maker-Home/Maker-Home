@@ -75,7 +75,7 @@
                                 @endif
                             </td>
                             <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}</td>
-                            <td data-testid="hardwareScreen">{{ $piece->screen->layout === '' ? 'Default' : $piece->screen->layout }}</td>
+                            <td data-testid="hardwareScreen">{{ HardwareWords::screen($piece) }}</td>
                             <td data-testid="hardwareDemonstration">
                                 @if ($piece->demonstration === null)
                                     None

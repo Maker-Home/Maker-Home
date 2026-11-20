@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
  * `GET /hardware`: the page of the hardware this browser is (docs/design.md HW-13, HW-7). With no key
  * kept, the browser goes to the set-up page. Otherwise the hardware reads itself
  * (`readCurrentIntegrationKey`) through its own client, and the page is the screen its type's value names
- * in {@see SCREENS}, one class and one view for each type that has one; a type with none says which
+ * in {@see screens()}, one class and one view for each type that has one; a type with none says which
  * hardware the browser is set up as, and that there is nothing to show. The frontend decides nothing
  * about a type: it picks the screen the value names. What the read answers of the hardware's name, type
  * and pace is noted beside the key, so that where a later read is refused the screen is still drawn as
@@ -30,13 +30,15 @@ use Illuminate\Http\Response;
 final readonly class ShowHardware
 {
     /**
-     * The screen of each type that has one, by the type's value.
+     * The screen of each type that has one, by the type's value. A wall display has none here: its own
+     * program draws its screen.
      *
-     * @var array<string, class-string<HardwareScreen>>
+     * @return array<string, class-string<HardwareScreen>>
      */
-    public const array SCREENS = [
-        HardwareType::WallDisplay->value => WhosHereScreen::class,
-    ];
+    public static function screens(): array
+    {
+        return [];
+    }
 
     /**
      * @param  HardwareKeys  $keys  The key this browser keeps.
@@ -81,7 +83,7 @@ final readonly class ShowHardware
             $this->keys->note($name, $type, $pace);
             $unread = null;
         }
-        $screen = $type === null ? null : (self::SCREENS[$type] ?? null);
+        $screen = $type === null ? null : (self::screens()[$type] ?? null);
         if ($screen === null) {
             return $this->nothingToShow($api, $name);
         }

@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\ApiClient\ApiTransport;
-use App\Http\Controllers\Hardware\WhosHereScreen;
 use App\Support\Hardware\HardwareKeys;
 use App\Support\Hardware\PresenceWords;
 use Carbon\CarbonImmutable;
-use Dom\HTMLDocument;
-use Illuminate\Testing\TestResponse;
-use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\InPlace;
 use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
@@ -21,10 +16,8 @@ use Tests\TestCase;
  * The pages of a browser that is hardware (docs/design.md HW-4, HW-10, HW-13, HW-7), with the client
  * faked: the set-up page puts what was typed into the code's one form before it calls, draws a refusal
  * beside the field with the field empty, and says which hardware an already set-up browser is; the
- * hardware's page goes to the set-up page with no key, draws the who's-here screen for that type and a
- * line for a type with no screen; the screen draws the names the server answered in its order, the count
- * of the rows, every page read, the empty roster, the reading again at half the server's pace, and a read
- * that fails, which redraws the line alone.
+ * hardware's page goes to the set-up page with no key, and draws a line for a type with no screen here,
+ * a reader and a wall display alike, whose program draws its own screen.
  */
 final class HardwarePagesTest extends TestCase
 {
@@ -108,204 +101,20 @@ final class HardwarePagesTest extends TestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/presences'));
     }
 
-    public function test_the_screen_draws_every_name_the_server_answered_in_its_order_with_the_count_and_nothing_else_of_a_person(): void
+    public function test_a_wall_display_has_no_screen_here_and_says_that_there_is_nothing_to_show(): void
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Robin T.', 'personRobin'), self::presence('Sam K.'), self::presence('Alex P.')]));
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['screen' => ['layout' => 'whosHere', 'values' => new \stdClass]]));
 
         $page = $this->get('/hardware')->assertOk();
 
-        self::assertScreen($page);
-        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'), 'A page of names is never stored.');
-        $page->assertSeeInOrder([PresenceWords::TITLE, '3 in the building', 'Robin T.', 'Sam K.', 'Alex P.', 'Updated', '14:05']);
-        $roster = InPlace::part((string) $page->getContent(), WhosHereScreen::ROSTER);
-        $this->assertStringNotContainsString('<a ', $roster, 'No name links anywhere, even where the server answered an id.');
-        $this->assertStringNotContainsString('Main building', (string) $page->getContent(), 'No area is drawn.');
-        $this->assertStringNotContainsString('13:', (string) $page->getContent(), 'No time of a scan is drawn.');
-        $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/presences')[0]['query']);
-    }
-
-    public function test_one_person_is_counted_as_one_and_an_empty_roster_says_nobody_is_in(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Robin T.')]));
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([]));
-
-        $this->get('/hardware')->assertOk()->assertSee('1 in the building');
-        $empty = $this->get('/hardware')->assertOk();
-
-        $empty->assertSee(PresenceWords::NOBODY)->assertDontSee('in the building</p>', false)->assertDontSee('data-testid="presenceName"', false);
-    }
-
-    public function test_every_page_of_the_roster_is_read(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Robin T.')], 'cursorOfThePageAfter'));
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Sam K.')]));
-
-        $page = $this->get('/hardware')->assertOk();
-
-        $page->assertSeeInOrder(['2 in the building', 'Robin T.', 'Sam K.']);
-        $calls = $this->api->callsTo('GET', '/api/v1/presences');
-        $this->assertCount(2, $calls);
-        $this->assertSame(['cursor' => 'cursorOfThePageAfter', 'limit' => '200'], $calls[1]['query']);
-    }
-
-    public function test_the_screen_reads_itself_again_at_half_the_pace_the_server_answers(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, ['heartbeatIntervalSeconds' => 40] + self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Robin T.')]));
-
-        $html = (string) $this->get('/hardware')->assertOk()->getContent();
-
-        $status = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(WhosHereScreen::STATUS);
-        $this->assertNotNull($status);
-        $this->assertSame('20', $status->getAttribute('data-mh-read-again'));
-        $this->assertSame(WhosHereScreen::ROSTER.' '.WhosHereScreen::TIME, $status->getAttribute('data-mh-target'));
-        $this->assertSame(['pace' => 40], array_intersect_key((array) session(HardwareKeys::SESSION), ['pace' => true]), 'The pace is kept beside the key.');
-    }
-
-    public function test_a_read_again_redraws_the_roster_the_line_and_the_time(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Robin T.')]));
-
-        $html = (string) $this->get('/hardware', [...InPlace::read(WhosHereScreen::STATUS), 'MH-Read-Again' => WhosHereScreen::STATUS])->assertOk()->getContent();
-
-        $parts = InPlace::parts($html, WhosHereScreen::STATUS.' '.WhosHereScreen::ROSTER.' '.WhosHereScreen::TIME);
-        $this->assertStringContainsString('Robin T.', $parts[WhosHereScreen::ROSTER]);
-        $this->assertStringContainsString('Updated', $parts[WhosHereScreen::STATUS]);
-        $this->assertStringContainsString('14:05', $parts[WhosHereScreen::TIME]);
-    }
-
-    public function test_a_read_again_that_fails_while_the_names_are_recent_draws_the_line_alone_so_the_names_and_their_time_stay(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => ['pace' => 60, 'readAt' => $this->now->getTimestamp() - WhosHereScreen::STALE_SECONDS] + self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 503, A::refusal('unavailable', 'The member system could not be reached just now. Try again in a minute.'));
-
-        $document = $this->readAgain();
-
-        $status = $document->getElementById(WhosHereScreen::STATUS);
-        $this->assertNotNull($status, 'The line is drawn, so the screen goes on reading.');
-        $this->assertSame('Not updated since', trim($status->textContent ?? ''));
-        $this->assertSame('30', $status->getAttribute('data-mh-read-again'), 'It keeps the pace the server answered before.');
-        $this->assertNull($document->getElementById(WhosHereScreen::ROSTER), 'No roster is drawn, so the names drawn stay.');
-        $this->assertNull($document->getElementById(WhosHereScreen::TIME), 'No time is drawn, so the time of the last read answered stays.');
+        $page->assertSee('This browser is set up as Front screen. There is nothing to show here.');
+        $page->assertDontSee(PresenceWords::TITLE)->assertDontSee(self::KEY);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/presences'));
     }
 
-    public function test_a_read_again_that_fails_once_the_names_are_older_than_the_bound_clears_them_and_says_since_when(): void
-    {
-        foreach ([[WhosHereScreen::STALE_SECONDS + 60, '13:59'], [86_400, $this->now->modify('-1 day')->format('D j M').', 14:05']] as [$ago, $shown]) {
-            $this->withSession([HardwareKeys::SESSION => ['pace' => 60, 'readAt' => $this->now->getTimestamp() - $ago] + self::kept()]);
-            $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-            $this->api->answer('GET', '/api/v1/presences', 503, A::refusal('unavailable', 'The member system could not be reached just now. Try again in a minute.'));
-
-            $document = $this->readAgain();
-
-            $roster = $document->getElementById(WhosHereScreen::ROSTER);
-            $this->assertNotNull($roster, 'The roster is drawn again, with no names in it.');
-            $this->assertStringNotContainsString('in the building', (string) $roster->textContent);
-            $this->assertSame([], iterator_to_array($roster->querySelectorAll('[data-testid="presenceName"]')));
-            $this->assertStringContainsString('The member system could not be reached just now.', (string) $roster->textContent);
-            $this->assertSame('Not updated since', trim($document->getElementById(WhosHereScreen::STATUS)->textContent ?? ''));
-            $this->assertSame($shown, trim($document->getElementById(WhosHereScreen::TIME)->textContent ?? ''), 'The time of the last read answered, with its day where it is not today.');
-        }
-    }
-
-    public function test_a_whole_load_that_fails_draws_the_roster_and_the_time_and_reads_again_at_the_default_pace(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 503, A::refusal('unavailable', 'The member system could not be reached just now. Try again in a minute.'));
-
-        $document = HTMLDocument::createFromString((string) $this->get('/hardware')->assertOk()->getContent(), LIBXML_NOERROR);
-
-        $roster = $document->getElementById(WhosHereScreen::ROSTER);
-        $this->assertNotNull($roster, 'The roster is a part, so the first read answered draws the names into it.');
-        $this->assertStringContainsString('The member system could not be reached just now.', (string) $roster->textContent);
-        $this->assertNotNull($document->getElementById(WhosHereScreen::TIME));
-        $status = $document->getElementById(WhosHereScreen::STATUS);
-        $this->assertNotNull($status);
-        $this->assertSame('Not updated', trim($status->textContent ?? ''), 'No read was ever answered, so no time follows.');
-        $this->assertSame((string) intdiv(WhosHereScreen::DEFAULT_PACE_SECONDS, 2), $status->getAttribute('data-mh-read-again'), 'With no pace answered yet it reads at the default.');
-    }
-
-    public function test_a_refused_roster_on_a_whole_load_is_drawn_in_the_roster_with_the_time_of_the_last_read_answered(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => ['readAt' => $this->now->getTimestamp() - 120] + self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 403, A::refusal('addressNotAllowed', 'This screen works only from inside the building.'));
-
-        $document = HTMLDocument::createFromString((string) $this->get('/hardware')->assertOk()->getContent(), LIBXML_NOERROR);
-
-        $this->assertStringContainsString('This screen works only from inside the building.', (string) $document->getElementById(WhosHereScreen::ROSTER)?->textContent);
-        $this->assertSame('Not updated since', trim((string) $document->getElementById(WhosHereScreen::STATUS)?->textContent));
-        $this->assertSame('14:03', trim((string) $document->getElementById(WhosHereScreen::TIME)?->textContent));
-    }
-
-    public function test_the_roster_and_its_words_declare_they_stay_good_for_five_minutes_with_words_for_after(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([self::presence('Robin T.')]));
-
-        $document = HTMLDocument::createFromString((string) $this->get('/hardware')->assertOk()->getContent(), LIBXML_NOERROR);
-
-        $this->assertSame(300, WhosHereScreen::STALE_SECONDS);
-        foreach ([WhosHereScreen::ROSTER, WhosHereScreen::STATUS] as $id) {
-            $this->assertSame('300', $document->getElementById($id)?->getAttribute('data-mh-good-for'), "{$id} declares its life.");
-            $words = $document->querySelector('template[data-mh-stale-for="'.$id.'"]');
-            $this->assertNotNull($words, "{$id} has its own words for after.");
-            $this->assertNull($words->closest('[data-mh-part]'), 'The words stand beside the parts, so no redraw takes them.');
-        }
-        $this->assertStringContainsString(PresenceWords::STALE, (string) $document->querySelector('template[data-mh-stale-for="'.WhosHereScreen::ROSTER.'"]')?->innerHTML);
-        $this->assertStringNotContainsString('Robin', (string) $document->querySelector('template[data-mh-stale-for="'.WhosHereScreen::ROSTER.'"]')?->innerHTML);
-    }
-
-    public function test_a_read_answered_keeps_its_moment_beside_the_key(): void
-    {
-        $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([]));
-
-        $this->get('/hardware')->assertOk();
-
-        $this->assertSame($this->now->getTimestamp(), $this->app->make(HardwareKeys::class)->readAt());
-    }
-
     /**
-     * The screen as its line's own read of it is answered.
-     */
-    private function readAgain(): HTMLDocument
-    {
-        return HTMLDocument::createFromString((string) $this->get('/hardware', [...InPlace::read(WhosHereScreen::STATUS), 'MH-Read-Again' => WhosHereScreen::STATUS])->assertOk()->getContent(), LIBXML_NOERROR);
-    }
-
-    /**
-     * Assert that a page is the who's-here screen: on the page shell with no menu and no link at all,
-     * with no style attribute and no inline script.
-     *
-     * @param  TestResponse<Response>  $page  The page.
-     */
-    private static function assertScreen(TestResponse $page): void
-    {
-        $html = (string) $page->getContent();
-        self::assertStringNotContainsString('mh-menu-button', $html, 'No menu.');
-        self::assertStringNotContainsString('adminNavigation', $html);
-        self::assertSame([], iterator_to_array(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('main a[href], header a[href], footer a[href]')), 'Nothing a touch could follow.');
-        self::assertStringNotContainsString('data-testid="sourceLink"', $html);
-        self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html);
-        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html);
-        self::assertStringNotContainsString(self::KEY, $html);
-    }
-
-    /**
-     * What the session keeps of a browser set up as the who's-here screen.
+     * What the session keeps of a browser set up as a wall display.
      *
      * @return array<string, mixed>
      */
@@ -315,7 +124,7 @@ final class HardwarePagesTest extends TestCase
     }
 
     /**
-     * A who's-here screen as the API answers it.
+     * A wall display as the API answers it.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the sample's.
      * @return array<string, mixed>
