@@ -51,9 +51,9 @@ final class TermsWordsTest extends TestCase
     {
         $now = new \DateTimeImmutable;
 
-        $this->assertSame('Your seat is released, and everything you paid is refunded to your card.', TermsWords::givenBack(self::terms(24, 0, $now->modify('+1 hour')), $now, true));
+        $this->assertSame('Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', TermsWords::givenBack(self::terms(24, 0, $now->modify('+1 hour')), $now, true));
         $this->assertSame('Your seat is released. It is too close to the start for anything to be refunded.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, true));
-        $this->assertSame('Your seat is released, and half of what you paid is refunded to your card.', TermsWords::givenBack(self::terms(24, 50, $now->modify('-1 hour')), $now, true));
+        $this->assertSame('Your seat is released, and half of what you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', TermsWords::givenBack(self::terms(24, 50, $now->modify('-1 hour')), $now, true));
         $this->assertSame('Your seat is released for someone else. There is nothing to refund.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, false));
     }
 }

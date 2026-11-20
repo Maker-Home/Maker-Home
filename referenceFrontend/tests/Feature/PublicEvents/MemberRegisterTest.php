@@ -346,7 +346,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', 'data-testid="eventRegisteredWhen"', 'Area one',
             '<summary class="btn btn-outline-danger">Cancel my registration</summary>', 'Cancel your registration?',
             'action="http://localhost/events/'.$this->eventId.'/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
-            'Your seat is released, and everything you paid is refunded to your card.', 'Keep my registration', 'Cancel my registration</button>']);
+            'Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', 'Keep my registration', 'Cancel my registration</button>']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
     }
 
@@ -377,7 +377,7 @@ final class MemberRegisterTest extends PortalTestCase
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
-        $this->assertStringContainsString('Your seat is released, and 25% of what you paid is refunded to your card.', $this->side());
+        $this->assertStringContainsString('Your seat is released, and 25% of what you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', $this->side());
     }
 
     public function test_a_registration_the_server_gives_a_full_refund_until_the_start_says_so_though_the_events_deadline_has_passed(): void
@@ -393,7 +393,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertStringContainsString('Your seat is released, and everything you paid is refunded to your card.', $side);
+        $this->assertStringContainsString('Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', $side);
         $this->assertStringContainsString('Cancel any time before it starts for a full refund.', $side);
     }
 
@@ -596,7 +596,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
-        $this->assertStringContainsString(Cancellations::DONE.' $160.00 is refunded to your card.', $this->side());
+        $this->assertStringContainsString(Cancellations::DONE.' $160.00 is being refunded to the payment method you used.', $this->side());
     }
 
     public function test_a_visitor_cannot_send_either_form(): void

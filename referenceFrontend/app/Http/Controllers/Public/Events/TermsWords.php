@@ -21,6 +21,9 @@ final class TermsWords
     /** Hours in a day. */
     private const int DAY = 24;
 
+    /** What a sentence that gives something back ends with: what cannot go back to the method that paid becomes credit. */
+    private const string CREDIT = 'What cannot go back that way is added to your credit.';
+
     /** Small numbers as a sentence writes them. */
     private const array NUMBERS = [2 => 'two', 3 => 'three', 4 => 'four', 5 => 'five', 6 => 'six', 7 => 'seven', 8 => 'eight', 9 => 'nine', 10 => 'ten'];
 
@@ -71,13 +74,13 @@ final class TermsWords
             return 'Your seat is released for someone else. There is nothing to refund.';
         }
         if ($terms->fullRefundUntil === null || $now < $terms->fullRefundUntil || $terms->refundPercentAfter >= 100) {
-            return 'Your seat is released, and everything you paid is refunded to your card.';
+            return 'Your seat is released, and everything you paid is refunded to the payment method you used. '.self::CREDIT;
         }
         if ($terms->refundPercentAfter <= 0) {
             return 'Your seat is released. It is too close to the start for anything to be refunded.';
         }
 
-        return 'Your seat is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to your card.';
+        return 'Your seat is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to the payment method you used. '.self::CREDIT;
     }
 
     /**

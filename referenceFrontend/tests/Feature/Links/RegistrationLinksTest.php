@@ -19,7 +19,8 @@ use Tests\Support\CalendarAnswers as C;
  * client faked: each landing exchanges the secret and goes on to an address with none, keeping the token;
  * a link of the other type, or one that does not work, leads to the page that says so; the
  * registration's page shows that one registration, with when and where, and cancels it behind a box that
- * says first what is given back, or says it is too late, and, where later registrations rest on it, warns
+ * says first what is given back, or says it is too late, and afterwards says what is refunded and what
+ * was added to the person's credit, as the server answered; where later registrations rest on it, it warns
  * and cancels them too; the address's page names nobody, says what the
  * press does, and once pressed says what it gave; and with no token either page says to open the link
  * again and calls nothing.
@@ -132,7 +133,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $page->assertSeeInOrder([ShowManagedRegistration::TITLE, 'Sample class', 'You are registered.', 'Attendees', 'Sample Visitor', 'When and where', '2:00 pm to 4:00 pm · Area one',
             'Price', '$35.00', 'Cancel my registration</summary>', 'Cancel your registration?', 'action="http://localhost/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
-            'Your seat is released, and everything you paid is refunded to your card.', 'Keep my registration'], false);
+            'Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', 'Keep my registration'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
 
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => C::money(3500), 'refundOrderId' => null]);
@@ -141,8 +142,36 @@ final class RegistrationLinksTest extends PortalTestCase
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
         $after = $this->get('/registrations/'.$this->registrationId)->assertOk();
-        $after->assertSeeInOrder(['Your registration is canceled. $35.00 is refunded to your card.', 'This registration is canceled.'], false);
+        $after->assertSeeInOrder(['Your registration is canceled. $35.00 is being refunded to the payment method you used.', 'This registration is canceled.'], false);
         $after->assertDontSee('Cancel my registration</summary>', false);
+        $after->assertDontSee('to your card', false);
+    }
+
+    /**
+     * @return array<string, array{0: ?int, 1: ?int, 2: string}>
+     */
+    public static function givenBackAndCredit(): array
+    {
+        return [
+            'credit alone' => [null, 3500, 'Your registration is canceled. $35.00 was added to your credit. It shows on your Billing page.'],
+            'a refund and credit' => [2000, 1500, 'Your registration is canceled. $20.00 is being refunded to the payment method you used. $15.00 was added to your credit. It shows on your Billing page.'],
+            'nothing' => [null, null, 'Your registration is canceled.'],
+        ];
+    }
+
+    #[DataProvider('givenBackAndCredit')]
+    public function test_after_a_cancel_the_page_says_what_is_refunded_and_what_was_added_to_the_credit_as_the_server_answered(?int $givenBack, ?int $credit, string $words): void
+    {
+        $this->holdToken('manageRegistration');
+        $back = $givenBack === null ? null : C::money($givenBack);
+        $held = $credit === null ? null : C::money($credit);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, [
+            'registration' => $this->registration('canceled'), 'givenBack' => $back, 'refundOrderId' => null, 'heldAsCredit' => $held,
+            'canceled' => [['registrationId' => $this->registrationId, 'eventTitle' => 'Sample class', 'givenBack' => $back, 'refundOrderId' => null, 'heldAsCredit' => $held]],
+        ]);
+
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect('/registrations/'.$this->registrationId)
+            ->assertSessionHas('admin.done', $words);
     }
 
     public function test_the_registrations_page_says_what_is_given_back_by_the_registrations_own_full_refund_not_the_events(): void
@@ -155,7 +184,7 @@ final class RegistrationLinksTest extends PortalTestCase
             ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'fullRefundUntil' => $terms['fullRefundUntil']])
             ->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), ['terms' => $terms]));
 
-        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Your seat is released, and everything you paid is refunded to your card.', false);
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', false);
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('It is too close to the start for anything to be refunded.', false);
     }
 

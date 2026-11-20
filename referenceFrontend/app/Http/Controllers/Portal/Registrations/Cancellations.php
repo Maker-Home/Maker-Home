@@ -23,7 +23,8 @@ use Illuminate\Http\Request;
  * A person cancels their own registration, or their child's (docs/design.md EVT-7, POR-8,
  * `cancelEventRegistration`), from the event's panel or from their page of registrations: the one way
  * both pages cancel. The server lets the seat go and orders back what the event's terms give now; the
- * page then says what was given back, in the amount the server answered. A second press is answered as
+ * page then says what is refunded and what was added to the person's credit, in the amounts the server
+ * answered. A second press is answered as
  * the first, by the server, and gives nothing more back. A refusal goes back to the page in the server's
  * own words, beside the form that was sent. Where later registrations of the person rest on this one
  * (CERT-5), the box that confirms says so and sends {@see LaterCancels::FIELD}: the cancel then says to
@@ -81,20 +82,29 @@ final readonly class Cancellations
     }
 
     /**
-     * What a page says once the server has canceled: that it is canceled, what is given back, and which
-     * later registrations were canceled with it.
+     * What a page says once the server has canceled: that it is canceled, what is being refunded to the
+     * payment method used, what was added to the person's credit where it could not go back that way, and
+     * which later registrations were canceled with it. Each amount is the server's.
      *
      * @param  RegistrationCancellation  $canceled  The server's answer.
      * @param  list<array{title: string, day: string}>  $later  The later registrations canceled with it; empty for none.
      */
     public static function done(RegistrationCancellation $canceled, array $later = []): string
     {
+        $words = [self::DONE];
         $back = $canceled->givenBack;
-        $done = $back === null || $back->amount === 0
-            ? self::DONE
-            : self::DONE.' '.MoneyAmount::shown($back->amount, $back->currency).' is refunded to your card.';
+        if ($back !== null && $back->amount > 0) {
+            $words[] = MoneyAmount::shown($back->amount, $back->currency).' is being refunded to the payment method you used.';
+        }
+        $credit = $canceled->heldAsCredit;
+        if ($credit !== null && $credit->amount > 0) {
+            $words[] = MoneyAmount::shown($credit->amount, $credit->currency).' was added to your credit. It shows on your Billing page.';
+        }
         $too = OnItsWayWords::canceledToo($later);
+        if ($too !== null) {
+            $words[] = $too;
+        }
 
-        return $too === null ? $done : $done.' '.$too;
+        return implode(' ', $words);
     }
 }

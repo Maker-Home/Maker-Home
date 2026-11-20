@@ -53,7 +53,7 @@ final class RegistrationsTest extends PortalTestCase
             '<h1 class="page-title">My registrations</h1>',
             'Upcoming', 'Coming class', 'Area one', 'Registered', 'Cancel my registration',
             'action="http://localhost/portal/registrations/'.A::id('coming').'/cancellation"', 'name="idempotencyKey" value="',
-            'Your seat is released, and everything you paid is refunded to your card.',
+            'Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.',
             'Paid class', MemberSide::PAYING_WORDS,
             'Past and canceled', 'An old class', 'Registered', 'A dropped class', 'Canceled', 'cursor=nextPage',
         ]);
@@ -121,7 +121,7 @@ final class RegistrationsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
-        $this->assertStringContainsString('Your seat is released, and everything you paid is refunded to your card.', $html);
+        $this->assertStringContainsString('Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', $html);
     }
 
     public function test_a_registration_that_brings_people_says_how_many_coming_up_and_in_the_past(): void
