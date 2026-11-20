@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
+use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -34,14 +36,15 @@ final readonly class ShowAssignCard
     /**
      * The page.
      *
+     * @param  Request  $request  The request, whose address says where the person's page was opened from.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         return new Response($this->views->make('portal.onboarding.accessCard', [
             'title' => self::TITLE,
-            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId]),
-            'action' => $this->urls->route('portal.onboarding.accessCards.store', ['personId' => $personId]),
+            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
+            'action' => $this->urls->route('portal.onboarding.accessCards.store', ['personId' => $personId, ...OnboardingFrom::query($request)]),
         ])->render());
     }
 }

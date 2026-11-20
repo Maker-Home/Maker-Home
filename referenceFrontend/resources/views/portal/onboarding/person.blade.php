@@ -18,13 +18,25 @@
     (#onboardingCode), between the head and the steps, holds the code to sign (portal.teaching.signingPanel,
     given onboarding's target and words, $signing), empty with no code kept; public/assets/portal/walkIn.js
     draws its QR code. While a code is shown ($signing['live']), the steps read themselves again every few seconds with the
-    code's part. Step 4, the access card, is drawn only where the organization's hardware reads cards
-    ($steps['card']); its button opens Assign card in the modal and its save redraws the steps. Step 5,
-    while not done, has Grant, which opens the confirm in the modal, drawn disabled
-    until the ID is checked.
+    code's part. Then the fields ($steps keyed "field:" and the field's token), in the course's order:
+    the private photo, its button opening its form in the modal, with Use this photo before it where the
+    step gives it, a press that redraws the head and the steps; and each other field with Confirm, a
+    press that sends the value on record and redraws the steps, and Edit, which opens its form in the
+    modal; each drawn disabled with the kit's sentence where the person may not set it, a refusal of a
+    press drawn in its row. The access card is drawn only where the organization's hardware reads cards
+    and the read gives the cards ($steps['card']); its button opens Assign card in the modal and its save
+    redraws the steps. Last, while not done, Grant ($steps['grant'], titled by the course's name or
+    Orientation), which opens the confirm in the modal, drawn disabled until the ID is checked.
+
+    Where the course or the class cannot be read, the step keyed "field:course" holds the server's refusal
+    (`refused`), drawn in its own words in place of the fields' steps and Grant; where the organization's
+    fields are refused, "field:profileFields" holds that refusal, drawn where they would be. Neither is
+    counted in "{n} of {m} done" ($done of $of).
 
     Opened from a class ($fromClass), "Back to {class}" stands under the header, above the steps, a link
-    to the class's page; it is no part, so a save that redraws the parts keeps it.
+    to the class's page; opened by a scan for more than one course ($openFor), "Open for {course}", a link
+    for each to the same person with that course. Neither is a part, so a save that redraws the parts keeps
+    them.
 --}}
 @use('App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson')
 @use('App\Services\Portal\OnboardingSignatureRequests')
@@ -38,6 +50,13 @@
     <x-page-header :title="$person->displayName" :back="$back" back-label="Onboarding" />
     @if ($fromClass !== null)
         <a class="btn mh-btn--soft w-100 mb-3" href="{{ $fromClass['href'] }}" data-testid="onboardingBackToClass"><x-icon name="arrow-left" /> {{ $fromClass['words'] }}</a>
+    @endif
+    @if ($openFor !== [])
+        <div class="d-flex flex-column gap-2 mb-3" data-testid="onboardingOpenFor">
+            @foreach ($openFor as $link)
+                <a class="btn mh-btn--soft w-100" href="{{ $link['href'] }}" data-testid="onboardingOpenForCourse">{{ $link['words'] }}</a>
+            @endforeach
+        </div>
     @endif
     @include('admin.shared.done')
     <div id="onboardingHead" class="d-flex flex-wrap align-items-center gap-3 mb-3" data-mh-part data-testid="onboardingHead">
@@ -60,7 +79,7 @@
         @include('portal.teaching.signingPanel', ['signing' => $signing, 'target' => ShowOnboardingPerson::CODE_AND_STEPS, 'words' => $signing['words'], 'class' => 'mb-3'])
     </div>
     <div id="onboardingSteps" data-mh-part @if ($signing['live']) data-mh-read-again="{{ ShowOnboardingPerson::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE }}"@endif>
-        <x-onboarding id="onboardingStepsTitle" :done="$done" :of="count($steps)">
+        <x-onboarding id="onboardingStepsTitle" :done="$done" :of="$of">
             @isset($steps['agreements'])
                 @php
                     $code = $steps['agreements']['code'];
@@ -103,18 +122,65 @@
                                    :action="$steps['identity']['action']" :href="$steps['identity']['href']" :permitted="$steps['identity']['permitted']"
                                    :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
             @endisset
-            <x-onboarding.step id="stepPhoto" testid="stepPhoto" title="Private photo" :mark="$steps['photo']['mark']" :line="$steps['photo']['line']"
-                               :action="$steps['photo']['action']" :href="$steps['photo']['href']" :permitted="$steps['photo']['permitted']"
-                               :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
+            @foreach ($steps as $key => $step)
+                @continue(! str_starts_with($key, 'field:'))
+                @if (isset($step['refused']))
+                    <li class="list-group-item" data-testid="stepRefused">
+                        <x-refusal :refusal="$step['refused']" />
+                    </li>
+                    @continue
+                @endif
+                @php($stepId = 'step'.ucfirst(str_replace(':', '', $step['field'])))
+                @if ($step['field'] === 'privatePhoto')
+                    <x-onboarding.step id="stepPhoto" testid="stepPhoto" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" :refusal="$step['refusal']"
+                                       :action="$step['action']" :href="$step['href']" :permitted="$step['permitted']"
+                                       :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS">
+                        @if ($step['usePhoto'] !== null)
+                            <div class="d-flex flex-wrap gap-2">
+                                <x-permitted-action :when="$step['permitted']" label="Use this photo" testid="stepPhotoUse">
+                                    <form method="post" action="{{ $step['usePhoto'] }}" data-testid="stepPhotoUse" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-primary">Use this photo</button>
+                                    </form>
+                                </x-permitted-action>
+                                <x-permitted-action :when="$step['permitted']" :label="$step['action']" testid="stepPhotoAction">
+                                    <a class="btn btn-outline-secondary" href="{{ $step['href'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS }}" data-testid="stepPhotoAction">{{ $step['action'] }}</a>
+                                </x-permitted-action>
+                            </div>
+                        @endif
+                    </x-onboarding.step>
+                @else
+                    <x-onboarding.step :id="$stepId" :testid="$stepId" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" :refusal="$step['refusal']"
+                                       :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
+                        <div class="d-flex flex-wrap gap-2">
+                            @if ($step['confirm'] !== null)
+                                <x-permitted-action :when="$step['permitted']" label="Confirm" :testid="$stepId.'Confirm'">
+                                    <form method="post" action="{{ $step['confirm']['action'] }}" data-testid="{{ $stepId }}Confirm" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        @foreach ($step['confirm']['values'] as $name => $value)
+                                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                                        @endforeach
+                                        <button type="submit" class="btn btn-primary">Confirm</button>
+                                    </form>
+                                </x-permitted-action>
+                            @endif
+                            <x-permitted-action :when="$step['permitted']" label="Edit" :testid="$stepId.'Edit'">
+                                <a @class(['btn', 'btn-outline-secondary' => $step['confirm'] !== null, 'btn-primary' => $step['confirm'] === null]) href="{{ $step['edit'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}" data-testid="{{ $stepId }}Edit">Edit</a>
+                            </x-permitted-action>
+                        </div>
+                    </x-onboarding.step>
+                @endif
+            @endforeach
             @isset($steps['card'])
                 <x-onboarding.step id="stepCard" testid="stepCard" title="Access card" :mark="$steps['card']['mark']" :line="$steps['card']['line']"
                                    :action="$steps['card']['action']" :href="$steps['card']['href']" :permitted="$steps['card']['permitted']"
                                    :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" />
             @endisset
-            @isset($steps['orientation'])
-                <x-onboarding.step id="stepOrientation" testid="stepOrientation" title="Orientation" :mark="$steps['orientation']['mark']" :line="$steps['orientation']['line']"
-                                   :refusal="$steps['orientation']['refusal']" :action="$steps['orientation']['action']" :href="$steps['orientation']['href']"
-                                   :permitted="$steps['orientation']['permitted']" :waits-on="$steps['orientation']['waitsOn']"
+            @isset($steps['grant'])
+                <x-onboarding.step id="stepGrant" testid="stepOrientation" :title="$steps['grant']['title']" :mark="$steps['grant']['mark']" :line="$steps['grant']['line']"
+                                   :refusal="$steps['grant']['refusal']" :action="$steps['grant']['action']" :href="$steps['grant']['href']"
+                                   :permitted="$steps['grant']['permitted']" :waits-on="$steps['grant']['waitsOn']"
                                    :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" />
             @endisset
         </x-onboarding>

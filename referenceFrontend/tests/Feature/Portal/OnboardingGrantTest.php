@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Controllers\Portal\Onboarding\ShowGrantOrientation;
+use App\Http\Controllers\Portal\Onboarding\ShowGrant;
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
 use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
@@ -54,7 +54,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientation/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
     }
 
     public function test_grant_is_drawn_disabled_without_the_permission_to_grant(): void
@@ -70,11 +70,11 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('safety', 'Shop safety', 'current'), $this->holding('tools', 'Hand tools', 'expired')]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('safety', 'Shop safety'), $this->certification('tools', 'Hand tools')]));
 
-        $form = $this->get(self::PAGE.'/orientation/grant');
+        $form = $this->get(self::PAGE.'/grant');
 
         self::assertPortalPage($form);
-        $form->assertSeeInOrder(['Grant orientation', 'This grants Orientation and Hand tools.', 'name="certificationIds[]" value="'.A::id('orientation').'"', 'name="certificationIds[]" value="'.A::id('tools').'"',
-            'Note', ShowGrantOrientation::NOTE, 'You can&#039;t undo this here. An admin can revoke it.', 'Cancel', 'Grant'], false)
+        $form->assertSeeInOrder(['Grant', 'This grants Orientation and Hand tools.', 'name="certificationIds[]" value="'.A::id('orientation').'"', 'name="certificationIds[]" value="'.A::id('tools').'"',
+            'Note', ShowGrant::NOTE, 'You can&#039;t undo this here. An admin can revoke it.', 'Cancel', 'Grant'], false)
             ->assertDontSee('value="'.A::id('safety').'"', false);
         $this->assertSame(['include' => 'certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
     }
@@ -87,8 +87,8 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
         $this->api->answer('POST', self::GRANTS, 200, $this->holding('tools', 'Hand tools', 'current'));
 
-        $this->call('POST', self::PAGE.'/orientation', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Toured with the shop lead.', 'idempotencyKey' => $key], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Toured with the shop lead.', 'idempotencyKey' => $key], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding');
 
         $calls = $this->api->callsTo('POST', self::GRANTS);
         $this->assertCount(2, $calls);
@@ -96,10 +96,9 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->assertSame($key.'.'.A::id('orientation'), $calls[0]['headers']['Idempotency-Key'] ?? null);
         $this->assertSame(['certificationId' => A::id('tools'), 'note' => 'Toured with the shop lead.'], $calls[1]['body']);
         $this->assertSame($key.'.'.A::id('tools'), $calls[1]['headers']['Idempotency-Key'] ?? null);
-        $this->scriptPage(holdings: [$this->holding('orientation', 'Orientation', 'current')]);
-        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="stepOrientationLine">Granted at 12:00 by Sample Admin</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Orientation and Hand tools granted.</div>', $html);
+        $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
+        $html = (string) $this->get('/portal/onboarding')->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Sam is granted Orientation and Hand tools.</div>', $html, 'The grant goes back to the tool\'s first page with its line.');
     }
 
     public function test_a_refusal_after_one_went_through_says_so_and_the_confirm_names_only_what_is_still_not_held(): void
@@ -109,14 +108,14 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
         $this->api->answer('POST', self::GRANTS, 409, A::refusal('certificationHeld', 'Sam already holds Hand tools.'));
 
-        $this->call('POST', self::PAGE.'/orientation', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertRedirect('http://localhost'.self::PAGE.'/orientation/grant');
+        $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE.'/grant');
         $this->api->forgetAnswers();
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
 
-        $this->get(self::PAGE.'/orientation/grant')->assertOk()
+        $this->get(self::PAGE.'/grant')->assertOk()
             ->assertSeeInOrder(['This grants Hand tools.', 'Granted: Orientation. Sam already holds Hand tools.', 'Typed note.'], false)
             ->assertDontSee('value="'.A::id('orientation').'"', false);
         $this->assertCount(2, $this->api->callsTo('POST', self::GRANTS), 'It stopped at the refusal.');
@@ -129,13 +128,13 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->api->answer('POST', self::GRANTS, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
-        $this->from(self::PAGE)->post(self::PAGE.'/orientation', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('c', 32)])
+        $this->from(self::PAGE)->post(self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('c', 32)])
             ->assertRedirect(self::PAGE);
         $this->scriptPage();
         $page = $this->get(self::PAGE);
 
         self::assertPortalPage($page);
-        $page->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/portal/onboarding/'.self::NEW_MEMBER.'/orientation"', false);
+        $page->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/portal/onboarding/'.self::NEW_MEMBER.'/grant"', false);
         $this->assertCount(1, $this->api->callsTo('POST', self::GRANTS), 'The one call was refused, and nothing was granted.');
     }
 
@@ -145,7 +144,7 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->scriptReads([$this->holding('tools', 'Hand tools', 'current')]);
         $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
 
-        $this->call('POST', self::PAGE.'/orientation', ['certificationIds' => [A::id('laser'), A::id('tools'), A::id('orientation')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('laser'), A::id('tools'), A::id('orientation')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent();
 
         $calls = $this->api->callsTo('POST', self::GRANTS);
@@ -167,7 +166,7 @@ final class OnboardingGrantTest extends PortalTestCase
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->assertStringNotContainsString('stepIdentity', $steps, 'Step 2 is not drawn.');
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientation/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
         $this->assertStringNotContainsString(ShowOnboardingPerson::CHECK_ID_FIRST, $steps);
     }
 
@@ -177,10 +176,10 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
 
-        $form = $this->get(self::PAGE.'/orientation/grant');
+        $form = $this->get(self::PAGE.'/grant');
 
         self::assertPortalPage($form);
-        $form->assertSeeInOrder(['Grant orientation', ShowGrantOrientation::NOTHING_LEFT, 'data-mh-modal-close>Close</a>'], false)
+        $form->assertSeeInOrder(['Grant', ShowGrant::NOTHING_LEFT, 'data-mh-modal-close>Close</a>'], false)
             ->assertDontSee('data-testid="grantOrientationForm"', false)->assertDontSee('>Grant</button>', false);
     }
 

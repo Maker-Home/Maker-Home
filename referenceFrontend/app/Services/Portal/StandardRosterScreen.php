@@ -41,6 +41,13 @@ final readonly class StandardRosterScreen implements RosterScreen
         return RosterActions::counts($lines);
     }
 
+    /** Mark completed is the button of a person here once the last meeting has started. */
+    #[\Override]
+    public function offersCompletion(): bool
+    {
+        return true;
+    }
+
     /** The card's guided tour is written for this screen. */
     #[\Override]
     public function offersTour(): bool

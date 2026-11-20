@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -62,8 +63,8 @@ final readonly class ShowEmailLink
             'person' => $person,
             'agreements' => array_values(array_filter($person->included?->agreements->items ?? [], static fn (PersonAgreement $agreement): bool => ! $agreement->current)),
             'onRecord' => is_string($person->email) && $person->email !== '',
-            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId]),
-            'action' => $this->urls->route('portal.onboarding.signatureRequests', ['personId' => $personId]),
+            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
+            'action' => $this->urls->route('portal.onboarding.signatureRequests', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'idempotencyKey' => $this->keys->forForm($request, OnboardingSignatureRequests::EMAIL_FORM),
         ])->render());
     }

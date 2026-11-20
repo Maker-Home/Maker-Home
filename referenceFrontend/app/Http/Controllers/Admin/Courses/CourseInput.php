@@ -5,29 +5,34 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ChangeCourseRequest;
+use App\ApiClient\ChangeCourseRequestInstructorEditableFields;
 use App\ApiClient\ChangeCourseRequestMaterialsFee;
 use App\ApiClient\ChangeCourseRequestMemberPrice;
 use App\ApiClient\ChangeCourseRequestNonmemberPrice;
 use App\ApiClient\CreateCourseRequest;
+use App\ApiClient\CreateCourseRequestInstructorEditableFields;
 use App\ApiClient\CreateCourseRequestMaterialsFee;
 use App\ApiClient\CreateCourseRequestMemberPrice;
 use App\ApiClient\CreateCourseRequestNonmemberPrice;
 use App\ApiClient\EventAccessInput;
+use App\ApiClient\InstructorEditableField;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\ApiClient\RosterScope;
 use App\Support\Admin\Events\EventAccessFields;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Events\EditableFieldWords;
 use App\Support\Events\RosterTypeWords;
 use Illuminate\Http\Request;
 
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
  * categories, who can come ({@see WhoCanComeForm}), the waiver, the certifications it grants and those it
- * requires before registering, its roster type, and the prices, materials fee, length and seats every class of it takes,
+ * requires before registering, its roster type, its roster scope and the fields its instructors can edit, and the prices, materials fee, length and seats every class of it takes,
  * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
  * as the minor units the API counts ({@see MoneyAmount}). A field left empty is not set: on a new
@@ -35,7 +40,12 @@ use Illuminate\Http\Request;
  * sent as zero, which is free. The length is typed in minutes and sent in seconds. The roster type is
  * sent only where it was chosen otherwise: on a new course, otherwise than the standard roster it starts
  * on; on a change, otherwise than the page drew. A choice drawn disabled sends nothing, and so is never
- * sent. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
+ * sent. The roster scope is sent as the roster type is: on a new course otherwise than `registered`, on a
+ * change otherwise than the page drew. The fields instructors can edit are a list the form draws as the
+ * fields listed ({@see EDITABLE_KEPT}), each with a tick that removes it ({@see EDITABLE_REMOVED}), and
+ * the fields not listed, each with a tick that adds it ({@see EDITABLE_ADDED}): the list sent is those kept,
+ * in their order, then those added, in the order offered, and it is sent whole, on a new course where it
+ * names any, on a change where it is otherwise than the page drew. A list drawn disabled sends nothing. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
  * new course, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
  * on a change, only where it differs from what the page drew.
  *
@@ -77,6 +87,24 @@ final readonly class CourseInput
     /** The field the roster type is chosen in, by its key. */
     public const string ROSTER_TYPE = 'rosterType';
 
+    /** The field the roster scope is chosen in, by its value. */
+    public const string ROSTER_SCOPE = 'rosterScope';
+
+    /** The operations' field of the fields instructors can edit, which a refusal names and the drawn text is kept under. */
+    public const string EDITABLE = 'instructorEditableFields';
+
+    /** The field that carries each field listed as the page drew it, in order, by its token ({@see EditableFieldWords::token()}). */
+    public const string EDITABLE_KEPT = 'editableFieldsKept';
+
+    /** The field each field listed is ticked in to remove it, by its token. */
+    public const string EDITABLE_REMOVED = 'editableFieldsRemoved';
+
+    /** The field each field not listed is ticked in to add it, by its token. */
+    public const string EDITABLE_ADDED = 'editableFieldsAdded';
+
+    /** The field that says the list was drawn to be chosen, so that one drawn disabled sends nothing. */
+    public const string EDITABLE_SENT = 'editableFieldsSent';
+
     /** The field the waiver is chosen in, `1` or `0`. */
     public const string WAIVER = 'waiverAsked';
 
@@ -114,6 +142,11 @@ final readonly class CourseInput
         $currency = $this->currency();
         $waiver = FormInput::text($this->request, self::WAIVER);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
+        $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
+        $editable = $this->editableFields();
+        if ($editable instanceof Refusal) {
+            return $editable;
+        }
 
         return new CreateCourseRequest(
             $read['name'],
@@ -129,6 +162,8 @@ final readonly class CourseInput
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
             rosterType: $rosterType === '' || $rosterType === RosterTypeWords::STANDARD ? Omitted::Field : $rosterType,
+            rosterScope: $rosterScope === null || $rosterScope === RosterScope::Registered ? Omitted::Field : $rosterScope,
+            instructorEditableFields: $editable === null || $editable === [] ? Omitted::Field : array_map(static fn (array $item): CreateCourseRequestInstructorEditableFields => new CreateCourseRequestInstructorEditableFields($item[0], $item[1] ?? Omitted::Field), $editable),
             access: $access,
         );
     }
@@ -165,6 +200,13 @@ final readonly class CourseInput
         $categories = FormInput::values($this->request, self::CATEGORIES);
         $waiver = FormInput::text($this->request, self::WAIVER);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
+        $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
+        $editable = $this->editableFields();
+        if ($editable instanceof Refusal) {
+            return $editable;
+        }
+        $editableDrawn = FormInput::group($this->request, self::DRAWN)[self::EDITABLE] ?? null;
+        $editableChanged = $editable !== null && (! is_string($editableDrawn) || $editableDrawn !== self::signature($editable));
         $change = new ChangeCourseRequest(
             $changed('name') ? $read['name'] : Omitted::Field,
             $changed('description') ? $read['description'] : Omitted::Field,
@@ -179,6 +221,8 @@ final readonly class CourseInput
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             rosterType: $rosterType !== '' && $changed(self::ROSTER_TYPE) ? $rosterType : Omitted::Field,
+            rosterScope: $rosterScope !== null && $changed(self::ROSTER_SCOPE) ? $rosterScope : Omitted::Field,
+            instructorEditableFields: $editable !== null && $editableChanged ? array_map(static fn (array $item): ChangeCourseRequestInstructorEditableFields => new ChangeCourseRequestInstructorEditableFields($item[0], $item[1] ?? Omitted::Field), $editable) : Omitted::Field,
             access: $access,
         );
 
@@ -204,6 +248,47 @@ final readonly class CourseInput
         $drawn = FormInput::group($this->request, EventAccessFields::GROUP)[EventAccessFields::DRAWN] ?? null;
 
         return $change && is_string($drawn) && $drawn === EventAccessFields::signature($read) ? Omitted::Field : EventAccessFields::toInput($read);
+    }
+
+    /**
+     * The fields instructors can edit, as the form chose them: those listed and not ticked to remove, in
+     * their order, then those ticked to add, in the order offered, each once.
+     *
+     * @return list<array{0: InstructorEditableField, 1: ?string}>|Refusal|null Each field and, for one of
+     *                                                                          the organization's, its key; null where the
+     *                                                                          form drew the list disabled; malformed, on
+     *                                                                          the list, for a token that names no field.
+     */
+    private function editableFields(): array|Refusal|null
+    {
+        if (FormInput::text($this->request, self::EDITABLE_SENT) !== '1') {
+            return null;
+        }
+        $removed = FormInput::values($this->request, self::EDITABLE_REMOVED);
+        $tokens = [];
+        foreach ([...array_diff(FormInput::values($this->request, self::EDITABLE_KEPT), $removed), ...FormInput::values($this->request, self::EDITABLE_ADDED)] as $token) {
+            $tokens[$token] = true;
+        }
+        $fields = [];
+        foreach (array_keys($tokens) as $token) {
+            $field = EditableFieldWords::fromToken((string) $token);
+            if ($field === null) {
+                return self::malformed([self::EDITABLE => 'Choose a field from the list.']);
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The text a list of fields instructors can edit is drawn with, beside the form, to tell a change.
+     *
+     * @param  list<array{0: InstructorEditableField, 1: ?string}>  $fields  The fields, in order.
+     */
+    public static function signature(array $fields): string
+    {
+        return implode(' ', array_map(static fn (array $field): string => EditableFieldWords::tokenOf($field[0], $field[1]), $fields));
     }
 
     /**

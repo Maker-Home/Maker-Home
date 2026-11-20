@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\People\AssignAccessCard;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use App\Support\SecretFields;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -63,9 +64,9 @@ final readonly class AssignCard
         ));
         if ($assigned instanceof Refusal) {
             return $this->outcome->refused($request, $assigned, 'assignAccessCard', self::FORM,
-                $this->urls->route('portal.onboarding.accessCards.create', ['personId' => $personId]), ['personId' => $personId]);
+                $this->urls->route('portal.onboarding.accessCards.create', ['personId' => $personId, ...OnboardingFrom::query($request)]), ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId]), OnboardingWords::CARD_ASSIGNED);
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), OnboardingWords::CARD_ASSIGNED);
     }
 }

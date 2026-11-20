@@ -14,6 +14,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,7 +62,7 @@ final readonly class RecordPaperSignature
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.onboarding.paperSignatures.create', ['personId' => $personId]);
+        $backTo = $this->urls->route('portal.onboarding.paperSignatures.create', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $documentId = FormInput::text($request, 'documentId');
         $version = FormInput::wholeNumberOf(FormInput::named($request, self::VERSIONS)[$documentId] ?? '');
         if ($documentId === '' || $version === null) {
@@ -86,6 +87,6 @@ final readonly class RecordPaperSignature
             return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId]), 'Paper signature recorded.');
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'Paper signature recorded.');
     }
 }

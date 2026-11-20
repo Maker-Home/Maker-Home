@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Services\Portal\OnboardingRosterScreen;
 use App\Support\Admin\FormFaults;
+use App\Support\Portal\OnboardingPermissions;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
 use App\Support\Portal\RosterScreens;
@@ -18,8 +18,9 @@ use Illuminate\View\View as BladeView;
 /**
  * Onboarding (docs/design.md MEM-22, POR-12), at `/portal/onboarding` (routes/web/portalOnboarding.php), as
  * an entry of the member's menu along the bar, right after Teaching. The entry is for everyone signed in,
- * so the offline page draws it too, greyed as every entry is there; a person who may not record an ID
- * check finds it drawn disabled with the kit's sentence, since that is what the tool is for. Each of its
+ * so the offline page draws it too, greyed as every entry is there; a person who holds none of the
+ * permissions the steps act with ({@see OnboardingPermissions}), however limited, finds it drawn disabled
+ * with the kit's sentence. Each of its
  * views is given what its last form left ({@see FormFaults}). A class of an Onboarding course draws its
  * people as the tool's rows, by the screen it adds for the roster type `onboarding` ({@see RosterScreens}).
  */
@@ -38,7 +39,7 @@ final class PortalOnboardingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
-            $menu->add(new PortalMenuEntry('Onboarding', 'portal.onboarding', self::PORTAL_POSITION, permission: PermissionKey::MembersIdentityCheckRecord));
+            $menu->add(new PortalMenuEntry('Onboarding', 'portal.onboarding', self::PORTAL_POSITION, permission: OnboardingPermissions::STEPS));
         });
         $this->callAfterResolving(RosterScreens::class, static function (RosterScreens $screens): void {
             $screens->add(self::ROSTER_TYPE, OnboardingRosterScreen::class);

@@ -15,7 +15,8 @@
     choice among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new
     course starts on the standard roster, and a course keeps its own type chosen, a key no longer
     declared listed by itself and marked "(not installed)". It is drawn disabled with the kit's sentence,
-    and never sent, for an admin who may not manage courses ($mayManage false). Last, what a class's
+    and never sent, for an admin who may not manage courses ($mayManage false). Under it, its roster scope
+    and the fields its instructors can edit (admin/courses/rosterScopeFields.blade.php, from $editableFields). Last, what a class's
     registrations open, the usual arrangement every class of it takes when it is made (R392): the one
     partial admin/shared/eventAccessFields.blade.php, offered from $accessChoices, which a new course draws
     as it starts and a course draws as the server answered it, with what it drew so a save sends it only
@@ -148,6 +149,7 @@
         <x-refusal :refusal="$rosterTypes" />
     @endif
 </div>
+@include('admin.courses.rosterScopeFields')
 <div class="mb-3">
     <x-choices :name="CourseInput::WAIVER" :id="$form.'-waiverAsked'" label="Waiver required" :value="$waiver" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">For every class of it.</div>

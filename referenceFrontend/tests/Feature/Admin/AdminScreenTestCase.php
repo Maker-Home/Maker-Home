@@ -72,6 +72,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
         // A paying page's donation line reads the donation items offered: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
+        // A course's form offers the organization's own fields its instructors can be let edit: none, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([]));
     }
 
     /**

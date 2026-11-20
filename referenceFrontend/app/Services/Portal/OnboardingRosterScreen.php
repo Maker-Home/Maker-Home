@@ -6,10 +6,10 @@ namespace App\Services\Portal;
 
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
-use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Events\RosterLine;
+use App\Support\Portal\OnboardingFrom;
+use App\Support\Portal\OnboardingPermissions;
 use App\Support\Portal\RosterScreen;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -18,8 +18,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the onboarding tool's rows, under the card's own top. A person not here yet has the line "Onboarded"
  * where they are; a person here has Onboard, the link to their page of steps opened from this class
  * (`class` and `meeting` in its address, so it leads back), or the quiet Open in its place once they are
- * onboarded. Onboard asks what the tool's menu entry asks, to record an ID check, read from who is calling,
- * and is drawn disabled for anyone else. Whether a person is onboarded is the roster's own answer
+ * onboarded. Onboard and Open ask what the tool's menu entry asks, any of the permissions the steps act
+ * with ({@see OnboardingPermissions}), read from who is calling, and are drawn disabled for anyone else.
+ * The page draws no Mark completed: the steps' last grants what the course grants. Whether a person is onboarded is the roster's own answer
  * (`courseCompleted`); where the server does not show it, no row says it and no
  * button changes. Submit's box reads "{n} here, {n} did not come, {n} onboarded.", the last only where
  * the server shows it. The card's guided tour is not offered.
@@ -50,10 +51,10 @@ final readonly class OnboardingRosterScreen implements RosterScreen
         $onboard = $line->checkedInAt === null || $line->personId === null ? null : [
             'href' => $this->urls->route('portal.onboarding.person', [
                 'personId' => $line->personId,
-                ShowOnboardingPerson::FROM_CLASS => $event->id,
-                ShowOnboardingPerson::FROM_MEETING => $meeting->id,
+                OnboardingFrom::CLASS_ => $event->id,
+                OnboardingFrom::MEETING => $meeting->id,
             ]),
-            'permitted' => $this->caller->holds(PermissionKey::MembersIdentityCheckRecord),
+            'permitted' => OnboardingPermissions::anyHeld($this->caller),
             'onboarded' => $onboarded,
         ];
 
@@ -74,6 +75,13 @@ final readonly class OnboardingRosterScreen implements RosterScreen
         $onboarded = count(array_filter($shown, static fn (RosterLine $line): bool => $line->onboarded === true));
 
         return $here.' here, '.(count($lines) - $here).' did not come'.($shown === [] ? '' : ', '.$onboarded.' onboarded').'.';
+    }
+
+    /** Completing is the grant of the steps' last, so the page draws no Mark completed. */
+    #[\Override]
+    public function offersCompletion(): bool
+    {
+        return false;
     }
 
     /** The card's guided tour is written for the standard roster alone. */

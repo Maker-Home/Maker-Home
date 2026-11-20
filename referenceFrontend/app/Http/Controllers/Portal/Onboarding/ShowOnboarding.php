@@ -6,13 +6,17 @@ namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationList;
+use App\ApiClient\Course;
+use App\ApiClient\CourseList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonList;
 use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
+use App\ApiClient\RosterScope;
 use App\ApiClient\Standing;
 use App\Enums\ScanTone;
+use App\Providers\PortalOnboardingServiceProvider;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -20,6 +24,8 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
+use App\Support\Portal\OnboardingFrom;
+use App\Support\Portal\OnboardingPermissions;
 use App\Support\Portal\OnboardingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -34,9 +40,19 @@ use Illuminate\Http\Response;
  * enter, marked Onboarded. Under them, Waiting: the people in good standing who do not hold what entering
  * requires, the newest joined first, a page at a time, and More, a link that adds the next page under them.
  *
- * The tool is for a person who may record an ID check, which the menu's entry asks too. One who may not
- * finds the page's title and the kit's sentence, with the field and Scan a code drawn disabled, and the
- * page calls nothing. Whether a person holds what entering requires is a filter of the list of people
+ * The tool is for a person who holds any of the permissions its steps act with ({@see OnboardingPermissions}),
+ * however limited, which the menu's entry asks too. One who holds none finds the page's title and the kit's
+ * sentence, with the field and Scan a code drawn disabled, and the page calls nothing.
+ *
+ * For a caller who does not list every person, an instructor, the page is drawn by course: it reads the
+ * courses they are on the list of instructors of (`listCourses` with their id) and keeps those whose roster
+ * type is Onboarding and whose roster scope shows members who have not completed them. For each, Waiting is
+ * the list of people of that course who have not completed it, newest first, and the name typed is searched
+ * among the people of that course; with more than one such course, each has a section of its own, whose
+ * cards are titled "{course} · Results" and "{course} · Waiting". Each row opens the person's page with the course in its address
+ * ({@see OnboardingFrom}). Where no course they teach is so set, the page says so in place of Waiting.
+ *
+ * For a caller who lists every person, whether a person holds what entering requires is a filter of the list of people
  * that asks the permission to view holdings: a caller without it is given one read of the names found,
  * with no row marked Onboarded, and the kit's sentence in place of Waiting. Where no certification is
  * required to enter, the filter is true of everyone, though nobody was onboarded: for a caller who may
@@ -79,6 +95,12 @@ final readonly class ShowOnboarding
     /** What Waiting says where no certification is required to enter, so nobody can be waiting. */
     public const string NONE_REQUIRED = 'No certification is required to enter yet, so this list is empty. An admin sets one under Certifications.';
 
+    /** What the page says to an instructor where no course they teach onboards members who have not completed it. */
+    public const string NO_COURSE = 'None of the courses you teach lists members who have not completed it.';
+
+    /** The most courses read of an instructor: the largest page the API gives. */
+    public const int MOST_COURSES = 200;
+
     /** The most pages of Waiting shown after the first, so a page asks the API a bounded number of times. */
     public const int MOST_MORE = 40;
 
@@ -108,25 +130,139 @@ final readonly class ShowOnboarding
      */
     public function __invoke(Request $request): Response
     {
-        $permitted = $this->caller->holds(PermissionKey::MembersIdentityCheckRecord);
+        $permitted = OnboardingPermissions::anyHeld($this->caller);
         $name = trim(FormInput::query($request, self::NAME) ?? '');
-        $seesHoldings = $this->caller->holds(PermissionKey::CertificationsHoldingView);
-        $noneRequired = $permitted && $this->noneRequired();
-        $after = self::after($request);
+        $byCourse = $permitted && ! $this->caller->holds(PermissionKey::MembersPersonList);
+        $sections = null;
+        $results = null;
+        $waiting = null;
+        if ($byCourse) {
+            $sections = $this->sections($request, $name);
+        } elseif ($permitted) {
+            $seesHoldings = $this->caller->holds(PermissionKey::CertificationsHoldingView);
+            $noneRequired = $this->noneRequired();
+            $results = $name !== '' ? $this->results($name, $seesHoldings && ! $noneRequired) : null;
+            $waiting = $seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, self::after($request))) : NoPermission::WORDS;
+        }
 
         return new Response($this->views->make('portal.onboarding.index', [
             'title' => self::TITLE,
             'permitted' => $permitted,
             'noPermission' => $permitted ? null : NoPermission::WORDS,
             'name' => $name,
-            'results' => $permitted && $name !== '' ? $this->results($name, $seesHoldings && ! $noneRequired) : null,
-            'waiting' => $permitted ? ($seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, $after)) : NoPermission::WORDS) : null,
+            'results' => $results,
+            'waiting' => $waiting,
+            'sections' => $sections,
             'scan' => [
                 'action' => $this->urls->route('portal.onboarding.scan'),
                 ...($this->scanned() ?? ['answer' => null, 'tone' => null]),
             ],
             'search' => $this->urls->route('portal.onboarding'),
         ])->render());
+    }
+
+    /**
+     * The page by course, for an instructor: one section for each course they teach whose roster type is
+     * Onboarding and whose scope shows members who have not completed it, each with its results for the
+     * name typed and its Waiting; a refusal of the courses, or a sentence where none is so set, in their place.
+     *
+     * @param  Request  $request  The request, with the pages of each Waiting shown.
+     * @param  string  $name  The name typed.
+     * @return array{courses: list<array{id: string, title: ?string, results: ?array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal}, waiting: array{rows: list<array<string, mixed>>, more: ?string, refusal: ?ShownRefusal, empty: string}}>, refusal: ?ShownRefusal, empty: ?string}
+     */
+    private function sections(Request $request, string $name): array
+    {
+        $courses = self::coursesTaught($this->api, $this->caller->id());
+        if ($courses instanceof Refusal) {
+            return ['courses' => [], 'refusal' => $this->refusals->forPerson($courses, 'listCourses'), 'empty' => null];
+        }
+        $given = $request->query->all()[self::AFTER] ?? [];
+        $sections = [];
+        foreach ($courses as $course) {
+            $after = is_array($given) && is_array($given[$course->id] ?? null) ? self::cursors($given[$course->id]) : [];
+            $sections[] = [
+                'id' => $course->id,
+                'title' => count($courses) > 1 ? $course->name : null,
+                'results' => $name === '' ? null : $this->courseResults($course->id, $name),
+                'waiting' => $this->courseWaiting($course->id, $name, $after, is_array($given) ? $given : []),
+            ];
+        }
+
+        return ['courses' => $sections, 'refusal' => null, 'empty' => $sections === [] ? self::NO_COURSE : null];
+    }
+
+    /**
+     * The courses the tool is drawn by for an instructor: those they are on the list of instructors of
+     * (`listCourses` with their id), in its order, whose roster type is Onboarding and whose roster scope
+     * shows members who have not completed them. Read once for the first page, and once for a scan.
+     *
+     * @param  ApiClient  $api  The API.
+     * @param  ?string  $instructorId  The caller's id.
+     * @return list<Course>|Refusal The refusal of the list.
+     */
+    public static function coursesTaught(ApiClient $api, ?string $instructorId): array|Refusal
+    {
+        $listed = $api->listCourses(instructorId: $instructorId, limit: self::MOST_COURSES);
+        if (! $listed instanceof CourseList) {
+            return $listed;
+        }
+
+        return array_values(array_filter($listed->items, static fn (Course $course): bool => $course->rosterType === PortalOnboardingServiceProvider::ROSTER_TYPE
+            && ($course->rosterScope instanceof RosterScope ? $course->rosterScope : RosterScope::tryFrom($course->rosterScope)) === RosterScope::NotCompleted));
+    }
+
+    /**
+     * The people of a course found by the name, as the list answers an instructor.
+     *
+     * @param  string  $courseId  The course.
+     * @param  string  $name  The name typed.
+     * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal}
+     */
+    private function courseResults(string $courseId, string $name): array
+    {
+        $found = $this->api->listPeople(search: $name, course: $courseId, limit: self::PAGE);
+
+        return $found instanceof PersonList
+            ? ['rows' => $this->rows($found->items, false, $courseId), 'refusal' => null]
+            : ['rows' => [], 'refusal' => $this->refusals->forPerson($found, 'listPeople')];
+    }
+
+    /**
+     * A course's Waiting: the people of it who have not completed it, newest first, the first page and
+     * each page already shown after it, and the address of More where another page follows.
+     *
+     * @param  string  $courseId  The course.
+     * @param  string  $name  The name typed, kept in More's address.
+     * @param  list<string>  $after  The cursors of this course's pages already shown after the first.
+     * @param  array<array-key, mixed>  $given  Every course's cursors as the address gives them, kept in More's address.
+     * @return array{rows: list<array<string, mixed>>, more: ?string, refusal: ?ShownRefusal, empty: string}
+     */
+    private function courseWaiting(string $courseId, string $name, array $after, array $given): array
+    {
+        $rows = [];
+        $read = [];
+        $next = null;
+        foreach ([null, ...$after] as $cursor) {
+            $page = $this->api->listPeople(sort: PersonSort::MinusCreatedAt, course: $courseId, courseCompleted: false, cursor: $cursor, limit: self::PAGE);
+            if ($page instanceof Refusal) {
+                return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople'), 'empty' => self::NOBODY_WAITING];
+            }
+            $rows = [...$rows, ...$this->rows($page->items, false, $courseId)];
+            if ($cursor !== null) {
+                $read[] = $cursor;
+            }
+            $next = $page->nextCursor;
+            if ($next === null) {
+                break;
+            }
+        }
+        $query = $name === '' ? [] : [self::NAME => $name];
+        $others = array_filter($given, static fn (mixed $cursors, int|string $id): bool => $id !== $courseId && is_array($cursors), ARRAY_FILTER_USE_BOTH);
+        $more = $next !== null && count($read) < self::MOST_MORE
+            ? $this->urls->route('portal.onboarding', [...$query, self::AFTER => [...$others, $courseId => [...$read, $next]]])
+            : null;
+
+        return ['rows' => $rows, 'more' => $more, 'refusal' => null, 'empty' => self::NOBODY_WAITING];
     }
 
     /**
@@ -215,9 +351,10 @@ final readonly class ShowOnboarding
      *
      * @param  list<Person>  $people  The people, as the list answers them.
      * @param  bool  $onboarded  Whether each holds what entering requires.
+     * @param  ?string  $courseId  The course each was found through, which their page's address carries; null for none.
      * @return list<array{id: string, name: string, legalName: ?string, joined: ?string, open: string, onboarded: bool}>
      */
-    private function rows(array $people, bool $onboarded): array
+    private function rows(array $people, bool $onboarded, ?string $courseId = null): array
     {
         $zone = $this->organization->zone();
 
@@ -226,7 +363,7 @@ final readonly class ShowOnboarding
             'name' => $person->displayName,
             'legalName' => is_string($person->legalName) && $person->legalName !== '' && $person->legalName !== $person->displayName ? $person->legalName : null,
             'joined' => $person->createdAt === null ? null : 'Joined '.OnboardingWords::day($person->createdAt, $zone),
-            'open' => $this->urls->route('portal.onboarding.person', ['personId' => $person->id]),
+            'open' => $this->urls->route('portal.onboarding.person', ['personId' => $person->id, ...($courseId === null ? [] : [OnboardingFrom::COURSE => $courseId])]),
             'onboarded' => $onboarded,
         ], $people);
     }
@@ -255,7 +392,19 @@ final readonly class ShowOnboarding
     private static function after(Request $request): array
     {
         $given = $request->query->all()[self::AFTER] ?? [];
-        $cursors = array_values(array_filter(is_array($given) ? $given : [], static fn (mixed $cursor): bool => is_string($cursor) && $cursor !== ''));
+
+        return self::cursors(is_array($given) ? $given : []);
+    }
+
+    /**
+     * Cursors as the address gives them: text alone, at most {@see self::MOST_MORE}.
+     *
+     * @param  array<array-key, mixed>  $given  What the address gives.
+     * @return list<string>
+     */
+    private static function cursors(array $given): array
+    {
+        $cursors = array_values(array_filter($given, static fn (mixed $cursor): bool => is_string($cursor) && $cursor !== ''));
 
         return array_slice($cursors, 0, self::MOST_MORE);
     }

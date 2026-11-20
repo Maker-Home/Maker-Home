@@ -228,6 +228,15 @@ final class OnboardingCardTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="stepCardAction">Assign card</a>', $steps);
     }
 
+    public function test_the_step_is_left_out_for_a_caller_who_may_neither_see_nor_assign_cards(): void
+    {
+        $this->scriptPage(null, permissions: array_values(array_diff(self::ONBOARDS, ['access.accessCard.view', 'access.accessCard.assign'])));
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringNotContainsString('stepCard', $steps);
+    }
+
     /**
      * Script the page's reads from the start, for a person who onboards signed in: the organization, whose
      * hardware reads cards or not, the person with their cards, and nothing required to enter.

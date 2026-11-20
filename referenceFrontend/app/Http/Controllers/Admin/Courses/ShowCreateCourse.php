@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -32,6 +33,7 @@ final readonly class ShowCreateCourse
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
+     * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      */
     public function __construct(
         private Factory $views,
@@ -40,6 +42,7 @@ final readonly class ShowCreateCourse
         private EventChoices $choices,
         private CurrentPerson $access,
         private EventAccessChoices $accessChoices,
+        private EditableFieldChoices $editableFields,
     ) {}
 
     /**
@@ -57,6 +60,7 @@ final readonly class ShowCreateCourse
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'editableFields' => $this->editableFields->offered(),
             'accessChoices' => $this->accessChoices->around(null),
         ]);
     }

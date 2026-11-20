@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -67,6 +68,7 @@ final readonly class ShowCourse
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.
      * @param  EventChoices  $choices  The roster types, for the name of the course's.
      * @param  AdminFeedback  $feedback  What the page says of a new course's picture refused.
+     * @param  EditableFieldChoices  $editableFields  The names of the fields its instructors can edit.
      */
     public function __construct(
         private ApiClient $api,
@@ -83,6 +85,7 @@ final readonly class ShowCourse
         private UrlGenerator $urls,
         private EventChoices $choices,
         private AdminFeedback $feedback,
+        private EditableFieldChoices $editableFields,
     ) {}
 
     /**
@@ -124,6 +127,7 @@ final readonly class ShowCourse
             'roster' => $course->rosterTypeDeclared
                 ? RosterTypeWords::line(RosterTypeWords::name($course->rosterType, $this->choices->rosterTypes()) ?? $course->rosterType)
                 : RosterTypeWords::notInstalled($course->rosterType),
+            'editableFields' => $this->editableFields->listed($course->instructorEditableFields),
         ])->render());
     }
 }

@@ -11,6 +11,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
+use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ final readonly class SetPrivatePhoto
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.onboarding.privatePhoto.edit', ['personId' => $personId]);
+        $backTo = $this->urls->route('portal.onboarding.privatePhoto.edit', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $file = $request->files->get(self::FILE_FIELD);
         $request->files->remove(self::FILE_FIELD);
         $upload = $this->uploads->read($file, 'Take a photo, or choose one.');
@@ -68,6 +69,6 @@ final readonly class SetPrivatePhoto
             return $this->outcome->refused($request, $kept, 'setPersonPrivatePhoto', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId]), 'Photo saved.');
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'Photo saved.');
     }
 }

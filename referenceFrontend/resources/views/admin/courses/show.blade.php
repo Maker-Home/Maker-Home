@@ -8,7 +8,8 @@
     small from the admin's own address; Edit's form sets and removes it. $pictureNotSaved is the notice
     that stays, where the course was just created and its picture refused. Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here), the waiver and its roster type
-    ($roster: "Roster: Onboarding", or the sentence for a type that is not installed). Then its certifications:
+    ($roster: "Roster: Onboarding", or the sentence for a type that is not installed), and under it its
+    roster scope and the fields its instructors can edit ($editableFields, or "None"). Then its certifications:
     what completing a class of it grants, what it refreshes and what a person must hold to register, each
     a link to the certification's page, of those the admin may see. Above its rules, where the API gives
     it, its demand (admin/courses/demand.blade.php). Then its instructors ($instructors,
@@ -128,6 +129,12 @@
                     <dd class="col-6" data-testid="waiverAsked">{{ $course->waiverAsked ? 'Yes' : 'No' }}</dd>
                 </dl>
                 <p data-testid="rosterType">{{ $roster }}</p>
+                <dl class="row">
+                    <dt class="col-6">Roster scope</dt>
+                    <dd class="col-6" data-testid="rosterScope">{{ \App\Support\Events\RosterScopeWords::name($course->rosterScope) }}</dd>
+                    <dt class="col-6">Fields instructors can edit</dt>
+                    <dd class="col-6" data-testid="editableFields">{{ $editableFields }}</dd>
+                </dl>
                 <x-who-can-come form="course" :faults="$faults" :group="$course->whoCanCome" :read-only="true" class="mb-0" testid="courseWhoCanCome" />
             </x-card>
             <x-card title="Certifications" id="certificationsTitle" testid="certifications" class="mt-3">

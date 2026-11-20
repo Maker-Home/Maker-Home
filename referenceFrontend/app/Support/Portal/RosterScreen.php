@@ -12,8 +12,8 @@ use App\Support\Events\RosterLine;
  * The screen of one roster type (docs/design.md EVT-1, POR-12): how the class's page for its instructor
  * draws the class's people, under the card's own top. Each screen is added to {@see RosterScreens} under
  * its type's key by the part that owns it. The groups, the rows of the kit and every press are the card's
- * own; a screen says what a row gives beyond them, how Submit attendance's box counts, and whether the
- * card's guided tour is offered.
+ * own; a screen says what a row gives beyond them, how Submit attendance's box counts, whether Mark
+ * completed is offered, and whether the card's guided tour is offered.
  */
 interface RosterScreen
 {
@@ -35,6 +35,9 @@ interface RosterScreen
      * @param  list<RosterLine>  $lines  The roster.
      */
     public function counts(array $lines): string;
+
+    /** Whether a person here is offered Mark completed, where the class grants a certification. */
+    public function offersCompletion(): bool;
 
     /** Whether the page offers the card's guided tour, which is written for the standard roster. */
     public function offersTour(): bool;

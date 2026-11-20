@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -205,7 +206,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/identityChecks/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepIdentityAction">Check ID</a>', $steps);
         $this->assertStringContainsString('data-testid="stepPhotoLine">Not taken yet. It is not required.</span>', $steps);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/privatePhoto/edit" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepPhotoAction">Take photo</a>', $steps);
-        $this->assertStringContainsString('data-testid="stepOrientationLine">Not granted yet.</span>', $steps);
+        $this->assertStringContainsString('data-testid="stepOrientationLine">Not granted yet: ', $steps);
         $this->assertStringContainsString('disabled="" title="'.ShowOnboardingPerson::CHECK_ID_FIRST.'" data-testid="stepOrientationAction">Grant', $steps, 'Grant waits on the ID check.');
     }
 
@@ -236,6 +237,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->scriptPage(self::newMember([self::waiver(false)]));
         $event = C::event('tourClass', 'New member tour', $this->now->setTime(18, 0));
         $this->api->answer('GET', '/api/v1/events/'.A::id('tourClass'), 200, $event);
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
 
         $html = (string) $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('tourClass').'&'.ShowOnboardingPerson::FROM_MEETING.'='.A::id('tourClassm0'))->assertOk()->getContent();
 
@@ -469,7 +471,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $form = $this->get(self::PAGE.'/privatePhoto/edit');
         self::assertPortalPage($form);
         $form->assertSee('capture="environment"', false)->assertSee('enctype="multipart/form-data"', false)->assertSee('/assets/camera.js?v=', false);
-        $form->assertSee('Tell the member before you take it: this is their private photo, not their public one. Only admins and instructors see it.');
+        $form->assertSee('Tell the member before you take it: this is their private photo, not their public one. Only admins and their instructors see it.');
 
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => $this->today('11:45')]);
         $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT'], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))

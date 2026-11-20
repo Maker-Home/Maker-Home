@@ -13,7 +13,12 @@
     waiting." or, where no certification is required to enter, that the list is empty for that; or, as a
     sentence, why it is not drawn for this person.
 
-    Where the person may not record an ID check ($permitted false), the page draws its title, the kit's
+    For an instructor ($sections, null for a caller who lists every person), the results and Waiting are
+    drawn for each course they teach that onboards members who have not completed it; where there is more
+    than one, each card's title names its course, "{course} · Results" and "{course} · Waiting"; where there is none, the sentence that says so
+    ($sections['empty']), or the refusal of the courses, in place of Waiting.
+
+    Where the person holds none of the permissions the steps act with ($permitted false), the page draws its title, the kit's
     sentence ($noPermission), and the field, Search and Scan a code disabled, and nothing else.
 
     Each press acts in place (public/assets/parts.js): the name's form redraws the results, and the
@@ -59,47 +64,31 @@
     </x-card>
     <div id="onboardingResults" data-mh-part>
         @if ($results !== null)
-            <x-card title="Results" id="resultsTitle" testid="onboardingResultsCard" flush>
-                @if ($results['refusal'] !== null)
-                    <div class="card-body"><x-refusal :refusal="$results['refusal']" /></div>
-                @endif
-                @if ($results['rows'] === [] && $results['refusal'] === null)
-                    <x-empty icon="user" testid="nobodyFound">Nobody found.</x-empty>
-                @elseif ($results['rows'] !== [])
-                    <ul class="list-group list-group-flush">
-                        @foreach ($results['rows'] as $row)
-                            @include('portal.onboarding.row', ['row' => $row])
-                        @endforeach
-                    </ul>
-                @endif
-            </x-card>
+            @include('portal.onboarding.results', ['found' => $results, 'heading' => 'Results', 'testid' => 'onboardingResultsCard', 'cardId' => 'resultsTitle'])
         @endif
+        @foreach ($sections['courses'] ?? [] as $section)
+            @if ($section['results'] !== null)
+                @include('portal.onboarding.results', ['found' => $section['results'], 'heading' => $section['title'] === null ? 'Results' : $section['title'].' · Results', 'testid' => 'onboardingResultsCard', 'cardId' => 'resultsTitle-'.$section['id']])
+            @endif
+        @endforeach
     </div>
     <div id="onboardingWaiting" data-mh-part>
         @if ($waiting !== null)
-            <x-card title="Waiting" id="waitingTitle" testid="onboardingWaitingCard" flush>
-                @if (is_string($waiting))
-                    <div class="card-body"><p class="text-secondary mb-0" data-testid="waitingWithheld">{{ $waiting }}</p></div>
-                @else
-                    @if ($waiting['rows'] !== [])
-                        <ul class="list-group list-group-flush">
-                            @foreach ($waiting['rows'] as $row)
-                                @include('portal.onboarding.row', ['row' => $row])
-                            @endforeach
-                        </ul>
-                    @elseif ($waiting['refusal'] === null)
-                        <x-empty icon="user" testid="nobodyWaiting">{{ $waiting['empty'] }}</x-empty>
+            @include('portal.onboarding.waiting', ['list' => $waiting, 'heading' => 'Waiting', 'cardId' => 'waitingTitle'])
+        @endif
+        @if ($sections !== null)
+            @if ($sections['refusal'] !== null || $sections['empty'] !== null)
+                <x-card title="Waiting" id="waitingTitle" testid="onboardingWaitingCard">
+                    @if ($sections['refusal'] !== null)
+                        <x-refusal :refusal="$sections['refusal']" />
+                    @else
+                        <p class="text-secondary mb-0" data-testid="onboardingNoCourse">{{ $sections['empty'] }}</p>
                     @endif
-                    @if ($waiting['refusal'] !== null)
-                        <div class="card-body"><x-refusal :refusal="$waiting['refusal']" /></div>
-                    @endif
-                    @if ($waiting['more'] !== null)
-                        <div class="card-footer">
-                            <a class="btn mh-btn--soft w-100" href="{{ $waiting['more'] }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::WAITING }}" data-testid="waitingMore">More</a>
-                        </div>
-                    @endif
-                @endif
-            </x-card>
+                </x-card>
+            @endif
+            @foreach ($sections['courses'] as $section)
+                @include('portal.onboarding.waiting', ['list' => $section['waiting'], 'heading' => $section['title'] === null ? 'Waiting' : $section['title'].' · Waiting', 'cardId' => 'waitingTitle-'.$section['id']])
+            @endforeach
         @endif
     </div>
 </x-layouts.portal>

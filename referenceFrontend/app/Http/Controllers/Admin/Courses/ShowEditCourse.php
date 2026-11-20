@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Events\EventPictureInput;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
@@ -36,6 +37,7 @@ final readonly class ShowEditCourse
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
+     * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
      */
     public function __construct(
@@ -46,6 +48,7 @@ final readonly class ShowEditCourse
         private EventChoices $choices,
         private CurrentPerson $access,
         private EventAccessChoices $accessChoices,
+        private EditableFieldChoices $editableFields,
         private AdminFeedback $feedback,
     ) {}
 
@@ -73,6 +76,7 @@ final readonly class ShowEditCourse
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'editableFields' => $this->editableFields->offered(),
             'accessChoices' => $this->accessChoices->around($course->access),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
         ])->render());

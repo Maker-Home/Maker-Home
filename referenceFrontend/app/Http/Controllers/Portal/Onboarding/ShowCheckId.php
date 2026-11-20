@@ -11,6 +11,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\IdentityDocuments;
+use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -73,8 +74,8 @@ final readonly class ShowCheckId
                 default => 'Checked against an ID on '.OnboardingWords::day($accepting->checkedAt, $this->organization->zone()).'. An admin can change it.',
             },
             'types' => IdentityDocuments::all(),
-            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId]),
-            'action' => $this->urls->route('portal.onboarding.identityChecks.store', ['personId' => $personId]),
+            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
+            'action' => $this->urls->route('portal.onboarding.identityChecks.store', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'idempotencyKey' => $this->keys->forForm($request, RecordIdentityCheck::FORM),
         ])->render());
     }

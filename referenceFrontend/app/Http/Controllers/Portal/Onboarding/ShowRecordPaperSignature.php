@@ -12,6 +12,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MinorSignatures;
+use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -76,8 +77,8 @@ final readonly class ShowRecordPaperSignature
             'guardians' => $person->guardians ?? [],
             'minor' => MinorSignatures::takesGuardian($person->included?->agreements->items ?? []),
             'today' => $now->setTimezone($this->organization->zone())->format('Y-m-d'),
-            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId]),
-            'action' => $this->urls->route('portal.onboarding.paperSignatures.store', ['personId' => $personId]),
+            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
+            'action' => $this->urls->route('portal.onboarding.paperSignatures.store', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'idempotencyKey' => $this->keys->forForm($request, RecordPaperSignature::FORM),
         ])->render());
     }

@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Onboarding;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\InstructorEditableField;
+use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\People\PersonInput;
+use App\Services\Portal\PortalAnswers;
+use App\Support\Events\EditableFieldWords;
+use App\Support\Portal\OnboardingFrom;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `GET /portal/onboarding/{personId}/courseFields/{field}/edit`: Edit, on the step of a field the course
+ * lists (docs/design.md MEM-22, MEM-13), a form's own page that the person's page opens in the modal,
+ * made for a phone: the profile's own inputs for the field, the date of birth, the emergency contact or
+ * one of the organization's fields, each starting from the value on record (`readPerson`), and Save,
+ * which sets it through the course ({@see SetCourseField}). A field of the organization's is named by
+ * the person's value of it, or by the fields in use (`listProfileFields`) where they have none.
+ */
+final readonly class ShowCourseField
+{
+    /** The most of the organization's fields read: the largest page the API gives. */
+    private const int PROFILE_FIELDS = 100;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalAnswers  $answers  The page when the person cannot be read.
+     * @param  UrlGenerator  $urls  The person's page and the form's address.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalAnswers $answers,
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, whose address says where the person's page was opened from.
+     * @param  string  $personId  The person's id, from the path.
+     * @param  string  $field  The field's token, from the path.
+     *
+     * @throws NotFoundHttpException For a token that names no field this form edits.
+     */
+    public function __invoke(Request $request, string $personId, string $field): Response
+    {
+        $named = EditableFieldWords::fromToken($field);
+        if ($named === null || $named[0] === InstructorEditableField::PrivatePhoto) {
+            throw new NotFoundHttpException('No such field.');
+        }
+        $person = $this->api->readPerson($personId);
+        if ($person instanceof Refusal) {
+            return $this->answers->refusedPage($person, 'readPerson', EditableFieldWords::name($field, []));
+        }
+        $value = null;
+        $title = EditableFieldWords::name($field, []);
+        if ($named[0] === InstructorEditableField::ProfileField) {
+            foreach ([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
+                if ($given->fieldKey === $named[1]) {
+                    $value = $given->value;
+                    $title = $given->name;
+                }
+            }
+            if ($value === null) {
+                $fields = $this->api->listProfileFields(null, self::PROFILE_FIELDS);
+                $title = EditableFieldWords::name($field, EditableFieldWords::choices($fields instanceof Refusal ? [] : $fields->items));
+            }
+        }
+        $from = OnboardingFrom::query($request);
+
+        return new Response($this->views->make('portal.onboarding.courseField', [
+            'title' => $title,
+            'field' => $field,
+            'type' => $named[0],
+            'person' => $person,
+            'value' => $value ?? '',
+            'maxLength' => PersonInput::PROFILE_FIELD_MAX_LENGTH,
+            'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...$from]),
+            'action' => $this->urls->route('portal.onboarding.courseFields.set', ['personId' => $personId, ...$from]),
+        ])->render());
+    }
+}

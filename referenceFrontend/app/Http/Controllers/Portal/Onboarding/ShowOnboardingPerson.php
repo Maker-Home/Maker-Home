@@ -8,18 +8,22 @@ use App\ApiClient\AccessCard;
 use App\ApiClient\AgreementSignature;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHolding;
-use App\ApiClient\CertificationList;
-use App\ApiClient\CertificationState;
+use App\ApiClient\Course;
+use App\ApiClient\EditableField;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\IdentityCheck;
 use App\ApiClient\IdentityDocumentType;
+use App\ApiClient\InstructorEditableField;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\ProfileField;
+use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\OnboardingMark;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -27,8 +31,11 @@ use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
+use App\Support\Events\EditableFieldWords;
 use App\Support\IdentityDocuments;
 use App\Support\Portal\MinorSignatures;
+use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use App\Support\Portal\PictureData;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -39,7 +46,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/onboarding/{personId}`: one person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18,
- * AGR-5, AGR-6, CERT-15, ACC-18, POR-12), made for a phone held beside them. It reads the person once with the
+ * AGR-5, AGR-6, CERT-15, ACC-18, EVT-1, POR-12), made for a phone held beside them. It reads the person once with the
  * records the steps need (`readPerson` with their agreements, their ID checks, their access cards, their
  * certifications and their signature requests), what
  * entering requires (`listCertifications` with `requiredToEnter`), and their private photo, or their
@@ -48,12 +55,21 @@ use Psr\Clock\ClockInterface;
  * The head ({@see self::HEAD}) shows the photo, the display name, the legal name beside it where the two
  * differ, since the ID check compares it with the ID, and the standing; nothing else of the record is
  * drawn. Under it the steps ({@see self::STEPS}), each read from its record, so a second admin sees what
- * the first did: the agreements, the ID check with the legal name, the private photo, the access
- * card where the organization's hardware reads cards (`readOrganization`'s `readsAccessCards`, through
- * {@see OrganizationTime}, which reads it once a request) and, where entering requires any certification,
- * the orientation that grants it. A step left out is not counted in "{n} of {m} done". A step whose record the read does
- * not give this person is left out, as the record is. Each step's button opens its form in the modal,
- * naming the parts a save redraws, and is drawn disabled where the person lacks the permission it asks.
+ * the first did: the agreements, the ID check with the legal name, the fields, the access card where the
+ * organization's hardware reads cards (`readOrganization`'s `readsAccessCards`, through
+ * {@see OrganizationTime}, which reads it once a request), and Grant. A step whose record the read does
+ * not give this person is left out, as the record is, and is not counted in "{n} of {m} done". Each
+ * step's button opens its form in the modal, naming the parts a save redraws, and is drawn disabled
+ * where the person lacks the permission it asks.
+ *
+ * Opened from a course ({@see OnboardingFrom}: the tool's first page by course, or a class of an
+ * Onboarding course, whose course its read names), the page reads the course (`readCourse`): the fields
+ * are one step for each field it lists, in its order, the private photo, the date of birth, the
+ * emergency contact or one of the organization's fields, each with Confirm and Edit, which set it through
+ * the course; and Grant grants the certifications it grants. Opened with no course, the fields are the
+ * private photo alone, and Grant grants what entering requires. The private photo's step offers Use this
+ * photo where none is on record and the person gave a photo of their own. Every step's form and press
+ * carries where the page was opened from in its address, so a save redraws the same steps.
  *
  * Step 1, while an agreement is not signed, has Show code to sign, which makes a code for the person to
  * scan with their own phone for the first agreement not signed, in the record's order, and under More,
@@ -61,13 +77,19 @@ use Psr\Clock\ClockInterface;
  * and the steps, empty with no code kept ({@see OnboardingSignatureRequests}). While a request of the
  * code is shown on the page, the steps read themselves again every few seconds, with the code's part, so
  * a signature on the person's phone turns the row without a reload; an emailed link alone reads nothing.
- * Step 4 has Assign card, or Assign another where one is held, which opens its form in the modal.
- * Step 5 has Grant, which opens the confirm, drawn disabled until the ID is checked where step 2 is drawn.
+ * The card's step has Assign card, or Assign another where one is held, which opens its form in the modal.
+ * Grant opens the confirm, drawn disabled until the ID is checked where that step is drawn.
  *
- * Opened from a class of an Onboarding course ({@see self::FROM_CLASS} and {@see self::FROM_MEETING} in
- * the address, App\Services\Portal\OnboardingRosterScreen), the page reads that class (`readEvent`) and
- * draws "Back to {class}" above the steps, leading to the class's page at the same meeting; where the class
- * cannot be read, or the page was opened from the tool's own first page, it draws no such link.
+ * Where the course, or the class it was opened from, cannot be read, the server's refusal is drawn in its
+ * own words in place of the fields' steps and Grant, never the steps of no course; and where the
+ * organization's fields a course lists cannot be named because their list is refused, that refusal is
+ * drawn in their place. Neither is a step, nor counted.
+ *
+ * Opened from a class, the page reads that class (`readEvent`) and draws "Back to {class}" above the
+ * steps, leading to the class's page at the same meeting; opened from the tool's own first page, it draws
+ * no such link. Opened by a scan with no course, for an instructor who teaches more than one course the
+ * tool is drawn by ({@see IdentifyByScan}), it draws above the steps "Open for {course}" for each, each
+ * the same person's page with that course in its address.
  *
  * A person under 18 signs their own part and a parent or guardian theirs (AGR-8). Where no age is on
  * record (no date of birth and no age saved), step 1 first asks "Is {name} 18 or older?", with 18 or
@@ -105,16 +127,22 @@ final readonly class ShowOnboardingPerson
     public const string CHECK_ID_FIRST = 'Check the ID first.';
 
     /** The field of the address that names the class the page was opened from. */
-    public const string FROM_CLASS = 'class';
+    public const string FROM_CLASS = OnboardingFrom::CLASS_;
 
     /** The field of the address that names the meeting of that class the page leads back to. */
-    public const string FROM_MEETING = 'meeting';
+    public const string FROM_MEETING = OnboardingFrom::MEETING;
 
-    /** What an id in the address looks like. */
-    private const string ID = '/^[A-Za-z0-9]{22}$/';
+    /** The form of Use this photo, as its refusal names it. */
+    public const string USE_PHOTO_FORM = 'onboardingUsePhoto';
 
-    /** The most certifications required to enter read: the largest page the API gives. */
-    private const int REQUIRED = 200;
+    /** The form of a field's Confirm, as its refusal names it, with the field's token after it. */
+    public const string CONFIRM_FORM = 'onboardingConfirm.';
+
+    /** The name a scan keeps the courses under, by id and name, that the person may be opened for. */
+    public const string SCAN_COURSES = 'onboardingScanCourses';
+
+    /** The most of the organization's fields read: the largest page the API gives. */
+    private const int PROFILE_FIELDS = 100;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -127,6 +155,7 @@ final readonly class ShowOnboardingPerson
      * @param  Factory  $views  Blade.
      * @param  OnboardingSignatureRequests  $signing  The code to sign and the links sent.
      * @param  IdempotencyKeys  $keys  The key Show code to sign carries.
+     * @param  AdminFeedback  $feedback  The courses a scan kept for the page.
      */
     public function __construct(
         private ApiClient $api,
@@ -139,6 +168,7 @@ final readonly class ShowOnboardingPerson
         private Factory $views,
         private OnboardingSignatureRequests $signing,
         private IdempotencyKeys $keys,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -153,56 +183,102 @@ final readonly class ShowOnboardingPerson
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $required = $this->api->listCertifications(requiredToEnter: true, limit: self::REQUIRED);
+        $from = OnboardingFrom::query($request);
+        $fromClass = $this->fromClass($from);
+        $course = $fromClass instanceof ShownRefusal ? $fromClass : $this->course($from[OnboardingFrom::COURSE] ?? $fromClass['courseId'] ?? null);
+        $refused = $course instanceof ShownRefusal ? $course : null;
+        $course = $course instanceof Course ? $course : null;
+        $fromClass = is_array($fromClass) ? $fromClass : null;
+        $at = ['personId' => $person->id, ...$from, ...($course === null ? [] : [OnboardingFrom::COURSE => $course->id])];
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $zone = $this->organization->zone();
         $signing = $this->signing->of($request, $person->id, $person->included?->signatureRequests?->items, $this->caller->holds(PermissionKey::MembersAgreementRecordPaper), $now, $zone);
-        $identity = $this->identity($person, $now, $zone);
+        $identity = $this->identity($person, $at, $now, $zone);
+        $faults = FormFaults::fromSession($request->session());
         $steps = array_filter([
-            'agreements' => $this->agreements($request, $person, $signing['sent'], $now, $zone),
+            'agreements' => $this->agreements($request, $person, $at, $signing['sent'], $now, $zone),
             'identity' => $identity,
-            'photo' => $this->photo($person, $now, $zone),
-            'card' => $this->card($person, $now, $zone),
-            'orientation' => $this->orientation($person, $required, $identity === null ? null : $identity['mark'] === OnboardingMark::Done, $now, $zone),
+            ...($refused === null ? $this->fields($person, $course, $at, $faults, $now, $zone) : ['field:course' => ['refused' => $refused]]),
+            'card' => $this->card($person, $at, $now, $zone),
+            'grant' => $refused === null ? $this->grant($person, $course, $at, $identity === null ? null : $identity['mark'] === OnboardingMark::Done, $now, $zone) : null,
         ], static fn (?array $step): bool => $step !== null);
+        $counted = array_filter($steps, static fn (array $step): bool => ! isset($step['refused']));
 
         return new Response($this->views->make('portal.onboarding.person', [
             'person' => $person,
             'legalName' => is_string($person->legalName) && $person->legalName !== '' && $person->legalName !== $person->displayName ? $person->legalName : null,
             'picture' => $this->picture($person),
             'steps' => $steps,
-            'done' => count(array_filter($steps, static fn (array $step): bool => $step['mark'] === OnboardingMark::Done)),
+            'done' => count(array_filter($counted, static fn (array $step): bool => $step['mark'] === OnboardingMark::Done)),
+            'of' => count($counted),
             'back' => $this->urls->route('portal.onboarding'),
-            'fromClass' => $this->fromClass($request),
+            'fromClass' => $fromClass,
+            'openFor' => $from === [] ? $this->openFor($person->id) : [],
             'signing' => $signing,
         ])->render());
     }
 
     /**
-     * "Back to {class}": the class the page was opened from, by its title, and its page at the meeting
-     * named; null where the address names no class, or the class cannot be read.
+     * "Open for {course}": for each course a scan kept for the page, the same person's page with that
+     * course in its address; empty where none was kept.
      *
-     * @param  Request  $request  The request, whose address may name the class and the meeting.
-     * @return ?array{words: string, href: string}
+     * @param  string  $personId  The person's id.
+     * @return list<array{words: string, href: string}>
      */
-    private function fromClass(Request $request): ?array
+    private function openFor(string $personId): array
     {
-        $eventId = $request->query(self::FROM_CLASS);
-        if (! is_string($eventId) || preg_match(self::ID, $eventId) !== 1) {
+        $links = [];
+        foreach ($this->feedback->kept(self::SCAN_COURSES) ?? [] as $courseId => $name) {
+            $links[] = ['words' => 'Open for '.$name, 'href' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, OnboardingFrom::COURSE => $courseId])];
+        }
+
+        return $links;
+    }
+
+    /**
+     * "Back to {class}": the class the page was opened from, by its title, its page at the meeting
+     * named, and its course; null where the address names no class; the refusal where the class cannot
+     * be read.
+     *
+     * @param  array<string, string>  $from  Where the page was opened from ({@see OnboardingFrom}).
+     * @return array{words: string, href: string, courseId: ?string}|ShownRefusal|null
+     */
+    private function fromClass(array $from): array|ShownRefusal|null
+    {
+        $eventId = $from[OnboardingFrom::CLASS_] ?? null;
+        if ($eventId === null) {
             return null;
         }
         $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return null;
+            return $this->refusals->forPerson($event, 'readEvent');
         }
-        $meetingId = $request->query(self::FROM_MEETING);
+        $meetingId = $from[OnboardingFrom::MEETING] ?? null;
 
         return [
             'words' => 'Back to '.$event->title,
-            'href' => is_string($meetingId) && preg_match(self::ID, $meetingId) === 1
+            'href' => $meetingId !== null
                 ? $this->urls->route('portal.teaching.meeting', ['eventId' => $event->id, 'meetingId' => $meetingId])
                 : $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
+            'courseId' => $event->course?->id,
         ];
+    }
+
+    /**
+     * The course the page was opened from, through the tool's first page or a class of it, as readCourse
+     * answers it; null for none; the refusal where it cannot be read, which is drawn in place of the
+     * course's steps.
+     *
+     * @param  ?string  $courseId  The course's id; null for none.
+     */
+    private function course(?string $courseId): Course|ShownRefusal|null
+    {
+        if ($courseId === null) {
+            return null;
+        }
+        $course = $this->api->readCourse($courseId);
+
+        return $course instanceof Refusal ? $this->refusals->forPerson($course, 'readCourse') : $course;
     }
 
     /**
@@ -217,12 +293,13 @@ final readonly class ShowOnboardingPerson
      *
      * @param  Request  $request  The request, for the key Show code to sign carries.
      * @param  Person  $person  The person, as read.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  ?string  $sent  Where the newest open link went, as a sentence; null where none is open.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, documentId: string}, age: ?array{question: string, action: string, permitted: bool}, more: list<array{words: string, href: string, permitted: bool}>}
      */
-    private function agreements(Request $request, Person $person, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function agreements(Request $request, Person $person, array $at, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $agreements = $person->included?->agreements?->items;
         if ($agreements === null) {
@@ -243,14 +320,13 @@ final readonly class ShowOnboardingPerson
         $minor = ! $done && MinorSignatures::isMinors($pending[0]);
         $faults = FormFaults::fromSession($request->session());
         $ageNeeded = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value || $faults->refusalFor(self::AGE_FORM) !== null;
-        $age = $done || ! $ageNeeded ? null : $this->ageQuestion($person);
+        $age = $done || ! $ageNeeded ? null : $this->ageQuestion($person, $at);
         $line = $done
             ? ($newest instanceof AgreementSignature ? $newestOf.' signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place) : null)
             : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->title, $pending)).'.'
                 .($minor ? ' Both '.$person->displayName.' and a parent or guardian sign. '.MinorSignatures::stillToSignLine($pending[0], $person->displayName) : '')
                 .($sent === null ? '' : ' '.$sent);
         $permitted = $this->caller->holds(PermissionKey::MembersAgreementRecordPaper);
-        $at = ['personId' => $person->id];
         $paper = ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at), 'permitted' => $permitted];
 
         return [
@@ -282,13 +358,14 @@ final readonly class ShowOnboardingPerson
      * nothing is on record.
      *
      * @param  Person  $person  The person, as read.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @return array{question: string, action: string, permitted: bool}
      */
-    private function ageQuestion(Person $person): array
+    private function ageQuestion(Person $person, array $at): array
     {
         return [
             'question' => 'Is '.$person->displayName.' 18 or older?',
-            'action' => $this->urls->route('portal.onboarding.statedAge', ['personId' => $person->id]),
+            'action' => $this->urls->route('portal.onboarding.statedAge', $at),
             'permitted' => $this->caller->holds(PermissionKey::MembersPersonCorrect),
         ];
     }
@@ -299,11 +376,12 @@ final readonly class ShowOnboardingPerson
      * legal name. Null where the read does not give the checks.
      *
      * @param  Person  $person  The person, as read.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
      */
-    private function identity(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function identity(Person $person, array $at, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $checks = $person->included?->identityChecks?->items;
         if ($checks === null) {
@@ -323,52 +401,195 @@ final readonly class ShowOnboardingPerson
                 ? 'ID checked '.OnboardingWords::when($newest->checkedAt, $now, $zone).OnboardingWords::by($newest->checkedBy).' · '.IdentityDocuments::words($newest->documentType)
                 : 'Not checked yet.',
             'action' => 'Check ID',
-            'href' => $this->urls->route('portal.onboarding.identityChecks.create', ['personId' => $person->id]),
+            'href' => $this->urls->route('portal.onboarding.identityChecks.create', $at),
             'permitted' => $this->caller->holds(PermissionKey::MembersIdentityCheckRecord),
         ];
     }
 
     /**
-     * Step 3, the private photo: done where one is on record, though it is not required. Its button
-     * takes one, or replaces the one on record.
+     * The steps of the fields: opened from a course, one for each field the course lists, in its order,
+     * keyed by the field's token ({@see EditableFieldWords::token()}); opened with no course, the private
+     * photo alone. A step whose value the caller may not read, and may not set, is left out: the read
+     * gives a field's value only where it may be read, and the organization's field is read in the list
+     * of its own visibility, which the read leaves out where none of it may be read. Where the
+     * organization's fields must be read to name one and their list is refused, its refusal stands once,
+     * keyed `field:profileFields`, in the place of the first of them.
      *
      * @param  Person  $person  The person, as read.
+     * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
+     * @param  FormFaults  $faults  What the last press left, whose refusal of a Confirm or of Use this photo is drawn in its step.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
+     * @return array<string, array<string, mixed>>
      */
-    private function photo(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): array
+    private function fields(Person $person, ?Course $course, array $at, FormFaults $faults, \DateTimeImmutable $now, \DateTimeZone $zone): array
+    {
+        if ($course === null) {
+            return ['field:privatePhoto' => $this->photo($person, null, $at, $faults, $now, $zone)];
+        }
+        $mayEdit = $this->caller->holds(PermissionKey::MembersCourseFieldSet);
+        $definitions = null;
+        $steps = [];
+        foreach ($course->instructorEditableFields as $item) {
+            $token = EditableFieldWords::token($item);
+            $field = $item->field instanceof InstructorEditableField ? $item->field : InstructorEditableField::tryFrom($item->field);
+            $step = match ($field) {
+                InstructorEditableField::PrivatePhoto => $this->photo($person, $course, $at, $faults, $now, $zone),
+                InstructorEditableField::DateOfBirth => $person->dateOfBirth === null && ! $mayEdit ? null : $this->valueStep($token, 'Date of birth', $person->dateOfBirth === null ? null : OnboardingWords::date($person->dateOfBirth), ['dateOfBirth' => $person->dateOfBirth ?? ''], $mayEdit, $at, $faults),
+                InstructorEditableField::EmergencyContact => $person->emergencyContact === null && ! $mayEdit ? null : $this->valueStep($token, 'Emergency contact', $person->emergencyContact === null ? null : implode(', ', array_filter([$person->emergencyContact->name, $person->emergencyContact->phone, $person->emergencyContact->relationship], static fn (?string $part): bool => is_string($part) && $part !== '')), $person->emergencyContact === null ? [] : ['emergencyContact[name]' => $person->emergencyContact->name, 'emergencyContact[phone]' => $person->emergencyContact->phone, 'emergencyContact[relationship]' => $person->emergencyContact->relationship ?? ''], $mayEdit, $at, $faults),
+                InstructorEditableField::ProfileField => $this->profileFieldStep($person, $item, $token, $definitions, $mayEdit, $at, $faults),
+                null => null,
+            };
+            if ($step !== null) {
+                $steps[isset($step['refused']) ? 'field:profileFields' : 'field:'.$token] = $step;
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The private photo's step: done where one is on record, though it is not required. Its button takes
+     * one, or replaces the one on record; where none is on record and the person gave a photo of their
+     * own, Use this photo sets the private photo from it. Opened from a course that lists it, a holder of
+     * the permission to set a student's fields may set it; else it asks the private photo's own permission.
+     *
+     * @param  Person  $person  The person, as read.
+     * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
+     * @param  FormFaults  $faults  What the last press left.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return array<string, mixed>
+     */
+    private function photo(Person $person, ?Course $course, array $at, FormFaults $faults, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
         $photo = $person->privatePhoto;
 
         return [
+            'field' => InstructorEditableField::PrivatePhoto->value,
+            'title' => 'Private photo',
             'mark' => $photo === null ? OnboardingMark::ToDo : OnboardingMark::Done,
             'line' => $photo === null ? 'Not taken yet. It is not required.' : 'Photo taken '.OnboardingWords::when($photo->takenAt, $now, $zone).OnboardingWords::by($photo->takenBy),
             'action' => $photo === null ? 'Take photo' : 'Replace',
-            'href' => $this->urls->route('portal.onboarding.privatePhoto.edit', ['personId' => $person->id]),
-            'permitted' => $this->caller->holds(PermissionKey::MembersPrivatePhotoSet),
+            'href' => $this->urls->route('portal.onboarding.privatePhoto.edit', $at),
+            'permitted' => $this->caller->holds(PermissionKey::MembersPrivatePhotoSet) || ($course !== null && $this->caller->holds(PermissionKey::MembersCourseFieldSet)),
+            'usePhoto' => $photo === null && $person->hasPhoto === true ? $this->urls->route('portal.onboarding.privatePhoto.fromPhoto', $at) : null,
+            'refusal' => $faults->refusalFor(self::USE_PHOTO_FORM)?->message,
         ];
     }
 
     /**
-     * Step 4, the access card, drawn only where the organization's hardware reads access cards, as
-     * readOrganization answers it; null otherwise, so the step is no part of onboarding there. Done where
-     * the person holds a card assigned now: its line says when and by whom the newest of those was
-     * assigned. Its button, Assign card or Assign another, opens the form in the modal, drawn disabled
-     * without the permission to assign one. Where the read gives the caller none of the person's cards,
-     * which it leaves out for a caller who may not see them, the line says so in place of what they hold.
+     * The step of a field with a value: done where a value is on record, which its line shows. Confirm
+     * sends the value on record as it is, and Edit opens the profile's own inputs in the modal; each sets
+     * it through the course, and is drawn disabled for a caller who may not set a student's fields.
+     *
+     * @param  string  $token  The field's token.
+     * @param  string  $title  The field's name.
+     * @param  ?string  $shown  The value on record as the line shows it; null for none.
+     * @param  array<string, string>  $values  The value on record as Confirm sends it, by its inputs' names; empty for none.
+     * @param  bool  $permitted  Whether the caller may set a student's fields.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
+     * @param  FormFaults  $faults  What the last press left.
+     * @return array<string, mixed>
+     */
+    private function valueStep(string $token, string $title, ?string $shown, array $values, bool $permitted, array $at, FormFaults $faults): array
+    {
+        return [
+            'field' => $token,
+            'title' => $title,
+            'mark' => $shown === null ? OnboardingMark::ToDo : OnboardingMark::Done,
+            'line' => $shown ?? 'Not on record.',
+            'permitted' => $permitted,
+            'confirm' => $shown === null ? null : ['action' => $this->urls->route('portal.onboarding.courseFields.set', $at), 'values' => [SetCourseField::FIELD => $token, SetCourseField::CONFIRMED => '1', ...$values]],
+            'edit' => $this->urls->route('portal.onboarding.courseFields.edit', [...$at, 'field' => $token]),
+            'refusal' => $faults->refusalFor(self::CONFIRM_FORM.$token)?->message,
+        ];
+    }
+
+    /**
+     * The step of one of the organization's fields: its value read in the list of its visibility, and its
+     * name from that value, or from the organization's fields in use where the person has none, read once
+     * for the page. Left out where the read gives none of that list, or the field cannot be named; where
+     * the organization's fields are refused, their refusal (`refused`) in place of the step.
      *
      * @param  Person  $person  The person, as read.
+     * @param  EditableField  $item  The course's item.
+     * @param  string  $token  The field's token.
+     * @param  array<string, ProfileField>|ShownRefusal|null  $definitions  The organization's fields in use by key, once read, or their refusal; null before.
+     * @param  bool  $permitted  Whether the caller may set a student's fields.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
+     * @param  FormFaults  $faults  What the last press left.
+     * @return ?array<string, mixed>
+     */
+    private function profileFieldStep(Person $person, EditableField $item, string $token, array|ShownRefusal|null &$definitions, bool $permitted, array $at, FormFaults $faults): ?array
+    {
+        $key = (string) $item->profileFieldKey;
+        $value = null;
+        foreach ([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
+            if ($given->fieldKey === $key) {
+                $value = $given;
+            }
+        }
+        if ($value === null) {
+            if ($definitions === null) {
+                $listed = $this->api->listProfileFields(null, self::PROFILE_FIELDS);
+                if ($listed instanceof Refusal) {
+                    $definitions = $this->refusals->forPerson($listed, 'listProfileFields');
+                } else {
+                    $definitions = [];
+                    foreach ($listed->items as $definition) {
+                        $definitions[$definition->key] = $definition;
+                    }
+                }
+            }
+            if ($definitions instanceof ShownRefusal) {
+                return ['refused' => $definitions];
+            }
+            $definition = $definitions[$key] ?? null;
+            if ($definition === null) {
+                return null;
+            }
+            $visibility = $definition->visibility instanceof ProfileFieldVisibility ? $definition->visibility : ProfileFieldVisibility::tryFrom($definition->visibility);
+            $read = match ($visibility) {
+                ProfileFieldVisibility::Name => $person->nameFields,
+                ProfileFieldVisibility::Profile => $person->profileFields,
+                ProfileFieldVisibility::Admin => $person->adminFields,
+                null => null,
+            };
+            if ($read === null) {
+                return null;
+            }
+        }
+        $definition = is_array($definitions) ? $definitions[$key] ?? null : null;
+        $name = $value !== null ? $value->name : ($definition === null ? '' : $definition->name);
+        $shown = $value === null || $value->value === '' ? null : $value->value;
+
+        return $this->valueStep($token, $name, $shown, ['value' => $shown ?? ''], $permitted, $at, $faults);
+    }
+
+    /**
+     * The access card's step, drawn only where the organization's hardware reads access cards, as
+     * readOrganization answers it, and where the caller may see or assign cards; null otherwise, so the
+     * step is no part of onboarding there. Done where the person holds a card assigned now: its line says
+     * when and by whom the newest of those was assigned, or, where the read gives none of the person's
+     * cards, that the caller can't see them. Its button, Assign card or Assign another, opens the form in
+     * the modal, drawn disabled without the permission to assign one.
+     *
+     * @param  Person  $person  The person, as read.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
      */
-    private function card(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function card(Person $person, array $at, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
-        if ($this->organization->organization()?->readsAccessCards !== true) {
+        $cards = $person->included?->accessCards?->items;
+        $mayAssign = $this->caller->holds(PermissionKey::AccessAccessCardAssign);
+        if ($this->organization->organization()?->readsAccessCards !== true || ($cards === null && ! $mayAssign && ! $this->caller->holds(PermissionKey::AccessAccessCardView))) {
             return null;
         }
-        $cards = $person->included?->accessCards?->items;
         $newest = null;
         foreach ($cards ?? [] as $card) {
             if ($card->unassignedAt === null && ($newest === null || $card->assignedAt > $newest->assignedAt)) {
@@ -384,61 +605,65 @@ final readonly class ShowOnboardingPerson
                 default => OnboardingWords::NO_CARD,
             },
             'action' => $newest === null ? OnboardingWords::ASSIGN_CARD : OnboardingWords::ASSIGN_ANOTHER,
-            'href' => $this->urls->route('portal.onboarding.accessCards.create', ['personId' => $person->id]),
-            'permitted' => $this->caller->holds(PermissionKey::AccessAccessCardAssign),
+            'href' => $this->urls->route('portal.onboarding.accessCards.create', $at),
+            'permitted' => $mayAssign,
         ];
     }
 
     /**
-     * Step 5, the orientation: done where the person holds every certification required to enter, current.
-     * Its line says when and by whom the newest of those was granted. While it is not done, Grant opens the
-     * confirm in the modal, drawn disabled until the ID is checked, and without the permission to grant.
-     * Null where entering requires nothing, or the read does not give the person's certifications; a
-     * refusal of what entering requires is drawn in the row.
+     * The last step, Grant: opened from a course, the certifications it grants, titled by the course's
+     * name; with no course, those entering requires, titled Orientation. Done where the person holds every
+     * one of them, current: its line says when and by whom the newest of those was granted. While it is
+     * not done, its line names those still to grant, and Grant opens the confirm in the modal, drawn
+     * disabled until the ID is checked, and without the permission to grant. Null where there is nothing
+     * to grant, or the read does not give the person's certifications; a refusal of what entering
+     * requires is drawn in the row.
      *
      * @param  Person  $person  The person, as read.
-     * @param  CertificationList|Refusal  $required  What entering requires, as the API answered.
-     * @param  ?bool  $checked  Whether the ID is checked, step 2 done; null where step 2 is not drawn, so
-     *                          Grant waits on nothing and the server's refusal says what is needed.
+     * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
+     * @param  ?bool  $checked  Whether the ID is checked; null where that step is not drawn, so Grant
+     *                          waits on nothing and the server's refusal says what is needed.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: ?string, permitted: bool, waitsOn: ?string, refusal: ?string}
+     * @return ?array{title: string, mark: OnboardingMark, line: ?string, action: ?string, href: ?string, permitted: bool, waitsOn: ?string, refusal: ?string}
      */
-    private function orientation(Person $person, CertificationList|Refusal $required, ?bool $checked, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function grant(Person $person, ?Course $course, array $at, ?bool $checked, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $holdings = $person->included?->certificationHoldings?->items;
-        if ($holdings === null || ($required instanceof CertificationList && $required->items === [])) {
+        if ($holdings === null) {
             return null;
         }
-        if ($required instanceof Refusal) {
-            return ['mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => $this->refusals->forPerson($required, 'listCertifications')->message];
+        $title = $course === null ? 'Orientation' : $course->name;
+        $granted = ShowGrant::granted($this->api, $course?->id);
+        if ($granted instanceof Refusal) {
+            return ['title' => $title, 'mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => $this->refusals->forPerson($granted, $course === null ? 'listCertifications' : 'readCourse')->message];
         }
-        $held = [];
-        foreach ($holdings as $holding) {
-            $state = $holding->state instanceof CertificationState ? $holding->state : CertificationState::tryFrom($holding->state);
-            if ($state === CertificationState::Current || $state === CertificationState::DueForRenewal) {
-                $held[$holding->certification->id] = $holding;
-            }
+        if ($granted === []) {
+            return null;
         }
+        $left = ShowGrant::stillToGrant($person, $granted);
+        if ($left !== []) {
+            return [
+                'title' => $title, 'mark' => OnboardingMark::ToDo,
+                'line' => 'Not granted yet: '.OnboardingWords::names(array_column($left, 'name')).'.', 'action' => 'Grant',
+                'href' => $this->urls->route('portal.onboarding.grant', $at),
+                'permitted' => $this->caller->holds(PermissionKey::CertificationsHoldingGrant),
+                'waitsOn' => $checked === false ? self::CHECK_ID_FIRST : null, 'refusal' => null,
+            ];
+        }
+        $ids = array_flip(array_column($granted, 'id'));
         $newest = null;
-        foreach ($required->items as $certification) {
-            $holding = $held[$certification->id] ?? null;
-            if (! $holding instanceof CertificationHolding) {
-                return [
-                    'mark' => OnboardingMark::ToDo, 'line' => 'Not granted yet.', 'action' => 'Grant',
-                    'href' => $this->urls->route('portal.onboarding.orientation.grant', ['personId' => $person->id]),
-                    'permitted' => $this->caller->holds(PermissionKey::CertificationsHoldingGrant),
-                    'waitsOn' => $checked === false ? self::CHECK_ID_FIRST : null, 'refusal' => null,
-                ];
-            }
-            if ($newest === null || $holding->lastGrant->grantedAt > $newest->lastGrant->grantedAt) {
+        foreach ($holdings as $holding) {
+            if (isset($ids[$holding->certification->id]) && ($newest === null || $holding->lastGrant->grantedAt > $newest->lastGrant->grantedAt)) {
                 $newest = $holding;
             }
         }
 
         return [
+            'title' => $title,
             'mark' => OnboardingMark::Done,
-            'line' => 'Granted '.OnboardingWords::when($newest->lastGrant->grantedAt, $now, $zone).OnboardingWords::by($newest->lastGrant->grantedBy),
+            'line' => $newest instanceof CertificationHolding ? 'Granted '.OnboardingWords::when($newest->lastGrant->grantedAt, $now, $zone).OnboardingWords::by($newest->lastGrant->grantedBy) : null,
             'action' => null,
             'href' => null,
             'permitted' => true,

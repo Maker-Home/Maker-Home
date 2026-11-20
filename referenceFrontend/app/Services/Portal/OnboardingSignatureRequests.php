@@ -15,6 +15,7 @@ use App\Enums\CodePanelState;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -119,7 +120,7 @@ final readonly class OnboardingSignatureRequests
      */
     public function make(Request $request, string $personId): RedirectResponse
     {
-        $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId]);
+        $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $documentId = FormInput::text($request, self::AGREEMENT);
         $email = FormInput::sent($request, TeachingSignatureRequests::DELIVERY) === SignatureRequestDelivery::Email->value;
         $body = $email
@@ -128,7 +129,7 @@ final readonly class OnboardingSignatureRequests
         $made = $this->api->createPersonSignatureRequest($personId, $body, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $email
-                ? $this->outcome->refused($request, $made, 'createPersonSignatureRequest', self::EMAIL_FORM, $this->urls->route('portal.onboarding.signatureRequests.email', ['personId' => $personId]))
+                ? $this->outcome->refused($request, $made, 'createPersonSignatureRequest', self::EMAIL_FORM, $this->urls->route('portal.onboarding.signatureRequests.email', ['personId' => $personId, ...OnboardingFrom::query($request)]))
                 : $this->outcome->refused($request, $made, 'createPersonSignatureRequest', self::CODE_FORM, $page);
         }
         if ($email) {
@@ -145,13 +146,14 @@ final readonly class OnboardingSignatureRequests
      * Close the panel: forget the code kept for the person, and go back to their page. It calls nothing:
      * the code runs out by itself.
      *
+     * @param  Request  $request  The press, whose address says where the person's page was opened from.
      * @param  string  $personId  The person.
      */
-    public function close(string $personId): RedirectResponse
+    public function close(Request $request, string $personId): RedirectResponse
     {
         $this->codes->forget(self::SESSION, $personId);
 
-        return new RedirectResponse($this->urls->route('portal.onboarding.person', ['personId' => $personId]), 303);
+        return new RedirectResponse($this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 303);
     }
 
     /**
@@ -175,7 +177,7 @@ final readonly class OnboardingSignatureRequests
         [$panel, $words] = $this->panel($personId, $kept, $requests);
         $open = ($panel['state'] ?? null) === CodePanelState::Open;
         $newCode = $permitted && $open && $kept !== null
-            ? ['action' => $this->urls->route('portal.onboarding.signatureRequests', ['personId' => $personId]), 'key' => $this->keys->forForm($request, self::CODE_FORM), 'fields' => [self::AGREEMENT => $kept['about']]]
+            ? ['action' => $this->urls->route('portal.onboarding.signatureRequests', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'key' => $this->keys->forForm($request, self::CODE_FORM), 'fields' => [self::AGREEMENT => $kept['about']]]
             : null;
         $sent = null;
         $sentSeen = false;
@@ -192,7 +194,7 @@ final readonly class OnboardingSignatureRequests
 
         return [
             'panel' => $panel, 'words' => $words, 'newCode' => $newCode,
-            'close' => $this->urls->route('portal.onboarding.signingCode.close', ['personId' => $personId]),
+            'close' => $this->urls->route('portal.onboarding.signingCode.close', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'sent' => $sent, 'live' => $open,
         ];
     }

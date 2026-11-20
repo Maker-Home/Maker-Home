@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\Services\Portal\OnboardingSignatureRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/onboarding/{personId}/signingCode`: Close of the code to sign on a person's onboarding
@@ -22,10 +23,11 @@ final readonly class CloseSigningCode
     /**
      * The press.
      *
+     * @param  Request  $request  The request, whose address says where the person's page was opened from.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): RedirectResponse
+    public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        return $this->signing->close($personId);
+        return $this->signing->close($request, $personId);
     }
 }

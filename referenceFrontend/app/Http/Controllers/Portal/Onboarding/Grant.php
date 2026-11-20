@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\Certification;
 use App\ApiClient\GrantCertificationRequest;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
@@ -16,26 +15,29 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/onboarding/{personId}/orientation`: Grant on step 5 of a person's onboarding
- * (docs/design.md MEM-22, CERT-15, grantCertification, SEC-59): reads again what entering requires and
- * what the person holds, and grants each certification the confirm sent that is still required and not
- * held, in the list's order, with the note typed, stopping at the first refusal. An id sent that is
+ * `POST /portal/onboarding/{personId}/grant`: Grant, the last step of a person's onboarding
+ * (docs/design.md MEM-22, CERT-15, grantCertification, SEC-59): reads again what the step grants, the
+ * certifications the course the page was opened from grants, or with no course what entering requires
+ * ({@see ShowGrant::granted()}), and what the person holds, and grants each certification the confirm
+ * sent that is still to grant and not held, in the list's order, with the note typed, stopping at the first refusal. An id sent that is
  * neither is left out, so the press grants nothing the tool is not for. Each grant carries a key
  * of its own, the form's key, ".", and the certification's id, so a press sent again grants nothing twice.
  *
  * A grant asks a recent reauthentication: the first call is answered `reauthenticationNeeded` before
  * anything is granted, the dialog that confirms it is you sends the kept form again, and its one
- * reauthentication covers every call. Saved, the browser goes to the person's page, which says what was
- * granted; refused, back to the confirm, which says what was granted before the refusal and then the
+ * reauthentication covers every call. Saved, the browser goes back to where the person's page was opened
+ * from, the class's page or the tool's first page, which says "{name} is granted {certification}.": a
+ * person who has completed the course is no longer the instructor's to open. Refused, back to the confirm, which says what was granted before the refusal and then the
  * server's words, and names only what is still not held.
  */
-final readonly class GrantOrientation implements ProvenAction
+final readonly class Grant implements ProvenAction
 {
     /** The form field of the certifications drawn, by id. */
     public const string CERTIFICATIONS = 'certificationIds';
@@ -68,25 +70,45 @@ final readonly class GrantOrientation implements ProvenAction
         $ids = array_values(array_filter(is_array($given) ? $given : [], static fn (mixed $id): bool => is_string($id) && $id !== ''));
         $note = FormInput::text($request, self::NOTE);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
+        $from = OnboardingFrom::query($request);
 
         return $this->answers->carryOut(
             $this,
             $request,
             'grantCertification',
             ['personId' => $personId],
-            ['personId' => $personId, 'certificationIds' => $ids, 'note' => $note, 'key' => $key],
+            ['personId' => $personId, 'certificationIds' => $ids, 'note' => $note, 'key' => $key, 'course' => $from[OnboardingFrom::COURSE] ?? null],
             [self::NOTE => $note, IdempotencyKeys::FIELD => $key],
-            $this->urls->route('portal.onboarding.orientation.grant', ['personId' => $personId]),
-            $this->urls->route('portal.onboarding.person', ['personId' => $personId]),
+            $this->urls->route('portal.onboarding.grant', ['personId' => $personId, ...$from]),
+            $this->backTo($from),
         );
     }
 
     /**
-     * Grant each certification sent that is still required and not held, in the list's order, stopping
-     * at the first refusal. A refusal after some were granted
+     * Where the browser goes once the grant is made: the class's page at its meeting where the person's
+     * page was opened from a class, else the tool's first page.
+     *
+     * @param  array<string, string>  $from  Where the person's page was opened from ({@see OnboardingFrom}).
+     */
+    private function backTo(array $from): string
+    {
+        $eventId = $from[OnboardingFrom::CLASS_] ?? null;
+        if ($eventId === null) {
+            return $this->urls->route('portal.onboarding');
+        }
+        $meetingId = $from[OnboardingFrom::MEETING] ?? null;
+
+        return $meetingId === null
+            ? $this->urls->route('portal.teaching.class', ['eventId' => $eventId])
+            : $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+    }
+
+    /**
+     * Grant each certification sent that the step still grants and the person does not hold, in the
+     * list's order, stopping at the first refusal. A refusal after some were granted
      * says first what was granted; a reauthentication asked is passed on as it came, for the dialog.
      *
-     * @param  array<string, mixed>  $data  `personId`, `certificationIds` (in order), `note` and `key`.
+     * @param  array<string, mixed>  $data  `personId`, `certificationIds` (in order), `note`, `key` and `course`, the course the page was opened from or null.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
@@ -95,19 +117,19 @@ final readonly class GrantOrientation implements ProvenAction
         $ids = is_array($data['certificationIds'] ?? null) ? array_values(array_filter($data['certificationIds'], 'is_string')) : [];
         $note = is_string($data['note'] ?? null) ? $data['note'] : '';
         $key = is_string($data['key'] ?? null) ? $data['key'] : '';
+        $courseId = is_string($data['course'] ?? null) ? $data['course'] : null;
         $person = $this->api->readPerson($personId, PersonInclude::CertificationHoldings->value);
         if ($person instanceof Refusal) {
             return $this->refusals->forPerson($person, 'readPerson');
         }
-        $required = $this->api->listCertifications(requiredToEnter: true, limit: ShowGrantOrientation::REQUIRED);
-        if ($required instanceof Refusal) {
-            return $this->refusals->forPerson($required, 'listCertifications');
+        $toGrant = ShowGrant::granted($this->api, $courseId);
+        if ($toGrant instanceof Refusal) {
+            return $this->refusals->forPerson($toGrant, $courseId === null ? 'listCertifications' : 'readCourse');
         }
         $sent = array_flip($ids);
-        $ids = array_values(array_filter(array_map(static fn (Certification $certification): string => $certification->id, ShowGrantOrientation::stillToGrant($person, $required)),
-            static fn (string $id): bool => isset($sent[$id])));
+        $ids = array_values(array_filter(array_column(ShowGrant::stillToGrant($person, $toGrant), 'id'), static fn (string $id): bool => isset($sent[$id])));
         if ($ids === []) {
-            return new ShownRefusal(RefusalCode::Malformed->value, ShowGrantOrientation::NOTHING_LEFT.' They hold everything entering requires.');
+            return new ShownRefusal(RefusalCode::Malformed->value, ShowGrant::NOTHING_LEFT.($courseId === null ? ' They hold everything entering requires.' : ' They hold everything the course grants.'));
         }
         $granted = [];
         foreach ($ids as $id) {
@@ -123,6 +145,6 @@ final readonly class GrantOrientation implements ProvenAction
             $granted[] = $holding->certification->name;
         }
 
-        return OnboardingWords::names($granted).' granted.';
+        return $person->displayName.' is granted '.OnboardingWords::names($granted).'.';
     }
 }

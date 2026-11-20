@@ -165,7 +165,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The form's Roster choice, from its opening to the waiver under it.
+     * The form's Roster choice, from its opening to the roster scope under it.
      *
      * @param  string  $html  The form's page.
      */
@@ -174,7 +174,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $start = strpos($html, 'data-testid="courseRosterType"');
         self::assertIsInt($start, 'The form draws Roster.');
 
-        return substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
+        return substr($html, $start, (int) strpos($html, 'data-testid="courseRosterScope"', $start) - $start);
     }
 
     #[\Override]
@@ -666,7 +666,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(6, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster and the waiver.');
+        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope and the waiver.');
         foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
@@ -929,5 +929,147 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $choice = self::rosterChoice($html);
 
         $this->assertStringContainsString('data-testid="rosterTypeRefused">It is not a roster type of this system.</div>', $choice);
+    }
+
+    public function test_a_new_course_starts_on_the_first_roster_scope_and_sends_the_scope_and_the_fields_added(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'members.privatePhoto.set', 'members.person.correct', 'members.person.update']);
+        $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
+        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+
+        $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+        $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
+        $this->assertMatchesRegularExpression('#name="rosterScope" value="registered" checked\s*>\s*<span>People registered for their classes</span>#', $scope);
+        $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted"\s*>\s*<span>Members who have not completed the course</span>#', $scope);
+        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="waiverAsked"');
+        $this->assertStringContainsString('data-testid="noEditableFields"', $fields);
+        foreach (['Private photo', 'Date of birth', 'Emergency contact', 'Skills'] as $name) {
+            $this->assertStringContainsString('<span class="form-check-label">'.$name.'</span>', $fields);
+        }
+        $this->assertStringNotContainsString('disabled', $fields);
+
+        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'rosterScope' => 'notCompleted', 'editableFieldsSent' => '1', 'editableFieldsAdded' => ['privatePhoto', 'profileField:skills'], 'idempotencyKey' => str_repeat('s', 20)]);
+        $this->assertSame([['name' => 'Safety class one', 'rosterScope' => 'notCompleted', 'instructorEditableFields' => [['field' => 'privatePhoto'], ['field' => 'profileField', 'profileFieldKey' => 'skills']]]], array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body'));
+    }
+
+    public function test_the_edit_form_draws_the_scope_and_the_list_and_sends_each_only_where_it_changed(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'members.privatePhoto.set', 'members.person.correct', 'members.person.update']);
+        $listed = self::twoPrices('two');
+        $listed['instructorEditableFields'] = [['field' => 'privatePhoto'], ['field' => 'dateOfBirth']];
+        $this->api->answer('GET', $this->coursePath('two'), 200, $listed);
+        $this->api->fallback('PATCH', $this->coursePath('two'), 200, $listed);
+
+        $html = (string) $this->get('/admin/courses/'.A::id('two').'/edit')->assertOk()->getContent();
+        $this->assertStringContainsString('name="drawn[rosterScope]" value="registered"', $html);
+        $this->assertStringContainsString('name="drawn[instructorEditableFields]" value="privatePhoto dateOfBirth"', $html);
+        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="waiverAsked"');
+        $this->assertSame(2, substr_count($fields, 'data-testid="removeEditableField"'));
+        $this->assertStringContainsString('<span>Private photo</span>', $fields);
+        $this->assertStringContainsString('<span class="form-check-label">Emergency contact</span>', $fields);
+        $this->assertStringNotContainsString('<span class="form-check-label">Private photo</span>', $fields, 'A field listed is not offered again.');
+
+        $drawn = [...self::edited([])['drawn'], 'rosterScope' => 'registered', 'instructorEditableFields' => 'privatePhoto dateOfBirth'];
+        $kept = ['editableFieldsSent' => '1', 'editableFieldsKept' => ['privatePhoto', 'dateOfBirth']];
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'notCompleted']), ...$kept, 'drawn' => $drawn]);
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered']), ...$kept, 'editableFieldsRemoved' => ['privatePhoto'], 'editableFieldsAdded' => ['emergencyContact'], 'drawn' => $drawn]);
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered', 'seats' => '10']), ...$kept, 'drawn' => $drawn]);
+
+        $this->assertSame([
+            ['rosterScope' => 'notCompleted'],
+            ['instructorEditableFields' => [['field' => 'dateOfBirth'], ['field' => 'emergencyContact']]],
+            ['seats' => 10],
+        ], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_the_scope_and_the_list_are_drawn_disabled_for_an_admin_who_may_not_manage_courses_and_send_nothing(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
+        $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
+        $this->assertMatchesRegularExpression('#<fieldset class="mh-choices" disabled(="disabled")?>#', $scope);
+        $this->assertStringContainsString(NoPermission::WORDS, $scope);
+        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="waiverAsked"');
+        $this->assertMatchesRegularExpression('#data-testid="courseEditableFields" disabled#', $fields);
+        $this->assertStringContainsString(NoPermission::WORDS, $fields);
+    }
+
+    public function test_a_field_whose_permission_the_admin_lacks_is_offered_disabled_with_the_kits_sentence(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'members.privatePhoto.set']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $fields = self::between((string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent(), 'data-testid="addEditableField"', 'name="waiverAsked"');
+
+        $this->assertMatchesRegularExpression('#value="privatePhoto" data-testid="addEditableFieldChoice"\s*>#', $fields);
+        $this->assertMatchesRegularExpression('#value="dateOfBirth" data-testid="addEditableFieldChoice"\s*disabled#', $fields);
+        $this->assertStringContainsString('Date of birth <span class="text-secondary">('.NoPermission::WORDS.')</span>', $fields);
+    }
+
+    public function test_a_refused_scope_and_a_refused_field_are_drawn_beside_them_in_the_servers_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'members.privatePhoto.set']);
+        $this->api->fallback('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 422, A::refusal('courseGrantsNothing', 'A course that grants no certification can\'t show its instructors members who have not completed it.', ['rosterScope' => 'The course grants no certification.']));
+        $this->api->answer('PATCH', $this->coursePath('two'), 403, A::refusal('permissionMissing', 'You do not have permission to let instructors edit that field.', ['instructorEditableFields.0' => 'Needs the permission that sets this field for everyone.'], permission: 'members.privatePhoto.set'));
+        $drawn = [...self::edited([])['drawn'], 'rosterScope' => 'registered', 'instructorEditableFields' => ''];
+
+        $this->from('/admin/courses/'.A::id('two').'/edit')->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'notCompleted']), 'editableFieldsSent' => '1', 'drawn' => $drawn]);
+        $html = (string) $this->get('/admin/courses/'.A::id('two').'/edit')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="rosterScopeRefused">The course grants no certification.</div>', $html);
+        $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted" checked#', $html, 'The scope sent is drawn again.');
+
+        $this->from('/admin/courses/'.A::id('two').'/edit')->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered']), 'editableFieldsSent' => '1', 'editableFieldsAdded' => ['privatePhoto'], 'drawn' => $drawn]);
+        $html = (string) $this->get('/admin/courses/'.A::id('two').'/edit')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="editableFieldsRefused">Needs the permission that sets this field for everyone.</div>', $html);
+        $this->assertMatchesRegularExpression('#value="privatePhoto" data-testid="addEditableFieldChoice" checked#', $html, 'The field ticked is drawn ticked again.');
+    }
+
+    public function test_the_course_page_names_its_roster_scope_and_the_fields_its_instructors_can_edit_or_none(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()
+            ->assertSee('<dd class="col-6" data-testid="rosterScope">People registered for their classes</dd>', false)
+            ->assertSee('<dd class="col-6" data-testid="editableFields">None</dd>', false);
+        $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/profileFields'), 'A list that names none of the organization\'s fields reads none.');
+
+        $this->api->forgetAnswers();
+        $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['rosterScope' => 'notCompleted', 'instructorEditableFields' => [['field' => 'dateOfBirth'], ['field' => 'profileField', 'profileFieldKey' => 'skills']]]));
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()
+            ->assertSee('<dd class="col-6" data-testid="rosterScope">Members who have not completed the course</dd>', false)
+            ->assertSee('<dd class="col-6" data-testid="editableFields">Date of birth, Skills</dd>', false);
+    }
+
+    /**
+     * One of the organization's own fields as listProfileFields answers it.
+     *
+     * @param  string  $key  Its key.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function profileField(string $key, string $name): array
+    {
+        return ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => 'profile', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    /**
+     * The page from one mark to the next.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where it starts.
+     * @param  string  $until  Where it ends.
+     */
+    private static function between(string $html, string $from, string $until): string
+    {
+        $start = strpos($html, $from);
+        self::assertIsInt($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $until, $start);
+        self::assertIsInt($end, 'The page draws '.$until.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

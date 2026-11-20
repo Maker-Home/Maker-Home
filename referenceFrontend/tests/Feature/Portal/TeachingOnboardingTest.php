@@ -18,8 +18,8 @@ use Tests\Support\InPlace;
  * A class's page for its instructor, by its roster type (docs/design.md EVT-1, POR-12, MEM-22, EVT-9), with
  * the client faked: the screen chosen by the event's `rosterType`, and the standard roster for a key with no
  * screen and for none; on an Onboarding class the three groups, each row's line, button and More; Check in
- * in place, after which the row stands under Here with Onboard; Onboard disabled for a person who may not
- * record an ID check; no "Onboarded" anywhere where the server does not show it; and Submit's box.
+ * in place, after which the row stands under Here with Onboard; Onboard disabled for a person who holds none
+ * of the permissions the steps act with, and open to one who holds any; no Mark completed; no "Onboarded" anywhere where the server does not show it; and Submit's box.
  */
 final class TeachingOnboardingTest extends PortalTestCase
 {
@@ -298,7 +298,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $this->assertSame(0, preg_match('#data-mh-modal[^>]*data-testid="rosterRowOnboard"#', $roster), 'Onboard opens a page of its own.');
     }
 
-    public function test_onboard_and_open_are_drawn_disabled_for_a_person_who_may_not_record_an_id_check(): void
+    public function test_onboard_and_open_are_drawn_disabled_for_a_person_who_holds_none_of_the_steps_permissions(): void
     {
         $this->signInTeaching([]);
         [$registrants, $checkIns] = $this->people();
@@ -309,6 +309,31 @@ final class TeachingOnboardingTest extends PortalTestCase
         self::assertControlDisabled($card, 'rosterRowOnboard');
         $card->assertSee('>Onboard<span class="visually-hidden">', false)->assertSee('>Open<span class="visually-hidden">', false)
             ->assertDontSee('/portal/onboarding/', false);
+    }
+
+    public function test_onboard_is_open_to_a_person_who_holds_any_permission_a_step_acts_with(): void
+    {
+        $this->signInTeaching(['members.courseField.set']);
+        [$registrants, $checkIns] = $this->people();
+        $this->scriptRoster($this->tour(), $registrants, $checkIns);
+
+        $card = $this->get(self::card())->assertOk();
+
+        $card->assertSee('data-testid="rosterRowOnboard">Onboard<', false)->assertSee('/portal/onboarding/', false);
+    }
+
+    public function test_the_onboarding_page_draws_no_mark_completed_though_the_class_grants_a_certification(): void
+    {
+        $this->signInTeaching();
+        [$registrants, $checkIns] = $this->people();
+        $event = [...$this->tour('onboarding', '09:00'), 'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Orientation']]];
+        $this->scriptRoster($event, $registrants, $checkIns);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="rosterRowOnboard">Onboard<', $html);
+        $this->assertStringNotContainsString('Mark completed', $html);
+        $this->assertStringNotContainsString('rosterRowCompletion', $html);
     }
 
     public function test_where_the_server_does_not_show_who_is_onboarded_no_row_says_it_and_every_person_here_has_onboard(): void

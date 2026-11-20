@@ -65,8 +65,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * attendance is submitted, Here and Did not come. Each person is a row of the kit with one button: Show
  * code to sign for a person waiting on the waiver, under the line of where their newest link went, drawn
  * disabled where the person may not take the attendance; Check in for a person not here yet; for a person here, once the last meeting has started and the class grants
- * a certification, Mark completed, or the form that names which were earned where it grants more than one;
- * and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
+ * a certification, Mark completed, or the form that names which were earned where it grants more than one,
+ * where the screen offers it ({@see RosterScreen::offersCompletion()}); and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
  * posts to a route of this page and comes back to the roster at the same meeting ({@see RosterActions}).
  * A refusal of one is shown beside it, in the server's words; a check-in or Start class answered as too
  * early opens the kit's confirm box with the server's words and one button that sends it again confirmed
@@ -222,7 +222,7 @@ final readonly class ShowTeachingCard
         $faults = FormFaults::fromSession($this->session);
         $early = $meeting === null ? null : $this->early($request, $faults, $eventId, $meeting->id);
         $roster = is_array($lines) && $meeting !== null;
-        $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [];
+        $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [] && $screen->offersCompletion();
         $signing = $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null ? $this->signing->of(
             $request, $event, $lines,
             fn (string $registrationId, string $checkInId): string => $this->urls->route('portal.teaching.signatureRequests', ['eventId' => $eventId, 'meetingId' => $meeting->id, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),

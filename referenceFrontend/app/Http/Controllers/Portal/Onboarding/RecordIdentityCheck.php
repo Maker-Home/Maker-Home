@@ -17,6 +17,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\IdentityDocuments;
+use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ final readonly class RecordIdentityCheck
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.onboarding.identityChecks.create', ['personId' => $personId]);
+        $backTo = $this->urls->route('portal.onboarding.identityChecks.create', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $type = IdentityDocumentType::tryFrom(FormInput::text($request, 'documentType'));
         if ($type === null) {
             $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentType' => 'Choose the document type.']), self::FORM);
@@ -71,6 +72,6 @@ final readonly class RecordIdentityCheck
             return $this->outcome->refused($request, $check, 'recordIdentityCheck', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId]), 'ID check recorded.');
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'ID check recorded.');
     }
 }

@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\StatedAge;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ final readonly class SaveStatedAge
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId]);
+        $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $age = StatedAge::tryFrom(FormInput::text($request, self::FIELD));
         if ($age === null) {
             return new RedirectResponse($page, 303);

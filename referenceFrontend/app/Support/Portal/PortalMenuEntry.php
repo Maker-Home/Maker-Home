@@ -31,7 +31,9 @@ final readonly class PortalMenuEntry
      * @param  ?\Closure(PortalPerson): bool  $offeredWhen  Whether the page is for the person; null for a
      *                                                      page offered to everyone signed in.
      * @param  PortalMenuPlace  $place  Where it stands: the bar by itself unless it says otherwise ({@see in()}).
-     * @param  ?PermissionKey  $permission  The permission its page asks, without which it is drawn disabled; null for none.
+     * @param  PermissionKey|list<PermissionKey>|null  $permission  The permission its page asks, without which it is drawn
+     *                                                              disabled, or several, any one of which opens it, however
+     *                                                              limited; null for none.
      */
     public function __construct(
         public string $label,
@@ -39,7 +41,7 @@ final readonly class PortalMenuEntry
         public int $position,
         public ?\Closure $offeredWhen = null,
         public PortalMenuPlace $place = PortalMenuPlace::Bar,
-        public ?PermissionKey $permission = null,
+        public PermissionKey|array|null $permission = null,
     ) {}
 
     /**
@@ -54,13 +56,22 @@ final readonly class PortalMenuEntry
 
     /**
      * Whether the entry is drawn disabled for the signed-in person: its page asks a permission the read of
-     * who is calling does not list for them.
+     * who is calling does not list for them, or several, none of which it lists.
      *
      * @param  CurrentPerson  $caller  Who is signed in, and what the API says they may do.
      */
     public function isDisabledFor(CurrentPerson $caller): bool
     {
-        return $this->permission !== null && ! $caller->holds($this->permission);
+        if ($this->permission === null) {
+            return false;
+        }
+        foreach (is_array($this->permission) ? $this->permission : [$this->permission] as $permission) {
+            if ($caller->holds($permission)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

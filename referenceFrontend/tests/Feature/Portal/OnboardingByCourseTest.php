@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Portal\Onboarding\ShowOnboarding;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
+use App\Support\Portal\OnboardingPermissions;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CourseAnswers;
+use Tests\Support\InPlace;
+
+/**
+ * The first page of onboarding for an instructor, who does not list every person (docs/design.md MEM-22,
+ * EVT-1, POR-12): drawn by the courses they teach whose roster type is Onboarding and whose roster scope
+ * shows members who have not completed them, each with its Waiting and its search; a scan, which opens
+ * the person by the one such course or links each; and the menu's entry, open to a person who holds any
+ * of the permissions the steps act with.
+ */
+final class OnboardingByCourseTest extends PortalTestCase
+{
+    /** The first page. */
+    private const string PAGE = '/portal/onboarding';
+
+    /** The API's list of people. */
+    private const string PEOPLE = '/api/v1/people';
+
+    /** A badge's code, as a scan reads it. */
+    private const string CODE = 'MHB1.Tq8Lr2TzKc6Nv4Yb9Jd3Hs5Fx7Gm1Pa0Ue.k3Vt9Rz2Qw6Ly8Nc4Bd1Hf5Xs7Jm0Gp';
+
+    /** What a guide holds by their instructor certification: the steps' permissions, within its course. */
+    private const array GUIDE = ['members.identityCheck.record', 'members.courseField.set', 'certifications.holding.grant'];
+
+    /**
+     * An Onboarding course that shows its instructors members who have not completed it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  array<string, mixed>  $fields  Fields in place of those.
+     * @return array<string, mixed>
+     */
+    private static function onboardingCourse(string $word, string $name, array $fields = []): array
+    {
+        return CourseAnswers::course($word, ['name' => $name, 'rosterType' => 'onboarding', 'rosterScope' => 'notCompleted', ...$fields]);
+    }
+
+    /**
+     * A student as the list of people answers an instructor: the id, the display name and whether they gave a photo.
+     *
+     * @param  string  $word  The word their id is made from.
+     * @param  string  $displayName  Their display name.
+     * @return array<string, mixed>
+     */
+    private static function student(string $word, string $displayName): array
+    {
+        return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'hasPhoto' => false];
+    }
+
+    public function test_an_instructor_finds_waiting_the_members_of_their_course_who_have_not_completed_it_each_opening_with_the_course(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding']), CourseAnswers::course('saw', ['rosterScope' => 'notCompleted'])]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $this->assertSame(['instructorId' => $this->personId, 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/courses')[0]['query']);
+        $calls = $this->api->callsTo('GET', self::PEOPLE);
+        $this->assertCount(1, $calls, 'Only the course that is Onboarding and shows members who have not completed it is read.');
+        $this->assertSame(['sort' => '-createdAt', 'course' => A::id('orientation'), 'courseCompleted' => 'false', 'limit' => '25'], $calls[0]['query']);
+        $waiting = InPlace::part((string) $page->getContent(), ShowOnboarding::WAITING);
+        $this->assertStringContainsString('<h2 class="card-title" id="waitingTitle-'.A::id('orientation').'">Waiting</h2>', $waiting);
+        $this->assertMatchesRegularExpression('#data-testid="personName">Sam</span>\s*</span>\s*<a class="btn btn-outline-primary" href="http://localhost/portal/onboarding/'.A::id('newMember').'\?course='.A::id('orientation').'" data-testid="personOpen">#', $waiting, 'A student\'s row draws no day joined, and opens with the course.');
+    }
+
+    public function test_an_instructors_search_is_by_name_among_the_people_of_each_course(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+
+        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+
+        $this->assertSame(['search' => 'Sam', 'course' => A::id('orientation'), 'limit' => '25'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $results = InPlace::part((string) $page->getContent(), ShowOnboarding::RESULTS);
+        $this->assertStringContainsString('>Results</h2>', $results);
+        $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation').'"', $results);
+    }
+
+    public function test_two_such_courses_are_two_sections_each_card_titled_by_the_course_and_what_it_lists(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('other', 'Riley')]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+
+        $html = (string) $this->get(self::PAGE.'?q=Sam')->assertOk()->getContent();
+
+        $this->assertSame([A::id('orientation'), A::id('orientation'), A::id('woodshop'), A::id('woodshop')], array_map(static fn (array $call): string => $call['query']['course'], $this->api->callsTo('GET', self::PEOPLE)));
+        $this->assertMatchesRegularExpression('#>New member orientation · Results</h2>.*>Woodshop orientation · Results</h2>#s', InPlace::part($html, ShowOnboarding::RESULTS));
+        $this->assertMatchesRegularExpression('#>New member orientation · Waiting</h2>.*>Woodshop orientation · Waiting</h2>#s', InPlace::part($html, ShowOnboarding::WAITING));
+    }
+
+    public function test_a_scan_by_an_instructor_of_one_such_course_opens_the_person_with_the_course(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('POST', '/api/v1/people/identifications', 200, self::student('newMember', 'Sam'));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding'])]));
+
+        $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation'));
+
+        $this->assertSame(['instructorId' => $this->personId, 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/courses')[0]['query']);
+    }
+
+    public function test_a_scan_by_an_instructor_of_two_such_courses_opens_the_person_with_a_link_for_each(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('POST', '/api/v1/people/identifications', 200, self::student('newMember', 'Sam'));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
+        $person = 'http://localhost/portal/onboarding/'.A::id('newMember');
+
+        $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person);
+        $this->api->answer('GET', '/api/v1/people/'.A::id('newMember'), 200, self::personAnswer(A::id('newMember'), ['displayName' => 'Sam', 'privatePhoto' => null, 'standing' => 'good']));
+        $html = (string) $this->get($person)->assertOk()->getContent();
+
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses'), 'The courses are read once, by the scan.');
+        $this->assertStringContainsString('<a class="btn mh-btn--soft w-100" href="'.$person.'?course='.A::id('orientation').'" data-testid="onboardingOpenForCourse">Open for New member orientation</a>', $html);
+        $this->assertStringContainsString('<a class="btn mh-btn--soft w-100" href="'.$person.'?course='.A::id('woodshop').'" data-testid="onboardingOpenForCourse">Open for Woodshop orientation</a>', $html);
+    }
+
+    public function test_an_instructor_who_teaches_no_such_course_is_told_so_and_nobody_is_read(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('lathe')]));
+
+        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+
+        $page->assertSee('data-testid="onboardingNoCourse">'.ShowOnboarding::NO_COURSE.'</p>', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
+    }
+
+    /**
+     * Each permission a step acts with.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function stepPermissions(): array
+    {
+        return array_combine(array_map(static fn (PermissionKey $permission): string => $permission->value, OnboardingPermissions::STEPS), array_map(static fn (PermissionKey $permission): array => [$permission->value], OnboardingPermissions::STEPS));
+    }
+
+    #[DataProvider('stepPermissions')]
+    public function test_the_menus_entry_is_open_to_a_holder_of_any_one_of_the_steps_permissions(string $permission): void
+    {
+        $this->signInAsMember(permissions: [$permission]);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+
+        $this->assertStringContainsString('<a class="nav-link" href="http://localhost/portal/onboarding"', self::barOf($this->get(self::PAGE)->assertOk()));
+    }
+
+    public function test_the_menus_entry_and_the_page_are_disabled_for_a_person_who_holds_none_of_them(): void
+    {
+        $this->signInAsMember(permissions: ['members.person.view']);
+        $page = $this->get(self::PAGE);
+
+        $this->assertStringContainsString('<span class="nav-link disabled" aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Onboarding</span>', self::barOf($page));
+        $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);
+    }
+}

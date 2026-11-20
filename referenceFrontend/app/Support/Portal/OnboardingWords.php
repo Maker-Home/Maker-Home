@@ -38,6 +38,19 @@ final class OnboardingWords
     private const string TIME = 'g:i';
 
     /**
+     * A day of the calendar as `Y-m-d` gives it, as the page writes a day: "January 15, 2030"; the text
+     * as it came where it is not one.
+     *
+     * @param  string  $day  The day.
+     */
+    public static function date(string $day): string
+    {
+        $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+
+        return $read === false ? $day : $read->format(self::DAY);
+    }
+
+    /**
      * When something was done: "at {time}" where it was today in the organization's time zone, and
      * "on {day}" otherwise.
      *
