@@ -61,9 +61,13 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="keyState">Expired</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Working', false);
         $this->assertSame(['readsPersonalData' => 'true', 'outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['readsPersonalData' => 1, 'outlivesMaker' => 1]));
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?outlivesMaker=no" data-mh-target="keyChips keysList"\s+aria-current="true"\s*>Can see personal data</a>#', $html, 'A chosen filter is marked, and pressing it drops it.');
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?readsPersonalData=yes" data-mh-target="keyChips keysList"\s+aria-current="true"\s*>Maker still backs it</a>#', $html, 'A filter no chip offers is shown while the address holds it.');
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?readsPersonalData=yes&amp;outlivesMaker=no&amp;quiet=yes" data-mh-target="keyChips keysList"\s*>Stopped checking in</a>#', $html, 'A chip adds its word to the others.');
+        $form = self::between($html, '<form method="get" action="http://localhost/admin/keys"', '</form>');
+        $this->assertMatchesRegularExpression('#data-testid="pill-readsPersonalData".*?>Can see personal data: Yes<#s', $form, 'A chosen filter is drawn as its pill, set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-outlivesMaker".*?>Maker can no longer back it: No<#s', $form);
+        foreach (['revoked' => 'Revoked', 'quiet' => 'Stopped checking in'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+        }
+        $this->assertStringNotContainsString('data-testid="keyFilters"', $html, 'The bar stands in place of the old links.');
         $page->assertDontSee('<select', false);
     }
 
@@ -431,5 +435,22 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
 
         $this->assertBackWithRefusal($this->from('/admin/keys/'.$keyId)->post('/admin/keys/'.$keyId.'/replacements'), '/admin/keys/'.$keyId, 'You do not hold every permission this key holds.');
+    }
+
+    /**
+     * The part of a page from one text up to the next of another.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

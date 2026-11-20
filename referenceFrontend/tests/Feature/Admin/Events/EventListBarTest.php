@@ -16,8 +16,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The list of events on the list's bar (docs/design.md ADM-1, R559, W-39, W-54), with the client faked:
  * the list's declaration; Status, Category and Meets on the bar from the start, the rest under Add
  * filter, sent by one Apply; a record's choices, and one refused offering only Any; Meets reading "To"
- * and sent as the operation takes it; the built-in views alone in Views, with no saved views and no
- * Export; a mended address; the home's shortcut; and an event's page stepping through the list it was
+ * and sent as the operation takes it; the built-in views in Views beside the saved views of the list's
+ * report, with Save as new view, and Export in the header; a mended address; the home's shortcut; and an event's page stepping through the list it was
  * opened from, or drawing Back alone.
  */
 final class EventListBarTest extends EventsScreenTestCase
@@ -28,12 +28,12 @@ final class EventListBarTest extends EventsScreenTestCase
     /** Every permission the list's record choices ask. */
     private const array SEES_ALL = [PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView, PermissionKey::AccessAreaView];
 
-    public function test_the_events_screen_registers_its_lists_declaration_with_no_report_search_or_order(): void
+    public function test_the_events_screen_registers_its_lists_declaration_with_its_report_and_no_search_or_order(): void
     {
         $list = app(ListRegistry::class)->named(EventList::ROUTE);
 
         $this->assertEquals(EventList::declaration(), $list);
-        $this->assertSame(['listManagedEvents', EventList::class, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
+        $this->assertSame(['listManagedEvents', EventList::class, 'managedEventList', null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
         $this->assertSame(
             [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['courseId', 'Course', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false]],
             array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown], $list->filters),
@@ -55,7 +55,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/eventCategories'), 'query'));
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/areas'), 'query'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'The list has no report, so no saved views are read.');
+        $this->assertSame([['reportKey' => 'managedEventList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The saved views of the list\'s report are read.');
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         foreach (['state' => 'Status', 'categoryId' => 'Category', 'from' => 'Meets'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
@@ -120,7 +120,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $html);
     }
 
-    public function test_views_holds_the_built_in_views_alone_and_the_button_names_the_view_open(): void
+    public function test_views_holds_the_built_in_views_and_the_saved_ones_and_the_button_names_the_view_open(): void
     {
         $this->scriptBar();
         $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
@@ -133,13 +133,13 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
         foreach (['?state=draft&amp;view=built-in-drafts">Drafts', '?state=private&amp;view=built-in-private">Private', '?state=canceled&amp;view=built-in-canceled">Canceled', '?needsTeacher=yes&amp;view=built-in-needs-a-teacher">Needs a teacher'] as $view) {
-            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >', $view).'<span class="mh-bar__builtIn" title="Built-in view.');
+            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >', $view).'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($found, $view);
             $this->assertGreaterThan($at, $found, 'In the order declared.');
             $at = $found;
         }
-        foreach (['mh-bar__divider', 'noSavedViews', 'saveView', 'saveAsNewView', 'Save view', 'Save as new view', 'Export'] as $none) {
-            $this->assertStringNotContainsString($none, $plain, 'This list has no saved views and no Export, drawn or disabled.');
+        foreach (['noSavedViews', 'saveAsNewView', 'data-testid="exportForm"'] as $drawn) {
+            $this->assertStringContainsString($drawn, $plain, 'This list keeps saved views of its report, and exports it.');
         }
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Drafts<', $drafts);
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Needs a teacher<', $teacher);
@@ -268,8 +268,8 @@ final class EventListBarTest extends EventsScreenTestCase
         foreach (['barSearch', 'barSort', 'barClearAll'] as $notDrawn) {
             $this->assertStringNotContainsString('data-mh-tour-target="'.$notDrawn.'"', $html, 'This bar draws no '.$notDrawn.', so its step is left out where the tour runs.');
         }
-        $this->assertSame(8, substr_count($html, '<li data-mh-tour-step data-mh-tour-for="bar'), 'No step for Save view, which this list has not.');
-        $this->assertStringContainsString('<span data-mh-tour-title>Views</span> <span data-mh-tour-text>A view is a set of filters. Pick one to open it.</span>', $html);
+        $this->assertSame(9, substr_count($html, '<li data-mh-tour-step data-mh-tour-for="bar'), 'A step for Save view, which this list has.');
+        $this->assertStringContainsString('<span data-mh-tour-title>Views</span> <span data-mh-tour-text>A view is a set of filters and an order. The built-in views come first, then yours and the ones others share.</span>', $html);
     }
 
     /**

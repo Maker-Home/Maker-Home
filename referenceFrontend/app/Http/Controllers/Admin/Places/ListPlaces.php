@@ -12,32 +12,49 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\PlaceShown;
 use App\Support\Admin\PlaceWords;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/tools` and `GET /admin/areas`: the Tools page and the Areas page (docs/design.md ACC-29,
  * ACC-12, D284, D285). The Tools page is a page of the API's list by name, with each tool's area and its
- * status. The Areas page reads every area, as its forms do, and draws them as their tree, each under the
- * area it is inside, with its address, its stewards where the person may see who holds roles, and its
- * status. An area's steward is shown their own area and what is inside it alone, as the API answers. Add,
- * Edit and Delete are drawn where the person may manage them, and Take out of service and Return to
- * service where they may mark them. An area's Delete is drawn disabled, saying what is lacking, where the
- * person may not move the tools in it or the hardware at it, as far as they may see them (ACC-29, PRM-7).
+ * status, drawn from what the list declares ({@see ToolList}): its address is read by the list's reader,
+ * which keeps what the operation allows and drops the rest, and the API is asked with that, paged by its
+ * cursor. Over it stands the list's bar ({@see ListBars}): Views, with the saved views of the report
+ * `toolList`; then the bar's one form, with Area and In service, sent by its one Apply; then Clear all.
+ * Export of the report stands in the page's header. An address the reader had to mend is answered with a
+ * redirect to the address as mended before anything is read for the bar. The Areas page reads every area,
+ * as its forms do, and draws them as their tree, each under the area it is inside, with its address, its
+ * stewards where the person may see who holds roles, and its status. An area's steward is shown their own
+ * area and what is inside it alone, as the API answers. Add, Edit and Delete are drawn where the person
+ * may manage them, and Take out of service and Return to service where they may mark them. An area's
+ * Delete is drawn disabled, saying what is lacking, where the person may not move the tools in it or the
+ * hardware at it, as far as they may see them (ACC-29, PRM-7).
  */
 final readonly class ListPlaces
 {
     /**
      * @param  Places  $places  The tools and areas.
+     * @param  ToolList  $toolList  The list of tools' calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, the tools' among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private Places $places,
+        private ToolList $toolList,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
@@ -46,18 +63,38 @@ final readonly class ListPlaces
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the Tools page's cursor.
+     * @param  Request  $request  The request, with the Tools page's filters and cursor in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $type = PlaceType::of($request);
         $tools = $type === HardwareLocationType::Tool;
-        $cursor = $tools ? FormInput::query($request, 'cursor') : null;
-        $page = $tools ? $this->places->page($type, $cursor) : ['items' => [], 'nextCursor' => null];
-        $areas = $tools ? [] : $this->places->all($type);
-        if ($page instanceof Refusal) {
-            return $this->pages->refusedPage($page, Places::operation('list', $type), PlaceWords::plural($type));
+        $bar = null;
+        $kept = [];
+        $cursor = null;
+        $page = ['items' => [], 'nextCursor' => null];
+        if ($tools) {
+            $list = $this->lists->named(ToolList::ROUTE);
+            $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+            $asked = FormInput::query($request, ListDeclaration::VIEW);
+            $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+            $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+            if ($mended !== null) {
+                return new RedirectResponse($mended, 303);
+            }
+            $bar = $this->bars->bar($list, $query, $view);
+            if ($bar->openView !== $view) {
+                return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            }
+            $listed = $this->toolList->page($query);
+            if ($listed instanceof Refusal) {
+                return $this->pages->refusedPage($listed, Places::operation('list', $type), PlaceWords::plural($type));
+            }
+            $page = ['items' => array_map(PlaceShown::ofTool(...), $listed->items), 'nextCursor' => $listed->nextCursor];
+            $kept = $query->withoutPage();
+            $cursor = $query->get(ListDeclaration::CURSOR);
         }
+        $areas = $tools ? [] : $this->places->all($type);
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, Places::operation('list', $type), PlaceWords::plural($type));
         }
@@ -81,6 +118,8 @@ final readonly class ListPlaces
             'stewards' => $stewards,
             'nextCursor' => $page['nextCursor'],
             'cursor' => $cursor,
+            'bar' => $bar,
+            'kept' => $kept,
             'mayManage' => $this->access->holds($tools ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage),
             'mayMark' => $this->access->holds(PermissionKey::AccessOutOfServiceMark),
             'retireWords' => $retireWords,

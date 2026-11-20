@@ -21,10 +21,11 @@ use App\Support\Admin\Lists\ListQuery;
  * the moment it begins in the organization's time zone, from the first and before the second; and, under
  * Add filter, the person, the tool, the area and the hardware, each by its id, as a row's link sets them.
  * The contract shows the tool, the area and the hardware only with the permission to see them, so each is
- * left out of the bar without it. It has no search, no orders, no report and no stepping, since the
- * operation takes no search or order, the server has no report of it and no read of a check's neighbors,
- * and it has no built-in views. It asks the API for a page of the list with the query as the list's
- * reader kept it.
+ * left out of the bar without it. It has no search, no orders and no stepping, since the operation takes
+ * no search or order and the server has no read of a check's neighbors, and it has no built-in views. Its
+ * report, `accessRecordList`, takes its filters by the same names, so its Views menu holds the person's own
+ * saved views and those others share, and Export runs it. It asks the API for a page of the list with the
+ * query as the list's reader kept it.
  */
 final readonly class AccessRecordList
 {
@@ -33,6 +34,9 @@ final readonly class AccessRecordList
 
     /** The operation that answers the list. */
     public const string OPERATION = 'listAccessRecords';
+
+    /** The report of this list, which takes its filters by the same names. */
+    public const string REPORT = 'accessRecordList';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -56,6 +60,7 @@ final readonly class AccessRecordList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: self::OPERATION,
+            report: self::REPORT,
             filters: [
                 ListFilter::days('checkedAtFrom', 'checkedAtBefore', 'When')->asMoments()->withPreset('checkedAtPreset')->shownFromStart(),
                 ListFilter::yesOrNo('allowed', 'Allowed')->shownFromStart(),

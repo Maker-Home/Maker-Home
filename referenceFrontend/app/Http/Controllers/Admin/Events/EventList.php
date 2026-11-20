@@ -21,16 +21,20 @@ use App\Support\Admin\Lists\NeighborsRead;
  * The list of events as it declares itself (docs/design.md ADM-1, W-39, W-54, listManagedEvents,
  * readManagedEventNeighbors): where an event stands, its category and the days it meets, shown from the
  * start; who it is for, its course, its area and whether it needs a teacher, under Add filter. Its days
- * are each a day, as the operation takes them, and the last is included ("To"), or a preset. It has no search, no
- * orders and no report, since the operation takes no search or order and the server has no report of
- * it, so its Views menu holds its built-in views alone: Drafts, Private, Canceled and Needs a teacher.
- * The contract names no permission on any filter. It asks the API for a page of the list, and for an
+ * are each a day, as the operation takes them, and the last is included ("To"), or a preset. It has no search and
+ * no orders, since the operation takes neither. Its report, `managedEventList`, takes its filters by the
+ * same names, so its Views menu holds its built-in views, Drafts, Private, Canceled and Needs a teacher,
+ * beside the person's own saved views and those others share, and Export runs it. The contract names no
+ * permission on any filter. It asks the API for a page of the list, and for an
  * event's neighbors in it, with the query as the list's reader kept it.
  */
 final readonly class EventList implements NeighborsRead
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.events.index';
+
+    /** The report of this list, which takes its filters by the same names. */
+    public const string REPORT = 'managedEventList';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -57,6 +61,7 @@ final readonly class EventList implements NeighborsRead
             routeName: self::ROUTE,
             operation: 'listManagedEvents',
             neighbors: self::class,
+            report: self::REPORT,
             filters: [
                 ListFilter::choice('state', 'Status', $states)->shownFromStart(),
                 ListFilter::record('categoryId', 'Category', EventCategoryChoices::class)->shownFromStart(),

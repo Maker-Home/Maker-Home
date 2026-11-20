@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\BillingSwitch\BillerSwitchList;
 use App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches;
 use App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges;
 use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeList;
+use App\Http\Controllers\Admin\BillingSwitch\StorageAtTheStoreList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -22,8 +23,9 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's screens for the switch of billing from the source to this system (docs/design.md MIG-14 to
  * MIG-17, MIG-28), in routes/web/adminBillingSwitch.php. The menu offers Billing switch, then Shadow
- * billing, among the money screens to a person who may view the switch, and the two lists register their
- * declarations ({@see BillerSwitchList}, {@see ShadowChargeList}), so their bars are drawn from them. The
+ * billing, among the money screens to a person who may view the switch, and the three lists register their
+ * declarations ({@see BillerSwitchList}, {@see ShadowChargeList}, {@see StorageAtTheStoreList}), so their
+ * bars are drawn from them. The
  * pages are given what their last form left.
  */
 final class AdminBillingSwitchServiceProvider extends ServiceProvider
@@ -47,6 +49,7 @@ final class AdminBillingSwitchServiceProvider extends ServiceProvider
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(BillerSwitchList::declaration());
             $lists->add(ShadowChargeList::declaration());
+            $lists->add(StorageAtTheStoreList::declaration());
         });
     }
 

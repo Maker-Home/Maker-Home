@@ -48,23 +48,6 @@ final readonly class Places
     public function __construct(private ApiClient $api) {}
 
     /**
-     * One page of the tools or the areas, by name.
-     *
-     * @param  HardwareLocationType  $type  Tools or areas.
-     * @param  ?string  $cursor  The page's cursor; null for the first.
-     * @return array{items: list<PlaceShown>, nextCursor: ?string}|Refusal
-     */
-    public function page(HardwareLocationType $type, ?string $cursor): array|Refusal
-    {
-        $page = $type === HardwareLocationType::Tool ? $this->api->listTools(cursor: $cursor) : $this->api->listAreas(cursor: $cursor);
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return ['items' => array_map(self::shown(...), $page->items), 'nextCursor' => $page->nextCursor];
-    }
-
-    /**
      * Every tool or area the person may see, up to {@see MOST_PAGES} pages, for a form's choices.
      *
      * @param  HardwareLocationType  $type  Tools or areas.

@@ -31,6 +31,14 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
     private const string HARDWARE = 'SampleHardwareId000001';
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The bar reads the saved views of the list's report; none are scripted but where a test says so.
+        $this->api->always('GET', '/api/v1/savedViews', 200, ['items' => [], 'nextCursor' => null]);
+    }
+
     public function test_the_checks_are_listed_with_their_words_and_paged_on(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
@@ -56,7 +64,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertSame([], $this->onlyCallTo('GET', self::PATH)['query'], 'One page of the list is read, with no filter.');
         $called = array_values(array_unique(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls)));
         sort($called);
-        $this->assertSame(['GET /api/v1/accessRecords', 'GET /api/v1/organization', 'GET /api/v1/tokens/current'], $called, 'The page asks for the list and for its frame alone.');
+        $this->assertSame(['GET /api/v1/accessRecords', 'GET /api/v1/organization', 'GET /api/v1/savedViews', 'GET /api/v1/tokens/current'], $called, 'The page asks for the list, the saved views of its report and its frame alone.');
     }
 
     public function test_the_access_record_registers_its_lists_declaration(): void
@@ -90,8 +98,9 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             $this->assertGreaterThan($at, $here);
             $at = $here;
         }
-        foreach (['data-testid="views"', 'data-testid="listSearch"', 'data-testid="sort"', 'data-testid="clearAll"', 'accessRecordFilters', 'own time zone', 'Show all scans'] as $none) {
-            $this->assertStringNotContainsString($none, $html, 'No views, no search, no order, nothing to clear, and nothing of the old filters.');
+        $this->assertStringContainsString('data-testid="views"', $html, 'Views holds the saved views of the list\'s report.');
+        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="clearAll"', 'accessRecordFilters', 'own time zone', 'Show all scans'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'No search, no order, nothing to clear, and nothing of the old filters.');
         }
     }
 

@@ -1,11 +1,14 @@
 {{--
     The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), a page at a time, each with
     how it stands and, for a key that signs people in, the client it serves ($clientNames, each client's
-    name by its id). The filters are links above the list (<x-chips>), each adding or dropping one word of
-    the address, as the API filters: $quiet, $revoked, $readsPersonalData and $outlivesMaker, each null
-    where it is not chosen. A filter the address holds that no chip offers is still shown, so it can be
-    dropped. The chips and Show all keys redraw the chips, #keyChips, and the list, #keysList, in place.
-    The Key ID is on the key's own page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
+    name by its id). Over them stands the list's bar (<x-list-bar>, $bar), drawn from what the list
+    declares (App\Http\Controllers\Admin\Keys\IntegrationKeyList): Views, with the saved views of the
+    list's report; then one form with Revoked, Stopped checking in, Can see personal data and Maker can no
+    longer back it, sent by its one Apply; then Clear all. $filtered says whether a filter is set, and
+    $kept and $cursor are the address's filters and page, for the pager. Export of the list's report, with
+    every filter of the address, stands in the header, drawn disabled for a person who may not run reports;
+    a refusal of Export, or of a saved view's form, is shown above the bar. The Key ID is on the key's own
+    page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
     It is marked a page (data-mh-page): its save answers with the key's value shown once, on a page of
     its own, never redrawn into this one.
@@ -19,80 +22,62 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Api\ShownRefusal')
 @php
-    $chosen = [];
-    foreach (['quiet' => $quiet, 'revoked' => $revoked, 'readsPersonalData' => $readsPersonalData, 'outlivesMaker' => $outlivesMaker] as $filter => $value) {
-        if ($value !== null) {
-            $chosen[$filter] = $value ? 'yes' : 'no';
-        }
-    }
-    $chip = static function (string $label, string $filter, string $value) use ($chosen): array {
-        $current = ($chosen[$filter] ?? null) === $value;
-        $next = $chosen;
-        if ($current) {
-            unset($next[$filter]);
-        } else {
-            $next[$filter] = $value;
-        }
-
-        return ['label' => $label, 'href' => route('admin.keys.index', $next), 'current' => $current];
-    };
-    $chips = [
-        ['label' => 'All keys', 'href' => route('admin.keys.index'), 'current' => $chosen === []],
-        $chip('Not revoked', 'revoked', 'no'),
-        $chip('Stopped checking in', 'quiet', 'yes'),
-        $chip('Can see personal data', 'readsPersonalData', 'yes'),
-        $chip('Maker can no longer back it', 'outlivesMaker', 'yes'),
-        $chip('Revoked', 'revoked', 'yes'),
-    ];
-    foreach (['quiet' => 'Checking in', 'readsPersonalData' => 'Cannot see personal data', 'outlivesMaker' => 'Maker still backs it'] as $filter => $label) {
-        if (($chosen[$filter] ?? null) === 'no') {
-            $chips[] = $chip($label, $filter, 'no');
-        }
-    }
+    $firstPage = $cursor !== null ? route('admin.keys.index', $kept) : null;
 @endphp
 <x-layouts.admin title="API keys">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="API keys">
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
+            @if ($bar->export !== null)
+                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+            @endif
             <x-permitted-action :when="$mayManage" label="New key" testid="newKey">
                 <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKey">New key</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    <x-chips id="keyChips" data-mh-part label="Show the keys" :chips="$chips" target="keyChips keysList" class="mb-3" data-testid="keyFilters" />
-    <x-card title="Keys" id="keysTitle" part="keysList" flush testid="integrationKeys">
-        @if ($keys->items === [])
-            @if ($chosen !== [])
-                <x-empty testid="noKeys">
-                    No results.
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}" data-mh-target="keyChips keysList">Show all keys</a></x-slot:action>
-                </x-empty>
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
+    <x-list-bar :bar="$bar" label="API keys" class="mb-3" />
+    <x-list-bar.results>
+        <x-card title="Keys" id="keysTitle" part="keysList" flush testid="integrationKeys">
+            @if ($keys->items === [])
+                @if ($filtered)
+                    <x-empty testid="noKeys">
+                        No results.
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show all keys</a></x-slot:action>
+                    </x-empty>
+                @else
+                    <x-empty testid="noKeys">
+                        No key has been created yet.
+                        <x-slot:action>
+                            <x-permitted-action :when="$mayManage" label="New key" testid="newKeyFromEmpty">
+                                <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKeyFromEmpty">New key</a>
+                            </x-permitted-action>
+                        </x-slot:action>
+                    </x-empty>
+                @endif
             @else
-                <x-empty testid="noKeys">
-                    No key has been created yet.
-                    <x-slot:action>
-                        <x-permitted-action :when="$mayManage" label="New key" testid="newKeyFromEmpty">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKeyFromEmpty">New key</a>
-                        </x-permitted-action>
-                    </x-slot:action>
-                </x-empty>
+                <x-table label="API keys" :headings="['Name', 'Status', 'Signs people in', 'Last used', 'Expiration']">
+                    @foreach ($keys->items as $key)
+                        <tr>
+                            <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
+                            <td><x-admin.key-state :key="$key" /></td>
+                            <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
+                            <td>{{ $moments->show($key->lastUsedAt) }}</td>
+                            <td>{{ $moments->show($key->expiresAt, 'No expiration') }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
             @endif
-        @else
-            <x-table label="API keys" :headings="['Name', 'Status', 'Signs people in', 'Last used', 'Expiration']">
-                @foreach ($keys->items as $key)
-                    <tr>
-                        <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
-                        <td><x-admin.key-state :key="$key" /></td>
-                        <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
-                        <td>{{ $moments->show($key->lastUsedAt) }}</td>
-                        <td>{{ $moments->show($key->expiresAt, 'No expiration') }}</td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager target="keysList" :cursor="$keys->nextCursor" label="Pages of the keys" footer />
-    </x-card>
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+                           :next="$keys->nextCursor !== null ? route('admin.keys.index', [...$kept, 'cursor' => $keys->nextCursor]) : null" label="Pages of the keys" />
+        </x-card>
+    </x-list-bar.results>
     <x-card title="Personal tokens" id="personalTokensTitle" part="personalTokensList" flush testid="personalTokens" class="mt-3">
         @if ($tokens === null)
             <div class="card-body">
