@@ -802,7 +802,7 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 
 ### W-132 Setting up a trained orientation instructor
 **Who:** a system admin, a holder of the Membership role, and the person who is to bring new members on. **Starts when:** the hackerspace wants people outside the membership team to onboard new members.
-1. A system admin opens the orientation course's instructor certification and attaches the permissions of onboarding's steps to it, within its course. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
+1. A system admin opens the orientation course's instructor certification and attaches the permissions of onboarding's steps to it, signing apart: the grant within its course, and the ID check and the photo for any new member. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
 2. A holder of the Membership role opens the orientation course and adds the person to its instructors, which grants the certification (CERT-11). Anyone who does not hold the steps through a role is refused, and so is the person adding themselves (PRM-7).
 3. The person sets up a second factor before those permissions start (SEC-2).
 4. The person onboards new members, at a class of the orientation course or with the tool started by itself (W-3).
