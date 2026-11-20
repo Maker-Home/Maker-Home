@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\TeachingOffers;
+
+use App\Contracts\Notifications\Notifier;
+use App\Enums\Catalogue\HookName;
+use App\Listeners\Notifications\SendHookNotifications;
+use App\Models\Courses\Course;
+use App\Models\Events\Event;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Services\Events\EventInstructors;
+use App\Services\Hooks\HookOutbox;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
+use App\Services\Notifications\CatalogueNotifier;
+use App\Services\Notifications\NotificationWordings;
+use App\Services\TeachingOffers\TeacherNeededAnnouncements;
+use App\Services\TeachingOffers\TeachingOfferNotices;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Notifications\SharedPlace;
+use App\Support\System\SystemSettings;
+use Illuminate\Support\Facades\DB;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
+use Tests\Support\Notifications\RecordingTransport;
+use Tests\Support\Notifications\TransportOutbox;
+
+/**
+ * A course or a class that needs a teacher, posted to the channels an admin chose (docs/design.md EVT-18,
+ * SLK-5, SLK-8, SLK-9): the scheduled announcement raises the hook, and each place set for the post
+ * receives it once, naming the course, the class, its day and how many people want the course, with the
+ * link to the Teaching page, and no person. Nothing is posted where no place is set, or once the course
+ * needs no teacher; the link is left out while the frontend's address is not set. The course's instructors
+ * are told as they were, with the link.
+ */
+final class TeacherNeededPostsTest extends TeachingOffersTestCase
+{
+    private TransportOutbox $outbox;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->outbox = new TransportOutbox;
+        $this->app->instance(TransportOutbox::class, $this->outbox);
+        // The ledger's base records what is sent; here it goes through the real sender to the scripted transport.
+        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+    }
+
+    public function test_a_place_set_for_each_post_receives_it_once_with_its_words_filled_and_no_person(): void
+    {
+        $transport = $this->transport();
+        $course = $this->neededCourse();
+        [$teacher] = $this->teacherOf($course);
+        $coursePlace = $this->placeFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
+
+        $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
+        $posts = $this->outbox->to($coursePlace);
+        $this->assertCount(1, $posts);
+        $this->assertSame("{$course->name} needs a teacher: 3 people want it and no class of it is scheduled. Instructors of {$course->name} can offer to teach: ".self::FRONTEND.'/portal/teaching', $posts[0]->text);
+        $this->assertStringNotContainsString($teacher->display_name, $posts[0]->text);
+
+        $classPlace = $this->placeFor(TeachingOfferNotices::CLASS_NEEDS_TEACHER_TO_CHANNEL, $transport);
+        $class = $this->classIn($course, 48);
+        $this->announceAndTell(HookName::EventTeacherNeeded, 'eventId', $class);
+        $classPosts = $this->outbox->to($classPlace);
+        $this->assertCount(1, $classPosts);
+        $this->assertMatchesRegularExpression('/^.+ on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4} has no instructor yet\. Instructors of '.preg_quote($course->name, '/').' can offer to teach it: '.preg_quote(self::FRONTEND.'/portal/teaching', '/').'$/', $classPosts[0]->text);
+        $this->assertCount(1, $this->outbox->to($coursePlace), 'The course is not posted again.');
+    }
+
+    public function test_nothing_is_posted_where_no_place_is_set(): void
+    {
+        $this->transport();
+        $course = $this->neededCourse();
+        $this->assertTrue($this->app->make(NotificationWordings::class)->change($this->notice(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL), [], []));
+
+        $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
+        $this->assertSame([], array_filter($this->outbox->carried, static fn (array $carried): bool => $carried['message']->to->isPlace()));
+    }
+
+    public function test_a_course_that_no_longer_needs_a_teacher_is_not_posted(): void
+    {
+        $transport = $this->transport();
+        $course = $this->neededCourse();
+        [$teacher] = $this->teacherOf($course);
+        $place = $this->placeFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
+        $this->app->make(TeacherNeededAnnouncements::class)->announce();
+        $this->app->make(EventInstructors::class)->set($this->classIn($course, 48), [$teacher]);
+
+        $this->tell(HookName::CourseTeacherNeeded, 'courseId', $course->public_id);
+        $this->assertSame([], $this->outbox->to($place));
+    }
+
+    public function test_the_post_carries_no_link_while_the_frontend_s_address_is_not_set(): void
+    {
+        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, '');
+        $transport = $this->transport();
+        $course = $this->neededCourse();
+        $place = $this->placeFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
+
+        $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
+        $posts = $this->outbox->to($place);
+        $this->assertCount(1, $posts);
+        $this->assertStringEndsWith('can offer to teach:', $posts[0]->text);
+        $this->assertStringNotContainsString('/portal/teaching', $posts[0]->text);
+    }
+
+    public function test_the_instructors_are_told_as_they_were_with_the_link(): void
+    {
+        $this->transport(['carriesEmail', 'carriesChat', 'toSharedPlace']);
+        $course = $this->neededCourse();
+        [$teacher] = $this->teacherOf($course);
+
+        $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
+        $told = $this->outbox->to($this->emailOf($teacher));
+        $this->assertCount(1, $told);
+        $this->assertSame("{$course->name} needs a teacher", $told[0]->subject);
+        $this->assertSame("3 people want {$course->name}, and no class of it is scheduled. You are one of its instructors. Offer to teach it, with the dates you can: ".self::FRONTEND.'/portal/teaching', $told[0]->text);
+    }
+
+    /**
+     * Run the scheduled announcement, then the notifications of the hook it raised for a course or a class.
+     *
+     * @param  HookName  $name  The hook.
+     * @param  string  $field  The id the hook names it by.
+     * @param  Course|Event  $about  The course or the class.
+     */
+    private function announceAndTell(HookName $name, string $field, Course|Event $about): void
+    {
+        $this->app->make(TeacherNeededAnnouncements::class)->announce();
+        $this->tell($name, $field, $about->public_id);
+    }
+
+    /**
+     * Run the notifications part's listener on the one hook of a name about a course or a class, read from
+     * the outbox, as a worker does.
+     *
+     * @param  HookName  $name  The hook.
+     * @param  string  $field  The id the hook names it by.
+     * @param  string  $value  Its public id.
+     */
+    private function tell(HookName $name, string $field, string $value): void
+    {
+        $row = DB::table('hook_outbox')->where('name', $name->value)->whereRaw('ids->>? = ?', [$field, $value])->sole();
+        $outbox = $this->app->make(HookOutbox::class);
+        $found = DB::transaction(static fn (): ?array => $outbox->lockForFanOut((string) $row->public_id));
+        $this->assertIsArray($found);
+        $hook = $found['hook'];
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:hookListener'), function () use ($hook): bool {
+            $this->app->make(SendHookNotifications::class)->handle($hook);
+
+            return true;
+        });
+    }
+
+    /**
+     * Set one place of the test's own as the only place a post goes to, as an admin would.
+     *
+     * @param  string  $key  The post's key.
+     * @param  InstalledPlugin  $transport  The transport that posts there.
+     * @return string The place.
+     */
+    private function placeFor(string $key, InstalledPlugin $transport): string
+    {
+        $place = 'placeholderChannel'.bin2hex(random_bytes(3));
+        $this->assertTrue($this->app->make(NotificationWordings::class)->change($this->notice($key), [], [new SharedPlace($transport->id, $place)]));
+
+        return $place;
+    }
+
+    /**
+     * Place a message transport of the test's own and put it in use.
+     *
+     * @param  list<string>  $abilities  What it declares it carries.
+     */
+    private function transport(array $abilities = ['carriesChat', 'toSharedPlace']): InstalledPlugin
+    {
+        $name = $this->folders->place([
+            ...RecordingTransport::placedWith($abilities),
+            'abilities' => $abilities,
+            'settings' => [],
+            'webhook' => null,
+            'listensTo' => [],
+        ]);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
+
+        return $this->enable($name);
+    }
+
+    /**
+     * The address a person is sent messages at.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function emailOf(Person $person): string
+    {
+        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
+    }
+}
