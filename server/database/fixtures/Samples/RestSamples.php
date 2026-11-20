@@ -61,7 +61,7 @@ use Database\Fixtures\AgreementFixture;
  * totes and an instructor certification one locker ({@see IncludedSourceSamples}). Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
- * again, and the member agreement. The organization's three profile fields. Six pages, one of them
+ * again, and the member agreement. The organization's profile fields. Six pages, one of them
  * retired and one given a second version. Three discount codes: one live, one for an amount, one ended.
  * Four saved views of the lists of people and of memberships, the sample admin's, two in an order of their
  * list's and three shared. Each is found by its name or its key and made where it is not there.
