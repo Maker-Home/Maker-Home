@@ -195,7 +195,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); no certification is required to enter (nobody is marked onboarded, and the list of people waiting says why it is empty); the card is already assigned to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is assigned: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is assigned beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The onboarding tool is built (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo, the card step and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). The tour's class opens a member's steps from its roster, the step asks the age where none is on record, and a member under 18 signs both parts here. The card step is part of onboarding only where the hardware reads cards. An instructor's students are reached on the server (PRM-5). Not built yet: an instructor's students in the tool, Waiting and the grant by the course, and the course's fields as steps (EVT-1, MEM-22). The orientation given as a video is W-128.
+The onboarding tool is built (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo, the card step and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). The tour's class opens a member's steps from its roster, the step asks the age where none is on record, and a member under 18 signs both parts here. The card step is part of onboarding only where the hardware reads cards. An instructor's students are reached on the server, and so is an instructor's read and set of the fields the course lists (PRM-5, EVT-1). Not built yet: an instructor's students in the tool, Waiting and the grant by the course, and the course's fields as steps (EVT-1, MEM-22). The orientation given as a video is W-128.
 
 **Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, EVT-1, POR-12, AGR-5, AGR-7, AGR-8, POR-4, CERT-3, CERT-11, CERT-15, ACC-6, ACC-18, PRM-3, PRM-5, PRM-15, NTF-9, QUE-3.
 
@@ -298,7 +298,7 @@ A renewal that has already failed is W-6: the card entered from its link is save
 
 A member's invoice paid with the saved card needs none of this: it is charged from the Billing page, which waits for the charge the same way. All of it is built, and its browser tests are written and not run (`design.md` PAY-2, POR-6). No real payment has been taken through any payment plugin, not even in a sandbox.
 
-**Goes wrong:** the card is declined (the same checkout is tried again); card after card is tried (W-69); the payment company asks a check of the payer (the page says so and offers no button, since no challenge plugin is built); the invoice's term is of a membership that has lapsed or of a service that has ended (it is refused when the checkout is completed, PAY-25); the payment is received and what it was for can no longer be given (the money is refunded at once to the method that paid, and the payer is told; where no refund can be made it is kept as a credit awaiting a decision, and the treasurer refunds it or releases it, W-123).
+**Goes wrong:** the card is declined (the same checkout is tried again); card after card is tried (W-69); a check that the payer is a person is asked (a payer who is not signed in answers the check on the page they are on, and Pay waits for it; a person signed in is never asked; with no challenge plugin in use the checkout page says so and offers no button, SEC-15); the invoice's term is of a membership that has lapsed or of a service that has ended (it is refused when the checkout is completed, PAY-25); the payment is received and what it was for can no longer be given (the money is refunded at once to the method that paid, and the payer is told; where no refund can be made it is kept as a credit awaiting a decision, and the treasurer refunds it or releases it, W-123).
 **Needs:** PAY-2, PAY-9, PAY-16, PAY-24, PAY-25, SEC-12, SEC-18, SEC-32.
 
 ### W-9 Changing plan
@@ -502,9 +502,11 @@ Where an agreement is set to hold a membership's standing until it is signed, a 
 
 Where the board member ticks "Require everyone to sign again" and gives the day, each person who signed only an earlier version is told, with a link to sign, and reminded from seven days before the day. Their profile shows the day. A person who has not signed the new version by then is no longer current (AGR-3). A member among them stays in good standing, and is refused by each thing that asks for the agreement, at a class's check-in, a door or a tool, until they sign (AGR-4). A person under 18 is told as well, and each guardian on record, each while their own part is missing (AGR-3, AGR-8). This is built.
 
+Where signatures expire with time, a person whose signature is about to run out is told ahead, by email or chat message, with a link to sign it again, within the days ahead an admin sets, once an admin turns the notices on. A person under 18 and each guardian on record are told for their own part (AGR-10). This is built.
+
 This is built on the documents' screens: the list shows and filters Signing, a document's Signing card requires signing, changes its terms or stops it, and an agreement's Text card publishes its next version and shows any version whole (`design.md` AGR-1, CNT-7). A save sent again after a lost answer makes no second version: the first answer comes back.
 
-**Needs:** AGR-1, AGR-2, AGR-3, AGR-8.
+**Needs:** AGR-1, AGR-2, AGR-3, AGR-8, AGR-10.
 
 ### W-19 Recording a waiver signed on paper
 **Who:** admins.
@@ -795,7 +797,7 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 **Ends with:** an instructor who onboards the course's students for as long as the certification counts.
 **Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
 
-A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). A course's roster scope and a certification's permissions reaching the course's students are built on the server (EVT-1, PRM-5, MEM-22). Not built yet: the screen of step 1, the roster scope on the course's form, the editable fields (EVT-1), and the course's page saying that an instructor is no longer certified (CERT-11).
+A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). A course's roster scope and a certification's permissions reaching the course's students are built on the server (EVT-1, PRM-5, MEM-22). The editable fields are built on the server, with `members.courseField.set` (EVT-1). Not built yet: the screen of step 1, the roster scope and the editable fields on the course's form, and the course's page saying that an instructor is no longer certified (CERT-11).
 
 **Needs:** EVT-1, PRM-3, PRM-5, PRM-7, PRM-15, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
 
@@ -821,15 +823,15 @@ A private use of an area is W-54. The first slice of events builds steps 1 to 6,
 
 ### W-40 A member registers
 1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
-2. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, which brings them back, or later. They confirm. A saved method is charged if there is a fee.
+2. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, which brings them back, or later. Where there is a fee they may apply a discount code and add a donation, and the panel shows the total with both before they pay. They confirm. A saved method is charged if there is a fee.
 3. They get a confirmation with a calendar entry. It carries no code: on the day the member shows their own badge, at check-in and at the class's doors and tools (W-45).
 
 On the reference frontend the event opens as a panel over the calendar. Registering, the wait for a charge, a card that was not charged, signing the waiver and canceling all stay in that panel, and the calendar under it is not loaded again (`design.md` section 5.4).
 
-A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). On the member's panel the saved card and another card are two rows, and another card leads to the checkout page and back to the event (W-122). That is built (EVT-3).
+A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). On the member's panel the saved card and another card are two rows, and another card leads to the checkout page and back to the event (W-122), with the code and the donation set on that purchase. That is built (EVT-3, PAY-17, PAY-18).
 
-**Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts).
-**Needs:** EVT-2, EVT-3, EVT-5, EVT-12.
+**Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts); the code is refused (the panel says why under the field and the total stands); the price changed before the press (the panel is quoted again, with the code and the donation kept).
+**Needs:** EVT-2, EVT-3, EVT-5, EVT-12, PAY-17, PAY-18.
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
@@ -957,6 +959,8 @@ The other way in, the instructor opening the room and the tools, is W-92.
 2. They change the description, where what to bring and wear and the materials are written, or the picture, and save.
 3. The change shows on every class of the course and goes out to the outside listings of its published classes.
 4. For anything else (the price, the seats, the place, the time, a class's note), they ask the events role.
+
+This is built, on the server and on the teacher card (EVT-11, POR-12).
 
 **Ends with:** the course described by the people teaching it, the change recorded under their name.
 **Goes wrong:** they are not on the course's list (Edit the course is disabled, with why).
@@ -1362,7 +1366,7 @@ A screen that is refused for a missing permission says which permission was miss
 3. At every send the schedule checks its maker again: that they are on file, are not suspended, and still hold the permissions the schedule needs.
 4. Each number links to the report behind it, which can be run for any past date.
 
-The reports engine and its schedules are built on the server and have no screen yet. Built with them: the copy of a view's parameters, the board's notice when such a schedule is made, the check of the maker at every send, and what a post to a channel leaves out (REP-5, REP-7).
+The board summary is built, a period beside the one before it, and so are the reports engine and its schedules, on the server and on the Reports screens (REP-4). What waits in a queue too long is a report of its own, Queues waiting too long, read as it stands when it is run. Built with them: the copy of a view's parameters, the board's notice when such a schedule is made, the check of the maker at every send, and what a post to a channel leaves out (REP-5, REP-7).
 
 **Goes wrong:** the schedule's maker has left, is suspended or no longer holds a permission it needs (nothing is sent, the list of schedules shows that the schedule has outlived its maker, and each send that was due is a fault in the system faults queue, W-62).
 **Needs:** REP-1, REP-2, REP-4, REP-5, REP-7, SEC-59. **Open:** question 36.
@@ -1421,11 +1425,11 @@ When a role ends or its holder is suspended, an integration key they made with c
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
 1. They open the permission screen: roles and age bands across the top, areas down the side.
 2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as exporting personal data. They may also say which certifications the role needs: it then counts only while they do, and the screen names the holders who would stop now (PRM-7).
-3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or class. The lines for one particular tool, area or class are set on that thing (W-34).
+3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or course. The lines for one particular tool, area or course are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
 
-The bands' default lines are not built yet. Until they are, a band with no line of its own on a course or an event reads as alone (AGE-3).
+The bands' default lines are built: the Age groups page shows each band's default and links to the setting, a new tool, area or course copies them into its own lines when it is made, and a default changed later changes nothing already made. A band with no line of its own reads alone (AGE-3).
 
 **Ends with:** one place that says who may do what, and a record of who changed it.
 **Goes wrong:** the system admin raises what a role they hold themselves gives (refused: another system admin makes that change); a change would leave no system admin (refused).
@@ -1479,13 +1483,13 @@ The hand-over, in which the admin passes their device to the person, is a future
 ### W-69 Someone is testing stolen cards on the checkout
 1. Declines pile up. Every decline on a public payment form is counted: an event's checkout, the donation page, joining, a payment link and paying one invoice another way.
 2. Each source has a count of its own: an address, a typed email address, a link, a signed-in payer. A source that reaches the number for one source is refused checkout until the window passes. Nobody else is touched. No alert is posted for it, and it shows on the list of alerts.
-3. One more count holds all the sources together, with a challenge number and a pause number of its own, each above the number for one source. When it reaches the first, a challenge goes on every public checkout, and admins are alerted in Slack. An honest person pays with one more step.
+3. One more count holds all the sources together, with a challenge number and a pause number of its own, each above the number for one source. When it reaches the first, a challenge goes on every public checkout, and admins are alerted in Slack. An honest person who is not signed in pays with one more step: the page draws the check, which most people pass without being asked anything, and Pay waits for it.
 4. Only when it reaches the second, higher number does public checkout pause by itself. Admins are alerted again. Nobody can buy a class or join until an admin resumes it.
 5. A system admin reads the list of alerts, blocks the range, reviews what got through, refunds any successful test charges, and resumes checkout.
 
-A signed-in member paying their own invoice is never asked a challenge and never paused. The guard is built on the server, with the count of all sources together, the pause and the step that resumes it (W-115). It guards the checkout of joining, of a seat at an event, of an invoice and of a pay link (SEC-12). No challenge plugin is built yet, so a challenge that is due cannot be shown (SEC-15).
+A signed-in member paying their own invoice is never asked a challenge and never paused. The guard is built on the server, with the count of all sources together, the pause and the step that resumes it (W-115). It guards the checkout of joining, of a seat at an event, of an invoice and of a pay link (SEC-12). The challenge is Cloudflare Turnstile's, a plugin that is off until an admin gives it its keys; it is asked only of a caller who is nobody, and every public form that starts a checkout draws it (SEC-15).
 
-**Goes wrong:** a challenge is due and none can be shown or judged (checkout closes: the pause is recorded with that cause, and the alert says that checkout is closed and why); the tester spreads the tries over many addresses (every decline still adds to the count of all together, and an address held at its own number posts no alert, so the alert of a pause is not buried); someone types another person's email address until it is held (that typed address is refused until the window passes, which anyone who knows an address can do to it); a signed-in payer's own card keeps being declined (past the number their own checkouts are refused, and theirs alone).
+**Goes wrong:** a challenge is due and no challenge plugin is in use (checkout closes: the pause is recorded with that cause, and the alert says that checkout is closed and why); the challenge service cannot be reached (that checkout is refused, and a security event of its own type alerts at once); the tester spreads the tries over many addresses (every decline still adds to the count of all together, and an address held at its own number posts no alert, so the alert of a pause is not buried); someone types another person's email address until it is held (that typed address is refused until the window passes, which anyone who knows an address can do to it); a signed-in payer's own card keeps being declined (past the number their own checkouts are refused, and theirs alone).
 **Needs:** SEC-7, SEC-12, SEC-15, SEC-28, SEC-29, SEC-63.
 
 ### W-70 A reader is stolen or a key leaks
@@ -1605,7 +1609,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 4. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
 5. A real account is too large to read in full in one run. So each run reads the contacts whole and the outlines of the invoices and payments whole, and reads in full only what is new here or changed at the source, the people whose membership is in force first. The first bring of an account takes several runs, and the comparison says how many documents are still to bring.
 6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept to name who gives a card and to hold the switch (W-78).
-7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them (MIG-6).
+7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them. Each comes in as a live event that also takes registrations and payment here, as a class of the course whose name it matches or as a general event, and the registrations Wild Apricot holds come in as real ones, paid there and never charged here (MIG-6). That is not built yet.
 
 Steps 2, 3 and 5 as they stand here, and what the import keeps of the source's word, are ruled from the check of the import against the real account. They are not yet built (MIG-2, MIG-3).
 

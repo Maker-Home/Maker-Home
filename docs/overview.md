@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 236 of 339. Partly built: 61. Not started: 42.
+In the whole section, built: 242 of 341. Partly built: 56. Not started: 43.
 
 ### Members and plans
-Built: 22 of 33.
+Built: 23 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -58,7 +58,7 @@ Built: 22 of 33.
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
 | A guardian on record for a person under 18, who signs the waiver with them | Launch | Asked | AGE-8, AGR-8 | ✓ |
 | A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15 | ✓ |
-| Age rules set on each tool, area and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 | Part: a course, an event, a tool and an area on the server, and a tool's and an area's Age rules card; a band's default line is not built (AGE-3) |
+| Age rules set on each tool, area and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 | ✓ |
 | Age and guardian presence enforced at doors, tools and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 | ✓ |
 | Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 | ✓ |
 | The voting roll for any date | Launch | Hand | MEM-17 | ✓ |
@@ -66,9 +66,10 @@ Built: 22 of 33.
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
 | Member directory, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it. Its pages are out of the website for now, and it is to come back in a different form, which is not decided | Launch | Asked | DIR-1 to DIR-5, POR-14, question 101 | Part: built on the server: the list of names and the entry, with no email address; completed courses wait for completion to be recorded. No page of the website shows it |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 | Part: on the server, by name, skill or interest; not by certification |
+| Referrals: a member who brings a new member earns credit, cash or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | |
 
 ### Liability waiver and agreements
-Built: 6 of 9.
+Built: 7 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -80,7 +81,7 @@ Built: 6 of 9.
 | Checked at check-in, signed on the spot: a person who has not signed waits, and the instructor shows a code that the person scans with their own phone, or sends a link to their email. The person signs on their phone with a typed name and is checked in when they sign | Launch | Asked | AGR-6 | ✓ |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 | ✓ |
 | Two signatures on the waiver of every person under 18: their own and a parent's or guardian's, with no age below which the guardian's stands alone, and with one of the two they are not current. At the door and at onboarding one phone takes both, and any name typed counts as the parent's or guardian's | Launch | Asked | AGR-8, AGR-6 | ✓ |
-| Waiver reports and reminders | Launch | Asked | AGR-9, AGR-10 | Part: the four waiver reports, and the event's registrations page, its attendance page and the roster say who has not signed; no notice before a signature runs out |
+| Waiver reports and reminders | Launch | Asked | AGR-9, AGR-10 | ✓ |
 
 ### The Store: storage and other items
 Built: 9 of 10.
@@ -99,7 +100,7 @@ Built: 9 of 10.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 19 of 26.
+Built: 20 of 27.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -127,8 +128,9 @@ Built: 19 of 26.
 | Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: payouts are read daily and set beside the ledger in two reports on the Reports screen; PayPal's payouts are not read |
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
-| Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens, and a purchase takes a code on the join page and on an event's held seats; a member's registration takes a code on the server, with no screen yet |
-| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: donation items given once or recurring, by a member or a visitor, the Donate page, the receipt and the link that stops one; the line at a checkout, and at a member's registration paid with the saved card, is on the server with no screen, and register donations are not read in |
+| Discount codes | Launch | WA | PAY-17 | ✓ |
+| A free month of membership | Launch | Asked | PAY-73 | |
+| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: donation items given once or recurring, by a member or a visitor, the Donate page, the receipt and the link that stops one, and the line at a checkout and at a member's registration; register donations are not read in |
 
 ### Failed payments
 Built: 10 of 12.
@@ -211,16 +213,16 @@ Built: 19 of 34.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 18 of 33.
+Built: 19 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: categories, courses and events for admins, the public list of events and the page of one event. A class takes its prices, materials fee, length and seats from its course and states none of its own | Launch | Asked | EVT-1, EVT-2, `design.md` section 18 | ✓ |
 | A course has a roster type, which chooses the page its classes' instructors use for their people: Standard roster, or Onboarding, whose roster says who is already onboarded and opens a person's onboarding steps. Everything else is as for any class, and a plugin may declare another type | Launch | Asked | EVT-1, POR-12, MEM-22 | ✓ |
-| A course says whom its instructors see: the people registered for their classes, or members who have not completed the course. Every instructor sees and searches their students, by name and photo, and nothing else of the member roll. A course lists the personal fields its instructors may set for their students: the private photo, date of birth, emergency contact and the organization's own fields; an instructor reads and sets only those, for their students | Launch | Asked | EVT-1, POR-12, PRM-5, PRM-15, MEM-13 | |
-| A course has one picture, shown for every class of it on its page and the calendar and handed to each place it is posted; a general event has its own | Launch | Asked | EVT-1, EVT-38 | Part: an event's picture, set on the event's form, shown and handed on; a course's picture, a class showing it, and a class's form offering none are not built |
+| A course says whom its instructors see: the people registered for their classes, or members who have not completed the course. Every instructor sees and searches their students, by name and photo, and nothing else of the member roll. A course lists the personal fields its instructors may set for their students: the private photo, date of birth, emergency contact and the organization's own fields; an instructor reads and sets only those, for their students | Launch | Asked | EVT-1, POR-12, PRM-5, PRM-15, MEM-13 | Part: on the server, with the samples; the course's form offers neither the roster scope nor the list, and an instructor has no screen to set a listed field |
+| A course has one picture, shown for every class of it on its page and the calendar and handed to each place it is posted; a general event has its own | Launch | Asked | EVT-1, EVT-38 | ✓ |
 | Member registration at member prices | Launch | WA | EVT-3 | ✓ |
-| One or several instructors recorded on each class, with the right to edit its course's description and picture, see its roster and run its check-in | Launch | Asked | EVT-11 | Part: who teaches a class is recorded, set by an admin on the event's page and named on the class's page; the roster, check-in, the marks and an event walk-in are built on the teacher card, and an instructor's reach ends three days after the class's last meeting where attendance is never submitted; the edit of the course's description and picture, the message to the class and opening the room are not built |
+| One or several instructors recorded on each class, with the right to edit its course's description and picture, see its roster and run its check-in | Launch | Asked | EVT-11 | Part: who teaches a class is recorded, set by an admin on the event's page and named on the class's page; the roster, check-in, the marks and an event walk-in are built on the teacher card, and an instructor's reach ends three days after the class's last meeting where attendance is never submitted; Edit the course, for those on the course's list, is built; the message to the class is on the server with no screen, and opening the room is not built |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 | |
 | A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37 | Part: the pass is issued with the confirmation, sent again on request and checked at a reader, an event's page sets what it opens and shows who came in, and a whole refund stops it; a place that waits for an instructor refuses every pass |
 | A door can be set to unlock by itself for a class. The admin who sets the class up chooses which door | Launch | Asked | EVT-39 | |
@@ -254,7 +256,7 @@ Built: 15 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Teacher card on the instructor's phone, in the installed portal, reached from the Teaching entry in the member's menu: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the Teaching entry, the list of classes, scheduling a class, the card laid out in the order an instructor works, with the roster in groups and the rarer marks under More, check-in by hand and by a scanned code, the confirming of an early check-in or Start class, the guest count, completion, Submit attendance, Start class for a class paid by the hour, an event walk-in, the two ways to sign the waiver, controls drawn disabled where the class says the person may not take its attendance, and the instructor's own move or cancel are built; the message to the class and Edit the course are not |
+| Teacher card on the instructor's phone, in the installed portal, reached from the Teaching entry in the member's menu: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the Teaching entry, the list of classes, scheduling a class, the card laid out in the order an instructor works, with the roster in groups and the rarer marks under More, check-in by hand and by a scanned code, the confirming of an early check-in or Start class, the guest count, completion, Submit attendance, Start class for a class paid by the hour, an event walk-in, the two ways to sign the waiver, controls drawn disabled where the class says the person may not take its attendance, the instructor's own move or cancel, and Edit the course are built; the message to the class is not |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 | ✓ |
 | A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster. Its screens are pages of the reference frontend | Launch | Asked | ADM-7, HW-11, EVT-9 | ✓ |
 | Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
@@ -283,7 +285,7 @@ Built: 6 of 8.
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | ✓ |
 | The Teaching page is for every member: it says what teaching is, and lists the courses that need teachers, those with one active instructor or none, a setting. A member presses "I can teach that!", which makes an instructor application; the admins who manage events evaluate them and certify them to teach the course, or decline. Who can teach a course is whoever is certified to teach it, its active instructors are chosen from them, and a person newly certified is active at once. An instructor sees the same list at the foot of their Teaching page | Launch | Asked | EVT-41, POR-12, CERT-11 | ✓ |
 | Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | ✓ |
-| Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | Part: the flag on Class demand with its filter, the queue's item, and the demand by course report; the event reports do not flag a course, and the board summary is not built |
+| Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | Part: the flag on Class demand with its filter, the queue's item, the demand by course report and the board summary; the event activity report does not flag a course |
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
@@ -301,7 +303,7 @@ Built: 18 of 23.
 | Membership, services, payments, receipts | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests. The Classes page lists the courses with a class scheduled first, the soonest first, and then those with nothing scheduled | Launch | WA | POR-8, EVT-17 | ✓ |
 | Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when. The profile shows the certifications the member holds and when each ends | Launch | Asked | POR-9, MEM-13 | ✓ |
-| Two photos of a person: the private photo, which the organization takes in person, as at orientation, which the person cannot delete and which admins and the person's instructors see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
+| Two photos of a person: the private photo, which the organization takes in person, which the person cannot delete and which only the person, admins and the instructors who see the person through a course see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
 | The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
 | An instructor moves or cancels a class they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
@@ -355,11 +357,11 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 15 of 23.
+Built: 16 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters, with a preset of days on every range of days, on every list's page; saved views and export on the lists of people, invoices, payments, the audit trail, events, the access record, tools, integration keys and the storage billed at the store; not yet on the other lists, those inside a record's page among them, and courses have no filter by instructor |
+| Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters, with a preset of days on every range of days and a filter by a person, on every list's page; saved views and export on the lists of people, invoices, payments, the audit trail, events, the access record, tools, integration keys and the storage billed at the store, and on a Store item's recurring items and a certification's holders; not yet on the lists of certifications, courses, registrations and services, which have no report |
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Export stays in the page's header. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
@@ -376,9 +378,9 @@ Built: 15 of 23.
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 | ✓ |
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
-| Reports with written definitions | Launch | Asked | REP-1 | Part: the Reports screens and the server, with the catalogue's reports of money, lists, waivers, certifications and events; the board summary and the reports of access, messages and the system are not built |
+| Reports with written definitions | Launch | Asked | REP-1 | ✓ |
 | Any report for any past date | Launch | Asked | REP-2 | ✓ |
-| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications and three of events; no board summary, and none yet for access beyond access card use, messages or the system |
+| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the board summary, queues waiting too long, the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications and three of events; not yet the membership reports beyond the roll and the voting roll, nor access beyond access card use, messages or the system |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
 | A station at the entrance, for signing the waiver and for being recorded as a visitor | Next | Asked | ADM-8, HW-12, HW-2 | |
@@ -403,7 +405,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 21 of 34.
+Built: 22 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -423,8 +425,8 @@ Built: 21 of 34.
 | Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 | |
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
 | Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 | ✓ |
-| Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 | Part: the automatic pause, and a screen that pauses and resumes public checkout; no challenge plugin |
-| Challenge on public forms when needed | Launch | Safe | SEC-15 | Part: the interface; no challenge plugin is built |
+| Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 | ✓ |
+| Challenge on public forms when needed | Launch | Safe | SEC-15 | Part: public checkout asks it, through the Turnstile plugin, only of a caller who is nobody; no other public form asks one |
 | A second factor for everyone who holds a permission through a role or a certification, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 | ✓ |
 | Sensitive actions ask a person to prove again who they are, which is a reauthentication, in one dialog: changing a saved card, a refund, a change of role, an export and the like. A reauthentication given lasts a little while, so a person who does several such things in a row is asked once. An action that changes how the person signs in, such as a new password or sign-in address, asks each time. Each action is then done at once and recorded, and the board is told afterwards of the six with the most at stake. The asking is switched off for now, by one setting of the install | Launch | Asked | SEC-59 | ✓ |
 | Single-purpose links in messages | Launch | Safe | SEC-32 | ✓ |
