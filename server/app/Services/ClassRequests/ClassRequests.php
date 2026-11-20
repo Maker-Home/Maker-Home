@@ -22,6 +22,8 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\ClassRequests\ClassRequestChange;
@@ -61,6 +63,7 @@ final readonly class ClassRequests
      * @param  SettingsReader  $settings  Who may ask.
      * @param  EventDays  $days  The time now.
      * @param  NamedLock  $locks  The lock of one person's requests.
+     * @param  KeyColumns  $keyColumns  Writes who ended a request, the integration key's column once it is there.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -72,6 +75,7 @@ final readonly class ClassRequests
         private SettingsReader $settings,
         private EventDays $days,
         private NamedLock $locks,
+        private KeyColumns $keyColumns,
         private LoggerInterface $log,
     ) {}
 
@@ -202,16 +206,17 @@ final readonly class ClassRequests
      * person is told. One ended already is answered as it stands.
      *
      * @param  ClassRequest  $request  The request.
-     * @param  ?Person  $by  Who withdraws it; null for a key that names no person, which is an admin's.
+     * @param  ActedBy  $by  Who withdraws it: a person, or an integration key, which is never the request's
+     *                       own person and closes it as an admin does.
      * @param  ?string  $reason  An admin's reason; null from its person.
      * @return ClassRequest|Refusal A refusal with code `malformed` naming `reason` for an admin who gives
      *                              none, or a person who gives one for their own request.
      *
      * @throws \RuntimeException When another act on the person's requests did not finish in time.
      */
-    public function withdraw(ClassRequest $request, ?Person $by, ?string $reason): ClassRequest|Refusal
+    public function withdraw(ClassRequest $request, ActedBy $by, ?string $reason): ClassRequest|Refusal
     {
-        $own = $by !== null && $by->id === $request->person_id;
+        $own = $by->person !== null && $by->person->id === $request->person_id;
         if ($own && $reason !== null) {
             return StandardRefusals::malformed(['reason' => 'A reason is given only when an admin closes another person\'s request.'], 'A person withdraws their own request with no reason.');
         }
@@ -257,7 +262,7 @@ final readonly class ClassRequests
                 if ($request->ended_at !== null) {
                     continue;
                 }
-                $this->end($request, ClassRequestEnd::Scheduled, null, null, $locked->id);
+                $this->end($request, ClassRequestEnd::Scheduled, ActedBy::system(), null, $locked->id);
                 $this->hooks->announce(HookName::ClassRequestScheduled, ['classRequestId' => $request->public_id, 'personId' => $this->personIdOf($request), 'courseId' => $this->courseIdOf($request), 'eventId' => $locked->public_id]);
                 $this->jobs->dispatch(new SendClassRequestNotice(ClassRequestNotices::SCHEDULED, $request->public_id));
                 $ended++;
@@ -286,7 +291,7 @@ final readonly class ClassRequests
                 }
                 $request->ended_at = null;
                 $request->ended_as = null;
-                $request->ended_by_person_id = null;
+                $request->fill($this->keyColumns->columns(ActedBy::system(), 'class_requests', 'ended'));
                 $request->event_id = null;
                 $request->save();
                 $this->log->info('A class request was opened again, as its class was canceled', ['classRequestId' => $request->public_id]);
@@ -310,7 +315,7 @@ final readonly class ClassRequests
         foreach (ClassRequest::query()->where('person_id', $from->id)->whereNull('ended_at')->whereNotNull('course_id')->orderBy('id')->get() as $request) {
             $other = $kept->get($request->course_id);
             if ($other instanceof ClassRequest) {
-                $this->end($other->id > $request->id ? $other : $request, ClassRequestEnd::Withdrawn, null, null, null);
+                $this->end($other->id > $request->id ? $other : $request, ClassRequestEnd::Withdrawn, ActedBy::system(), null, null);
             }
         }
     }
@@ -398,15 +403,15 @@ final readonly class ClassRequests
      *
      * @param  ClassRequest  $request  The request, locked.
      * @param  ClassRequestEnd  $as  How it ends.
-     * @param  ?Person  $by  Who ended it; null for the system.
+     * @param  ActedBy  $by  Who ended it: a person, an integration key, or the system.
      * @param  ?string  $reason  An admin's reason; null for none.
      * @param  ?int  $eventKey  The class that ended it; null for none.
      */
-    private function end(ClassRequest $request, ClassRequestEnd $as, ?Person $by, ?string $reason, ?int $eventKey): void
+    private function end(ClassRequest $request, ClassRequestEnd $as, ActedBy $by, ?string $reason, ?int $eventKey): void
     {
         $request->ended_at = CarbonImmutable::instance($this->days->now());
         $request->ended_as = $as;
-        $request->ended_by_person_id = $by?->id;
+        $request->fill($this->keyColumns->columns($by, 'class_requests', 'ended'));
         $request->end_reason = $reason;
         $request->event_id = $eventKey;
         $request->save();

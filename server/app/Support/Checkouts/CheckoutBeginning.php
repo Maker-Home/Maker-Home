@@ -11,6 +11,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\Checkouts;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
@@ -35,7 +36,7 @@ final readonly class CheckoutBeginning
      * @param  ?string  $state  The value that names it on the way back.
      * @param  CheckoutAttempt  $attempt  Who starts it, as the checkout guard counts it.
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
-     * @param  ?Person  $startedBy  The person who starts it; null for a caller with no person.
+     * @param  ?ActedBy  $startedBy  Who starts it: a person, or an integration key that called alone; null for a caller with neither, such as a visitor buying.
      * @param  ?Person  $orderedBy  The admin who starts it for the payer; null where the payer does.
      * @param  ?Purchase  $purchase  The purchase it pays, for its whole total; null for one of invoices or a method.
      *
@@ -55,7 +56,7 @@ final readonly class CheckoutBeginning
         public ?string $state,
         public CheckoutAttempt $attempt,
         public ?string $challengeAnswer,
-        public ?Person $startedBy,
+        public ?ActedBy $startedBy,
         public ?Person $orderedBy = null,
         public ?Purchase $purchase = null,
     ) {

@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\Checkouts;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Checkouts\StartedCheckout;
@@ -91,7 +92,7 @@ final readonly class PurchaseCheckouts
             $state,
             $attempt,
             $challengeAnswer,
-            $startedBy,
+            $startedBy === null ? null : ActedBy::person($startedBy),
             null,
             $locked,
         ));

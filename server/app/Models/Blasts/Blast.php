@@ -12,6 +12,7 @@ use App\Enums\Blasts\BlastStatus;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Blasts\BlastBook;
@@ -45,8 +46,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $by_text
  * @property bool $by_chat_channel
  * @property ?int $made_by_person_id Who made it; null for a caller who is no person.
+ * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $send_at When its send is to start; null while no send is ordered.
  * @property ?int $ordered_by_person_id Who ordered the send; null while none is, or for a caller who is no person.
+ * @property ?int $ordered_by_integration_key_id The integration key that ordered the send, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $started_at
  * @property ?CarbonImmutable $finished_at
  * @property ?CarbonImmutable $canceled_at When a send under way was canceled.
@@ -54,7 +57,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('blasts')]
-#[Fillable(['name', 'subject', 'body', 'short_body', 'by_email', 'by_text', 'by_chat_channel', 'made_by_person_id', 'send_at', 'ordered_by_person_id', 'started_at', 'finished_at', 'canceled_at'])]
+#[Fillable(['name', 'subject', 'body', 'short_body', 'by_email', 'by_text', 'by_chat_channel', 'made_by_person_id', 'send_at', 'ordered_by_person_id', 'started_at', 'finished_at', 'canceled_at', 'made_by_integration_key_id', 'ordered_by_integration_key_id'])]
 final class Blast extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
@@ -87,6 +90,8 @@ final class Blast extends Model implements AuditedRecord, LimitedRecord
             'started_at' => AuditClass::Ordinary,
             'finished_at' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
+            'made_by_integration_key_id' => AuditClass::Ordinary,
+            'ordered_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -103,6 +108,8 @@ final class Blast extends Model implements AuditedRecord, LimitedRecord
         return [
             'made_by_person_id' => AuditReference::toRecord(Person::class),
             'ordered_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'ordered_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -182,6 +189,8 @@ final class Blast extends Model implements AuditedRecord, LimitedRecord
             'by_chat_channel' => 'boolean',
             'made_by_person_id' => 'integer',
             'ordered_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
+            'ordered_by_integration_key_id' => 'integer',
             'send_at' => 'immutable_datetime',
             'started_at' => 'immutable_datetime',
             'finished_at' => 'immutable_datetime',

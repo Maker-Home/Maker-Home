@@ -11,6 +11,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Services\Checkouts\Checkouts;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Checkouts\CheckoutView;
 use App\Support\Checkouts\StartedCheckout;
@@ -64,7 +65,7 @@ final readonly class CheckoutFixture
             $redirect[2] ?? null,
             new CheckoutAttempt(self::ADDRESS, null, null, null, $payer->public_id),
             null,
-            $payer,
+            ActedBy::person($payer),
         ));
     }
 
@@ -91,7 +92,7 @@ final readonly class CheckoutFixture
             null,
             new CheckoutAttempt(self::ADDRESS, null, null, null, $person->public_id),
             null,
-            $person,
+            ActedBy::person($person),
         ));
     }
 

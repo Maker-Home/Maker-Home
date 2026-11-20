@@ -183,9 +183,9 @@ final readonly class Waitlists
      * it stands.
      *
      * @param  EventWaitlistEntry  $entry  The place.
-     * @param  ?Person  $by  Who leaves it, or the admin who removes it; null for a link's token of an address.
+     * @param  ActedBy  $by  Who leaves it, the admin or the integration key that removes it, or nobody for a link's token of an address.
      */
-    public function leave(EventWaitlistEntry $entry, ?Person $by): EventWaitlistEntry
+    public function leave(EventWaitlistEntry $entry, ActedBy $by): EventWaitlistEntry
     {
         return $this->database->transaction(function () use ($entry, $by): EventWaitlistEntry {
             $event = Event::query()->whereKey($entry->event_id)->lockForUpdate()->firstOrFail();
@@ -196,7 +196,7 @@ final readonly class Waitlists
             $declines = $this->reader->offerLive($locked);
             // Question 1 of the design, as recommended: saying no to an offered seat is leaving the list.
             // The place ends as left, and the seat passes on at once.
-            $this->end($locked, WaitlistEntryEnd::Left, ActedBy::personOrSystem($by));
+            $this->end($locked, WaitlistEntryEnd::Left, $by);
             if ($declines) {
                 $this->offer($event, $locked);
                 $this->tell($event);

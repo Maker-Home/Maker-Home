@@ -9,6 +9,7 @@ use App\Enums\Blasts\BlastChannel;
 use App\Models\Blasts\Blast;
 use App\Models\MailingLists\MailingList;
 use App\Services\Blasts\BlastBook;
+use App\Support\ActedBy;
 use App\Support\Blasts\BlastLongVersion;
 use App\Support\Blasts\BlastWriting;
 use App\Support\Notifications\SharedPlace;
@@ -58,7 +59,7 @@ final readonly class BlastFixture
             $channels,
             array_map(static fn (MailingList $list): string => $list->public_id, $lists),
             $places,
-        ), null);
+        ), ActedBy::system());
         if ($blast instanceof Refusal) {
             throw new \LogicException('A sample blast was refused: '.$blast->devMessage);
         }
@@ -77,7 +78,7 @@ final readonly class BlastFixture
      */
     public function ordered(Blast $blast, CarbonImmutable $sendAt): Blast
     {
-        $ordered = $this->blasts->orderSend($blast, $sendAt, null, static fn (Blast $locked): ?Refusal => null);
+        $ordered = $this->blasts->orderSend($blast, $sendAt, ActedBy::system(), static fn (Blast $locked): ?Refusal => null);
         if ($ordered instanceof Refusal) {
             throw new \LogicException('A sample send was refused: '.$ordered->devMessage);
         }

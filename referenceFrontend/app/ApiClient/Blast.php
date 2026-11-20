@@ -23,7 +23,8 @@ final readonly class Blast
      * @param  list<MailingListSummary>|null  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
      * @param  list<SharedPlace>|null  $sharedPlaces  The shared places a post goes to. Given by the read alone.
      * @param  \DateTimeImmutable|null  $sendAt  When its send is to start, or started; null while no send is ordered.
-     * @param  PersonSummary|null  $sendOrderedBy  Who ordered the send; null while none is, or where the caller may not see their name.
+     * @param  PersonSummary|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller may not see their name, or where an integration key ordered it.
+     * @param  string|null  $sendOrderedByIntegrationKeyId  The integration key that ordered the send, where a key did; null while none is, or where a person did. Given only to a caller who may see integration keys.
      * @param  \DateTimeImmutable|null  $startedAt  When the send started, and its recipients were worked out.
      * @param  \DateTimeImmutable|null  $finishedAt  When the send finished.
      * @param  \DateTimeImmutable|null  $canceledAt  When the send was canceled once it had started.
@@ -42,6 +43,7 @@ final readonly class Blast
         public ?array $sharedPlaces,
         public ?\DateTimeImmutable $sendAt,
         public ?PersonSummary $sendOrderedBy,
+        public ?string $sendOrderedByIntegrationKeyId,
         public ?\DateTimeImmutable $startedAt,
         public ?\DateTimeImmutable $finishedAt,
         public ?\DateTimeImmutable $canceledAt,
@@ -70,6 +72,7 @@ final readonly class Blast
             sharedPlaces: ($data['sharedPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): SharedPlace => SharedPlace::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces'] ?? null)),
             sendAt: (Decode::field($data, 'sendAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sendAt')),
             sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
+            sendOrderedByIntegrationKeyId: ($data['sendOrderedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['sendOrderedByIntegrationKeyId'] ?? null),
             startedAt: (Decode::field($data, 'startedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startedAt')),
             finishedAt: (Decode::field($data, 'finishedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'finishedAt')),
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
@@ -97,6 +100,7 @@ final readonly class Blast
         $fields['sharedPlaces'] = $this->sharedPlaces === null ? null : array_map(static fn (SharedPlace $item): array => $item->toArray(), $this->sharedPlaces);
         $fields['sendAt'] = $this->sendAt === null ? null : Decode::moment($this->sendAt);
         $fields['sendOrderedBy'] = $this->sendOrderedBy === null ? null : $this->sendOrderedBy->toArray();
+        $fields['sendOrderedByIntegrationKeyId'] = $this->sendOrderedByIntegrationKeyId;
         $fields['startedAt'] = $this->startedAt === null ? null : Decode::moment($this->startedAt);
         $fields['finishedAt'] = $this->finishedAt === null ? null : Decode::moment($this->finishedAt);
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);

@@ -117,7 +117,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
         $item = $this->fullItem();
         $offered = $this->joined($item, $this->member());
         $this->joined($item, $this->member());
-        $this->waitlists()->leave($this->joined($item, $this->member()), null);
+        $this->waitlists()->leave($this->joined($item, $this->member()), ActedBy::system());
         $this->items->unit($item);
         DB::transaction(fn (): int => $this->waitlists()->offer($this->stored(Item::class)->whereKey($item->id)->lockForUpdate()->sole()));
         $this->assertNotNull($this->fresh($offered)->offer_expires_at, 'The first in line is offered the unit added.');

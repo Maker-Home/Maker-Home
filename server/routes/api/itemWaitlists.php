@@ -61,4 +61,5 @@ Route::delete('/itemWaitlistEntries/{itemWaitlistEntryId}', [LeaveItemWaitlist::
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);

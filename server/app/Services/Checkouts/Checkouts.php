@@ -24,6 +24,8 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Billing\EndedTerms;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
@@ -31,6 +33,7 @@ use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\PurchasePrices;
 use App\Services\Purchases\Purchases;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Checkouts\CheckoutView;
@@ -99,6 +102,8 @@ final readonly class Checkouts
      * @param  Purchases  $purchases  The purchase a checkout pays, and whether it may be paid now.
      * @param  PurchaseTypes  $purchaseTypes  The locks of a purchase's type, taken before it is charged.
      * @param  PurchasePrices  $purchasePrices  Claims the use of the discount code kept with a purchase as its charge is ordered.
+     * @param  KeyColumns  $keyColumns  Writes who started a checkout, the integration key's column once it is there.
+     * @param  IntegrationKeyService  $keys  The integration key that started a checkout, which its charge names.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -119,6 +124,8 @@ final readonly class Checkouts
         private Purchases $purchases,
         private PurchaseTypes $purchaseTypes,
         private PurchasePrices $purchasePrices,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $keys,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -220,7 +227,7 @@ final readonly class Checkouts
                 'attempt_address' => $beginning->attempt->address,
                 'attempt_link' => $beginning->attempt->linkId,
                 'attempt_signed_in' => $beginning->attempt->payerPersonId !== null,
-                'started_by_person_id' => $beginning->startedBy?->id,
+                ...$this->keyColumns->columns($beginning->startedBy ?? ActedBy::system(), 'checkouts', 'started'),
             ]);
             $checkout->save();
             foreach ($parts as $position => [$line, $part]) {
@@ -628,7 +635,7 @@ final readonly class Checkouts
 
     /**
      * The order a completed checkout makes: its payer's charge under its reference, for the part of each
-     * of its lines, recorded under the admin who started it for the payer.
+     * of its lines, recorded under the admin or the integration key that started it for the payer.
      *
      * @param  Checkout  $checkout  The checkout.
      * @param  InstalledPlugin  $plugin  Its plugin.
@@ -637,7 +644,9 @@ final readonly class Checkouts
     {
         $payer = Person::query()->whereKey($checkout->person_id)->firstOrFail();
         $starter = $checkout->started_by_person_id;
-        $orderedBy = $starter === null || $starter === $checkout->person_id ? null : Person::query()->whereKey($starter)->first();
+        $keyStarter = $checkout->started_by_integration_key_id === null ? null : $this->keys->byRowId($checkout->started_by_integration_key_id);
+        $person = $starter === null || $starter === $checkout->person_id ? null : Person::query()->whereKey($starter)->first();
+        $orderedBy = $keyStarter !== null ? ActedBy::key($keyStarter) : ($person === null ? null : ActedBy::person($person));
 
         return new EntryChargeOrder($payer, $plugin, $checkout->charge_reference, $this->linesOf($checkout), PaymentsChargeOrigin::Checkout, $checkout->description, CheckoutEntries::keyOf($checkout->charge_reference), $orderedBy);
     }

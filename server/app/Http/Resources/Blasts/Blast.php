@@ -6,10 +6,12 @@ namespace App\Http\Resources\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
 use App\Enums\Blasts\BlastStatus;
+use App\Enums\Catalogue\Permission;
 use App\Http\Resources\MailingLists\MailingListSummary;
 use App\Http\Resources\Messages\SharedPlace;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
@@ -29,7 +31,8 @@ final readonly class Blast
      * @param  ?list<MailingListSummary>  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
      * @param  ?list<SharedPlace>  $sharedPlaces  The shared places a post goes to. Given by the read alone.
      * @param  ?\DateTimeInterface  $sendAt  When its send is to start, or started; null while no send is ordered.
-     * @param  ?PersonSummary  $sendOrderedBy  Who ordered the send; null while none is, or where the caller may not see their name.
+     * @param  ?PersonSummary  $sendOrderedBy  Who ordered the send; null while none is, where the caller may not see their name, or where an integration key ordered it.
+     * @param  ?PublicId  $sendOrderedByIntegrationKeyId  The integration key that ordered the send, where a key did; null while none is, or where a person did. Given only to a caller who may see integration keys.
      * @param  ?\DateTimeInterface  $startedAt  When the send started, and its recipients were worked out.
      * @param  ?\DateTimeInterface  $finishedAt  When the send finished.
      * @param  ?\DateTimeInterface  $canceledAt  When the send was canceled once it had started.
@@ -50,6 +53,7 @@ final readonly class Blast
         #[ReadAlone] public ?array $sharedPlaces,
         public ?\DateTimeInterface $sendAt,
         public ?PersonSummary $sendOrderedBy,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $sendOrderedByIntegrationKeyId,
         public ?\DateTimeInterface $startedAt,
         public ?\DateTimeInterface $finishedAt,
         public ?\DateTimeInterface $canceledAt,

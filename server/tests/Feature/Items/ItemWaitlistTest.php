@@ -132,13 +132,13 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $late = $this->joined($item, $second);
         $this->items->unit($item);
 
-        $left = DB::transaction(fn (): ItemWaitlistEntry => $this->waitlists()->leave($early, $first));
+        $left = DB::transaction(fn (): ItemWaitlistEntry => $this->waitlists()->leave($early, ActedBy::person($first)));
 
         $this->assertSame('left', $left->ended_as?->value);
         $this->assertSame($first->id, $left->ended_by_person_id);
         $this->assertSame(0, $this->fresh($early)->offers_missed, 'Saying no is no missed offer.');
         $this->assertNotNull($this->fresh($late)->offer_expires_at);
-        $this->assertSame(DB::transaction(fn (): ItemWaitlistEntry => $this->waitlists()->leave($early, $first))->ended_at?->format('U.u'), $left->ended_at?->format('U.u'), 'Leaving again answers it as it stands.');
+        $this->assertSame(DB::transaction(fn (): ItemWaitlistEntry => $this->waitlists()->leave($early, ActedBy::person($first)))->ended_at?->format('U.u'), $left->ended_at?->format('U.u'), 'Leaving again answers it as it stands.');
     }
 
     public function test_a_unit_found_empty_is_offered_and_the_offered_person_takes_it(): void
@@ -225,7 +225,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
             'take' => fn (): object => $this->writer()->take(new ItemTake($member, $this->yearly($item), $member)),
             'join again' => fn (): object => $this->waitlists()->join($item, $other),
             'add a unit' => fn (): object => $this->app->make(ItemUnits::class)->add($item, 'A'.bin2hex(random_bytes(3)), 'The rack'),
-            'leave' => fn (): object => $this->waitlists()->leave($this->stored(ItemWaitlistEntry::class)->where('person_id', $other->id)->sole(), $other),
+            'leave' => fn (): object => $this->waitlists()->leave($this->stored(ItemWaitlistEntry::class)->where('person_id', $other->id)->sole(), ActedBy::person($other)),
             'job' => fn (): int => $this->waitlists()->runAll(),
         ];
         DB::listen(function (QueryExecuted $query): void {

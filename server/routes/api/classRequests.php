@@ -65,4 +65,5 @@ Route::delete('/classRequests/{classRequestId}', [WithdrawClassRequest::class, '
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);

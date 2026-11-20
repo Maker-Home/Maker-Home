@@ -11,6 +11,7 @@ use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
@@ -59,6 +60,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $attempt_link The public id of the link the payment came through; null for none.
  * @property bool $attempt_signed_in Whether the payer paid their own invoice while signed in.
  * @property ?int $started_by_person_id The person who started it; null for a caller with no person.
+ * @property ?int $started_by_integration_key_id The integration key that started it, where a key called alone; null otherwise.
  * @property ?string $encrypted_entry What the payer's entry gave, as JSON under the keyring; null once settled, or before it is completed.
  * @property ?CarbonImmutable $completed_at When the payer's entry completed it.
  * @property ?CarbonImmutable $sent_at When a checkout that only saves a method was last sent to the plugin.
@@ -69,7 +71,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('checkouts')]
-#[Fillable(['person_id', 'purchase_id', 'plugin_id', 'purpose', 'charge_reference', 'amount', 'currency', 'description', 'method_saving', 'secret_fingerprint', 'company_reference', 'return_state', 'return_address', 'cancel_address', 'expires_at', 'attempt_address', 'attempt_link', 'attempt_signed_in', 'started_by_person_id', 'encrypted_entry', 'completed_at', 'sent_at', 'settled_at', 'saved_payment_method_id', 'failure_reason'])]
+#[Fillable(['person_id', 'purchase_id', 'plugin_id', 'purpose', 'charge_reference', 'amount', 'currency', 'description', 'method_saving', 'secret_fingerprint', 'company_reference', 'return_state', 'return_address', 'cancel_address', 'expires_at', 'attempt_address', 'attempt_link', 'attempt_signed_in', 'started_by_person_id', 'encrypted_entry', 'completed_at', 'sent_at', 'settled_at', 'saved_payment_method_id', 'failure_reason', 'started_by_integration_key_id'])]
 final class Checkout extends Model implements AuditedRecord
 {
     use Audited;
@@ -112,6 +114,7 @@ final class Checkout extends Model implements AuditedRecord
             'settled_at' => AuditClass::Ordinary,
             'saved_payment_method_id' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
+            'started_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -131,6 +134,7 @@ final class Checkout extends Model implements AuditedRecord
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'started_by_person_id' => AuditReference::toRecord(Person::class),
             'saved_payment_method_id' => AuditReference::toRecord(PaymentMethod::class),
+            'started_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -160,6 +164,7 @@ final class Checkout extends Model implements AuditedRecord
             'expires_at' => 'immutable_datetime',
             'attempt_signed_in' => 'boolean',
             'started_by_person_id' => 'integer',
+            'started_by_integration_key_id' => 'integer',
             'completed_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',

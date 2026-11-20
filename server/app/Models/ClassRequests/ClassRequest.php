@@ -14,6 +14,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\ClassRequests\ClassRequests;
@@ -41,14 +42,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $times_of_day The times that suit, each a {@see TimeOfDay} with a comma between; empty for any.
  * @property ?CarbonImmutable $ended_at When it ended; null while it is open.
  * @property ?ClassRequestEnd $ended_as How it ended; null while it is open.
- * @property ?int $ended_by_person_id Who ended it; null while it is open, or for one the system ended.
+ * @property ?int $ended_by_person_id Who ended it; null while it is open, or for one the system or an integration key ended.
+ * @property ?int $ended_by_integration_key_id The integration key that ended it, where a key called alone; null otherwise.
  * @property ?string $end_reason Why an admin closed it, as the person is told; null for any other.
  * @property ?int $event_id The class whose publishing ended it; null for any other.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('class_requests')]
-#[Fillable(['person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id'])]
+#[Fillable(['person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'ended_by_integration_key_id'])]
 final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -67,7 +69,7 @@ final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'ended_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -87,6 +89,7 @@ final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
             'course_id' => AuditReference::toRecord(Course::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'event_id' => AuditReference::toRecord(Event::class),
+            'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -153,6 +156,7 @@ final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
             'ended_as' => ClassRequestEnd::class,
             'ended_by_person_id' => 'integer',
             'event_id' => 'integer',
+            'ended_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

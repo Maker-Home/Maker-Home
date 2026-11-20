@@ -13,6 +13,7 @@ use App\Models\MailingLists\MailingList;
 use App\Services\Blasts\BlastBook;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListBook;
+use App\Support\ActedBy;
 use App\Support\Blasts\BlastLongVersion;
 use App\Support\Blasts\BlastWriting;
 use App\Support\MailingLists\MailingListChange;
@@ -182,7 +183,7 @@ final readonly class MailingListSamples implements SampleChapter
             if (isset($there[$name])) {
                 continue;
             }
-            self::accepted($this->blasts->create(new BlastWriting($name, $long, $short, $channels, array_map(static fn (MailingList $list): string => $list->public_id, $to), []), $context->admin()));
+            self::accepted($this->blasts->create(new BlastWriting($name, $long, $short, $channels, array_map(static fn (MailingList $list): string => $list->public_id, $to), []), ActedBy::person($context->admin())));
             $made++;
         }
 

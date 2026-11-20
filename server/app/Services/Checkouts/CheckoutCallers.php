@@ -10,7 +10,9 @@ use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SignIn\SignInSessions;
 use App\Models\Checkouts\Checkout;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\SignIn\SinglePurposeLinkService;
+use App\Support\ActedBy;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -33,6 +35,7 @@ final readonly class CheckoutCallers
      * @param  PersonRecords  $people  The person calling.
      * @param  Checkouts  $checkouts  The secret's check.
      * @param  RefusedCredentialLimit  $refused  Counts a wrong secret.
+     * @param  ActedByCaller  $actors  Who starts a checkout of invoices: the caller's person, or an integration key.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -40,6 +43,7 @@ final readonly class CheckoutCallers
         private PersonRecords $people,
         private Checkouts $checkouts,
         private RefusedCredentialLimit $refused,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -71,6 +75,17 @@ final readonly class CheckoutCallers
         $caller = Caller::of($request);
 
         return $caller->personId === null ? null : $this->people->find($caller->personId->value);
+    }
+
+    /**
+     * Who starts a checkout of invoices, as it records it: the person any token names, a pay link's and a
+     * hand-over's among them, or an integration key that calls alone; null for a caller that is neither.
+     *
+     * @param  Request  $request  The call.
+     */
+    public function actorOf(Request $request): ?ActedBy
+    {
+        return $this->actors->of(Caller::of($request));
     }
 
     /**

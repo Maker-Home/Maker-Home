@@ -13,9 +13,10 @@ use App\Models\Blasts\BlastList;
 use App\Models\Blasts\BlastSharedPlace;
 use App\Models\Integrations\PluginRecord;
 use App\Models\MailingLists\MailingList;
-use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\Notifications\MessageTransports;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -50,6 +51,7 @@ final readonly class BlastBook
      * @param  ClockInterface  $clock  The time of each moment of a send.
      * @param  MailingListBook  $lists  The lists a blast names.
      * @param  MessageTransports  $transports  The transports a shared place is at.
+     * @param  KeyColumns  $keyColumns  Writes who made a blast and who ordered its send, the integration key's columns once they are there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -57,17 +59,18 @@ final readonly class BlastBook
         private ClockInterface $clock,
         private MailingListBook $lists,
         private MessageTransports $transports,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Make a blast, a draft.
      *
      * @param  BlastWriting  $writing  The blast.
-     * @param  ?Person  $maker  Who made it; null for a caller who is no person.
+     * @param  ActedBy  $maker  Who made it: a person, an integration key, or nobody on record.
      * @return Blast|Refusal A refusal with code `unknownReference` naming the field for a list retired or
      *                       not on record, or a shared place at no transport that posts to one.
      */
-    public function create(BlastWriting $writing, ?Person $maker): Blast|Refusal
+    public function create(BlastWriting $writing, ActedBy $maker): Blast|Refusal
     {
         $lists = $this->listsNamed($writing->listIds);
         if ($lists instanceof Refusal) {
@@ -87,9 +90,9 @@ final readonly class BlastBook
                 'by_email' => in_array(BlastChannel::Email, $writing->channels, true),
                 'by_text' => in_array(BlastChannel::Text, $writing->channels, true),
                 'by_chat_channel' => in_array(BlastChannel::ChatChannel, $writing->channels, true),
-                'made_by_person_id' => $maker?->id,
+                ...$this->keyColumns->columns($maker, 'blasts', 'made'),
                 'send_at' => null,
-                'ordered_by_person_id' => null,
+                ...$this->keyColumns->columns(ActedBy::system(), 'blasts', 'ordered'),
                 'started_at' => null,
                 'finished_at' => null,
                 'canceled_at' => null,
@@ -192,13 +195,13 @@ final readonly class BlastBook
      *
      * @param  Blast  $blast  The blast.
      * @param  CarbonImmutable  $sendAt  When it is to start; now for at once.
-     * @param  ?Person  $orderedBy  Who orders it; null for a caller who is no person.
+     * @param  ActedBy  $orderedBy  Who orders it: a person, an integration key, or nobody on record.
      * @param  \Closure(Blast): ?Refusal  $judge  Why the blast, given locked with its lists known, is not to
      *                                            be sent; null where nothing stops it.
      * @return Blast|Refusal The blast; a refusal with code `alreadySent` once its send started; what the
      *                       judge answered.
      */
-    public function orderSend(Blast $blast, CarbonImmutable $sendAt, ?Person $orderedBy, \Closure $judge): Blast|Refusal
+    public function orderSend(Blast $blast, CarbonImmutable $sendAt, ActedBy $orderedBy, \Closure $judge): Blast|Refusal
     {
         return $this->database->transaction(function () use ($blast, $sendAt, $orderedBy, $judge): Blast|Refusal {
             $locked = $this->lock($blast);
@@ -210,7 +213,7 @@ final readonly class BlastBook
                 return $refused;
             }
             $locked->send_at = $sendAt->utc();
-            $locked->ordered_by_person_id = $orderedBy?->id;
+            $locked->fill($this->keyColumns->columns($orderedBy, 'blasts', 'ordered'));
             if ($locked->isDirty()) {
                 $locked->save();
             }
@@ -236,7 +239,7 @@ final readonly class BlastBook
             }
             if ($status === BlastStatus::Scheduled) {
                 $locked->send_at = null;
-                $locked->ordered_by_person_id = null;
+                $locked->fill($this->keyColumns->columns(ActedBy::system(), 'blasts', 'ordered'));
                 $locked->save();
             } elseif ($status === BlastStatus::Sending) {
                 $locked->canceled_at = $this->now();

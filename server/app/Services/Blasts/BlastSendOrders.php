@@ -11,8 +11,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Models\Blasts\Blast;
-use App\Models\People\Person;
 use App\Services\Notifications\MessageTransports;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\Destination;
@@ -57,7 +57,7 @@ final readonly class BlastSendOrders
      * @param  Blast  $blast  The blast the path named.
      * @param  ?CarbonImmutable  $sendAt  When it is to start; null for now.
      * @param  Caller  $caller  Who orders it, asked again of the blast locked.
-     * @param  ?Person  $orderedBy  Who orders it, the person; null for a caller who is no person.
+     * @param  ActedBy  $orderedBy  Who orders it: a person, or an integration key.
      * @return Blast|Refusal The blast; a refusal with code `alreadySent` once its send started;
      *                       `permissionMissing` where the caller may not send to what the blast now goes
      *                       to; `malformed` for a blast with no list or no channel, a channel without its
@@ -66,7 +66,7 @@ final readonly class BlastSendOrders
      *                       setting of the system an email needs that is empty; `noWorkingChannel` for a
      *                       channel no transport in use carries now.
      */
-    public function order(Blast $blast, ?CarbonImmutable $sendAt, Caller $caller, ?Person $orderedBy): Blast|Refusal
+    public function order(Blast $blast, ?CarbonImmutable $sendAt, Caller $caller, ActedBy $orderedBy): Blast|Refusal
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc();
 

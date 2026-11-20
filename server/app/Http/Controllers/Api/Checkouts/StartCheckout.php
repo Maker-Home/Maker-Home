@@ -17,6 +17,7 @@ use App\Models\Ledger\Invoice;
 use App\Services\Checkouts\CheckoutCallers;
 use App\Services\Checkouts\Checkouts;
 use App\Services\Checkouts\PaymentPluginOffers;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Api\Caller;
@@ -41,6 +42,10 @@ use App\Support\Refusal;
  * is refused `methodAlreadySaved` otherwise, to replace it with replacePaymentMethod and its reauthentication. How
  * the caller reaches the invoice is the permission function's own answer, never read from the token.
  * It is refused without an `Idempotency-Key`.
+ *
+ * An integration key given the permission starts a checkout of any invoice as an admin does, and the
+ * checkout, and the charge its completion orders, record the key as who started it (API-22). Until the
+ * migrations that keep the key have run, a key is refused as unavailable.
  */
 final readonly class StartCheckout
 {
@@ -52,6 +57,7 @@ final readonly class StartCheckout
      * @param  PermissionAnswer  $permissions  Whether the caller may pay each invoice.
      * @param  RecordReach  $reach  How the caller reaches them.
      * @param  PaymentMethods  $methods  Whether the payer has a saved method.
+     * @param  KeyColumns  $keyColumns  Whether the checkout and its charge keep the key yet.
      */
     public function __construct(
         private Checkouts $checkouts,
@@ -61,6 +67,7 @@ final readonly class StartCheckout
         private PermissionAnswer $permissions,
         private RecordReach $reach,
         private PaymentMethods $methods,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -71,12 +78,21 @@ final readonly class StartCheckout
      *                                  file or that the caller may not pay; `malformed` for invoices of
      *                                  more than one payer; `pluginNotOffered` for a plugin not on offer;
      *                                  `methodAlreadySaved` for a method to save beside the saved one;
-     *                                  `secondFactorNeeded` where only an admin's powers are not live; and
-     *                                  each refusal of beginning a checkout.
+     *                                  `secondFactorNeeded` where only an admin's powers are not live;
+     *                                  `unavailable` for a key while the update that keeps it has not run;
+     *                                  and each refusal of beginning a checkout.
      */
     public function __invoke(StartCheckoutRequest $request): CheckoutsStarted|Refusal
     {
         $caller = Caller::of($request);
+        $by = $this->callers->actorOf($request);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'start checkouts', ['checkouts.started_by_integration_key_id', 'charges.ordered_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
         $invoices = [];
         foreach ($request->invoiceIds() as $id) {
             $invoice = $this->ledger->invoice($id);
@@ -115,7 +131,6 @@ final readonly class StartCheckout
             }
             $saving = $throughLink ? CheckoutMethodSaving::Replace : CheckoutMethodSaving::Save;
         }
-        $by = $this->callers->personOf($request);
         $started = $this->checkouts->begin(new CheckoutBeginning(
             $payer,
             $invoices,
@@ -129,7 +144,7 @@ final readonly class StartCheckout
             $this->callers->attemptOf($request, $own ? $payer : null),
             $request->challengeAnswer(),
             $by,
-            $by !== null && $by->id !== $payer->id && ! $own ? $by : null,
+            $by->person !== null && $by->person->id !== $payer->id && ! $own ? $by->person : null,
         ));
 
         return $started instanceof Refusal ? $started : CheckoutsStarted::of($started);

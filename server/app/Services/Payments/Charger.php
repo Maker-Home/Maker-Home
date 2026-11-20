@@ -220,7 +220,7 @@ final readonly class Charger
             'currency' => $currency,
             'description' => $order->description,
             'payer_present' => true,
-            'ordered_by_person_id' => $order->orderedBy?->id,
+            ...$this->keyColumns->columns($order->orderedBy ?? ActedBy::system(), 'charges', 'ordered'),
             'ordered_at' => $this->clock->now(),
         ]);
         $charge->public_id = $order->reference;

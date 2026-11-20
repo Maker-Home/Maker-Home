@@ -120,9 +120,9 @@ final readonly class ItemWaitlists
      * the unit, and it is offered on in the same transaction. One ended is answered as it stands.
      *
      * @param  ItemWaitlistEntry  $entry  The entry.
-     * @param  ?Person  $by  Who leaves it, or the admin who removes it; null for none on record.
+     * @param  ActedBy  $by  Who leaves it, the admin or the integration key that removes it, or nobody on record.
      */
-    public function leave(ItemWaitlistEntry $entry, ?Person $by): ItemWaitlistEntry
+    public function leave(ItemWaitlistEntry $entry, ActedBy $by): ItemWaitlistEntry
     {
         return $this->database->transaction(function () use ($entry, $by): ItemWaitlistEntry {
             $item = Item::query()->whereKey($entry->item_id)->lockForUpdate()->firstOrFail();
@@ -131,7 +131,7 @@ final readonly class ItemWaitlists
                 return $locked;
             }
             $declines = $this->reader->offerLive($locked);
-            $this->end($locked, ItemWaitlistEntryEnd::Left, ActedBy::personOrSystem($by), null);
+            $this->end($locked, ItemWaitlistEntryEnd::Left, $by, null);
             if ($declines) {
                 $this->offer($item);
             }

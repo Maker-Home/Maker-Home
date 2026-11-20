@@ -15,6 +15,7 @@ use App\Http\Resources\Messages\SharedPlace;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Blasts\Blast;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 
@@ -32,12 +33,14 @@ final readonly class BlastAnswers
      * @param  BlastResults  $results  What came of each send.
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  BlastAudience  $audience  How many each channel would reach now.
+     * @param  IntegrationKeyService  $keys  The id of the integration key that ordered a send.
      */
     public function __construct(
         private BlastBook $blasts,
         private BlastResults $results,
         private NamesShown $names,
         private BlastAudience $audience,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -76,6 +79,7 @@ final readonly class BlastAnswers
         $results = $this->results->of($blasts);
         $orderers = array_values(array_unique(array_filter(array_map(static fn (Blast $blast): ?int => $blast->ordered_by_person_id, $blasts))));
         $people = $orderers === [] ? [] : Person::query()->whereIn('id', $orderers)->get()->keyBy('id')->all();
+        $orderingKeys = $this->keys->publicIdsOf(array_map(static fn (Blast $blast): ?int => $blast->ordered_by_integration_key_id, $blasts));
         $shown = $this->names->for($caller);
         $answers = [];
         foreach ($blasts as $blast) {
@@ -91,6 +95,7 @@ final readonly class BlastAnswers
                 $asRows ? null : array_map(static fn (array $place): SharedPlace => SharedPlace::of($place['place']), $this->blasts->placesOf($blast)),
                 $blast->send_at,
                 $orderer instanceof Person && $shown($orderer) ? PersonSummary::of($orderer) : null,
+                $orderingKeys[$blast->ordered_by_integration_key_id ?? 0] ?? null,
                 $blast->started_at,
                 $blast->finished_at,
                 $blast->canceled_at,

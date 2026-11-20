@@ -50,7 +50,7 @@ $write = [
 Route::get('/blasts', [ListBlasts::class, '__invoke'])->middleware($view);
 Route::post('/blasts', [CreateBlast::class, '__invoke'])->middleware([
     ...$write,
-    DeclareRefusals::using(RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A record made by an admin's hand is made once, however often the call is sent.
     RequireIdempotencyKey::class,
@@ -77,7 +77,7 @@ Route::put('/blasts/{blastId}/send', [SendBlast::class, '__invoke'])->middleware
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
     AnswerStatus::using(202),
 ]);
 Route::delete('/blasts/{blastId}/send', [CancelBlastSend::class, '__invoke'])->middleware([

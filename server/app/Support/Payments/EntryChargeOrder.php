@@ -8,6 +8,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Services\Payments\Charger;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 
@@ -28,7 +29,7 @@ final readonly class EntryChargeOrder
      * @param  PaymentsChargeOrigin  $origin  What ordered it, whose follow-up is told how it ended.
      * @param  string  $description  What it is for, as the payer's statement may show it.
      * @param  string  $originKey  What made it, unique, so the same completion made twice is one charge.
-     * @param  ?Person  $orderedBy  The admin who orders it for the payer; null where the payer does.
+     * @param  ?ActedBy  $orderedBy  The admin, or the integration key, that orders it for the payer; null where the payer does.
      *
      * @throws \InvalidArgumentException When it pays no line, a line twice or a part of nothing, or a value is not of its shape.
      */
@@ -40,7 +41,7 @@ final readonly class EntryChargeOrder
         public PaymentsChargeOrigin $origin,
         public string $description,
         public string $originKey,
-        public ?Person $orderedBy = null,
+        public ?ActedBy $orderedBy = null,
     ) {
         if ($parts === []) {
             throw new \InvalidArgumentException('A charge pays at least one line.');

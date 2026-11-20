@@ -207,6 +207,7 @@ Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlis
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWaitlistOffer::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsWaitlistAccept),

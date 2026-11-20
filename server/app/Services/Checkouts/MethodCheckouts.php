@@ -13,6 +13,7 @@ use App\Enums\Checkouts\CheckoutPurpose;
 use App\Http\Requests\Checkouts\SaveMethodCheckoutRequest;
 use App\Models\People\Person;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Checkouts\StartedCheckout;
@@ -67,6 +68,7 @@ final readonly class MethodCheckouts
             return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The person has a saved method: replace it with replacePaymentMethod, which asks a reauthentication (PAY-46).');
         }
         $own = in_array(Relationship::Own, $this->reach->reachedThrough(Caller::of($request), Permission::MoneyPaymentMethodChange, $person), true);
+        $startedBy = $this->callers->personOf($request);
 
         return $this->checkouts->begin(new CheckoutBeginning(
             $person,
@@ -80,7 +82,7 @@ final readonly class MethodCheckouts
             $request->returnState(),
             $this->callers->attemptOf($request, $own ? $person : null),
             $request->challengeAnswer(),
-            $this->callers->personOf($request),
+            $startedBy === null ? null : ActedBy::person($startedBy),
         ));
     }
 }
