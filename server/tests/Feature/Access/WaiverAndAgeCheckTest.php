@@ -24,6 +24,7 @@ use App\Services\Access\AccessDecision;
 use App\Services\Access\WaiverNotAskedColumn;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
@@ -31,6 +32,7 @@ use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessWords;
 use App\Support\People\NewPerson;
 use App\Support\People\PeopleSettings;
+use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
@@ -66,6 +68,9 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
 
     private WaiverFixture $waivers;
 
+    /** @var array<string, string|int|null> Each setting the test set, by name, to its stored value before; null where none was stored. */
+    private array $settingsBefore = [];
+
     private Document $waiver;
 
     /** @var array{person: Person, headers: array<string, string>} */
@@ -86,6 +91,22 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         // The stored settings outlive a test, so the day another test set is not read here.
         $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
         $this->keeper = $this->keeper();
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        // The stored settings outlive a test: each one set here is put back, so no later test reads this zone.
+        $fixture = $this->app->make(SettingFixture::class);
+        $store = $this->app->make(SettingsStore::class);
+        foreach ($this->settingsBefore as $name => $before) {
+            if ($before !== null) {
+                $fixture->set($name, $before);
+            } elseif (($declaration = $store->declared($name)) !== null) {
+                DB::transaction(static fn (): bool|Refusal => $store->unset($declaration));
+            }
+        }
+        parent::tearDown();
     }
 
     public function test_the_waiver_lets_in_whoever_is_current_and_refuses_with_its_lines_otherwise(): void
@@ -525,13 +546,17 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
     }
 
     /**
-     * Set a setting, and read the settings again.
+     * Set a setting, and read the settings again. The value stored before is kept, for {@see tearDown()}.
      *
      * @param  string  $name  The setting.
      * @param  string|int  $value  Its value.
      */
     private function setting(string $name, string|int $value): void
     {
+        if (! array_key_exists($name, $this->settingsBefore)) {
+            $stored = $this->app->make(StoredSettings::class);
+            $this->settingsBefore[$name] = ! DB::table('settings')->where('name', $name)->exists() ? null : (is_int($value) ? $stored->storedInteger($name) : $stored->storedText($name));
+        }
         $this->app->make(SettingFixture::class)->set($name, $value);
         $this->app->make(StoredSettings::class)->refresh();
     }

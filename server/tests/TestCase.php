@@ -73,11 +73,6 @@ abstract class TestCase extends LaravelTestCase
     {
         parent::setUp();
 
-        // A test adds routes of its own, so its version tags read the routes the test has, where a request
-        // reads the map generated from the application's ({@see RecordTag::fromMap()}); the committed map is
-        // held to what the application's routes give.
-        $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromRoutes($app->make(Router::class), $app->make(OperationDeclarations::class), $app->make(DeclaredTypes::class), $app->make(OutgoingWebhooks::class)));
-
         // Each test's application has its own connections; close them with it, or a long run holds one
         // for every test and the server runs out.
         $this->beforeApplicationDestroyed(function (): void {
@@ -99,10 +94,20 @@ abstract class TestCase extends LaravelTestCase
                 throw new \RuntimeException('The run database did not migrate: '.$console->output());
             }
             // Migrating made services with the real collaborators, which a test then puts fakes in place
-            // of; the test is given an application that has made none yet, as every later test is.
+            // of; the test is given an application that has made none yet, as every later test is. What is
+            // set on an application below is set on that one, and the one that migrated closes its
+            // connections now, since nothing destroys it.
+            foreach ($this->app->make('db')->getConnections() as $connection) {
+                $connection->disconnect();
+            }
             $this->refreshApplication();
             $this->app->make(Kernel::class)->rerouteSymfonyCommandEvents();
         }
+
+        // A test adds routes of its own, so its version tags read the routes the test has, where a request
+        // reads the map generated from the application's ({@see RecordTag::fromMap()}); the committed map is
+        // held to what the application's routes give.
+        $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromRoutes($app->make(Router::class), $app->make(OperationDeclarations::class), $app->make(DeclaredTypes::class), $app->make(OutgoingWebhooks::class)));
 
         if ($this->usesDatabase() && self::countsRowsLeft() && ! isset(self::$rowsAtStart[static::class])) {
             self::$rowsAtStart[static::class] = TableCounts::of(TestRun::current()->name);

@@ -51,6 +51,7 @@ final class AccessCardMergeAndKeysTest extends AccessCardsTestCase
     public function test_after_the_master_key_is_replaced_every_card_is_matched_and_none_is_assigned_twice_and_both_stores_are_encrypted_again(): void
     {
         $random = $this->app->make(RandomSource::class);
+        $processKeyring = $this->app->make(Keyring::class);
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $this->app->forgetInstance(AccessCardDigestKey::class);
@@ -87,7 +88,25 @@ final class AccessCardMergeAndKeysTest extends AccessCardsTestCase
             $this->assertSame($holder->public_id, $this->app->make(AccessCardResolver::class)->resolve($number, now()->toDateTimeImmutable())?->personId->value);
         } finally {
             DB::transaction(fn (): int => $this->app->make(WorkingStore::class)->write(WorkingTable::AccessCardDigestKeys, static fn (Builder $table): int => $table->where('name', AccessCardDigestKey::NAME)->update(['encrypted_key' => $keyRow])));
+            $this->leaveUnderTheProcessKey($card, $numbers, $processKeyring);
         }
+    }
+
+    /**
+     * Encrypt the card's number again under the keyring this process holds, so that no later test in the
+     * process meets a card it cannot read.
+     *
+     * @param  AccessCard  $card  The card the test made.
+     * @param  AccessCardNumbers  $numbers  The numbers under the test's keyring, which reads it.
+     * @param  Keyring  $processKeyring  The keyring the process held before the test replaced it.
+     */
+    private function leaveUnderTheProcessKey(AccessCard $card, AccessCardNumbers $numbers, Keyring $processKeyring): void
+    {
+        $number = $numbers->numberOf($this->stored(AccessCard::class)->whereKey($card->id)->sole());
+        $this->useKeyring($processKeyring);
+        $stored = $this->stored(AccessCard::class)->whereKey($card->id)->sole();
+        $stored->encrypted_number = $this->app->make(AccessCardNumbers::class)->encrypt($number);
+        DB::transaction(static fn (): bool => $stored->save());
     }
 
     /**

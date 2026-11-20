@@ -9,7 +9,6 @@ use App\Services\RateLimits\SourceLimiter;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 
@@ -27,10 +26,16 @@ final class PageFailuresTest extends SecondFactorPagesTestCase
     /** The wrong password the tests type. */
     private const string WRONG = 'a wrong password typed here';
 
+    /** @var array<string, int> The highest id of the security events and of the stored log when the test began, by table. */
+    private array $before = [];
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
+        foreach (['security_events', 'log_entries'] as $table) {
+            $this->before[$table] = (int) DB::table($table)->max('id');
+        }
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 100);
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicReading), 1000);
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 5);
@@ -141,20 +146,26 @@ final class PageFailuresTest extends SecondFactorPagesTestCase
 
     /**
      * Fail if anything typed is in a log line, a security event, the stored log or a page, with a message
-     * that does not repeat it.
+     * that does not repeat it. Only the rows this test stored are searched, and a value is looked for as a
+     * whole word, not inside a longer run of letters and digits: a six-digit code turns up by chance among
+     * the ids and times of other rows.
      *
      * @param  list<string>  $typed  What was typed.
      * @param  list<string>  $pages  Bodies of pages.
      */
     private function assertNotTyped(array $typed, array $pages): void
     {
-        $everything = [(string) json_encode($this->log->entries()), ...$pages];
+        $everything = ['a log line or a page' => [(string) json_encode($this->log->entries()), ...$pages]];
+        foreach (['a security event' => 'security_events', 'the stored log' => 'log_entries'] as $where => $table) {
+            $everything[$where] = [(string) json_encode(DB::table($table)->where('id', '>', $this->before[$table])->get())];
+        }
         foreach ($typed as $index => $value) {
-            foreach ($everything as $text) {
-                $this->assertFalse(str_contains($text, $value), "Typed value {$index} is in a log line or a page.");
+            $word = '/(?<![A-Za-z0-9])'.preg_quote($value, '/').'(?![A-Za-z0-9])/';
+            foreach ($everything as $where => $texts) {
+                foreach ($texts as $text) {
+                    $this->assertSame(0, preg_match($word, $text), "Typed value {$index} is in {$where}.");
+                }
             }
-            $this->assertSame(0, DB::table('security_events')->where('subject', 'like', '%'.$value.'%')->count(), "Typed value {$index} is in a security event.");
-            $this->assertSame(0, DB::table('log_entries')->where(static fn (Builder $query): Builder => $query->where('message', 'like', '%'.$value.'%')->orWhere('context', 'like', '%'.$value.'%'))->count(), "Typed value {$index} is in the stored log.");
         }
     }
 }

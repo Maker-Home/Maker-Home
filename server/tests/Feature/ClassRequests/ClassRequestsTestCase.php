@@ -41,10 +41,14 @@ abstract class ClassRequestsTestCase extends EventsTestCase
 
     protected EventCategoryFacts $category;
 
+    /** The highest id of the queue's jobs when the test began: the jobs pushed before are other tests'. */
+    private int $jobsBefore = 0;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
+        $this->jobsBefore = (int) DB::table('jobs')->max('id');
         $this->notifier = new RecordingNotifier;
         $this->app->instance(Notifier::class, $this->notifier);
         $this->category = $this->ground->category();
@@ -160,14 +164,14 @@ abstract class ClassRequestsTestCase extends EventsTestCase
     }
 
     /**
-     * Run each notice of class requests pushed, as a worker would, and take it off the queue.
+     * Run each notice of class requests this test pushed, as a worker would, and take it off the queue.
      *
      * @return int How many were run.
      */
     protected function sendNotices(): int
     {
         $run = 0;
-        foreach (DB::table('jobs')->where('payload', 'like', '%SendClassRequestNotice%')->orderBy('id')->get() as $row) {
+        foreach (DB::table('jobs')->where('id', '>', $this->jobsBefore)->where('payload', 'like', '%SendClassRequestNotice%')->orderBy('id')->get() as $row) {
             $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
             $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SendClassRequestNotice::class]]) : null;
             DB::table('jobs')->where('id', $row->id)->delete();
