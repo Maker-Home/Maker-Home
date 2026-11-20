@@ -38,6 +38,16 @@ final class FileUploadsTest extends TestCase
         $this->assertTrue($read->chosen);
     }
 
+    public function test_a_file_as_a_request_holds_it_is_read_whatever_its_class(): void
+    {
+        $kept = UploadedFile::fake()->createWithContent('photo.jpg', 'as a browser sent it');
+        $asTheRequestHoldsIt = new \Symfony\Component\HttpFoundation\File\UploadedFile($kept->getPathname(), 'photo.jpg', 'image/jpeg', UPLOAD_ERR_OK, true);
+
+        $read = (new FileUploads)->read($asTheRequestHoldsIt, 'Choose one.');
+
+        $this->assertSame(['as a browser sent it', 'photo.jpg', null, true], [$read->bytes, $read->name, $read->fault, $read->chosen]);
+    }
+
     public function test_nothing_chosen_is_the_forms_own_sentence(): void
     {
         $uploads = new FileUploads;
