@@ -108,6 +108,30 @@ final class CertificationDecisionTest extends TestCase
         }
     }
 
+    public function test_a_required_one_lets_in_and_refuses_as_each_state_counts_and_only_its_first_line_names_it(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([], [$this->level($this->building, [$this->sawCertification], [2])]);
+        // The same people are let in and refused, for the same reasons, as before the required one was named.
+        $expected = [
+            [null, false, [AccessReason::CertificationMissing], ['Table saw needed', 'Take Saw 101']],
+            [CertificationState::Current, true, [], ['Sam Rivera', 'Go ahead']],
+            [CertificationState::DueForRenewal, true, [], ['Sam Rivera', 'Cert expires soon']],
+            [CertificationState::Expired, false, [AccessReason::CertificationExpired], ['Cert expired', 'Take Saw again']],
+            [CertificationState::Lapsed, false, [AccessReason::CertificationMissing], ['Table saw needed', 'Take Saw 101']],
+            [CertificationState::Revoked, false, [AccessReason::CertificationMissing], ['Table saw needed', 'Take Saw 101']],
+        ];
+
+        foreach ($expected as [$state, $allowed, $reasons, $lines]) {
+            $this->certifications->standings = $state === null ? [] : [2 => $state];
+
+            $answer = $this->badge($this->building);
+
+            $label = $state->value ?? 'none';
+            $this->assertSame([$allowed, $reasons], [$answer->allowed, $answer->reasons], $label);
+            $this->assertSame($lines, self::lines(AccessWords::of($answer, 'Sam Rivera')), $label);
+        }
+    }
+
     public function test_a_required_one_comes_first_the_top_first_and_holds_whatever_else_is_held(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], [$this->level($this->building, [$this->orientation], [1, 2, 3]), $this->level($this->shop, [], [2, 3])]);
@@ -117,7 +141,7 @@ final class CertificationDecisionTest extends TestCase
 
         $this->assertSame([AccessReason::CertificationMissing], $answer->reasons, 'The required one, whatever else is held (MEM-5).');
         $this->assertSame($this->building, $answer->shortfalls[0]->area);
-        $this->assertSame(['Not certified', 'Orientation'], self::lines(AccessWords::of($answer, '')), 'Take and the course would not fit, so the name.');
+        $this->assertSame(['Orientation needed', 'Orientation'], self::lines(AccessWords::of($answer, '')), 'The required one by its name; take and the course would not fit, so the name.');
 
         $this->certifications->standings = [];
         $this->assertSame([$this->orientation, $this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $this->badge($this->saw)->shortfalls), 'The required one, then the tool\'s own.');

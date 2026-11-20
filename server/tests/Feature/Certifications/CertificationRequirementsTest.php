@@ -38,7 +38,8 @@ use Tests\Support\Badges\PhoneKey;
  * see; a tool's read names what it and the areas above it require and, to a person, what it
  * is to them; a certification still required is not deleted; and at a reader a member without the one the
  * building marks as required is refused as not certified until it is granted, and again once it is
- * revoked, whatever role they hold.
+ * revoked, whatever role they hold, the reader naming that certification where its name fits and saying
+ * not certified for a tool's own.
  */
 final class CertificationRequirementsTest extends CertificationsTestCase
 {
@@ -257,7 +258,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->travel(20)->seconds();
         $this->requireOnArea($admin['headers'], $building, [[$orientation, true]])->assertStatus(200);
         $refused = $scan();
-        $this->assertSame([false, 'certificationMissing', 'Not certified', 'Door walk-through'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line1'), $refused->json('line2')], 'Refused, though they hold every role there is.');
+        $this->assertSame([false, 'certificationMissing', 'Not certified', 'Door walk-through'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line1'), $refused->json('line2')], 'Refused, though they hold every role there is; its name and " needed" would not fit a line.');
 
         $holding = (string) $this->grant($admin['headers'], $member, $orientation)->assertStatus(200)->json('id');
         $this->travel(20)->seconds();
@@ -267,6 +268,38 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Left the doors propped open.'], $admin['headers'])->assertStatus(200);
         $this->travel(20)->seconds();
         $this->assertSame('certificationMissing', $scan()->json('reason'), 'A revocation stops it at the next check (CERT-9).');
+    }
+
+    public function test_a_reader_names_the_certification_the_building_requires_and_says_not_certified_for_a_tools_own(): void
+    {
+        $admin = $this->keeper();
+        $building = $this->area($admin['headers']);
+        $tool = $this->tool($admin['headers'], $building);
+        $door = $this->reader($admin['headers']);
+        $bench = $this->reader($admin['headers']);
+        $this->locate($admin['headers'], $door['id'], 'area', $building)->assertStatus(200);
+        $this->locate($admin['headers'], $bench['id'], 'tool', $tool)->assertStatus(200);
+        $required = $this->certification($admin['headers'], ['name' => 'Walk-through']);
+        $own = $this->certification($admin['headers'], ['name' => 'Lathe basics']);
+        $this->requireOnArea($admin['headers'], $building, [[$required, true]])->assertStatus(200);
+        $this->requireOnTool($admin['headers'], $tool, [$own])->assertStatus(200);
+        $member = $this->app->make(AccessCheckFixture::class)->inGoodStanding();
+        $phone = PhoneKey::make();
+        $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($member, $phone->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+        $scan = function (array $reader) use ($phone, $member, $enrollment): TestResponse {
+            $this->travel(20)->seconds();
+
+            return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1), 'action' => 'start'], $this->withKey($reader['key']))->assertStatus(200);
+        };
+        $seen = static fn (TestResponse $answer): array => [$answer->json('allowed'), $answer->json('reason'), $answer->json('line1'), $answer->json('line2')];
+
+        $this->assertSame([false, 'certificationMissing', 'Walk-through needed', 'Walk-through'], $seen($scan($door)), 'The building\'s required one, by its own name.');
+        $this->assertSame([false, 'certificationMissing', 'Walk-through needed', 'Walk-through'], $seen($scan($bench)), 'At the tool the building\'s required one comes first.');
+
+        $this->grant($admin['headers'], $member, $required)->assertStatus(200);
+        $this->assertTrue($scan($door)->json('allowed'));
+        $this->assertSame([false, 'certificationMissing', 'Not certified', 'Lathe basics'], $seen($scan($bench)), 'A tool\'s own keeps its words.');
     }
 
     public function test_at_a_shops_reader_a_holder_of_any_certification_attached_inside_it_comes_in_and_a_retired_tools_counts_for_nothing(): void

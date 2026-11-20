@@ -20,7 +20,8 @@ use App\Services\Access\AccessDecision;
  * says so, with the reason given with the mark as its second line, cut to fit. A class pass shown before
  * its window says when the next opens, on the organization's clock: the time alone that day, the day of
  * the week and the time within six days, and the month, the day and the time beyond. Each line is at most
- * {@see LONGEST} characters. A certification not held says so, and then `Take ` and the course that grants
+ * {@see LONGEST} characters. A certification not held says so, or, where an area on the way marks it as
+ * required, says its own name and ` needed` where that fits; and then `Take ` and the course that grants
  * it where that fits, otherwise the certification's name cut to fit; none held of an area's says so with
  * the area's name cut to fit; one expired says so, and then `Take ` and its refresher course where that
  * fits, otherwise to renew it. An allowed answer for a holder who is due says the certification expires
@@ -119,10 +120,27 @@ final readonly class AccessWords
                 ? new AccessLines('Birth date needed', 'Ask an admin')
                 : new AccessLines('Not old enough', $oldEnoughFrom === null ? 'Ask an admin' : "Ages {$oldEnoughFrom} and up"),
             AccessReason::GuardianRequired => new AccessLines('Guardian needed', $noGuardianOnRecord ? 'Ask an admin' : 'Guardian scans first'),
-            AccessReason::CertificationMissing => new AccessLines('Not certified', self::missing($shortfall)),
+            AccessReason::CertificationMissing => new AccessLines(self::needed($shortfall) ?? 'Not certified', self::missing($shortfall)),
             AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherCourse?->name) ?? 'Renew to use this'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };
+    }
+
+    /**
+     * The first line of a certification not held that an area on the way marks as required: its own name and
+     * ` needed`, where that fits a line; null for one a tool lists, for none held of an area's, and for a
+     * name that does not fit.
+     *
+     * @param  ?CertificationShortfall  $shortfall  What lacks; null where it is not known.
+     */
+    private static function needed(?CertificationShortfall $shortfall): ?string
+    {
+        if ($shortfall?->reason !== AccessReason::CertificationMissing || $shortfall->certification === null || $shortfall->area === null) {
+            return null;
+        }
+        $line = trim($shortfall->certification->name).' needed';
+
+        return mb_strlen($line) <= self::LONGEST ? $line : null;
     }
 
     /**

@@ -6,14 +6,19 @@ namespace Tests\Unit\Access;
 
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
+use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessWords;
+use App\Support\Access\CertificationShortfall;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23, EVT-34): each refusal's two lines word
  * for word, naming nobody; a class pass before its window says when the next opens on the organization's
- * clock, and a canceled class says so; an allowed answer's first line the display name, never split,
+ * clock, and a canceled class says so; a certification an area marks as required, not held, is named by
+ * its own name where that fits, and every other certification's words stay; an allowed answer's first line the display name, never split,
  * cut to fit with a mark at its end; and no line over twenty characters, whatever the name or the moment.
  */
 final class AccessWordsTest extends TestCase
@@ -158,10 +163,79 @@ final class AccessWordsTest extends TestCase
         }
     }
 
+    public function test_a_required_certification_not_held_is_named_where_its_name_and_needed_fit_a_line(): void
+    {
+        $building = self::area('Main building');
+        $expected = [
+            ['Walk-through', 'Tour', 'Walk-through needed', 'Take Tour'],
+            ['Walk-through', null, 'Walk-through needed', 'Walk-through'],
+            [' Walk-through ', null, 'Walk-through needed', 'Walk-through'],
+            ['Shop practice', 'Tour', 'Shop practice needed', 'Take Tour'],
+            ['Shop practices', 'Tour', 'Not certified', 'Take Tour'],
+            ['Shop practices', null, 'Not certified', 'Shop practices'],
+        ];
+
+        foreach ($expected as [$name, $course, $line1, $line2]) {
+            $lines = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, self::certification($name, $course), $building));
+
+            $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2], $name);
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));
+        }
+        $this->assertSame(AccessWords::LONGEST, mb_strlen('Shop practice needed'), 'The name that fits exactly.');
+    }
+
+    public function test_a_tools_certification_an_areas_any_one_of_and_an_expired_one_keep_their_words(): void
+    {
+        $certification = self::certification('Walk-through', 'Tour');
+        $area = self::area('Wood shop');
+
+        $tool = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, $certification, null));
+        $anyOne = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, null, $area, [$certification]));
+        $expired = AccessWords::refusal(AccessReason::CertificationExpired, shortfall: new CertificationShortfall(AccessReason::CertificationExpired, $certification, $area));
+
+        $this->assertSame(['Not certified', 'Take Tour'], [$tool->line1, $tool->line2], 'A tool\'s own.');
+        $this->assertSame(['Not certified', 'Wood shop'], [$anyOne->line1, $anyOne->line2], 'None held of an area\'s.');
+        $this->assertSame(['Cert expired', 'Renew to use this'], [$expired->line1, $expired->line2], 'A required one expired.');
+    }
+
     public function test_a_refusal_never_carries_the_empty_reason(): void
     {
         $this->expectException(\LogicException::class);
 
         AccessWords::refusal(AccessReason::None);
+    }
+
+    /**
+     * An area with a name.
+     *
+     * @param  string  $name  Its name.
+     */
+    private static function area(string $name): Area
+    {
+        $area = new Area;
+        $area->name = $name;
+
+        return $area;
+    }
+
+    /**
+     * A certification with the course that grants it and no refresher.
+     *
+     * @param  string  $name  Its name.
+     * @param  ?string  $course  The name of the course that grants it; null for none.
+     */
+    private static function certification(string $name, ?string $course): Certification
+    {
+        $certification = new Certification;
+        $certification->name = $name;
+        $granting = null;
+        if ($course !== null) {
+            $granting = new Course;
+            $granting->name = $course;
+        }
+        $certification->setRelation('course', $granting);
+        $certification->setRelation('refresherCourse', null);
+
+        return $certification;
     }
 }
