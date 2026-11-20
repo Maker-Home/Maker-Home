@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SignIn;
 
+use App\Models\SignIn\SignInSession;
+use App\Support\Api\Page;
+use Carbon\CarbonImmutable;
+
 /**
- * One page of a person's personal tokens (docs/design.md API-18, API-5).
+ * One page of personal tokens (docs/design.md API-18, API-5): one person's, or every person's the caller
+ * is shown.
  */
 final readonly class PersonalTokenList
 {
@@ -17,4 +22,15 @@ final readonly class PersonalTokenList
         public array $items,
         public ?string $nextCursor,
     ) {}
+
+    /**
+     * The answer for a page of tokens' sessions.
+     *
+     * @param  Page<SignInSession>  $page  The page, each token with its person loaded.
+     * @param  array<int, CarbonImmutable>  $usedAt  When each was last used, by its row key; one never used left out.
+     */
+    public static function of(Page $page, array $usedAt): self
+    {
+        return new self(array_map(static fn (SignInSession $token): PersonalToken => PersonalToken::of($token, $usedAt[$token->id] ?? null), $page->items), $page->nextCursor);
+    }
 }

@@ -324,13 +324,26 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * When the session was last used, or null when it never has been: a personal token not yet used.
+     * When each of some sessions was last used, in one statement however many there are: a list's page.
      *
-     * @param  SignInSession  $session  The session.
+     * @param  list<SignInSession>  $sessions  The sessions.
+     * @return array<int, CarbonImmutable> By each session's row key; a session never used is left out.
      */
-    public function usedAt(SignInSession $session): ?CarbonImmutable
+    public function usedAtOfMany(array $sessions): array
     {
-        return $this->stamp($session)['last_used_at'];
+        if ($sessions === []) {
+            return [];
+        }
+        $used = [];
+        $rows = $this->working->table(WorkingTable::SignInSessionUses)
+            ->whereIn('sign_in_session_id', array_map(static fn (SignInSession $session): int => $session->id, $sessions))
+            ->whereNotNull('last_used_at')->get(['sign_in_session_id', 'last_used_at']);
+        foreach ($rows as $row) {
+            /** @var object{sign_in_session_id: int|string, last_used_at: string} $row */
+            $used[(int) $row->sign_in_session_id] = CarbonImmutable::parse($row->last_used_at)->utc();
+        }
+
+        return $used;
     }
 
     /**

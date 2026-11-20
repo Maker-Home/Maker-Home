@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\SignIn;
 
 use App\Http\Requests\PagedListRequest;
-use App\Http\Resources\SignIn\PersonalToken;
 use App\Http\Resources\SignIn\PersonalTokenList;
 use App\Models\People\Person;
-use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\PersonalTokenService;
 use App\Services\SignIn\SignInSessionService;
 use App\Support\Refusal;
 
 /**
- * List a person's personal tokens (docs/design.md API-18, SEC-21): each with its name, when it was made
- * and last used, and when it ends. The tokens themselves are never listed.
+ * List a person's personal tokens (docs/design.md API-18, SEC-21): each with whose it is, its name, when it
+ * was made and last used, and when it ends, the newest first. The tokens themselves are never listed.
  */
 final readonly class ListPersonalTokens
 {
@@ -42,6 +40,6 @@ final readonly class ListPersonalTokens
             return $page;
         }
 
-        return new PersonalTokenList(array_map(fn (SignInSession $token): PersonalToken => PersonalToken::of($token, $this->sessions->usedAt($token)), $page->items), $page->nextCursor);
+        return PersonalTokenList::of($page, $this->sessions->usedAtOfMany($page->items));
     }
 }

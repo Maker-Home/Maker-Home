@@ -255,11 +255,12 @@ final class ContractAnswers
     /**
      * A personal token.
      *
+     * @param  ?array<string, string>  $person  Whose it is, as a person's summary; a sample member when not given.
      * @return array<string, mixed>
      */
-    public static function personalToken(string $word, string $name): array
+    public static function personalToken(string $word, string $name, ?array $person = null): array
     {
-        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'expiresAt' => '2030-04-15T09:30:00Z', 'scopes' => ['everything']];
+        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'person' => $person ?? self::personSummary('tokenHolder', 'Example Member'), 'name' => $name, 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'expiresAt' => '2030-04-15T09:30:00Z', 'scopes' => ['everything']];
     }
 
     /**

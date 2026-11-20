@@ -29,6 +29,7 @@ final class OperationReauthentications
         'listSignInSessions' => Reauthentication::None,
         'endAllSignInSessions' => Reauthentication::None,
         'endSignInSession' => Reauthentication::None,
+        'listAllPersonalTokens' => Reauthentication::None,
         'requestReauthentication' => Reauthentication::None,
         'readCurrentToken' => Reauthentication::None,
         'revokeCurrentToken' => Reauthentication::None,

@@ -9,8 +9,15 @@
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
     It is marked a page (data-mh-page): its save answers with the key's value shown once, on a page of
     its own, never redrawn into this one.
+
+    Under the keys, the Personal tokens section, the part personalTokensList: every person's personal
+    token the caller is shown ($tokens, a page of them, or the refusal of the read), a page at a time by its
+    own cursor, each with whose it is (a link to their page), what it may do in the words of $tokenWords,
+    and Revoke behind an "are you sure" box that acts in place and draws the section again. For a caller
+    without the permission to revoke sign-ins nothing was read ($tokens null), and the section says so.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+@use('App\Support\Api\ShownRefusal')
 @php
     $chosen = [];
     foreach (['quiet' => $quiet, 'revoked' => $revoked, 'readsPersonalData' => $readsPersonalData, 'outlivesMaker' => $outlivesMaker] as $filter => $value) {
@@ -85,5 +92,34 @@
             </x-table>
         @endif
         <x-admin.pager target="keysList" :cursor="$keys->nextCursor" label="Pages of the keys" footer />
+    </x-card>
+    <x-card title="Personal tokens" id="personalTokensTitle" part="personalTokensList" flush testid="personalTokens" class="mt-3">
+        @if ($tokens === null)
+            <div class="card-body">
+                <p class="mb-0 text-secondary" data-testid="personalTokensNeedPermission">Needs permission to revoke sign-ins.</p>
+            </div>
+        @elseif ($tokens instanceof ShownRefusal)
+            <div class="card-body"><x-refusal :refusal="$tokens" /></div>
+        @elseif ($tokens->items === [])
+            <x-empty testid="noAllPersonalTokens">No personal tokens.</x-empty>
+        @else
+            <x-table label="Personal tokens" :headings="['Person', 'Name', 'What it may do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
+                @foreach ($tokens->items as $personalToken)
+                    <tr>
+                        <td><a href="{{ route('admin.people.show', ['personId' => $personalToken->person->id]) }}">{{ $personalToken->person->name }}</a></td>
+                        <x-admin.personal-token-cells :token="$personalToken" :words="$tokenWords" />
+                        <td>
+                            <x-confirm-action :id="'revokeToken-'.$personalToken->id" testid="revokeToken" small label="Revoke" confirm="Revoke" :level="3"
+                                              :title="'Revoke '.$personalToken->person->name.'\'s token '.$personalToken->name.'?'"
+                                              :action="route('admin.keys.revokePersonalToken', ['personId' => $personalToken->person->id, 'personalTokenId' => $personalToken->id])" method="delete"
+                                              target="personalTokensList">
+                                <p class="mb-0">Scripts that use it stop working at once. {{ $personalToken->person->name }} is told.</p>
+                            </x-confirm-action>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+            <x-admin.pager target="personalTokensList" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />
+        @endif
     </x-card>
 </x-layouts.admin>

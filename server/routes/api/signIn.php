@@ -19,6 +19,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\SignIn\ChangeClient;
 use App\Http\Controllers\Api\SignIn\EndAllSignInSessions;
 use App\Http\Controllers\Api\SignIn\EndSignInSession;
+use App\Http\Controllers\Api\SignIn\ListAllPersonalTokens;
 use App\Http\Controllers\Api\SignIn\ListClients;
 use App\Http\Controllers\Api\SignIn\ListPersonalTokens;
 use App\Http\Controllers\Api\SignIn\ListPersonalTokenScopes;
@@ -88,6 +89,14 @@ Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class,
 Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($revoke());
 
 Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($revoke());
+// Every person's live tokens, for a caller who holds the permission apart from any one person: each row only
+// where the caller is shown that person's sign-in, by the same rule the path's person is asked (API-18).
+Route::get('/personalTokens', [ListAllPersonalTokens::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersSignInRevoke),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::get('/people/{personId}/personalTokenScopes', [ListPersonalTokenScopes::class, '__invoke'])->middleware($own());
 // Making a personal token asks a reauthentication each time (R63), and no personal token or key makes one (PRM-14).
 Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([

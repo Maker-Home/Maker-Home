@@ -83,11 +83,7 @@
                 <x-table label="Their personal access tokens" :headings="['Name', 'What it may do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                     @foreach ($signIns['tokens']->items as $personalToken)
                         <tr>
-                            <td>{{ $personalToken->name }}</td>
-                            <td data-testid="tokenCanDo">{{ $signIns['choices']->say($personalToken->scopes, false) }}</td>
-                            <td>{{ $moments->show($personalToken->createdAt) }}</td>
-                            <td>{{ $moments->show($personalToken->lastUsedAt, 'Not used yet') }}</td>
-                            <td>{{ $moments->show($personalToken->expiresAt, 'No expiration') }}</td>
+                            <x-admin.personal-token-cells :token="$personalToken" :words="$signIns['choices']" />
                             <td>
                                 <x-confirm-action :id="'revokeToken-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke" :level="3"
                                                   :action="route('admin.sessions.personRevokeToken', ['personId' => $person->id, 'personalTokenId' => $personalToken->id])" method="delete"

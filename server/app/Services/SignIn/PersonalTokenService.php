@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
 use App\Http\Middleware\ChangesCredentials;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -52,6 +55,7 @@ final readonly class PersonalTokenService
      * @param  CursorPager  $pager  Pages the list.
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
+     * @param  VisibleClassesOfMany  $visible  Whose sign-in the caller is shown, for the list of every token.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -62,6 +66,7 @@ final readonly class PersonalTokenService
         private CursorPager $pager,
         private PersonalTokenScopesColumn $scopesColumn,
         private HookAnnouncer $hooks,
+        private VisibleClassesOfMany $visible,
     ) {}
 
     /**
@@ -152,7 +157,7 @@ final readonly class PersonalTokenService
     }
 
     /**
-     * One page of a person's personal tokens that have not ended, the newest first.
+     * One page of a person's personal tokens that have not ended, the newest first, each with its person.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -160,12 +165,36 @@ final readonly class PersonalTokenService
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->ofPerson($person)->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT))
-            ->orderByDesc('id');
+        return $this->pageOf($this->live()->where('person_id', $person->id), $page);
+    }
 
-        /** @var Page<SignInSession>|Refusal */
-        return $this->pager->page($query, $page);
+    /**
+     * One page of every personal token that has not ended, the newest first, each with its person, kept
+     * to the people whose sign-in the caller is shown (SEC-10): the tokens of anyone else are left out
+     * before the list is paged, so its pages and cursors count nobody else. A page costs a fixed number of
+     * statements however many rows it holds: the people who hold a live token, what the caller sees of
+     * them, the page, and its people.
+     *
+     * @param  ?string  $personId  Only this person's tokens, by their public id; null for everyone's. An id
+     *                             that names nobody, or a person the caller is not shown, gives an empty page.
+     * @param  PageRequest  $page  The page asked for.
+     * @param  Caller  $caller  Who asks.
+     * @return Page<SignInSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function pageOfEveryone(?string $personId, PageRequest $page, Caller $caller): Page|Refusal
+    {
+        $holders = Person::query()->whereIn('id', $this->live()->select('person_id'));
+        if ($personId !== null) {
+            $holders->where('public_id', $personId);
+        }
+        $people = array_values($holders->get()->all());
+        $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, $people);
+        $shown = array_values(array_map(
+            static fn (Person $person): int => $person->id,
+            array_filter($people, static fn (Person $person): bool => in_array(VisibilityClass::SignIn, $seen[$person->public_id] ?? [], true)),
+        ));
+
+        return $this->pageOf($this->live()->whereIn('person_id', $shown), $page);
     }
 
     /**
@@ -201,6 +230,34 @@ final readonly class PersonalTokenService
     {
         return SignInSession::query()->where('person_id', $person->id)
             ->where('type', SignInSessionType::PersonalToken->value)->whereNull('ended_at');
+    }
+
+    /**
+     * The personal tokens that are live now: not ended, not revoked and not past their end. The one
+     * condition both lists keep, so they never differ.
+     *
+     * @return Builder<SignInSession>
+     */
+    private function live(): Builder
+    {
+        return SignInSession::query()->where('type', SignInSessionType::PersonalToken->value)->whereNull('ended_at')
+            ->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT));
+    }
+
+    /**
+     * One page of some live tokens, the newest first, each with its person read for the whole page at once.
+     *
+     * @param  Builder<SignInSession>  $tokens  The tokens.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<SignInSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    private function pageOf(Builder $tokens, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $tokens->with('person')->orderByDesc('id');
+
+        /** @var Page<SignInSession>|Refusal */
+        return $this->pager->page($query, $page);
     }
 
     /**

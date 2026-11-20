@@ -355,6 +355,37 @@ final readonly class ApiClient
     }
 
     /**
+     * List every personal token there is.
+     *
+     * `GET /api/v1/personalTokens`, permission members.signIn.revoke.
+     *
+     * @param  string|null  $personId  Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAllPersonalTokens(?string $personId = null, ?string $cursor = null, ?int $limit = null): PersonalTokenList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/personalTokens', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonalTokenList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Ask for a reauthentication for one operation.
      *
      * `POST /api/v1/reauthenticationRequests`, permission members.signIn.own.

@@ -339,6 +339,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->assertControlsDisabledNotLeftOut('/admin/keys', [PermissionKey::SystemIntegrationKeyView], function (): void {
             $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/personalTokens', 200, A::list([]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/keys/'.A::id('door'), [PermissionKey::SystemIntegrationKeyView], function (): void {
             $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
