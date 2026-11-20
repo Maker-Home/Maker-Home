@@ -207,6 +207,25 @@ final readonly class Tools
      */
     public function page(PageRequest $page, ?array $within, ?array $inAreas, ?bool $inService): Page|Refusal
     {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $this->listQuery($within, $inAreas, $inService);
+
+        /** @var Page<Tool>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The query of every tool the list's filters keep, retired ones included, by name and then by row key,
+     * so the order is total. The list pages it, and the tools' report reads its rows through it
+     * (docs/design.md REP-3), so a view of the list keeps to what the list does.
+     *
+     * @param  ?list<int>  $within  Only tools in these areas, by row key; null for every tool.
+     * @param  ?list<int>  $inAreas  Only tools in these areas, by row key, an area and every area inside it; null for any.
+     * @param  ?bool  $inService  Only tools in service, or only those out of it, each read up the tree; null for both.
+     * @return Builder<Tool>
+     */
+    public function listQuery(?array $within, ?array $inAreas, ?bool $inService): Builder
+    {
         $query = Tool::query();
         foreach ([$within, $inAreas] as $keys) {
             if ($keys !== null) {
@@ -217,11 +236,8 @@ final readonly class Tools
             $marked = '(tools.out_of_service_since IS NOT NULL OR '.AreaTreeSql::markedFrom('tools.area_id').')';
             $query->whereRaw(($inService ? 'NOT ' : '').$marked);
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('name')->orderBy('id');
 
-        /** @var Page<Tool>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderBy('name')->orderBy('id');
     }
 
     /**
