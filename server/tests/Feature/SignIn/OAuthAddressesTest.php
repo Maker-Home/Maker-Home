@@ -451,6 +451,8 @@ final class OAuthAddressesTest extends SignInTestCase
 
     public function test_a_key_that_is_not_live_is_answered_invalid_client_and_counted_as_a_refused_credential(): void
     {
+        // The two calls must fall in one minute of the clock, since failures are counted by the minute.
+        $this->freezeTime();
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1);
         $address = '2001:db8:a:'.bin2hex(random_bytes(2)).'::1';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
