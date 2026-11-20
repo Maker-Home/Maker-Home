@@ -14,6 +14,7 @@ use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\Events\RecordWhatClassesRanAt;
+use App\Services\Courses\CoursePictures;
 use App\Services\EventGround\EventAreas;
 use App\Services\Events\ClassScheduledNotice;
 use App\Services\Events\EventInstructorReferenceHolder;
@@ -76,6 +77,7 @@ final class EventsServiceProvider extends ServiceProvider
             $app->make(ConnectionResolverInterface::class),
             $app->make(HookAnnouncer::class),
             $app->make(EventPicturesTable::class),
+            $app->make(CoursePictures::class),
         ));
     }
 

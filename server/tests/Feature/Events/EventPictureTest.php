@@ -149,7 +149,7 @@ final class EventPictureTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/managedEvents/'.$draft->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('event.picture.id', $replaced);
     }
 
-    public function test_both_writes_need_the_permission_to_manage_events_and_change_nothing_without_it(): void
+    public function test_both_writes_need_the_permission_to_change_the_events_text_and_change_nothing_without_it(): void
     {
         $this->freezeTime();
         $event = $this->event('Open night');
@@ -158,9 +158,11 @@ final class EventPictureTest extends EventsTestCase
         $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]);
         [, $token] = $this->signedInWithPersonalToken([Permission::EventsEventViewAll]);
 
-        foreach ([$reader, KeysAlone::headers($unable), $token] as $headers) {
-            $this->set($event, self::png(5, 5), $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->remove($event, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        // A person who neither teaches the event nor holds the permission is answered as for an event that
+        // does not exist, since teaching it would give it; a key, which teaches nothing, is told it is missing.
+        foreach (['a reader' => [$reader, 404, 'notFound'], 'a key' => [KeysAlone::headers($unable), 403, 'permissionMissing'], 'a personal token' => [$token, 404, 'notFound']] as $who => [$headers, $status, $code]) {
+            $this->assertSame([$status, $code], [$this->set($event, self::png(5, 5), $headers)->getStatusCode(), $this->set($event, self::png(5, 5), $headers)->json('error.code')], $who);
+            $this->assertSame([$status, $code], [$this->remove($event, $headers)->getStatusCode(), $this->remove($event, $headers)->json('error.code')], $who);
         }
         $this->set($event, self::png(5, 5), [])->assertStatus(401);
         $this->remove($event, [])->assertStatus(401);
@@ -172,7 +174,7 @@ final class EventPictureTest extends EventsTestCase
     {
         $this->freezeTime();
         $event = $this->event('Open night');
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventTextEdit]);
 
         $id = $this->idOf($this->set($event, self::png(6, 4), KeysAlone::headers($made))->assertStatus(200));
 
@@ -188,7 +190,7 @@ final class EventPictureTest extends EventsTestCase
         $event = $this->event('Open night');
         $person = $this->withFactor();
         $token = $this->callers->withPersonalToken($person)['headers'];
-        $this->give($person, [Permission::EventsEventManage]);
+        $this->give($person, [Permission::EventsEventTextEdit]);
 
         $id = $this->idOf($this->set($event, self::png(6, 4), $token)->assertStatus(200));
 

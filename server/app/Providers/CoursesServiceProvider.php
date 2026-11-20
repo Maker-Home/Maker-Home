@@ -15,19 +15,27 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Services\Courses\CourseActiveInstructorReferenceHolder;
 use App\Services\Courses\CourseActiveInstructors;
 use App\Services\Courses\CourseActiveInstructorsTable;
+use App\Services\Courses\CourseClassChanges;
 use App\Services\Courses\CourseInstructorCheck;
 use App\Services\Courses\CoursePathResolver;
+use App\Services\Courses\CoursePicturePathResolver;
+use App\Services\Courses\CoursePictures;
+use App\Services\Courses\CoursePicturesTable;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
 use App\Services\Courses\CourseStudentSets;
 use App\Services\Courses\RosterScopeColumn;
 use App\Services\Courses\RosterTypeColumn;
+use App\Services\Files\StoredFiles;
 use App\Support\Api\PathRecords;
 use App\Support\Courses\CourseSettings;
+use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -35,8 +43,10 @@ use Illuminate\Support\ServiceProvider;
  * their defaults and their lines for the age bands.
  *
  * It answers the courses to the other parts through {@see CourseBook}, and who may teach each through
- * {@see CourseInstructorList}, whom their instructors see through {@see CourseStudents}, makes a person newly certified to teach a course active for it
- * ({@see NewlyCertified}), and resolves the path parameter `courseId`, which names its record. A merge of
+ * {@see CourseInstructorList}, whom their instructors see through {@see CourseStudents}, makes a person newly
+ * certified to teach a course active for it ({@see NewlyCertified}), and resolves the path parameters
+ * `courseId`, which names its record, and `coursePictureId`, its picture, whose purpose it declares
+ * ({@see CoursePictures}). A merge of
  * two people moves who is active for each course. It declares how few active instructors a course may have
  * before it needs more (EVT-41), a whole number never under zero.
  */
@@ -55,11 +65,20 @@ final class CoursesServiceProvider extends ServiceProvider
         $this->app->singleton(RosterTypeColumn::class);
         $this->app->singleton(RosterScopeColumn::class);
         $this->app->singleton(CourseStudents::class, CourseStudentSets::class);
+        $this->app->singleton(CoursePicturesTable::class);
+        // Makes the file store only when a file is asked for, so a part that takes it as it is made never
+        // makes the store early.
+        $this->app->bind(CoursePictures::class, static fn (Application $app): CoursePictures => new CoursePictures(
+            static fn (): StoredFiles => $app->make(StoredFiles::class),
+            $app->make(ConnectionResolverInterface::class),
+            $app->make(CourseClassChanges::class),
+            $app->make(CoursePicturesTable::class),
+        ));
     }
 
     /**
-     * Declare the part's setting with its check and the path parameter, offer the courses to search, and
-     * hold who is active for each course as references to people.
+     * Declare the part's setting with its check, the path parameters and the pictures' purpose, offer the
+     * courses to search, and hold who is active for each course as references to people.
      */
     public function boot(): void
     {
@@ -69,6 +88,8 @@ final class CoursesServiceProvider extends ServiceProvider
         }
         $this->app->make(SettingChecks::class)->add(CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, SettingChecks::atLeast(0));
         $this->app->make(PathRecords::class)->register('courseId', fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
+        $this->app->make(PathRecords::class)->register('coursePictureId', fn (): PathRecordResolver => $this->app->make(CoursePicturePathResolver::class));
+        $this->app->make(FilePurposes::class)->declare(CoursePictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CourseActiveInstructorReferenceHolder::class));
     }

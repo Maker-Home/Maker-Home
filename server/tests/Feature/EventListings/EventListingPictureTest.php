@@ -8,8 +8,11 @@ use App\Contracts\Capabilities\EventListingRequest;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Models\Courses\Course;
+use App\Models\Courses\CoursePicture;
 use App\Models\Events\Event;
 use App\Models\Events\EventPicture;
+use App\Services\Courses\CoursePictures;
 use App\Services\Events\EventPictures;
 use App\Support\Integrations\InstalledPlugin;
 use Tests\ApiTestCase;
@@ -19,8 +22,8 @@ use Tests\Support\Files\LocalStorageInTest;
  * A listing carries its event's picture (docs/design.md EVT-38, EVT-13, EVT-2): a publisher is handed it by
  * the frontend's address of it, with its media type, width and height, and a new picture is a change it is
  * posted again; a transport, whose post shows no picture, posts nothing for it; an event for members is
- * listed in the short form, with none; and a listing that waits to be posted by hand gives the picture
- * beside its words. On a local disk store of files in the test's own plugin folders.
+ * listed in the short form, with none; a class is listed with its course's picture, at the class's own
+ * address; and a listing that waits to be posted by hand gives the picture beside its words. On a local disk store of files in the test's own plugin folders.
  */
 final class EventListingPictureTest extends EventListingsTestCase
 {
@@ -55,6 +58,22 @@ final class EventListingPictureTest extends EventListingsTestCase
         $this->assertCount(1, $this->outbox->to($place), 'A transport\'s post shows no picture, so it posts nothing for one.');
     }
 
+    public function test_a_class_is_listed_with_its_courses_picture_at_the_classs_address(): void
+    {
+        $publisher = $this->publisher();
+        $facts = $this->ground->membersCourse($this->money(0), 10);
+        $class = $this->event('Sewing class', ['courseId' => $facts->id, 'audience' => EventAudience::Everyone, 'registration' => EventRegistration::None, 'prices.member' => null, 'prices.nonmember' => null, 'description' => null]);
+        $course = $this->stored(Course::class)->where('public_id', $facts->id)->sole();
+        $picture = $this->picture(null, 24, 12, $course);
+
+        $this->announce(HookName::EventPublished, $class);
+        $this->work([$class]);
+
+        $handed = $this->lastListing($publisher)->picture;
+        $this->assertNotNull($handed);
+        $this->assertSame([self::FRONTEND.'/events/'.$class->public_id.'/pictures/'.$picture->public_id, 24, 12], [$handed->address, $handed->width, $handed->height]);
+    }
+
     public function test_an_event_for_members_is_listed_with_no_picture(): void
     {
         $publisher = $this->publisher();
@@ -87,19 +106,20 @@ final class EventListingPictureTest extends EventListingsTestCase
     }
 
     /**
-     * Give an event a picture, as the events part sets it.
+     * Give a general event a picture, as the events part sets it, or a course one, as the courses part does.
      *
-     * @param  Event  $event  The event.
+     * @param  ?Event  $event  The event; null where the course is given one.
      * @param  int  $width  Its width in pixels.
      * @param  int  $height  Its height in pixels.
+     * @param  ?Course  $course  The course given one; null for the event.
      */
-    private function picture(Event $event, int $width, int $height): EventPicture
+    private function picture(?Event $event, int $width, int $height, ?Course $course = null): EventPicture|CoursePicture
     {
         $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
         $file = new \SplTempFileObject;
         $file->fwrite("\x89PNG\r\n\x1A\n".$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0)).$chunk('IDAT', (string) gzcompress(str_repeat("\0".str_repeat("\xFF\x80\x00", $width), $height))).$chunk('IEND', ''));
         $file->rewind();
-        $set = $this->app->make(EventPictures::class)->set($event, $file);
+        $set = $course !== null ? $this->app->make(CoursePictures::class)->set($course, $file) : ($event === null ? null : $this->app->make(EventPictures::class)->set($event, $file));
         $this->assertIsArray($set);
 
         return $set[0];

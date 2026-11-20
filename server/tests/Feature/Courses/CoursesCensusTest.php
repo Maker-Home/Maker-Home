@@ -9,6 +9,7 @@ use App\Models\Courses\CourseAccessArea;
 use App\Models\Courses\CourseAccessTool;
 use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
+use App\Models\Courses\CoursePicture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
@@ -22,10 +23,10 @@ use Tests\TestCase;
 final class CoursesCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['courses', 'course_age_lines', 'course_access_areas', 'course_access_tools'];
+    private const array TABLES = ['courses', 'course_age_lines', 'course_access_areas', 'course_access_tools', 'course_pictures'];
 
     /** The part's record models. */
-    private const array MODELS = [Course::class, CourseAgeLine::class, CourseCategoryLink::class, CourseAccessArea::class, CourseAccessTool::class];
+    private const array MODELS = [Course::class, CourseAgeLine::class, CourseCategoryLink::class, CourseAccessArea::class, CourseAccessTool::class, CoursePicture::class];
 
     public function test_every_courses_model_declares_every_column_and_reference(): void
     {

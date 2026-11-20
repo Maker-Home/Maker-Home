@@ -1247,6 +1247,32 @@ enum Permission: string
      */
     case EventsClassSchedule = 'events.class.schedule';
 
+    /**
+     * Change the text about a general event and its picture, and nothing else of it: not its price, its
+     * seats, its refund terms, whether it is private or where it is posted. An instructor of the event holds
+     * it for that event alone. A class's text and picture are its course's.
+     *
+     * @see docs/design.md EVT-11, EVT-38, PRM-15
+     */
+    case EventsEventTextEdit = 'events.eventText.edit';
+
+    /**
+     * Change a course's description and its picture, and nothing else of it: not its name, its rules, its
+     * prices, its seats or its categories. A person on the course's list of instructors holds it for that
+     * course alone.
+     *
+     * @see docs/design.md EVT-1, EVT-11, EVT-38, POR-12
+     */
+    case EventsCourseTextEdit = 'events.courseText.edit';
+
+    /**
+     * Send a message to the people registered for an event, by email: one blast to the computed list of its
+     * registrants. An instructor of the class holds it for that class alone.
+     *
+     * @see docs/design.md EVT-11, MSG-3, MSG-4, PRM-15
+     */
+    case EventsRegistrantMessageSend = 'events.registrantMessage.send';
+
     // The registrations part.
 
     /**
@@ -1906,7 +1932,10 @@ enum Permission: string
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead,
-            self::EventsClassSchedule => Area::Events,
+            self::EventsClassSchedule,
+            self::EventsEventTextEdit,
+            self::EventsCourseTextEdit,
+            self::EventsRegistrantMessageSend => Area::Events,
             // The registrations part.
             self::EventsRegistrationRegister,
             self::EventsRegistrationView,
@@ -2188,6 +2217,11 @@ enum Permission: string
             self::EventsEventRead,
             // An instructor of a course schedules a class of it through a relationship alone.
             self::EventsClassSchedule => Level::None,
+            // An instructor of an event changes its text and messages its registrants, and so does whoever
+            // manages events; an instructor of a course changes its text, and so does whoever manages courses.
+            self::EventsEventTextEdit,
+            self::EventsCourseTextEdit,
+            self::EventsRegistrantMessageSend => Level::Manage,
             // The registrations part: a person registers and cancels their own through a relationship
             // alone; a role that views events reads every person's registrations, and a role that
             // manages events cancels every registration.
@@ -2368,6 +2402,11 @@ enum Permission: string
             self::EventsDemandView => [Relationship::CourseInstructor],
             // A person reads what they may schedule, and an instructor of a course schedules a class of it.
             self::EventsClassSchedule => [Relationship::Own, Relationship::CourseInstructor],
+            // An instructor of a class changes its text and messages its registrants, for that class alone.
+            self::EventsEventTextEdit,
+            self::EventsRegistrantMessageSend => [Relationship::Instructor],
+            // A person on a course's list of instructors changes its description and picture, for that course alone.
+            self::EventsCourseTextEdit => [Relationship::CourseInstructor],
             // The registrations part.
             // A registration's links reach the one registration each was issued for (SEC-32).
             self::EventsRegistrationRegister => [Relationship::Own, Relationship::Guardian],

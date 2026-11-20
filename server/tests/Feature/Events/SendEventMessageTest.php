@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\MailingLists\MailingListType;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Blasts\Blast;
+use App\Models\MailingLists\MailingList;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Services\Events\EventBook;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+
+/**
+ * A message to the people registered for an event (docs/design.md EVT-11, MSG-3, MSG-4, MSG-8): one blast,
+ * its send ordered at once, to the computed list of the event's registrants, found and not made again by
+ * the next message. A repeat with the same key sends once. The send reaches each person registered and the
+ * guardians of one under 18, and nobody once the event is canceled. The answer counts whom it reaches and
+ * names nobody registered, and the blast is listed among the admins' blasts with its maker.
+ */
+final class SendEventMessageTest extends InstructorClassActsTestCase
+{
+    public function test_a_message_is_one_blast_to_the_events_computed_list_found_and_not_made_again(): void
+    {
+        [$event, $teacher] = $this->taughtEvent();
+        $this->registered($event);
+        $this->registered($event);
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $first = $this->message($event, $as)->assertStatus(201)->assertJsonPath('status', 'scheduled')
+            ->assertJsonPath('channels', ['email'])->assertJsonPath('recipientCounts', [['channel' => 'email', 'recipients' => 2]])
+            ->assertJsonPath('sendOrderedBy.id', $teacher->public_id);
+        $this->assertStringContainsString('no-store', (string) $first->headers->get('Cache-Control'));
+        $second = $this->message($event, $as, subject: 'One more thing')->assertStatus(201);
+
+        $lists = $this->stored(MailingList::class)->where('people_set', PeopleSetKey::EventRegistrants->value)->where('people_set_record', $event->public_id)->get()->all();
+        $this->assertCount(1, $lists, 'The list is made once for the event.');
+        $this->assertSame([MailingListType::Computed, 'Sample class for ages: registrants'], [$lists[0]->type, $lists[0]->name]);
+        foreach ([$first, $second] as $answer) {
+            $blast = $this->blast((string) $answer->json('id'));
+            $this->assertSame([$teacher->id, $teacher->id], [$blast->made_by_person_id, $blast->ordered_by_person_id]);
+            $this->assertSame([$lists[0]->public_id], array_map(static fn (array $list): string => (string) $list['id'], (array) $answer->json('lists')));
+        }
+        [, $admin] = $this->signedIn([Permission::MessagesBlastView]);
+        $listed = array_map(static fn (array $row): string => (string) $row['id'], (array) $this->callOperation('GET', '/api/v1/blasts', headers: $admin)->assertStatus(200)->json('items'));
+        $this->assertContains($first->json('id'), $listed, 'It is listed among the admins\' blasts.');
+    }
+
+    public function test_a_repeat_with_the_same_key_sends_once(): void
+    {
+        [$event, $teacher] = $this->taughtEvent();
+        $this->registered($event);
+        [, $as] = $this->signedIn(person: $teacher);
+        $before = $this->stored(Blast::class)->count();
+
+        $key = 'message-'.$this->unknownId()->value;
+        $first = $this->message($event, $as, $key)->assertStatus(201);
+        $again = $this->message($event, $as, $key)->assertStatus(201);
+
+        $this->assertSame($first->json('id'), $again->json('id'));
+        $this->assertSame($before + 1, $this->stored(Blast::class)->count());
+    }
+
+    public function test_the_send_reaches_each_registrant_and_the_guardian_of_one_under_18_and_not_the_instructor(): void
+    {
+        [$event, $teacher] = $this->taughtEvent();
+        $adult = $this->member();
+        $this->registered($event, $adult);
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(12);
+        $this->registrations->registered($event, $child, [], $guardian);
+        $this->confirmEmail($guardian);
+        $this->confirmEmail($child);
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $sent = $this->message($event, $as)->assertStatus(201)->assertJsonPath('recipientCounts.0.recipients', 3);
+        $this->tick();
+
+        $expected = [$adult->id, $child->id, $guardian->id];
+        sort($expected);
+        $this->assertSame($expected, $this->reached($this->blast((string) $sent->json('id'))));
+    }
+
+    public function test_a_canceled_event_reaches_nobody_and_takes_no_new_message(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(10));
+        $this->registered($event);
+        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        $sent = $this->message($event, $admin)->assertStatus(201);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The room flooded.'));
+        $before = $this->stored(Blast::class)->count();
+
+        $this->tick();
+        $this->message($event, $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+
+        $this->assertSame([], $this->reached($this->blast((string) $sent->json('id'))), 'Canceled before its send started, it reached nobody.');
+        $this->assertSame($before, $this->stored(Blast::class)->count(), 'Nothing new was made.');
+    }
+
+    /**
+     * Confirm a person's email address, as following the link of its confirmation does, so a list reaches it.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function confirmEmail(Person $person): void
+    {
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
+            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'email')->firstOrFail();
+            $point->confirmed_at = CarbonImmutable::now()->utc();
+            $point->save();
+
+            return true;
+        }));
+    }
+}

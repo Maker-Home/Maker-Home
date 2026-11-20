@@ -10306,6 +10306,87 @@ final readonly class ApiClient
     }
 
     /**
+     * Set a course's picture, in place of the one it had.
+     *
+     * `PUT /api/v1/courses/{courseId}/picture`, permission events.courseText.edit.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setCoursePicture(string $courseId, string $file): CoursePicture|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/picture', ['{courseId}' => rawurlencode((string) $courseId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CoursePicture::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a course's picture.
+     *
+     * `DELETE /api/v1/courses/{courseId}/picture`, permission events.courseText.edit.
+     *
+     * @param  string  $courseId  The course's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeCoursePicture(string $courseId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}/picture', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Read a course's picture, as the file.
+     *
+     * `GET /api/v1/courses/{courseId}/pictures/{coursePictureId}`, permission events.course.view.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $coursePictureId  The course picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCoursePicture(string $courseId, string $coursePictureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/pictures/{coursePictureId}', ['{courseId}' => rawurlencode((string) $courseId), '{coursePictureId}' => rawurlencode((string) $coursePictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Change the text of a course.
+     *
+     * `PATCH /api/v1/courses/{courseId}/text`, permission events.courseText.edit.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  ChangeCourseTextRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeCourseText(string $courseId, ChangeCourseTextRequest $body): Course|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}/text', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Course::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the roster types a course may choose among.
      *
      * `GET /api/v1/rosterTypes`, permission events.course.view.
@@ -10586,9 +10667,32 @@ final readonly class ApiClient
     }
 
     /**
+     * Send a message to the people registered for an event.
+     *
+     * `POST /api/v1/events/{eventId}/messages`, permission events.registrantMessage.send.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  SendEventMessageRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendEventMessage(string $eventId, SendEventMessageRequest $body, string $idempotencyKey): Blast|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/messages', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Blast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set an event's picture, in place of the one it had.
      *
-     * `PUT /api/v1/events/{eventId}/picture`, permission events.event.manage.
+     * `PUT /api/v1/events/{eventId}/picture`, permission events.eventText.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $file  The file's bytes, sent as they are.
@@ -10610,7 +10714,7 @@ final readonly class ApiClient
     /**
      * Remove an event's picture.
      *
-     * `DELETE /api/v1/events/{eventId}/picture`, permission events.event.manage.
+     * `DELETE /api/v1/events/{eventId}/picture`, permission events.eventText.edit.
      *
      * @param  string  $eventId  The event's id.
      *
@@ -10671,6 +10775,26 @@ final readonly class ApiClient
         }
 
         return RepeatedEvents::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change the text about a general event.
+     *
+     * `PATCH /api/v1/events/{eventId}/text`, permission events.eventText.edit.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  ChangeEventTextRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeEventText(string $eventId, ChangeEventTextRequest $body): ManagedEvent|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}/text', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**

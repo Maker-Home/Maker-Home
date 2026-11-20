@@ -9,9 +9,11 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventState;
 use App\Enums\Files\StoredFileType;
+use App\Models\Courses\CoursePicture;
 use App\Models\Events\Event;
 use App\Models\Events\EventPicture;
 use App\Models\Files\StoredFile;
+use App\Services\Courses\CoursePictures;
 use App\Services\Files\StoredFiles;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventPictureCopy;
@@ -25,9 +27,13 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * An event's picture (docs/design.md EVT-38, EVT-15, SEC-17): kept, replaced, removed and given through the
- * stored files exactly as an item's picture is, under the purpose {@see PURPOSE}, whose file belongs to its
- * {@see EventPicture} record, with the same types and limits. A picture's type is decided from its bytes,
+ * An event's picture (docs/design.md EVT-38, EVT-1, EVT-15, SEC-17): kept, replaced, removed and given
+ * through the stored files exactly as an item's picture is, under the purpose {@see PURPOSE}, whose file
+ * belongs to its {@see EventPicture} record, with the same types and limits, which a course's picture reads
+ * from here too ({@see CoursePictures}). Only a general event has a picture of its own: a class's picture is
+ * its course's, read through its course at each answer and kept nowhere on the class, so setting or
+ * removing a class's own is refused with `setOnTheCourse`, a class copies none, and a draft given a course
+ * loses its own in that change ({@see dropOf()}). A picture's type is decided from its bytes,
  * and its width and height are read from its own header ({@see PictureMeasure}); it is not decoded, so it
  * is kept as it was sent.
  *
@@ -37,13 +43,14 @@ use Illuminate\Database\ConnectionResolverInterface;
  * picture is set no more, but may still be removed, so one that should not be shown can be taken down. A change of a published event's picture is a change of the event, and
  * announces `event.changed` with the field `picture`, which is no move, so nobody registered is told.
  *
- * Each repeat, and an event started from another, begins with a copy of that event's picture, its own
- * record and file: the picture is read once from where it is kept ({@see copyOf()}) and kept again under
+ * Each repeat of a general event, and a general event started from another, begins with a copy of that
+ * event's picture, its own record and file: the picture is read once from where it is kept ({@see copyOf()}) and kept again under
  * each new event's record in the change that makes them ({@see giveCopy()}).
  *
  * A picture is not personal data: its purpose names no class of a person and is not kept encrypted. It is
- * given to whoever may read its event whole, and to nobody else. Until the migration that adds its table
- * has run ({@see EventPicturesTable}), no event has one.
+ * given to whoever may read its event whole, and to nobody else; a class's course's picture is given at the
+ * class's address the same way. Until the migration that adds its table has run ({@see EventPicturesTable}),
+ * no event has one.
  */
 final readonly class EventPictures
 {
@@ -62,6 +69,9 @@ final readonly class EventPictures
     /** The field a change of the picture names in `event.changed`. */
     public const string FIELD = 'picture';
 
+    /** What a person reads where a class's own picture is set or removed. */
+    public const string ON_THE_COURSE = 'A class\'s picture is its course\'s. Change it on the course.';
+
     /**
      * @param  \Closure(): StoredFiles  $files  Keeps, gives and removes the pictures, made only when a file
      *                                          is asked for, so a part that takes this as it is made never
@@ -69,12 +79,14 @@ final readonly class EventPictures
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces a published event's change.
      * @param  EventPicturesTable  $table  Whether the table is there yet.
+     * @param  CoursePictures  $coursePictures  A class's picture, which is its course's.
      */
     public function __construct(
         private \Closure $files,
         private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private EventPicturesTable $table,
+        private CoursePictures $coursePictures,
     ) {}
 
     /**
@@ -110,14 +122,19 @@ final readonly class EventPictures
      * @return array{0: EventPicture, 1: StoredFile}|FileRefused|Refusal The picture and its file; refused
      *                                                                   for its type, its size, its width
      *                                                                   and height, or as empty; a refusal
-     *                                                                   with code `eventCanceled` for a
-     *                                                                   canceled event, or `unavailable`
-     *                                                                   when no storage plugin can take it
-     *                                                                   now; and nothing changed, no audit
+     *                                                                   with code `setOnTheCourse` naming
+     *                                                                   `picture` for a class,
+     *                                                                   `eventCanceled` for a canceled
+     *                                                                   event, or `unavailable` when no
+     *                                                                   storage plugin can take it now;
+     *                                                                   and nothing changed, no audit
      *                                                                   entry either.
      */
     public function set(Event $event, \SplFileObject $picture): array|FileRefused|Refusal
     {
+        if ($event->course_id !== null) {
+            return self::onTheCourse();
+        }
         $measured = new PictureMeasure(self::MAX_BYTES, self::MAX_WIDTH, self::MAX_HEIGHT)->of($picture);
         if ($measured instanceof FileRefused) {
             return $measured;
@@ -126,6 +143,9 @@ final readonly class EventPictures
         try {
             return $this->connections->connection()->transaction(function () use ($event, $picture, $measured): array|Refusal {
                 $locked = self::lock($event);
+                if ($locked->course_id !== null) {
+                    return self::onTheCourse();
+                }
                 if ($locked->canceled_at !== null) {
                     return EventBook::canceled();
                 }
@@ -149,14 +169,18 @@ final readonly class EventPictures
      * Remove an event's picture: its file, then its record.
      *
      * @param  Event  $event  The event.
-     * @return true|Refusal A refusal with code `notFound` where it has none. A canceled event's is removed
-     *                      too, and announces nothing, since its listings are canceled already.
+     * @return true|Refusal A refusal with code `setOnTheCourse` naming `picture` for a class; `notFound`
+     *                      where it has none. A canceled event's is removed too, and announces nothing,
+     *                      since its listings are canceled already.
      */
     public function remove(Event $event): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($event): true|Refusal {
             // A canceled event's picture is still removed, so one that should not be shown can be taken down.
             $locked = self::lock($event);
+            if ($locked->course_id !== null) {
+                return self::onTheCourse();
+            }
             $picture = $this->recordOf($locked);
             if ($picture === null) {
                 return StandardRefusals::notFound();
@@ -169,7 +193,30 @@ final readonly class EventPictures
     }
 
     /**
-     * An event's picture read once, to be kept again for the events made from it; null where it has none.
+     * Remove an event's own picture, file and record, inside the caller's change, where it is given a course
+     * and so becomes a class, whose picture is its course's. Nothing is announced: a draft is posted nowhere.
+     *
+     * @param  Event  $event  The event, read under its lock.
+     */
+    public function dropOf(Event $event): void
+    {
+        $picture = $this->table->isThere() ? $this->recordOf($event) : null;
+        if ($picture !== null) {
+            $this->removeRecord($picture);
+        }
+    }
+
+    /**
+     * The refusal of a class's own picture set or removed: it is its course's.
+     */
+    public static function onTheCourse(): Refusal
+    {
+        return new Refusal(RefusalCode::SetOnTheCourse, self::ON_THE_COURSE, 'A class has no picture of its own: its picture is its course\'s, set with setCoursePicture.', [self::FIELD => self::ON_THE_COURSE]);
+    }
+
+    /**
+     * An event's picture read once, to be kept again for the events made from it; null where it has none,
+     * and for a class, which copies none.
      *
      * @param  Event  $event  The event.
      * @return EventPictureCopy|Refusal|null A refusal with code `unavailable` when the plugin that keeps it
@@ -177,7 +224,7 @@ final readonly class EventPictures
      */
     public function copyOf(Event $event): EventPictureCopy|Refusal|null
     {
-        $picture = $this->table->isThere() ? $this->recordOf($event) : null;
+        $picture = $event->course_id === null && $this->table->isThere() ? $this->recordOf($event) : null;
         $files = $picture === null ? [] : $this->files()->of(self::PURPOSE, $picture);
         if ($picture === null || $files === []) {
             return null;
@@ -205,23 +252,34 @@ final readonly class EventPictures
     }
 
     /**
-     * The pictures of events, each with its file, read in two queries.
+     * The pictures of events, each with its file: a general event's own, and a class's its course's. The
+     * general events' pictures and the classes' courses' pictures are each read in two statements, however
+     * many events there are.
      *
-     * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, array{0: EventPicture, 1: StoredFile}> By event row key; an event with none is
-     *                                                           left out.
+     * @param  list<Event>  $events  The events.
+     * @return array<int, array{0: EventPicture|CoursePicture, 1: StoredFile}> By event row key; an event
+     *                                                                         with none is left out.
      */
-    public function of(array $eventKeys): array
+    public function of(array $events): array
     {
-        if ($eventKeys === [] || ! $this->table->isThere()) {
-            return [];
+        $general = array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, static fn (Event $event): bool => $event->course_id === null)));
+        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
+        $own = [];
+        if ($general !== [] && $this->table->isThere()) {
+            $pictures = EventPicture::query()->whereIn('event_id', $general)->get();
+            $files = $pictures->isEmpty() ? [] : StoredFile::query()->where('purpose', self::PURPOSE)->whereIn('owner_id', $pictures->modelKeys())->get()->keyBy('owner_id')->all();
+            foreach ($pictures as $picture) {
+                if (isset($files[$picture->id])) {
+                    $own[$picture->event_id] = [$picture, $files[$picture->id]];
+                }
+            }
         }
-        $pictures = EventPicture::query()->whereIn('event_id', $eventKeys)->get();
-        $files = $pictures->isEmpty() ? [] : StoredFile::query()->where('purpose', self::PURPOSE)->whereIn('owner_id', $pictures->modelKeys())->get()->keyBy('owner_id')->all();
+        $courses = $this->coursePictures->of($courseKeys);
         $found = [];
-        foreach ($pictures as $picture) {
-            if (isset($files[$picture->id])) {
-                $found[$picture->event_id] = [$picture, $files[$picture->id]];
+        foreach ($events as $event) {
+            $picture = $event->course_id === null ? ($own[$event->id] ?? null) : ($courses[$event->course_id] ?? null);
+            if ($picture !== null) {
+                $found[$event->id] = $picture;
             }
         }
 
@@ -230,25 +288,33 @@ final readonly class EventPictures
 
     /**
      * An event's picture by its id, or null where it is not the event's picture now: one replaced or
-     * removed is not found, as one that never was.
+     * removed is not found, as one that never was. A class's picture is its course's, by the course
+     * picture's id, and an id of the class's own is not found.
      *
      * @param  Event  $event  The event.
      * @param  string  $publicId  The picture's id.
      */
-    public function find(Event $event, string $publicId): ?EventPicture
+    public function find(Event $event, string $publicId): EventPicture|CoursePicture|null
     {
+        if ($event->course_id !== null) {
+            return $this->coursePictures->find($event->course_id, $publicId);
+        }
+
         return EventPicture::query()->where('event_id', $event->id)->where('public_id', $publicId)->first();
     }
 
     /**
      * A picture as an answer: the file, with the stored files' own headers.
      *
-     * @param  EventPicture  $picture  The picture.
+     * @param  EventPicture|CoursePicture  $picture  The picture: a general event's own, or a class's course's.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where its file is gone;
      *                                    `unavailable` when the plugin that keeps it cannot give it now.
      */
-    public function download(EventPicture $picture): StoredFileDownload|Refusal
+    public function download(EventPicture|CoursePicture $picture): StoredFileDownload|Refusal
     {
+        if ($picture instanceof CoursePicture) {
+            return $this->coursePictures->download($picture);
+        }
         $files = $this->files()->of(self::PURPOSE, $picture);
         if ($files === []) {
             return StandardRefusals::notFound();

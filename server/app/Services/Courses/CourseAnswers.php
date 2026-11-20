@@ -12,6 +12,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\Course as CourseAnswer;
+use App\Http\Resources\Courses\CoursePicture;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Memberships\Money;
@@ -44,6 +45,7 @@ use App\Support\Memberships\Money as MoneyValue;
  * is worked out in one statement more, for every reader (EVT-41), and the courses on whose list of
  * instructors the caller's person is, with whether they are active for each, in two (CERT-11). Their open
  * instructor application for each, and whether they may apply, is read in two statements at most (EVT-41).
+ * Their pictures are read in two statements more (EVT-38).
  */
 final readonly class CourseAnswers
 {
@@ -63,6 +65,7 @@ final readonly class CourseAnswers
      * @param  InstructorNeeds  $needs  Whether each needs more instructors.
      * @param  CourseInstructorCheck  $listed  The courses on whose list of instructors the caller's person is, and whether they are active for each.
      * @param  RosterTypes  $rosterTypes  Whether each one's roster type is declared.
+     * @param  CoursePictures  $pictures  Each one's picture.
      */
     public function __construct(
         private Courses $courses,
@@ -80,6 +83,7 @@ final readonly class CourseAnswers
         private InstructorNeeds $needs,
         private CourseInstructorCheck $listed,
         private RosterTypes $rosterTypes,
+        private CoursePictures $pictures,
     ) {}
 
     /**
@@ -110,6 +114,7 @@ final readonly class CourseAnswers
         $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyInstructorPayView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
             || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
+        $pictures = $this->pictures->of($keys);
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -152,6 +157,7 @@ final readonly class CourseAnswers
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,
+                isset($pictures[$course->id]) ? CoursePicture::of(...$pictures[$course->id]) : null,
                 $everyCourse || $taught === null || $paysShown || in_array($course->id, $taught, true) ? $course : null,
             );
         }

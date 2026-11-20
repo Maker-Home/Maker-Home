@@ -58,7 +58,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * published and canceled, and found. Who may do so is the permission function's; each change is audited.
  *
  * An event is made a draft, or a private event. What the call leaves out is filled from a previous event
- * where one is named, and it begins with a copy of that event's picture ({@see EventPictures}). A class's title, text, categories, who can come, the waiver, its prices, its
+ * where one is named, and a general event begins with a copy of that event's picture ({@see EventPictures});
+ * a class's picture is its course's, so a class copies none, and a draft given a course loses its own. A class's title, text, categories, who can come, the waiver, its prices, its
  * materials fee, its length and its seats are its course's and are never written on it: a call that sends
  * one for a class is refused with `setOnTheCourse`, and they are read from the course at each moment
  * ({@see EventRules}), so a change on the course holds for every class of it at once, until the class is
@@ -203,8 +204,9 @@ final readonly class EventBook
         if ($spans instanceof Refusal) {
             return $spans;
         }
-        // The previous event's picture is read once, before the change, and kept again as the new event's own.
-        $picture = $from === null ? null : $this->pictures->copyOf($from);
+        // The previous event's picture is read once, before the change, and kept again as the new event's
+        // own; a class has none of its own, since its picture is its course's.
+        $picture = $from === null || $facts->courseKey !== null ? null : $this->pictures->copyOf($from);
         if ($picture instanceof Refusal) {
             return $picture;
         }
@@ -262,6 +264,10 @@ final readonly class EventBook
                 return $notListed;
             }
             $changed = self::changedFields($before, $after);
+            if ($after->courseKey !== null && $after->courseKey !== $before->courseKey) {
+                // A draft given a course is a class, whose picture is its course's: its own goes.
+                $this->pictures->dropOf($locked);
+            }
             if ($changed !== []) {
                 $this->writeFacts($locked, $after);
                 $locked->save();

@@ -68,12 +68,43 @@ final readonly class BlastSendOrders
      */
     public function order(Blast $blast, ?CarbonImmutable $sendAt, Caller $caller, ActedBy $orderedBy): Blast|Refusal
     {
-        $now = CarbonImmutable::instance($this->clock->now())->utc();
-
-        return $this->blasts->orderSend($blast, $sendAt ?? $now, $orderedBy, function (Blast $locked) use ($sendAt, $now, $caller): ?Refusal {
+        return $this->ordered($blast, $sendAt, $orderedBy, function (Blast $locked) use ($caller): ?Refusal {
             $allowed = $this->permissions->forRecord($caller, Permission::MessagesBlastSend, $locked);
 
-            return $allowed instanceof Refusal ? $allowed : $this->judge($locked, $sendAt, $now);
+            return $allowed instanceof Refusal ? $allowed : null;
+        });
+    }
+
+    /**
+     * Order the send now of a blast an operation of another part made, whose own permission decides who
+     * may send it: a message to the people registered for an event (EVT-11). Every other check is made as
+     * {@see order()} makes it, of the blast as it stands under its lock.
+     *
+     * @param  Blast  $blast  The blast.
+     * @param  ActedBy  $orderedBy  Who orders it: a person, or an integration key.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why the caller may not send the blast, given locked; null where they may.
+     * @return Blast|Refusal The blast; a refusal as {@see order()} answers, or what `$allowed` answered.
+     */
+    public function orderNow(Blast $blast, ActedBy $orderedBy, \Closure $allowed): Blast|Refusal
+    {
+        return $this->ordered($blast, null, $orderedBy, $allowed);
+    }
+
+    /**
+     * Order the send, or move it, once the caller is allowed it.
+     *
+     * @param  Blast  $blast  The blast.
+     * @param  ?CarbonImmutable  $sendAt  When it is to start; null for now.
+     * @param  ActedBy  $orderedBy  Who orders it.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why the caller may not send the blast, given locked; null where they may.
+     * @return Blast|Refusal The blast, or a refusal as {@see order()} answers.
+     */
+    private function ordered(Blast $blast, ?CarbonImmutable $sendAt, ActedBy $orderedBy, \Closure $allowed): Blast|Refusal
+    {
+        $now = CarbonImmutable::instance($this->clock->now())->utc();
+
+        return $this->blasts->orderSend($blast, $sendAt ?? $now, $orderedBy, function (Blast $locked) use ($sendAt, $now, $allowed): ?Refusal {
+            return $allowed($locked) ?? $this->judge($locked, $sendAt, $now);
         });
     }
 

@@ -14,11 +14,13 @@ final class Events
     public const array OPERATIONS = [
         'cancelEvent',
         'changeEvent',
+        'changeEventText',
         'createEvent',
         'publishEvent',
         'removeEventPicture',
         'repeatEvent',
         'scheduleClass',
+        'sendEventMessage',
         'setEventAccess',
         'setEventInstructors',
         'setEventMeetings',

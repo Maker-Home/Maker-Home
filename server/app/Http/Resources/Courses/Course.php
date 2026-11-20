@@ -13,6 +13,7 @@ use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\InstructorPay\PayArrangement;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Courses\Course as CourseRecord;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -40,7 +41,8 @@ use App\Support\PublicId;
  * scope, whom those instructors see, is given to every reader too. The permission of a field
  * shown with one is asked of the course itself, which the answers name only to a caller who reads every
  * course, the demand for every course or the pay of instructors, or who is on its list of instructors,
- * so for anyone else such a field is left out without asking.
+ * so for anyone else such a field is left out without asking. Its picture, which every class of it shows
+ * as its own, is given to every reader, and left out where it has none.
  */
 final readonly class Course implements ShownForRecord
 {
@@ -78,6 +80,7 @@ final readonly class Course implements ShownForRecord
      *                                          while it is offered.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
@@ -108,6 +111,7 @@ final readonly class Course implements ShownForRecord
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        #[MayBeLeftOut] public ?CoursePicture $picture = null,
         private ?CourseRecord $record = null,
     ) {}
 

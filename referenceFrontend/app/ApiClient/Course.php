@@ -42,6 +42,7 @@ final readonly class Course
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; null while it is offered.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
      */
     public function __construct(
         public string $id,
@@ -72,6 +73,7 @@ final readonly class Course
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
+        public ?CoursePicture $picture,
     ) {}
 
     /**
@@ -112,6 +114,7 @@ final readonly class Course
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            picture: ($data['picture'] ?? null) === null ? null : CoursePicture::fromArray(Decode::asObject($data['picture'] ?? null)),
         );
     }
 
@@ -151,6 +154,7 @@ final readonly class Course
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
 
         return $fields;
     }

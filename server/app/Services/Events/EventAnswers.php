@@ -101,7 +101,7 @@ final readonly class EventAnswers
      * @param  PayArrangementReader  $pay  How each event's instructors are paid, for a caller who sees money.
      * @param  RosterTypes  $rosterTypes  Each class's roster type in force, from its course's.
      * @param  EventListingAnswers  $listings  Where each event is posted, for an admin's read.
-     * @param  EventPictures  $pictures  Each event's picture.
+     * @param  EventPictures  $pictures  Each event's picture: a general event's own, and a class's its course's.
      */
     public function __construct(
         private EventBook $book,
@@ -298,7 +298,8 @@ final readonly class EventAnswers
         $pending = $this->pendingChangeRequests($changeReaders);
         $movable = $yours === [] ? [] : $this->movable($events, $meetings, $askers);
         $closed = $this->teachingClosed($events, $meetings, $caller, $taught);
-        $pictures = $withPictures ? $this->pictures->of(array_map(static fn (Event $event): int => $event->id, $events)) : [];
+        // A class's picture is its course's, read with the general events' own, however many there are.
+        $pictures = $withPictures ? $this->pictures->of($events) : [];
 
         return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures): CalendarEvent {
             $own = $meetings[$event->id] ?? [];

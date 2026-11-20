@@ -15,8 +15,11 @@ final class Courses
         'addCourseInstructor',
         'changeCourse',
         'changeCourseInstructor',
+        'changeCourseText',
         'createCourse',
         'removeCourseInstructor',
+        'removeCoursePicture',
         'retireCourse',
+        'setCoursePicture',
     ];
 }

@@ -50,7 +50,7 @@ final readonly class CalendarEvent
      * @param  \DateTimeImmutable|null  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  \DateTimeImmutable|null  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
-     * @param  EventPicture|null  $picture  Its picture, which its page and the calendar show, read by its own operation as a file; left out for none, and of the short answer.
+     * @param  EventPicture|null  $picture  Its picture, which its page and the calendar show, read by its own operation as a file at the event's address: a general event's own, and a class's its course's, under the course picture's id; left out for none, and of the short answer.
      */
     public function __construct(
         public string $id,

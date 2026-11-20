@@ -4,7 +4,8 @@
  * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
  * courses, the reusable definitions of classes, which the admins who schedule events read, make, change and
  * retire, with their defaults and their lines for the age bands, and each course's list of instructors. A
- * person signed in also reads the courses they can come to, and the roster types a course chooses among
+ * person signed in also reads the courses they can come to and their pictures, a person on a course's list
+ * of instructors changes its description and picture (EVT-11), and the roster types a course chooses among
  * are listed. No operation here is public. Loaded under
  * /api/v1 in the api group.
  */
@@ -19,13 +20,17 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Courses\AddCourseInstructor;
 use App\Http\Controllers\Api\Courses\ChangeCourse;
 use App\Http\Controllers\Api\Courses\ChangeCourseInstructor;
+use App\Http\Controllers\Api\Courses\ChangeCourseText;
 use App\Http\Controllers\Api\Courses\CreateCourse;
 use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Controllers\Api\Courses\ListCourses;
 use App\Http\Controllers\Api\Courses\ListRosterTypes;
 use App\Http\Controllers\Api\Courses\ReadCourse;
+use App\Http\Controllers\Api\Courses\ReadCoursePicture;
 use App\Http\Controllers\Api\Courses\RemoveCourseInstructor;
+use App\Http\Controllers\Api\Courses\RemoveCoursePicture;
 use App\Http\Controllers\Api\Courses\RetireCourse;
+use App\Http\Controllers\Api\Courses\SetCoursePicture;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -73,6 +78,38 @@ Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middlew
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// A course's description, and nothing else of it, by whoever manages courses and by a person on its list
+// of instructors through the relationship alone while their second factor is live (EVT-11).
+Route::patch('/courses/{courseId}/text', [ChangeCourseText::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseTextEdit),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A course's one picture (EVT-1, EVT-38, SEC-17), which every class of it shows: set in place of the one it
+// had, or removed, by whoever changes its text. A PUT, so no idempotency key: the same picture sent twice
+// leaves one.
+Route::put('/courses/{courseId}/picture', [SetCoursePicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseTextEdit),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
+]);
+Route::delete('/courses/{courseId}/picture', [RemoveCoursePicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseTextEdit),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A course's picture, given to every caller who reads the course.
+Route::get('/courses/{courseId}/pictures/{coursePictureId}', [ReadCoursePicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::Unavailable),
 ]);
 // A course's instructors are the holders of its certification for teachers: adding one grants it, and
 // taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11). The

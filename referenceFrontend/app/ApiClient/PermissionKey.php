@@ -179,6 +179,9 @@ enum PermissionKey: string
     case EventsEventManage = 'events.event.manage';
     case EventsEventRead = 'events.event.read';
     case EventsClassSchedule = 'events.class.schedule';
+    case EventsEventTextEdit = 'events.eventText.edit';
+    case EventsCourseTextEdit = 'events.courseText.edit';
+    case EventsRegistrantMessageSend = 'events.registrantMessage.send';
     case EventsRegistrationRegister = 'events.registration.register';
     case EventsRegistrationView = 'events.registration.view';
     case EventsRegistrationCancel = 'events.registration.cancel';

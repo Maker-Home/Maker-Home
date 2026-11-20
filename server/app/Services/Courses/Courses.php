@@ -87,6 +87,7 @@ final readonly class Courses implements CourseBook
      * @param  RosterTypes  $rosterTypes  The roster types declared, which a course's is one of.
      * @param  RosterTypeColumn  $rosterTypeColumn  Whether a course keeps its roster type yet.
      * @param  RosterScopeColumn  $rosterScopeColumn  Whether a course keeps its roster scope yet.
+     * @param  CourseClassChanges  $classChanges  Announces a change of the name or description to the classes that show it.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -103,6 +104,7 @@ final readonly class Courses implements CourseBook
         private RosterTypes $rosterTypes,
         private RosterTypeColumn $rosterTypeColumn,
         private RosterScopeColumn $rosterScopeColumn,
+        private CourseClassChanges $classChanges,
     ) {}
 
     /**
@@ -162,7 +164,10 @@ final readonly class Courses implements CourseBook
 
     /**
      * Change a course: each fact sent, and nothing else. A change that changes nothing writes nothing. Each
-     * class of it that is over or canceled first records what it ran at, so that no change reaches it.
+     * class of it that is over or canceled first records what it ran at, so that no change reaches it. A
+     * change of its name or description, which every class of it shows, announces `event.changed` naming
+     * `title` or `description` for each class of it still shown ({@see CourseClassChanges}), inside the
+     * change.
      *
      * @param  Course  $course  The course, retired or not; it is given the stored values after the change.
      * @param  CourseChange  $change  What changes.
@@ -237,9 +242,11 @@ final readonly class Courses implements CourseBook
                 $columns = [...$columns, ...self::accessColumns($access)];
             }
             $stored->fill($columns);
+            $shown = array_keys(array_filter([CourseClassChanges::TITLE => $stored->isDirty('name'), CourseClassChanges::DESCRIPTION => $stored->isDirty('description')]));
             if ($stored->isDirty()) {
                 $stored->save();
             }
+            $this->classChanges->announce($stored, $shown);
             if ($lines !== null) {
                 $this->setLines($stored, $lines);
             }

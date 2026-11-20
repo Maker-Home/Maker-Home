@@ -30,8 +30,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * makes none of them, unless the caller says to save the double booking anyway. Each repeat is taught by
  * those who teach the event, of a class those still on its course's list of instructors, so a published
  * class repeats only while one of them is left: a class is never published with nobody teaching it (EVT-18).
- * Each repeat begins with a copy of the event's picture, its own, read once and kept under each repeat in
- * the act that makes them (EVT-38).
+ * Each repeat of a general event begins with a copy of the event's picture, its own, read once and kept
+ * under each repeat in the act that makes them (EVT-38); a class's picture is its course's, so its repeats
+ * copy none.
  */
 final readonly class EventRepeats
 {

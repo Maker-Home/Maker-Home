@@ -4,8 +4,8 @@
  * The operations of the events tag (docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26, ADM-1): the admins
  * who run events make them, change them, give them their meetings and place and what their registrations
  * open and who teaches them, publish, cancel and repeat them, read every one, drafts and private ones included, and list the
- * areas one can be held in; and an instructor of a course schedules a class of it from the member's side
- * (EVT-11). Loaded under /api/v1 in the api group.
+ * areas one can be held in; an instructor of a course schedules a class of it from the member's side; and
+ * an instructor of a general event changes its text and picture, and an instructor of an event messages the people registered for it (EVT-11). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Events\CancelEvent;
 use App\Http\Controllers\Api\Events\ChangeEvent;
+use App\Http\Controllers\Api\Events\ChangeEventText;
 use App\Http\Controllers\Api\Events\CreateEvent;
 use App\Http\Controllers\Api\Events\ListEventAreas;
 use App\Http\Controllers\Api\Events\ListManagedEvents;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Api\Events\ReadManagedEventPicture;
 use App\Http\Controllers\Api\Events\RemoveEventPicture;
 use App\Http\Controllers\Api\Events\RepeatEvent;
 use App\Http\Controllers\Api\Events\ScheduleClass;
+use App\Http\Controllers\Api\Events\SendEventMessage;
 use App\Http\Controllers\Api\Events\SetEventAccess;
 use App\Http\Controllers\Api\Events\SetEventInstructors;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
@@ -81,20 +83,46 @@ Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invo
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::NotCourseInstructor),
 ]);
-// An event's one picture (EVT-38, SEC-17): set in place of the one it had, or removed, by whoever manages
-// events, until it is canceled, and removed even then. A PUT, so no idempotency key: the same picture sent twice leaves one.
-Route::put('/events/{eventId}/picture', [SetEventPicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
+// The text about a general event, and nothing else of it, by whoever manages events and by an instructor of
+// the event through the relationship alone while their second factor is live (EVT-11). A class's text is
+// its course's, and is refused.
+Route::patch('/events/{eventId}/text', [ChangeEventText::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventTextEdit),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::EventCanceled, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse),
+]);
+// A message to the people registered for an event: one blast to the computed list of its registrants, sent
+// now, by whoever manages events and by an instructor of the class (EVT-11, MSG-4).
+Route::post('/events/{eventId}/messages', [SendEventMessage::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrantMessageSend),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A message sent twice by a person's hand is sent once (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+// A general event's one picture (EVT-38, SEC-17): set in place of the one it had, or removed, by whoever
+// changes its text, an instructor of the event among them, until it is canceled, and removed even then. A
+// class's picture is its course's, and its own is refused. A PUT, so no idempotency key: the same picture
+// sent twice leaves one.
+Route::put('/events/{eventId}/picture', [SetEventPicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventTextEdit),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse, RefusalCode::Unavailable),
 ]);
 Route::delete('/events/{eventId}/picture', [RemoveEventPicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
+    CheckPermission::using(Permission::EventsEventTextEdit),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::SetOnTheCourse),
 ]);
 Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),

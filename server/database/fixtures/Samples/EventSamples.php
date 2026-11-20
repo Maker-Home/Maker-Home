@@ -13,6 +13,7 @@ use App\Enums\Events\EventRepeatPattern;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\CoursePictures;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
@@ -47,8 +48,9 @@ use App\Support\System\SystemSettings;
  * event to come, from its last.
  *
  * Two events open to everyone are given a picture as they are made, before they are published: a flat
- * colour drawn here, never a photograph ({@see PICTURES}). A picture the stored files cannot keep now is
- * left out, as an item's is.
+ * colour drawn here, never a photograph ({@see PICTURES}). A class's picture is its course's, so the class
+ * of the two gives its course the picture, where the course has none yet, and the general event keeps its
+ * own. A picture the stored files cannot keep now is left out, as an item's is.
  */
 final readonly class EventSamples implements SampleChapter
 {
@@ -72,7 +74,8 @@ final readonly class EventSamples implements SampleChapter
      * @param  EventInstructors  $instructors  Who teaches a class as it is published.
      * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which they are put on first.
      * @param  Courses  $courses  The class's course.
-     * @param  EventPictures  $pictures  Gives two events a picture.
+     * @param  EventPictures  $pictures  Gives the general event its picture.
+     * @param  CoursePictures  $coursePictures  Gives the class's course its picture.
      */
     public function __construct(
         private EventBook $book,
@@ -83,6 +86,7 @@ final readonly class EventSamples implements SampleChapter
         private CourseInstructors $courseInstructors,
         private Courses $courses,
         private EventPictures $pictures,
+        private CoursePictures $coursePictures,
     ) {}
 
     /**
@@ -319,7 +323,7 @@ final readonly class EventSamples implements SampleChapter
      * @param  ?Event  $previous  The event it is started from; null to make it from its row.
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings.
      * @param  bool  $publish  Whether it is published, where it is not private.
-     * @param  ?list<int>  $colour  The colour of the picture it is given before it is published, as red, green and blue; null for none.
+     * @param  ?list<int>  $colour  The colour of the picture it, or a class's course, is given before it is published, as red, green and blue; null for none.
      *
      * @throws \LogicException When the events part refuses it.
      */
@@ -330,8 +334,13 @@ final readonly class EventSamples implements SampleChapter
         $event = self::made($previous === null
             ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
             : $this->book->create(new EventInput([]), $previous->public_id, null, $times), $title);
-        if ($colour !== null) {
+        if ($colour !== null && $event->course_id === null) {
             $this->pictures->set($event, self::flat($colour));
+        } elseif ($colour !== null && $this->coursePictures->of([$event->course_id]) === []) {
+            $course = $this->courses->record(($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course on record.'))->id);
+            if ($course !== null) {
+                $this->coursePictures->set($course, self::flat($colour));
+            }
         }
         if ($publish && ! $event->private) {
             $this->taught($context, $event, $title);
