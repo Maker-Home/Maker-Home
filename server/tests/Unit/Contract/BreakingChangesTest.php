@@ -486,6 +486,11 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-rateLimitClass  released "signedInMember"  generated "admin"']],
+            'marked answers counted where they were not' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-countsMarkedAnswers'] = true;
+
+                return $contract;
+            }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-countsMarkedAnswers  released false  generated true']],
         ];
     }
 

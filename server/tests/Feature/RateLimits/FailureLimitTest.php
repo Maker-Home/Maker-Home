@@ -61,13 +61,13 @@ final class FailureLimitTest extends RateLimitsTestCase
 {
     /**
      * The statements the limiter sends its store for a call that succeeds, on the database store: five
-     * for its calls' count, as before failures were counted, and two for the failure counted before it
-     * ran and two for the take back, each one locked step of the store.
+     * for its calls' count, as before failures were counted, one for the failure counted before it ran
+     * and one for the take back, each one statement of the store's table.
      */
-    private const int STATEMENTS_OF_A_SUCCESS = 9;
+    private const int STATEMENTS_OF_A_SUCCESS = 7;
 
-    /** The statements for a call that fails: its calls' five, and the two of the failure, which is kept. */
-    private const int STATEMENTS_OF_A_FAILURE = 7;
+    /** The statements for a call that fails: its calls' five, and the one of the failure, which is kept. */
+    private const int STATEMENTS_OF_A_FAILURE = 6;
 
     private StaticSettings $settings;
 

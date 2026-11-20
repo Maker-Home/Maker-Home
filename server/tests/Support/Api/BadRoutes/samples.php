@@ -8,7 +8,7 @@
  * input, neither first-party only; one that keeps its own transactions and is not first-party, asks a
  * reauthentication or takes an idempotency key; a first-party operation that takes an idempotency key; a
  * first-party declaration given a value; a limit counted by target on a class that counts none, and one
- * counted by a field inside the input; an idempotency key required where none is kept; an idempotency
+ * counted by a field inside the input; a rate limit class given a second word that is not the one it takes; an idempotency key required where none is kept; an idempotency
  * key kept for an operation whose answer may be a stored file; a write given the person its path
  * names that does not say it names them; a list with a filter that says nothing of what it reads; and,
  * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
@@ -90,6 +90,12 @@ Route::get('/uncountedTarget', ReadSampleStatus::class)->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CountTarget::caller(),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+]);
+Route::get('/markedWithAnotherWord', ReadSampleStatus::class)->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading).',countsEverything',
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);

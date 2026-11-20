@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Middleware\SignInPages;
 
 use App\Contracts\People\SignInAddresses;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\RefusalType;
 use App\Services\RateLimits\SourceLimiter;
+use App\Services\SignIn\TokenAddressLimiter;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Services\SignInPages\LinkAddressLimits;
 use App\Services\SignInPages\SignInLinkLimits;
 use App\Services\SignInPages\SignIns;
 use App\Services\SignInPages\WrongPasswords;
+use App\Support\Api\FailedAnswer;
 use App\Support\Api\RefusalResponse;
 use Closure;
 use Illuminate\Http\Request;
@@ -34,6 +38,15 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * A counted page that takes a password is held too, by {@see WrongPasswords}, for a short wait after
  * too many wrong ones, and never longer.
+ *
+ * A counted page also limits failures, as every class does ({@see FailureLimit}): once the page has
+ * answered, its call is counted as a failure of the sign-in class against its source when the answer is
+ * a refusal of a type that fails, or a form sent back with what was wrong, which the page marks
+ * ({@see FailedAnswer}): a wrong password, a wrong one-time or recovery code, and a form with faults.
+ * The count by source above asks those failures before the page runs, so past the class's number every
+ * counted page from that source is answered over the limit, with the time to the minute's end, drawn as a
+ * page. A page that is refused for a limit counts no failure, and drawing a page counts nothing. The
+ * failures by address are one count with the token address's ({@see TokenAddressLimiter}).
  *
  * A signed-in page that emails a link to the person's own sign-in address (a reauthentication's link, a
  * security reauthentication's link) is counted by the browser's sign-in session, which only that person's
@@ -70,7 +83,7 @@ final readonly class LimitSignInPage
 
     /**
      * Count the call: by its source, and, for a page that emails a link, in the same step by the link's
-     * targets ({@see SignInLinkLimits}).
+     * targets ({@see SignInLinkLimits}); and once the page has answered, a failure where it failed.
      *
      * @param  Request  $request  The request, its connection read.
      * @param  Closure(Request): Response  $next  The page.
@@ -93,7 +106,38 @@ final readonly class LimitSignInPage
                 : $this->overSource($source);
         }
 
-        return $counted ?? $next($request);
+        if ($counted !== null) {
+            return $counted;
+        }
+        FailedAnswer::watch($request);
+        $answer = $next($request);
+        if (FailedAnswer::isMarked($request) || self::fails($answer)) {
+            $this->limiter->countFailure(RateLimitClass::SignIn, $request);
+        }
+
+        return $answer;
+    }
+
+    /**
+     * Whether a page's answer is a refusal of a type that fails: by its type where it is a refusal, and
+     * otherwise by its status, which the pages' layer keeps when it draws the answer as a page
+     * ({@see AnswerAsPage}), so a page not found, or a form the framework refused, fails as the API's
+     * refusal of that status does.
+     *
+     * @param  Response  $answer  The page's answer.
+     */
+    private static function fails(Response $answer): bool
+    {
+        if ($answer instanceof RefusalResponse) {
+            return $answer->refusal->type()->isFailure();
+        }
+        foreach (RefusalType::cases() as $type) {
+            if ($type->isFailure() && RefusalResponse::statusOf($type) === $answer->getStatusCode()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

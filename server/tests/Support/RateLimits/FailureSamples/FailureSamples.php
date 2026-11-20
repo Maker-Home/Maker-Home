@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * The failure sample, registered once for every rate limit class at `POST /api/v1/failureSamples/<class>`,
- * a public operation of that class that takes one word and answers as its script says.
+ * a public operation of that class that takes one word and answers as its script says, and again at
+ * `POST /api/v1/failureSamples/marked/<class>`, declared to count the answers it marks as failures.
  */
 final class FailureSamples
 {
@@ -43,6 +44,13 @@ final class FailureSamples
                     CheckScope::none(),
                     DeclareRefusals::using(...self::DECLARED),
                 ]);
+                Route::post('/failureSamples/marked/'.$class->value, AnswerAsScripted::class)->middleware([
+                    CheckPermission::public(),
+                    RateLimit::countingMarkedAnswers($class),
+                    CheckReauthentication::using(Reauthentication::None),
+                    CheckScope::none(),
+                    DeclareRefusals::using(...self::DECLARED),
+                ]);
             }
         });
 
@@ -57,5 +65,15 @@ final class FailureSamples
     public static function path(RateLimitClass $class): string
     {
         return '/api/v1/failureSamples/'.$class->value;
+    }
+
+    /**
+     * The path of the sample of a class that counts the answers it marks.
+     *
+     * @param  RateLimitClass  $class  The class.
+     */
+    public static function markedPath(RateLimitClass $class): string
+    {
+        return '/api/v1/failureSamples/marked/'.$class->value;
     }
 }

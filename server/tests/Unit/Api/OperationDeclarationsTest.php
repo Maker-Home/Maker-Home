@@ -165,6 +165,21 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains('declares CountTarget twice', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::caller(), CountTarget::caller()]));
     }
 
+    public function test_a_limit_that_counts_marked_answers_reads_back_defaults_to_false_and_any_other_second_word_is_a_problem(): void
+    {
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $operations = new OperationDeclarations;
+
+        $marked = $operations->read($this->route([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration)]));
+        $plain = $operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::Integration)]));
+
+        $this->assertSame([RateLimitClass::Integration, true], [$marked->rateLimitClass, $marked->countsMarkedAnswers]);
+        $this->assertSame([RateLimitClass::Integration, false], [$plain->rateLimitClass, $plain->countsMarkedAnswers]);
+        $this->assertSame([], array_values(array_filter($this->problems([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration)]), static fn (string $problem): bool => str_contains($problem, 'rate limit'))), 'The one second word it takes is no problem.');
+        $this->assertContains("declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedAnswers", $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration).',countsEverything']));
+        $this->assertContains('declares rate limit class with 3 values, where it takes one', $this->problems([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration).',again']));
+    }
+
     public function test_a_field_a_limit_is_counted_by_is_one_of_one_spelling_at_the_top_of_the_input_and_always_has_a_value(): void
     {
         $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), RateLimit::using(RateLimitClass::Admin)];

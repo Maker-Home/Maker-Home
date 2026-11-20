@@ -85,6 +85,10 @@ use Illuminate\Validation\Rules\In;
  * answer may be a stored file ({@see StoredFileDownload}), which is streamed and cannot be kept. A field a
  * limit is counted by is one of one spelling at the top of the input, never a secret, and always has a
  * value ({@see self::fieldTargetProblems()}).
+ *
+ * The rate limit class takes one second word where it applies: an operation whose ordinary answers may be
+ * failures declares that its step counts an answer its code marks as one
+ * ({@see RateLimit::countingMarkedAnswers()}), and any other second word is a problem.
  */
 final readonly class OperationDeclarations
 {
@@ -221,6 +225,7 @@ final readonly class OperationDeclarations
             $found['requiresIdempotencyKey'],
             $found['asksEachRecord'],
             $found['credentialChange'],
+            $found['countsMarkedAnswers'],
         );
     }
 
@@ -249,12 +254,12 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
-            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null];
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedAnswers' => false];
         $namedClasses = [];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -273,7 +278,7 @@ final readonly class OperationDeclarations
             $seen[$name] = true;
             match ($name) {
                 CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses] = $this->readPermission($values, $found['problems']),
-                RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
+                RateLimit::class => [$found['rateLimitClass'], $found['countsMarkedAnswers']] = $this->rateLimit($values, $found['problems']),
                 CheckReauthentication::class => $found['reauthentication'] = $this->one(Reauthentication::class, $values, 'reauthentication', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
                 KeepIdempotency::class => $found['takesIdempotencyKey'] = $this->none($name, $values, $found['problems']),
@@ -681,6 +686,28 @@ final readonly class OperationDeclarations
         }
 
         return $this->many($catalogue, $values, $what, $problems)[0] ?? null;
+    }
+
+    /**
+     * The rate limit class, and whether its step also counts marked answers: the class's value alone, or
+     * with the one second word {@see RateLimit::COUNTS_MARKED_ANSWERS}. Any other second word is a problem.
+     *
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  list<string>  $problems  The problems met so far.
+     * @return array{0: ?RateLimitClass, 1: bool}
+     *
+     * @param-out list<string> $problems
+     */
+    private function rateLimit(array $values, array &$problems): array
+    {
+        if (count($values) === 2 && $values[1] !== RateLimit::COUNTS_MARKED_ANSWERS) {
+            $problems[] = "declares its rate limit class with the word '{$values[1]}', where it takes only ".RateLimit::COUNTS_MARKED_ANSWERS;
+
+            return [null, false];
+        }
+        $countsMarked = count($values) === 2;
+
+        return [$this->one(RateLimitClass::class, $countsMarked ? [$values[0]] : $values, 'rate limit class', $problems), $countsMarked];
     }
 
     /**

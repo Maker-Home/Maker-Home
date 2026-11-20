@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Http\Middleware\SignInPages\LimitSignInPage;
 use App\Services\SignInPages\PasswordChecks;
+use App\Support\Api\FailedAnswer;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -13,7 +15,7 @@ use Illuminate\Routing\Redirector;
 /**
  * The base of the sign-in pages' controllers (docs/design.md API-13): a page is drawn from a Blade view
  * under `resources/views/signIn`, and a form that has done its work sends the browser on with a 303, so
- * a reload never sends the form again.
+ * a reload never sends the form again. A form sent back with what was wrong is a failure of the call.
  */
 abstract readonly class SignInPageController
 {
@@ -52,7 +54,9 @@ abstract readonly class SignInPageController
     }
 
     /**
-     * Send the browser back to a form with what was wrong.
+     * Send the browser back to a form with what was wrong, and mark the call as a failure, which the
+     * page's limit counts against its source ({@see LimitSignInPage}): a wrong password, a wrong code and
+     * a form with faults are each what a guesser gets.
      *
      * @param  string  $address  The form's page.
      * @param  array<string, string>  $errors  What was wrong, by field.
@@ -60,6 +64,8 @@ abstract readonly class SignInPageController
      */
     protected function backTo(string $address, array $errors, array $kept = []): RedirectResponse
     {
+        FailedAnswer::mark($this->redirect->getUrlGenerator()->getRequest());
+
         return $this->redirect->to($address, 303)->withErrors($errors)->withInput($kept);
     }
 

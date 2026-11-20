@@ -15,21 +15,21 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The daily purge of the cache's expired entries (docs/design.md D154, R128): an entry whose time is past
+ * The hourly purge of the cache's expired entries (docs/design.md D154, R128): an entry whose time is past
  * goes, though nothing read its key again, and one still in its time stays.
  */
 final class PurgeExpiredCacheTest extends TestCase
 {
-    public function test_the_purge_is_scheduled_daily_by_the_system_part(): void
+    public function test_the_purge_is_scheduled_hourly_by_the_system_part(): void
     {
-        $daily = [];
+        $hourly = [];
         foreach ($this->app->make(Schedule::class)->events() as $event) {
-            if ($event->expression === '0 0 * * *') {
-                $daily[] = BuiltInSchedule::keyOf($event);
+            if ($event->expression === '0 * * * *') {
+                $hourly[] = BuiltInSchedule::keyOf($event);
             }
         }
 
-        $this->assertContains(PurgeExpiredCache::class, $daily);
+        $this->assertContains(PurgeExpiredCache::class, $hourly);
     }
 
     public function test_an_expired_note_is_gone_after_the_purge_and_one_in_its_time_stays(): void

@@ -53,6 +53,8 @@ use Illuminate\Routing\Route;
  *   a personal token or a key, is `x-credentialChange`, a value of `x-catalogues.credentialChanges`.
  * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
  *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
+ * - Marked answers. A limit that also counts as a failure an ordinary answer the operation's code marks
+ *   as one is `x-countsMarkedAnswers` ({@see OperationDeclaration::$countsMarkedAnswers}).
  * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
  *   `application/x-www-form-urlencoded`, the form's fields; any other is JSON. A stored file answered is
  *   any type, its bytes as an attachment, with the headers that say so. A text document answered is text
@@ -220,6 +222,8 @@ final readonly class OperationDescriber
             ...($declared->credentialChange !== null ? ['x-credentialChange' => $declared->credentialChange->value] : []),
             // Its limit is also counted by what the call is aimed at (SEC-7, R47).
             ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
+            // Its limit also counts as a failure an ordinary answer its code marks as one (SEC-7).
+            ...($declared->countsMarkedAnswers ? ['x-countsMarkedAnswers' => true] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];

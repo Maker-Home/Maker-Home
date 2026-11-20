@@ -28,12 +28,14 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Cache\RateLimiting\Unlimited;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Database\PostgresConnection;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -227,6 +229,16 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, RefusedCr
     private function takeBackFailure(PendingFailure $pending): void
     {
         $store = $this->limiterStore();
+        $table = $this->databaseTable($store);
+        if ($table !== null) {
+            // One statement of the table: the count less one, never below nothing.
+            $table[0]->update(
+                'update '.$table[1].' set "value" = \'i:\' || greatest('.self::storedCount($table[1]).' - 1, 0) || \';\' where "key" = ?',
+                [$table[2].$pending->key],
+            );
+
+            return;
+        }
         $left = $store->decrement($pending->key);
         if (is_int($left) && $left < 0) {
             $store->increment($pending->key);
@@ -243,6 +255,21 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, RefusedCr
     private function addFailure(string $key): int
     {
         $store = $this->limiterStore();
+        $table = $this->databaseTable($store);
+        if ($table !== null) {
+            // One statement of the table: the minute's count made at one, or one more, in the row's own lock.
+            $now = $this->clock->now()->getTimestamp();
+            $counted = $table[0]->selectOne(
+                'insert into '.$table[1].' ("key", "value", "expiration") values (?, ?, ?) on conflict ("key") do update set'
+                .' "value" = case when '.$table[1].'."expiration" <= ? then excluded."value" else \'i:\' || ('.self::storedCount($table[1]).' + 1) || \';\' end,'
+                .' "expiration" = case when '.$table[1].'."expiration" <= ? then excluded."expiration" else '.$table[1].'."expiration" end returning "value"',
+                [$table[2].$key, serialize(1), $now + 2 * self::WINDOW_SECONDS, $now, $now],
+                false,
+            );
+            $value = is_object($counted) && isset($counted->value) && is_string($counted->value) ? unserialize($counted->value, ['allowed_classes' => false]) : null;
+
+            return is_int($value) ? $value : throw new \LogicException('The limiter\'s store answered a count of failures that is not a whole number.');
+        }
         $count = $store->increment($key);
         if (! is_int($count)) {
             $store->add($key, 0, 2 * self::WINDOW_SECONDS);
@@ -288,6 +315,43 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, RefusedCr
         $store = $this->config->get('cache.limiter');
 
         return $this->caches->store(is_string($store) ? $store : null);
+    }
+
+    /**
+     * A count as the database store keeps it, read in SQL: PHP's serialized whole number, `i:<count>;`,
+     * the form the store's own reads take back.
+     *
+     * @param  string  $table  The table's name as SQL writes it.
+     */
+    private static function storedCount(string $table): string
+    {
+        return 'substring('.$table.'."value" from 3 for length('.$table.'."value") - 3)::bigint';
+    }
+
+    /**
+     * Where the limiter's store is the database on PostgreSQL, what a count of failures is written with in
+     * one statement: the connection, the table's name as SQL writes it, and the prefix of every key; null
+     * for any other store, whose own steps count. Laravel's database store adds to a count by reading
+     * the row under a lock and writing it again, two statements in a transaction of their own, where one
+     * statement holds the same row lock and does the same.
+     *
+     * @param  CacheRepository  $store  The limiter's store.
+     * @return ?array{0: PostgresConnection, 1: string, 2: string}
+     */
+    private function databaseTable(CacheRepository $store): ?array
+    {
+        $database = $store->getStore();
+        if (! $database instanceof DatabaseStore) {
+            return null;
+        }
+        $connection = $database->getConnection();
+        if (! $connection instanceof PostgresConnection) {
+            return null;
+        }
+        $name = $this->config->get('cache.limiter');
+        $table = $this->config->get('cache.stores.'.(is_string($name) ? $name : $this->config->get('cache.default')).'.table');
+
+        return [$connection, $connection->getQueryGrammar()->wrapTable(is_string($table) ? $table : 'cache'), $database->getPrefix()];
     }
 
     /**

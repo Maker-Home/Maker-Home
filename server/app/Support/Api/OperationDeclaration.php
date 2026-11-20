@@ -15,8 +15,8 @@ use App\Enums\Catalogue\VisibilityClass;
 /**
  * What one operation declares on its route (docs/design.md API-10, API-4), read back by
  * {@see OperationDeclarations}: the four declarations every operation makes, and those it makes only
- * when they apply, first-party only, keeping its own transactions, a limit counted by target and an
- * idempotency key it is refused without among them (API-10, API-13, SEC-7).
+ * when they apply, first-party only, keeping its own transactions, a limit counted by target, a limit that
+ * counts marked answers and an idempotency key it is refused without among them (API-10, API-13, SEC-7).
  */
 final readonly class OperationDeclaration
 {
@@ -52,6 +52,9 @@ final readonly class OperationDeclaration
      * @param  ?CredentialChange  $credentialChange  What it changes of how its caller's own person signs in,
      *                                               or the credential it makes, which shuts out a personal
      *                                               token and a key alone (PRM-14); null for none.
+     * @param  bool  $countsMarkedAnswers  Whether its rate limit step also counts as a failure an ordinary
+     *                                     answer its code marks as one ({@see FailedAnswer}), beside the
+     *                                     refusals of a type that fails (SEC-7).
      */
     public function __construct(
         public string $operationId,
@@ -74,6 +77,7 @@ final readonly class OperationDeclaration
         public bool $requiresIdempotencyKey = false,
         public bool $asksEachRecord = false,
         public ?CredentialChange $credentialChange = null,
+        public bool $countsMarkedAnswers = false,
     ) {}
 
     /**

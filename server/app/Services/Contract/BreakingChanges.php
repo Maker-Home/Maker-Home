@@ -94,7 +94,7 @@ final readonly class BreakingChanges
     /**
      * Every protection of an operation made weaker since the released contract: a permission no longer
      * asked, a reauthentication lower than it was, a scope that reaches an operation it did not, a
-     * rate limit class changed, and a filter or an order of a list that asks less than it did. None breaks a client, and each fails the check all the same, so that a
+     * rate limit class changed or whether it counts marked answers, and a filter or an order of a list that asks less than it did. None breaks a client, and each fails the check all the same, so that a
      * protection is never loosened unseen. A loosening that is meant is accepted by releasing the contract
      * that makes it (`mh api release`). A permission changed to another is a stricter change, which
      * {@see self::find()} reports, and an operation removed or renamed is reported there too.
@@ -130,6 +130,9 @@ final readonly class BreakingChanges
             }
             if ($is['x-rateLimitClass'] !== $was['x-rateLimitClass']) {
                 $changes[] = $this->change(BreakingType::Looser, $label, 'x-rateLimitClass', $was['x-rateLimitClass'], $is['x-rateLimitClass']);
+            }
+            if ($is['x-countsMarkedAnswers'] !== $was['x-countsMarkedAnswers']) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-countsMarkedAnswers', $was['x-countsMarkedAnswers'], $is['x-countsMarkedAnswers']);
             }
             $changes = [...$changes, ...$this->filtersLoosened($label, $was, $is)];
         }

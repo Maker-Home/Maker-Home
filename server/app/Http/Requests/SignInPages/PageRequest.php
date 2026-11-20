@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SignInPages;
 
+use App\Support\Api\FailedAnswer;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -55,7 +56,8 @@ abstract class PageRequest extends FormRequest
     }
 
     /**
-     * Send the browser back to the form with what was wrong, keeping only the fields it shows again.
+     * Send the browser back to the form with what was wrong, keeping only the fields it shows again, and
+     * mark the call as a failure, which the page's limit counts against its source.
      *
      * @param  Validator  $validator  The failed validation.
      *
@@ -64,6 +66,8 @@ abstract class PageRequest extends FormRequest
     #[\Override]
     protected function failedValidation(Validator $validator): never
     {
+        FailedAnswer::mark($this);
+
         throw new HttpResponseException($this->redirector->to($this->getRedirectUrl())
             ->withInput($this->only(self::SHOWN_AGAIN))
             ->withErrors($validator->errors(), $this->errorBag));

@@ -155,7 +155,11 @@ OAuth's own names and are not operations of this API.
 `x-catalogues`:
 
 - `x-permission`: a key from `permissions`, or `public`.
-- `x-rateLimitClass`: a key from `rateLimitClasses`.
+- `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type
+  that fails is also counted against the class's much lower number of failures a minute; an
+  operation marked `x-countsMarkedAnswers: true` also counts there an ordinary answer that it
+  says is a failure. Past that number every call of the class from that source is answered
+  `overLimit` with `Retry-After` until the minute ends.
 - `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch
   the asking off: an operation still declares what it asks, and a client is then never answered
   `reauthenticationNeeded`.

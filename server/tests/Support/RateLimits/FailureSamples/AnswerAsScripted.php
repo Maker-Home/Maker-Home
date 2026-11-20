@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\RateLimits\FailureSamples;
 
+use App\Support\Api\FailedAnswer;
 use App\Support\Refusal;
 use Tests\Support\Api\Operations\SampleStatus;
 
 /**
- * The failure sample: answers as its script says, after its input is checked.
+ * The failure sample: answers as its script says, after its input is checked, marking its answer as a
+ * failure where the script says to.
  */
 final readonly class AnswerAsScripted
 {
@@ -29,6 +31,9 @@ final readonly class AnswerAsScripted
         $this->script->runs++;
         if ($this->script->first !== null) {
             ($this->script->first)();
+        }
+        if ($this->script->mark) {
+            FailedAnswer::mark($request);
         }
         $answer = $this->script->answer;
         if ($answer instanceof \Throwable) {

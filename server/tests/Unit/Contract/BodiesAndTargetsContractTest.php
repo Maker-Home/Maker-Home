@@ -39,7 +39,8 @@ use Tests\Unit\Contract\Samples\SketchUnsubscribeRequest;
 
 /**
  * What the contract and the generated client carry for a file sent as a body, a file answered, a form
- * sent as a body with one field in the query, a limit counted by target and an idempotency key an
+ * sent as a body with one field in the query, a limit counted by target, a limit that counts marked
+ * answers and an idempotency key an
  * operation is refused without (docs/design.md API-1, API-4, API-10, SEC-7, SEC-17, R47): each is
  * declared on a route or a form request, written by the generator, and carried by the client, which
  * sends and reads each as the server does.
@@ -82,6 +83,9 @@ final class BodiesAndTargetsContractTest extends TestCase
         $this->assertSame(['by' => 'field', 'name' => 'secret'], $form['x-rateLimitTarget']);
         $this->assertSame(['by' => 'caller'], $put['x-rateLimitTarget']);
         $this->assertArrayNotHasKey('x-rateLimitTarget', $pay);
+        $this->assertTrue($put['x-countsMarkedAnswers'], 'A limit that counts marked answers says so.');
+        $this->assertArrayNotHasKey('x-countsMarkedAnswers', $pay);
+        $this->assertArrayNotHasKey('x-countsMarkedAnswers', $form);
         $this->assertSame(['name' => 'Idempotency-Key', 'in' => 'header', 'required' => true], array_intersect_key($pay['parameters'][0], ['name' => true, 'in' => true, 'required' => true]));
         $this->assertSame(KeepIdempotency::KEY_PATTERN, $pay['parameters'][0]['schema']['pattern']);
         $this->assertContains('idempotencyKeyNeeded', $pay['responses'][400]['x-refusalCodes']);
@@ -141,7 +145,7 @@ final class BodiesAndTargetsContractTest extends TestCase
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::put('/sketches/{sketchId}/picture', PutSketchPicture::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
-                RateLimit::using(RateLimitClass::Admin),
+                RateLimit::countingMarkedAnswers(RateLimitClass::Admin),
                 CountTarget::caller(),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

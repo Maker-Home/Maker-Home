@@ -208,7 +208,7 @@ final class SystemServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeLogEntries::class)->daily();
-            $schedule->job(PurgeExpiredCache::class)->daily();
+            $schedule->job(PurgeExpiredCache::class)->hourly();
             $schedule->job(PostMissedAlerts::class)->everyMinute();
         });
 

@@ -137,6 +137,7 @@ final readonly class CallerView
             'tag' => is_array($operation['tags'] ?? null) ? ($operation['tags'][0] ?? null) : null,
             'x-permission' => $operation['x-permission'] ?? null,
             'x-rateLimitClass' => $operation['x-rateLimitClass'] ?? null,
+            'x-countsMarkedAnswers' => ($operation['x-countsMarkedAnswers'] ?? false) === true,
             'x-reauthentication' => $operation['x-reauthentication'] ?? null,
             'x-scopes' => $scopes,
             'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,

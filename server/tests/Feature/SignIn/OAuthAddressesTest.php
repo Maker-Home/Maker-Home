@@ -7,7 +7,7 @@ namespace Tests\Feature\SignIn;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Contracts\ActorContext;
 use App\Contracts\People\Suspensions;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
@@ -34,9 +34,11 @@ use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\FrontendFixture;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -379,9 +381,9 @@ final class OAuthAddressesTest extends SignInTestCase
         $straight->assertStatus(429)->assertJsonPath('error', 'slow_down');
     }
 
-    public function test_past_the_refused_credentials_number_a_right_client_secret_with_a_grant_that_is_not_one_reads_as_a_wrong_one(): void
+    public function test_past_the_failure_number_a_right_client_secret_with_a_grant_that_is_not_one_reads_as_a_wrong_one(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 1);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1);
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 30);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:8:'.bin2hex(random_bytes(2)).'::1']);
         $client = $this->callers->client();
@@ -448,7 +450,7 @@ final class OAuthAddressesTest extends SignInTestCase
 
     public function test_a_key_that_is_not_live_is_answered_invalid_client_and_counted_as_a_refused_credential(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 1);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1);
         $address = '2001:db8:a:'.bin2hex(random_bytes(2)).'::1';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         [$client] = $this->frontend();
@@ -466,9 +468,9 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertSame(2, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'));
     }
 
-    public function test_a_wrong_client_secret_is_a_refused_credential_and_past_their_number_is_refused_while_the_right_one_still_renews(): void
+    public function test_a_wrong_client_secret_is_a_refused_credential_and_past_the_failure_number_is_refused_while_the_right_one_still_renews(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 2);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:c:'.bin2hex(random_bytes(2)).'::1']);
         $client = $this->callers->client();
         $signedIn = $this->callers->signedIn(client: $client);
@@ -510,7 +512,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->instance(RateLimiter::class, $limiter);
-        foreach ([SourceLimiter::class, RefusedCredentialLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
+        foreach ([SourceLimiter::class, FailureLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
             $this->app->forgetInstance($made);
         }
 
@@ -521,11 +523,11 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertTrue($log->has('error', 'A count of the token address could not be written after its tokens were committed; the tokens are given'));
     }
 
-    public function test_an_address_over_the_sign_in_pages_count_and_the_refused_credentials_still_exchanges_and_renews(): void
+    public function test_an_address_over_the_sign_in_pages_count_and_its_failures_still_exchanges_and_renews(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 10);
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 1);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5:'.bin2hex(random_bytes(2)).'::1']);
         [$client, $key] = $this->frontend();
         $browser = '2001:db8:6:'.bin2hex(random_bytes(2)).'::1';
@@ -534,10 +536,10 @@ final class OAuthAddressesTest extends SignInTestCase
         $pages = [[CountedBy::Address, SourceLimiter::countedAs($browser), 2]];
         foreach (range(1, 3) as $spent) {
             $limiter->limitCounts(RateLimitClass::SignIn, $pages);
-            $limiter->refusedCredential($browser);
+            $limiter->refusedCredential(RateLimitClass::SignIn, $browser);
         }
         $this->assertInstanceOf(RefusalResponse::class, $limiter->limitCounts(RateLimitClass::SignIn, $pages), 'The pages count is spent.');
-        $this->assertInstanceOf(RefusalResponse::class, $limiter->overLimit($browser), 'The refused credentials are over their number.');
+        $this->assertSame(1, $this->failures($browser), 'The address is at the sign-in class\'s number of failures.');
         $signedIn = $this->callers->signedIn(client: $client);
         $code = $this->callers->authorize($signedIn['session'], $client);
 
@@ -552,6 +554,113 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $exchanged->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
         $junk->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_a_refused_key_invalid_client_invalid_grant_and_a_malformed_call_are_each_one_failure_and_only_the_first_two_a_refused_credential(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 100);
+        $this->stopTheClock();
+        [$client] = $this->frontend();
+        $wrong = ['client' => $client['client'], 'secret' => Str::random(43), 'returnAddress' => $client['returnAddress']];
+        $calls = [
+            'a refused key' => [$this->renewForm($client, Str::random(40)), $this->stated('mhk_notAKeyAtAll_'.Str::random(32), '2001:db8:b::1'), 401, 'invalid_client', 1],
+            'invalid_client' => [$this->renewForm($wrong, Str::random(40)), [], 401, 'invalid_client', 1],
+            'invalid_grant' => [$this->renewForm($client, Str::random(40)), [], 400, 'invalid_grant', 0],
+            'a malformed call' => [['grant_type' => 'refresh_token', 'client_id' => $client['client']->public_id], [], 400, 'invalid_request', 0],
+        ];
+        foreach ($calls as $what => [$form, $headers, $status, $error, $refusedCredentials]) {
+            $address = '2001:db8:1a:'.bin2hex(random_bytes(2)).'::1';
+            $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+            $this->tokenAddress($form, $headers)->assertStatus($status)->assertJsonPath('error', $error);
+
+            $this->assertSame(1, $this->failures($address), "{$what} is one failure.");
+            $this->assertSame($refusedCredentials, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', SourceLimiter::countedAs($address))->sum('count'), "{$what} and a refused credential.");
+        }
+    }
+
+    public function test_the_failure_that_reaches_the_number_gets_its_own_answer_and_past_it_every_answer_without_tokens_is_replaced_while_tokens_are_given_and_never_counted(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 100);
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 100);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 3);
+        $this->stopTheClock();
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $this->withServerVariables(['REMOTE_ADDR' => $address = '2001:db8:1b:'.bin2hex(random_bytes(2)).'::1']);
+        $this->tokenAddress($this->renewForm($client, Str::random(40)))->assertStatus(400);
+        $this->tokenAddress($this->renewForm($client, Str::random(40)))->assertStatus(400);
+
+        $reaching = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+        $junk = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+        $malformed = $this->tokenAddress(['grant_type' => 'refresh_token', 'client_id' => $client['client']->public_id]);
+        $renewed = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
+        $again = $this->tokenAddress($this->renewForm($client, (string) $renewed->json('refresh_token')));
+
+        $reaching->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $junk->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $this->assertGreaterThan(0, (int) $junk->headers->get('Retry-After'));
+        $malformed->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $renewed->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
+        $again->assertStatus(200);
+        $this->assertSame(3, $this->failures($address), 'Nothing past the number, and no answer with tokens, is counted.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('type', 'failureLimitReached')->where('subject', SourceLimiter::countedAs($address))->sum('count'));
+    }
+
+    public function test_a_strangers_failures_at_a_shared_address_never_stop_a_vouched_browsers_renewal_and_its_invalid_grant_is_given_as_it_is(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 100);
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 100);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 2);
+        $this->stopTheClock();
+        [$client, $key] = $this->frontend();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $shared = '2001:db8:1c:'.bin2hex(random_bytes(2)).'::1';
+        $this->withServerVariables(['REMOTE_ADDR' => $shared]);
+        foreach (range(1, 3) as $guess) {
+            $this->tokenAddress($this->renewForm($client, Str::random(40)));
+        }
+        $this->assertSame(2, $this->failures($shared), 'The stranger has spent the shared address\'s failures.');
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1d:'.bin2hex(random_bytes(2)).'::1']);
+
+        $junk = $this->tokenAddress($this->renewForm($client, Str::random(40)), $this->stated($key, $shared));
+        $renewed = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']), $this->stated($key, $shared));
+        $this->withServerVariables(['REMOTE_ADDR' => $shared]);
+        $straight = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+
+        $junk->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $renewed->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
+        $straight->assertStatus(429)->assertJsonPath('error', 'slow_down');
+    }
+
+    public function test_no_client_secret_renewal_value_or_key_sent_is_in_an_event_a_log_line_or_an_answer(): void
+    {
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1);
+        $this->stopTheClock();
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        [$client] = $this->frontend();
+        $secret = Str::random(43);
+        $renewal = Str::random(40);
+        $notLive = 'mhk_notAKeyAtAll_'.Str::random(32);
+        $wrong = ['client' => $client['client'], 'secret' => $secret, 'returnAddress' => $client['returnAddress']];
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1e:'.bin2hex(random_bytes(2)).'::1']);
+
+        $answers = [
+            $this->tokenAddress($this->renewForm($wrong, $renewal)),
+            $this->tokenAddress($this->renewForm($wrong, $renewal)),
+            $this->tokenAddress($this->renewForm($client, $renewal), $this->stated($notLive, '2001:db8:b::1')),
+        ];
+
+        $answers[1]->assertStatus(429);
+        foreach (['secret' => $secret, 'renewal value' => $renewal, 'key' => $notLive] as $what => $sent) {
+            $this->assertSame(0, DB::table('security_events')->where('subject', 'like', '%'.$sent.'%')->count(), "A sent {$what} is in the security events.");
+            $this->assertSame(0, DB::table('log_entries')->where(static fn (Builder $query): Builder => $query->where('message', 'like', '%'.$sent.'%')->orWhere('context', 'like', '%'.$sent.'%'))->count(), "A sent {$what} is in the stored log.");
+            $this->assertFalse(str_contains((string) json_encode($log->entries(), JSON_PARTIAL_OUTPUT_ON_ERROR), $sent), "A sent {$what} is in a log line.");
+            foreach ($answers as $answer) {
+                $this->assertFalse(str_contains((string) $answer->getContent().json_encode($answer->headers->all()), $sent), "A sent {$what} is in an answer.");
+            }
+        }
     }
 
     public function test_a_client_secret_kept_under_a_slow_hash_is_answered_invalid_client_with_no_slow_check(): void
@@ -671,6 +780,28 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $response->assertStatus(400)->assertJsonPath('error', 'unauthorized_client');
         $this->assertNull($response->json('access_token'));
+    }
+
+    /**
+     * Stop the clock at the start of a minute, so a minute's count of failures is read whole.
+     */
+    private function stopTheClock(): void
+    {
+        $this->travelTo(now()->addMinute()->startOfMinute());
+        $this->freezeTime();
+    }
+
+    /**
+     * How many failures of the sign-in class the limiter holds against an address in this minute, read by
+     * the key the limiter keeps them under.
+     *
+     * @param  string  $address  The address, an IPv6 one counted by its /64.
+     */
+    private function failures(string $address): int
+    {
+        $key = 'rateLimit:'.RateLimitClass::SignIn->value.'Failures:address:'.hash('sha256', SourceLimiter::countedAs($address)).':'.intdiv(now()->getTimestamp(), 60);
+
+        return (int) $this->app->make(CacheFactory::class)->store(is_string($store = config('cache.limiter')) ? $store : null)->get($key, 0);
     }
 
     /**
