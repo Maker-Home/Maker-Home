@@ -197,6 +197,25 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('mh-page-header__back', $html, 'Back is the page\'s one way back.');
     }
 
+    public function test_an_events_page_opened_from_a_search_steps_through_the_search_and_draws_no_place(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $path = '/api/v1/searchGroups/events/results/'.self::EVENT.'/neighbors';
+        $this->api->answer('GET', $path, 200, ['previous' => null, 'next' => ['id' => A::id('after'), 'name' => 'Late night'], 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true]);
+        $from = '/admin/search/events?search=night';
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from).'&at=1')->assertOk()->getContent();
+
+        $this->assertSame(['search' => 'night', 'at' => '1'], $this->api->callsTo('GET', $path)[0]['query']);
+        $steps = self::between($html, 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps);
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('after').'?from='.rawurlencode($from).'&amp;at=2" rel="next"', $steps);
+        $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Previous result" data-testid="previous">', $steps);
+        $this->assertStringNotContainsString('data-testid="place"', $steps);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors'), 'The list\'s read is not asked.');
+    }
+
     public function test_an_event_no_longer_in_its_list_says_so(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);

@@ -8,7 +8,8 @@
     than it draws. Then, last, "Go to", the area's own menu entries that the words match ($goTo, App\Support\Search\GoToLine), each as
     "Section › Entry", which needs nothing of the server's search. Where nothing at all was found the page
     says so. $area is the App\Enums\SearchArea, which makes each line's address; $words the
-    App\Support\Search\TypedWords.
+    App\Support\Search\TypedWords. Where a group steps, each of its lines' links carries the group's page
+    of lines, with the words and no cursor, and the line's place under its heading.
 
     Each group is marked data-mh-search-group and each link that opens something data-mh-search-result,
     which the box's script reads to make the list under the box one a person moves through with the keys.
@@ -27,10 +28,13 @@
         <x-empty icon="search" testid="nothingFound">No results for these words. Check the spelling, or try fewer words.</x-empty>
     @endif
     @foreach ($found as $shown)
+        @php
+            $stepFrom = $area->steps($shown->group) ? route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text], false) : null;
+        @endphp
         <x-card :title="\App\Support\Search\SearchGroupWords::heading($shown->group)" :id="'searchGroup-'.$shown->group->value" flush testid="searchGroup" data-mh-search-group>
             <div class="list-group list-group-flush">
                 @foreach ($shown->lines as $line)
-                    <x-search.line :line="$line" :group="$shown->group" :area="$area" />
+                    <x-search.line :line="$line" :group="$shown->group" :area="$area" :from="$stepFrom" :at="$loop->iteration" />
                 @endforeach
                 @if ($shown->more)
                     <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-search-result data-testid="searchSeeAll">

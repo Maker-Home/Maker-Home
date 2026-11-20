@@ -218,8 +218,8 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['People', 'Events', 'Plans'], self::texts($page, '[data-testid="searchGroup"] .card-title'));
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'" data-mh-search-result data-testid="searchResult"', false);
-        $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'" data-mh-search-result data-testid="searchResult"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'?from=', false);
+        $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'?from=', false);
         $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-mh-search-result data-testid="searchResult"', false);
         $page->assertSee('<mark>Alex</mark> Sample', false);
         $page->assertSee('Sample plan · In good standing');
@@ -434,16 +434,16 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($first);
         $this->assertSame(['Events'], self::texts($first, '[data-testid="searchGroup"] .card-title'));
-        $first->assertSee('href="http://localhost/admin/events/'.A::id('first').'"', false);
+        $first->assertSee('href="http://localhost/admin/events/'.A::id('first').'?from=', false);
         $first->assertSee('<li class="page-item disabled"><span class="page-link">Previous</span></li>', false);
         $first->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="next"', false);
         $first->assertSee('href="http://localhost/admin/search?search=night"', false);
-        $this->assertSame(['search' => 'night'], $this->api->callsTo('GET', $path)[0]['query']);
+        $this->assertSame(['search' => 'night', 'limit' => '50'], $this->api->callsTo('GET', $path)[0]['query']);
 
         $second = $this->get('/admin/search/events?search=night&cursor=pageTwo&before[0]=');
 
         self::assertAdminPage($second);
-        $this->assertSame(['search' => 'night', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', $path)[1]['query']);
+        $this->assertSame(['search' => 'night', 'cursor' => 'pageTwo', 'limit' => '50'], $this->api->callsTo('GET', $path)[1]['query']);
         $second->assertSee('href="http://localhost/admin/search/events?search=night" rel="prev"', false);
         $second->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageThree&amp;before%5B0%5D=&amp;before%5B1%5D=pageTwo" rel="next"', false);
 

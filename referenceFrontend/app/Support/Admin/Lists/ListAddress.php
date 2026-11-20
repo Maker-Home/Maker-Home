@@ -26,4 +26,26 @@ final readonly class ListAddress
         public ListQuery $query,
         public string $address,
     ) {}
+
+    /**
+     * The parts of an address that may be read as a page of this site: a path with no scheme, no host
+     * and no fragment, of at most {@see self::LENGTH} characters, with no backslash, space or control
+     * character in it.
+     *
+     * @param  ?string  $address  The text a page or a form was given, which nothing trusts.
+     * @return ?array{path?: string, query?: string} Its path and its query, or null for anything else.
+     */
+    public static function parts(?string $address): ?array
+    {
+        if ($address === null || $address === '' || strlen($address) > self::LENGTH || ! str_starts_with($address, '/')
+            || str_starts_with($address, '//') || str_contains($address, '\\') || preg_match('/[\x00-\x20\x7f]/', $address) === 1) {
+            return null;
+        }
+        $parts = parse_url($address);
+        if (! is_array($parts) || isset($parts['scheme']) || isset($parts['host']) || isset($parts['fragment'])) {
+            return null;
+        }
+
+        return array_intersect_key($parts, ['path' => true, 'query' => true]);
+    }
 }

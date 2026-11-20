@@ -66,12 +66,8 @@ final class ListRegistry
      */
     public function at(?string $address, UrlGenerator $urls): ?ListAddress
     {
-        if ($address === null || $address === '' || strlen($address) > ListAddress::LENGTH || ! str_starts_with($address, '/')
-            || str_starts_with($address, '//') || str_contains($address, '\\') || preg_match('/[\x00-\x20\x7f]/', $address) === 1) {
-            return null;
-        }
-        $parts = parse_url($address);
-        if (! is_array($parts) || isset($parts['scheme']) || isset($parts['host']) || isset($parts['fragment'])) {
+        $parts = ListAddress::parts($address);
+        if ($address === null || $parts === null) {
             return null;
         }
         foreach ($this->lists as $list) {

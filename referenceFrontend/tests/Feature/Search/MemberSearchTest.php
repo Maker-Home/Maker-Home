@@ -50,7 +50,7 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertSee('<mark>Open</mark> night', false);
         $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchResult" >', false)->assertDontSee(A::id('rules'));
         $page->assertSee('href="http://localhost/portal/search/events?search=open" data-mh-search-result data-testid="searchSeeAll"', false)->assertSee('See all events');
-        $page->assertDontSee('/admin/', false);
+        $page->assertDontSee('/admin/', false)->assertDontSee('?from=', false);
     }
 
     public function test_a_members_results_hold_no_line_to_a_directory(): void

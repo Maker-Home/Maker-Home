@@ -26,6 +26,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * carries in `before`, the first page's as an empty value. It shows no total: the server never answers
  * a count for search, and the server stops at its own deepest line. A group the area does not offer is
  * not found, and words too short to search for go back to the results page, which says so.
+ *
+ * Where the group steps ({@see SearchArea::steps()}), each line's link carries this page's own address
+ * and the line's place among the group's lines, from 1: the lines of the pages before, {@see PAGE} on
+ * each, and then its place on this page, so that the record's page steps through the search.
  */
 final readonly class ShowSearchGroup
 {
@@ -34,6 +38,9 @@ final readonly class ShowSearchGroup
 
     /** The field of the address that carries the cursors of the pages before, in order. */
     public const string BEFORE = 'before';
+
+    /** The lines of a page, which the server is asked for by name, so the place of a line is known. */
+    public const int PAGE = 50;
 
     /** The most pages before that an address carries: the server's deepest line is on its fifth page. */
     private const int MOST_BEFORE = 10;
@@ -75,14 +82,14 @@ final readonly class ShowSearchGroup
         }
         $cursor = self::cursorOf($request);
         $before = self::cursorsBefore($request);
-        $answer = $this->api->listSearchResults($group, $words->text, $cursor);
+        $answer = $this->api->listSearchResults($group, $words->text, $cursor, self::PAGE);
         $refusal = $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listSearchResults') : null;
-        $at = fn (?string $pageCursor, array $pagesBefore): string => $this->urls->route($area->groupRoute(), array_filter([
+        $at = fn (?string $pageCursor, array $pagesBefore, bool $absolute = true): string => $this->urls->route($area->groupRoute(), array_filter([
             'searchGroupKey' => SearchGroupAddress::of($group),
             TypedWords::FIELD => $words->text,
             self::CURSOR => $pageCursor,
             self::BEFORE => $pagesBefore === [] ? null : $pagesBefore,
-        ], static fn (string|array|null $value): bool => $value !== null));
+        ], static fn (string|array|null $value): bool => $value !== null), $absolute);
         $previous = null;
         if ($cursor !== null) {
             $back = $before;
@@ -100,6 +107,8 @@ final readonly class ShowSearchGroup
             'unavailable' => $refusal?->knownCode() === RefusalCode::Unavailable,
             'previous' => $previous,
             'next' => $next,
+            'stepFrom' => $area->steps($group) ? $at($cursor, $before, false) : null,
+            'linesBefore' => $cursor === null ? 0 : max(1, count($before)) * self::PAGE,
         ])->render(), ShowSearchResults::statusOf($refusal));
     }
 

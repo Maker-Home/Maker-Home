@@ -4,7 +4,9 @@
     no total, since the server answers none for search. A refusal is drawn in the server's words, "not set
     up" and "not working" as a plain notice. $group is the App\ApiClient\SearchGroup, $lines its
     App\ApiClient\SearchResult of this page, $area the App\Enums\SearchArea, $words the words typed, and
-    $previous and $next the addresses of the pages beside, or null. The lines are a part,
+    $previous and $next the addresses of the pages beside, or null. Where the group steps, $stepFrom is
+    this page's own address, which each line's link carries with the line's place among the group's
+    lines, $linesBefore and its place on this page; otherwise null. The lines are a part,
     #searchGroupLines, which Previous and Next redraw in place.
 --}}
 @php
@@ -29,7 +31,7 @@
         @else
             <div class="list-group list-group-flush">
                 @foreach ($lines as $line)
-                    <x-search.line :line="$line" :group="$group" :area="$area" />
+                    <x-search.line :line="$line" :group="$group" :area="$area" :from="$stepFrom" :at="$linesBefore + $loop->iteration" />
                 @endforeach
             </div>
         @endif

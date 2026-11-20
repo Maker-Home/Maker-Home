@@ -44,6 +44,18 @@ enum SearchArea: string
     }
 
     /**
+     * Whether a record's page opened from a line of this group steps through the group's lines
+     * (docs/design.md ADM-1): in the admin's area, the people and the events, whose pages already step
+     * through their lists; the member's area steps through nothing.
+     *
+     * @param  SearchGroup  $group  The line's group.
+     */
+    public function steps(SearchGroup $group): bool
+    {
+        return $this === self::Admin && in_array($group, [SearchGroup::People, SearchGroup::Events], true);
+    }
+
+    /**
      * The name of the route of this area's results page.
      */
     public function resultsRoute(): string

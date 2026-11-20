@@ -3,14 +3,18 @@
     from the record, with the words that matched marked (App\Support\Search\MarkedPieces, each piece
     escaped). `line` is an App\ApiClient\SearchResult, `group` its App\ApiClient\SearchGroup, and `area`
     the App\Enums\SearchArea, which names the record's own page in this area, or none where the frontend
-    has none, so the line is drawn without a link. A line that is a link is marked data-mh-search-result,
+    has none, so the line is drawn without a link. Where the group steps, `from` is the address of the
+    group's page of lines and `at` the line's place among them, from 1, which the link carries so the
+    record's page steps through the search (App\Support\Admin\Lists\Stepping); otherwise `from` is null.
+    A line that is a link is marked data-mh-search-result,
     which the box's script moves through. A past line (canceled, over, retired, voided, refunded, revoked
     or off) is greyed and says so in one word of its group's (App\Support\Search\SearchGroupWords::past()).
 --}}
-@props(['line', 'group', 'area'])
+@props(['line', 'group', 'area', 'from' => null, 'at' => null])
 @php
     $page = $area->lineRoute($group, $line->id);
-    $href = $page === null ? null : route($page[0], $page[1]);
+    $steps = $from !== null && $at !== null ? [\App\Support\Admin\Lists\ListAddress::FIELD => $from, \App\Support\Admin\Lists\Stepping::AT => $at] : [];
+    $href = $page === null ? null : route($page[0], $page[1] + $steps);
     $past = $line->past ? \App\Support\Search\SearchGroupWords::past($group) : null;
 @endphp
 @if ($href !== null)
