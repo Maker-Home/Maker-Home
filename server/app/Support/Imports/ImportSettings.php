@@ -29,6 +29,11 @@ use App\Support\SettingDeclaration;
  * {@see MOST_RUN_SECONDS} is refused when it is set, and held inside them when it is read, and the
  * queue's `retry_after` is above the most, so a run still working is never taken by a second worker. And
  * how many days a run and its lists are kept.
+ *
+ * How a member brought by the import is asked for a waiver not on file and for their ID check (MIG-24):
+ * whether they are asked at all, off until an admin turns it on, how many days apart the notices of each are, from {@see LEAST_REMINDER_DAYS} to
+ * {@see MOST_REMINDER_DAYS}, and how many of each are sent in all, from {@see LEAST_REMINDER_COUNT} to
+ * {@see MOST_REMINDER_COUNT}, the first notice among them.
  */
 final readonly class ImportSettings
 {
@@ -60,6 +65,38 @@ final readonly class ImportSettings
     public const int DEFAULT_KEEP_DAYS = 90;
 
     /**
+     * Whether members brought by the import are asked for what they lack. Turned on, each day every member
+     * brought by the import who has no waiver on file or no ID check on record starts being asked for it by
+     * email or chat message, with reminders, until they have done it or are no longer a member. Off, nobody
+     * is asked and nothing is sent; turned on again, each person's reminders go on from where they stopped.
+     */
+    public const string ASKING_ENABLED = 'importedMembersAskingEnabled';
+
+    /** How many days apart the notices that ask a member brought by the import for what they lack are. */
+    public const string REMINDER_DAYS = 'importedMembersReminderDays';
+
+    /** The days apart until the setting is changed. */
+    public const int DEFAULT_REMINDER_DAYS = 7;
+
+    /** The fewest days apart the setting takes. */
+    public const int LEAST_REMINDER_DAYS = 1;
+
+    /** The most days apart the setting takes. */
+    public const int MOST_REMINDER_DAYS = 60;
+
+    /** How many notices of each thing a member brought by the import is sent in all, the first among them. */
+    public const string REMINDER_COUNT = 'importedMembersReminderCount';
+
+    /** The notices of each until the setting is changed. */
+    public const int DEFAULT_REMINDER_COUNT = 4;
+
+    /** The fewest notices of each the setting takes. */
+    public const int LEAST_REMINDER_COUNT = 1;
+
+    /** The most notices of each the setting takes. */
+    public const int MOST_REMINDER_COUNT = 12;
+
+    /**
      * The declarations: the maps are empty until someone fills them, and each is an object by source
      * name, empty or not, so it is changed in place by a patch (OPS-16).
      *
@@ -73,6 +110,9 @@ final readonly class ImportSettings
             new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::RUN_SECONDS, SettingType::Integer, self::DEFAULT_RUN_SECONDS),
             new SettingDeclaration(self::KEEP_DAYS, SettingType::Integer, self::DEFAULT_KEEP_DAYS),
+            new SettingDeclaration(self::ASKING_ENABLED, SettingType::Boolean, false),
+            new SettingDeclaration(self::REMINDER_DAYS, SettingType::Integer, self::DEFAULT_REMINDER_DAYS),
+            new SettingDeclaration(self::REMINDER_COUNT, SettingType::Integer, self::DEFAULT_REMINDER_COUNT),
         ];
     }
 

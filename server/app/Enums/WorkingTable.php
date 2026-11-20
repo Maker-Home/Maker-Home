@@ -131,6 +131,9 @@ enum WorkingTable: string
     // The billing switch part.
     case SourceRollWrites = 'source_roll_writes';
 
+    // The imports part.
+    case ImportedMemberNotices = 'imported_member_notices';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -221,6 +224,8 @@ enum WorkingTable: string
             self::AgreementAnnouncements => 'Which person was told to sign a new version of an agreement again by a day, and at which moment, so each is told once (AGR-3).',
             // The billing switch part.
             self::SourceRollWrites => 'What the hourly write of the import source\'s roll did for each person, written once for each state, so the queue shows it (MIG-42).',
+            // The imports part.
+            self::ImportedMemberNotices => 'Which notice asking a member brought by the import for a waiver or their ID check was sent, and its number, so each is sent once and the reminders are spaced (MIG-24).',
         };
     }
 

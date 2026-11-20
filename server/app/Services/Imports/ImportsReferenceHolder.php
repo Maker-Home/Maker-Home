@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\WorkingTable;
 use App\Models\Imports\ImportLink;
+use App\Services\Audit\WorkingStore;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
@@ -18,13 +20,23 @@ use App\Support\Refusal;
  * Where both people were linked from one source, the person kept then has two links from it. The import
  * brings that person's details from the older link alone and counts the other record refused
  * ({@see PeopleImport}), so two runs never write the two records over each other.
+ *
+ * Each notice sent that asked the person merged for a waiver or their ID check moves too (MIG-24), and
+ * one whose number the person kept has of the same notice already is dropped, so the kept person's
+ * reminders go on from their own. Until that table is there, there is none to move.
  */
 final readonly class ImportsReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  ImportRuns  $runs  Moves the runs, which are working state.
+     * @param  WorkingStore  $store  The notices sent to members brought by the import.
+     * @param  ImportedMemberNoticesTable  $notices  Whether those notices are kept yet.
      */
-    public function __construct(private ImportRuns $runs) {}
+    public function __construct(
+        private ImportRuns $runs,
+        private WorkingStore $store,
+        private ImportedMemberNoticesTable $notices,
+    ) {}
 
     /**
      * Nothing here stops a merge.
@@ -51,5 +63,13 @@ final readonly class ImportsReferenceHolder implements PersonReferenceHolder
             $link->save();
         }
         $this->runs->movePerson($from, $to);
+        if ($this->notices->isThere()) {
+            $this->store->statement(
+                WorkingTable::ImportedMemberNotices,
+                'DELETE FROM imported_member_notices merged WHERE merged.person_id = ? AND EXISTS (SELECT 1 FROM imported_member_notices kept WHERE kept.person_id = ? AND kept.notification_key = merged.notification_key AND kept.number = merged.number)',
+                [$from, $to],
+            );
+            $this->store->statement(WorkingTable::ImportedMemberNotices, 'UPDATE imported_member_notices SET person_id = ? WHERE person_id = ?', [$to, $from]);
+        }
     }
 }
