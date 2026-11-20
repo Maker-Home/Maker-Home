@@ -19,7 +19,9 @@ use App\Support\Notifications\Wording;
  * renewed or ends soon, and when one has expired, by email or a chat direct message; the last two name
  * the refresher course and its next class. Each is about their own certifications, so none may be
  * switched off. The certification's name is an admin's, and the person's name is typed, so an address
- * nobody confirmed is greeted with a neutral word.
+ * nobody confirmed is greeted with a neutral word. Every system admin is told when what a certification
+ * carries, or how one that carries permissions lasts or is earned, changes (PRM-7); that may not be
+ * switched off either.
  */
 final class CertificationNotices
 {
@@ -34,6 +36,9 @@ final class CertificationNotices
 
     /** The holder is told a certification of theirs has expired and can still be renewed. */
     public const string EXPIRED = 'certifications.expired';
+
+    /** Every system admin is told what a certification carries, or how one that carries permissions lasts or is earned, changed. */
+    public const string PERMISSIONS_CHANGED = 'certifications.permissionsChanged';
 
     /** The made-up values a preview and a test send are filled with. */
     public const array SAMPLES = [
@@ -64,7 +69,35 @@ final class CertificationNotices
             self::entry(self::EXPIRED, HookName::CertificationExpired, 'Your certification {certification} has expired',
                 'Hello {name}. Your certification {certification} at {organization} expired after {expiresOn}, and it no longer lets you use what it gave you. You can renew it until {renewBy}. After that you have to earn it again from the start. {refresher} {carries}',
                 HolderOfCertificationMoment::class),
+            self::permissionsChanged(),
         ];
+    }
+
+    /**
+     * The notice that tells every system admin a certification that carries permissions changed.
+     */
+    private static function permissionsChanged(): NotificationEntry
+    {
+        $body = 'Hello {name}. {by} changed {certification}, which carries permissions. {holders} people hold it now.';
+
+        return new NotificationEntry(
+            key: self::PERMISSIONS_CHANGED,
+            hook: HookName::CertificationPermissionsChanged,
+            receivers: PermissionsChangedToSystemAdmins::class,
+            audience: Audience::Role,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long('A certification that carries permissions changed', $body), Wording::short($body)],
+            samples: [
+                ...NoticeValues::SAMPLES,
+                PermissionsChangedToSystemAdmins::BY => 'Another Person',
+                PermissionsChangedToSystemAdmins::CERTIFICATION => 'Sample certification',
+                PermissionsChangedToSystemAdmins::HOLDERS => '12',
+            ],
+            typedParameters: [...NoticeValues::TYPED, PermissionsChangedToSystemAdmins::BY => 'Someone'],
+        );
     }
 
     /**

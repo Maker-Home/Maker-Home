@@ -5,7 +5,9 @@
  * CERT-13, PRM-5): the certifications as admins define them, who holds each and where each holding stands,
  * granting by hand and revoking. An area's steward keeps the certifications managed from their own area and
  * every area inside it, and an instructor for their own classes sees, grants and revokes those their
- * course grants or refreshes. Loaded under /api/v1 in the api group.
+ * course grants or refreshes. What a certification carries is set by a system admin alone, as is how long
+ * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). Loaded under /api/v1 in the api
+ * group.
  */
 
 declare(strict_types=1);
@@ -23,9 +25,11 @@ use App\Http\Controllers\Api\Certifications\ListCertificationGrants;
 use App\Http\Controllers\Api\Certifications\ListCertificationHoldings;
 use App\Http\Controllers\Api\Certifications\ListCertifications;
 use App\Http\Controllers\Api\Certifications\ListPersonCertificationHoldings;
+use App\Http\Controllers\Api\Certifications\PreviewCertificationPermissions;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
 use App\Http\Controllers\Api\Certifications\RevokeCertificationHolding;
+use App\Http\Controllers\Api\Certifications\SetCertificationPermissions;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -57,8 +61,27 @@ Route::post('/certifications', [CreateCertification::class, '__invoke'])->middle
     AnswerStatus::using(201),
 ]);
 Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::using(Permission::CertificationsCertificationView), ...$admin]);
-Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CertificationInUse)]);
+Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::CertificationsCertificationManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CertificationInUse, RefusalCode::LimitNotAllowed),
+]);
 Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::CertificationInUse)]);
+Route::put('/certifications/{certificationId}/permissions', [SetCertificationPermissions::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemGlobalAdmin),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::GlobalAdminOnCertification, RefusalCode::LimitNotAllowed, RefusalCode::OwnRoles),
+    KeepIdempotency::class,
+]);
+Route::post('/certifications/{certificationId}/permissionsPreviews', [PreviewCertificationPermissions::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemGlobalAdmin),
+    ...$admin,
+    DeclareRefusals::using(RefusalCode::GlobalAdminOnCertification, RefusalCode::LimitNotAllowed, RefusalCode::OwnRoles),
+]);
 
 Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$admin]);
 Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);

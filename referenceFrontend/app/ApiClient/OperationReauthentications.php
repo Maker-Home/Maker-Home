@@ -594,8 +594,10 @@ final class OperationReauthentications
         'listCertifications' => Reauthentication::None,
         'createCertification' => Reauthentication::None,
         'readCertification' => Reauthentication::None,
-        'changeCertification' => Reauthentication::None,
+        'changeCertification' => Reauthentication::Recent,
         'deleteCertification' => Reauthentication::None,
+        'setCertificationPermissions' => Reauthentication::Recent,
+        'previewCertificationPermissions' => Reauthentication::None,
         'listPersonCertificationHoldings' => Reauthentication::None,
         'grantCertification' => Reauthentication::Recent,
     ];

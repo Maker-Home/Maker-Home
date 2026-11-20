@@ -129,6 +129,7 @@ final class RefusalCodes
         'alreadySent' => 409,
         'limitNotAllowed' => 422,
         'roleHasAllPermissions' => 422,
+        'globalAdminOnCertification' => 422,
         'handOverEnded' => 409,
         'billingDayConflict' => 409,
         // Signing in on a frontend.

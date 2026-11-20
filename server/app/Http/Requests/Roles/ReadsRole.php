@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Roles;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\LevelPermissions;
-use Illuminate\Validation\Rule;
+use App\Support\Permissions\PermissionSetRules;
 use Illuminate\Validation\Validator;
 
 /**
  * What a role's form request reads (docs/design.md PRM-2, PRM-3): the name, a level in each of the eight
  * areas, and the permissions apart, each a key of the catalogue that stands apart from the levels. A
- * permission sent twice is carried once.
+ * permission sent twice is carried once. The rules are those of every set of permissions
+ * ({@see PermissionSetRules}).
  */
 trait ReadsRole
 {
@@ -27,12 +25,7 @@ trait ReadsRole
      */
     private static function levelRules(string $presence): array
     {
-        $rules = [];
-        foreach (Area::cases() as $area) {
-            $rules['levels.'.$area->value] = [$presence, Rule::enum(Level::class)];
-        }
-
-        return $rules;
+        return PermissionSetRules::levelRules($presence);
     }
 
     /**
@@ -47,11 +40,8 @@ trait ReadsRole
             if (! $validator->errors()->isEmpty() || ! is_array($apart)) {
                 return;
             }
-            foreach (array_values($apart) as $index => $key) {
-                $permission = is_string($key) ? Permission::tryFrom($key) : null;
-                if ($permission !== null && ! LevelPermissions::standsApart($permission)) {
-                    $validator->errors()->add("permissionsApart.{$index}", 'This permission sits at a level, so a role holds it by its level.');
-                }
+            foreach (PermissionSetRules::apartAtALevel($apart, 'a role') as $field => $words) {
+                $validator->errors()->add($field, $words);
             }
         }];
     }
@@ -75,12 +65,8 @@ trait ReadsRole
         if (! is_array($levels)) {
             return null;
         }
-        $read = [];
-        foreach (Area::cases() as $area) {
-            $read[$area->value] = Level::from((string) $levels[$area->value]);
-        }
 
-        return new AreaLevels($read);
+        return PermissionSetRules::levelsOf($levels);
     }
 
     /**
@@ -94,8 +80,7 @@ trait ReadsRole
         if (! is_array($apart)) {
             return null;
         }
-        $keys = array_map('strval', $apart);
 
-        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission->value, $keys, true)));
+        return PermissionSetRules::apartOf($apart);
     }
 }

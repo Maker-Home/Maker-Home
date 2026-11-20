@@ -11,8 +11,10 @@ use App\Models\Certifications\Certification as CertificationRecord;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\Certifications;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Places\NamedPlaces;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Refusal;
 
@@ -21,7 +23,9 @@ use App\Support\Refusal;
  * presses Edit on a certification's page. A new area is asked for as well as the certification, so an
  * area's steward moves one only within their own area, and one given no area is a system admin's alone. A
  * new validity period takes effect today, so no holder's runs out at once. A deleted certification takes
- * no change.
+ * no change. Of one that carries permissions, only a system admin changes how long it lasts or how it is
+ * earned: its validity, its renewal, the courses that grant and refresh it, and its area (PRM-7). A change
+ * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives.
  */
 final readonly class ChangeCertification
 {
@@ -30,12 +34,14 @@ final readonly class ChangeCertification
      * @param  NamedPlaces  $places  The area the body names.
      * @param  CertificationReferences  $references  The courses the body names.
      * @param  CertificationAnswers  $answers  The answer.
+     * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      */
     public function __construct(
         private Certifications $certifications,
         private NamedPlaces $places,
         private CertificationReferences $references,
         private CertificationAnswers $answers,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -45,11 +51,18 @@ final readonly class ChangeCertification
      * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `unknownReference` for an area or a course not
      *                               found, `permissionMissing` for no area from a caller who may change
-     *                               certifications only in some areas, `notFound` for one deleted, or
-     *                               `malformed` naming `courseId` for a course that requires it.
+     *                               certifications only in some areas, or for a change of how long one
+     *                               that carries permissions lasts or how it is earned from a caller who
+     *                               does not hold the global admin permission, `notFound` for one deleted,
+     *                               `limitNotAllowed` for no area on one whose permissions reach its area,
+     *                               or `malformed` naming `courseId` for a course that requires it.
      */
     public function __invoke(ChangeCertificationRequest $request, CertificationRecord $certificationId): Certification|Refusal
     {
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
         $area = $request->sends('areaId') ? $this->places->areaOrNone(Caller::of($request), Permission::CertificationsCertificationManage, $request->text('areaId'), 'areaId') : null;
         if ($area instanceof Refusal) {
             return $area;
@@ -78,7 +91,7 @@ final readonly class ChangeCertification
             refresherCourse: $refresher,
             grantedByHand: $request->grantedByHand(),
             requiresIdCheck: $request->requiresIdCheck(),
-        ));
+        ), $by);
 
         return $changed instanceof Refusal ? $changed : $this->answers->certification($changed, Caller::of($request));
     }

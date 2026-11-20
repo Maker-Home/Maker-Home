@@ -104,5 +104,6 @@ final class Hooks
         'certification.revoked' => 'certifications',
         'certification.expiring' => 'certifications',
         'certification.expired' => 'certifications',
+        'certification.permissionsChanged' => 'certifications',
     ];
 }

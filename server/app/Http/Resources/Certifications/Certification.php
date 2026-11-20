@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Certifications;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Contract\StringFormat;
+use App\Enums\Permissions\GivenWithin;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Courses\CourseSummary;
+use App\Http\Resources\Roles\RoleLevels;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
+use App\Support\Permissions\AreaLevels;
 use App\Support\PublicId;
 
 /**
- * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): the record that a person
- * has completed something, as an admin defines it. One shape for its read, a row of its list and every
- * write to it; a row leaves out what requires it.
+ * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15, PRM-3, PRM-5): the record
+ * that a person has completed something, as an admin defines it, with the permissions it carries. One
+ * shape for its read, a row of its list and every write to it; a row leaves out what requires it.
  */
 final readonly class Certification
 {
@@ -34,6 +38,9 @@ final readonly class Certification
      * @param  ?CourseSummary  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted, but by an import.
+     * @param  RoleLevels  $levels  The level it carries in each area, as a role does; none in every area for a certification that carries nothing. Only a system admin sets it.
+     * @param  list<Permission>  $permissionsApart  The permissions that stand apart from the levels that it carries by name, in the catalogue's order.
+     * @param  ?GivenWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it is managed from, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeInterface  $createdAt  When it was defined.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -54,6 +61,10 @@ final readonly class Certification
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
         public bool $requiresIdCheck,
+        public RoleLevels $levels,
+        /** @var list<Permission> The permissions that stand apart from the levels that it carries by name, in the catalogue's order. */
+        public array $permissionsApart,
+        public ?GivenWithin $permissionsWithin,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
@@ -65,9 +76,12 @@ final readonly class Certification
      * The answer for a certification.
      *
      * @param  CertificationRecord  $certification  The certification, saved.
+     * @param  AreaLevels  $levels  The level it carries in each area.
+     * @param  list<Permission>  $permissionsApart  The permissions apart it carries.
+     * @param  ?GivenWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      */
-    public static function of(CertificationRecord $certification, ?CertificationRequiredBy $requiredBy = null): self
+    public static function of(CertificationRecord $certification, AreaLevels $levels, array $permissionsApart, ?GivenWithin $permissionsWithin, ?CertificationRequiredBy $requiredBy = null): self
     {
         return new self(
             $certification->publicId(),
@@ -83,6 +97,9 @@ final readonly class Certification
             CourseSummary::of($certification->refresher_course_id === null ? null : $certification->refresherCourse),
             $certification->granted_by_hand,
             $certification->requires_id_check === true,
+            RoleLevels::of($levels),
+            $permissionsApart,
+            $permissionsWithin,
             $certification->retired_at,
             $certification->created_at,
             $certification->updated_at,

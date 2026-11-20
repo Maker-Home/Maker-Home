@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\LimitedReach;
+use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\PermissionsWithin;
+use App\Enums\Permissions\GivenWithin;
 use App\Enums\Permissions\HoldingType;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Certifications\Certification as CertificationAnswer;
@@ -33,6 +37,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\HoldingUses;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\PublicId;
 
@@ -83,7 +88,7 @@ final readonly class CertificationAnswers
     {
         (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
 
-        return CertificationAnswer::of($certification, $this->requiredBy($certification, $caller));
+        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller));
     }
 
     /**
@@ -96,7 +101,30 @@ final readonly class CertificationAnswers
     {
         (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
 
-        return array_map(CertificationAnswer::of(...), $certifications);
+        $apart = $this->sources->apartOfEach(array_map(static fn (Certification $certification): int => $certification->id, $certifications));
+
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? []), $certifications);
+    }
+
+    /**
+     * The answer for a certification, with the permissions it carries: none at every level and everywhere
+     * where it was read before the migration that lets it carry them.
+     *
+     * @param  Certification  $certification  The certification, saved.
+     * @param  list<Permission>  $apart  The permissions apart it carries.
+     * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
+     */
+    private function answerOf(Certification $certification, array $apart, ?CertificationRequiredBy $requiredBy = null): CertificationAnswer
+    {
+        $withLevels = array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes());
+        $within = match ($withLevels ? $certification->permissionsWithin() : null) {
+            null => GivenWithin::Everywhere,
+            PermissionsWithin::Area => GivenWithin::Area,
+            PermissionsWithin::Course => GivenWithin::Course,
+            false => null,
+        };
+
+        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $requiredBy);
     }
 
     /**

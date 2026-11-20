@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\NamedLock;
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Permissions\Role;
@@ -18,11 +17,12 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\PermissionSetRules;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
@@ -44,6 +44,10 @@ use Psr\Clock\ClockInterface;
  * still given to someone is not retired (`roleStillHeld`). A change takes effect on the next request of
  * everyone who holds the role (SEC-21), and a change of its permissions apart alone still moves the
  * role's own `updated_at` and its trail.
+ *
+ * It is one instance for the process, so it holds no connection: it asks for the default connection at
+ * each call, as the named lock does, and a transaction it opens is on the connection the lock is taken
+ * on, after the process moved to another database too.
  */
 final readonly class RoleService
 {
@@ -54,7 +58,7 @@ final readonly class RoleService
     private const float LOCK_WAIT = 10.0;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ConnectionResolverInterface  $connections  The database, whose default connection every change's transaction runs on, asked at each call.
      * @param  NamedLock  $locks  Takes the lock.
      * @param  RoleHoldings  $holdings  Who holds what now.
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
@@ -64,7 +68,7 @@ final readonly class RoleService
      * @param  ResponsiblePerson  $responsible  The person a change is made as: the person, or a key's maker.
      */
     public function __construct(
-        private ConnectionInterface $database,
+        private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private RoleHoldings $holdings,
         private HoldingsMemo $memo,
@@ -99,7 +103,7 @@ final readonly class RoleService
      */
     public function createAs(RoleDefinition $definition, ActedBy $by): Role|Refusal
     {
-        return $this->database->transaction(function () use ($definition, $by): Role|Refusal {
+        return $this->connections->connection()->transaction(function () use ($definition, $by): Role|Refusal {
             $this->lock();
             $refused = $this->refusalOfActing($by);
             if ($refused !== null) {
@@ -134,7 +138,7 @@ final readonly class RoleService
      */
     public function change(Role $role, ?string $name, ?AreaLevels $levels, ?array $permissionsApart, ActedBy $by): Role|Refusal
     {
-        return $this->database->transaction(function () use ($role, $name, $levels, $permissionsApart, $by): Role|Refusal {
+        return $this->connections->connection()->transaction(function () use ($role, $name, $levels, $permissionsApart, $by): Role|Refusal {
             $this->lock();
             $refused = $this->refusalOfActing($by);
             if ($refused !== null) {
@@ -149,7 +153,7 @@ final readonly class RoleService
                 return new Refusal(RefusalCode::RoleHasAllPermissions, 'This role has all permissions, so its levels cannot be changed.', 'The role carries system.globalAdmin, which gives every permission whatever its levels, so a change of its levels is refused (D295).');
             }
             $responsible = $this->responsible->of($by);
-            if ($responsible !== null && self::raises($stored, $carried, $levels, $permissionsApart)
+            if ($responsible !== null && PermissionSetRules::raises($stored->levels(), $carried, $levels, $permissionsApart)
                 && $this->holdings->current()->where('person_id', $responsible->id)->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a role they have. Another system admin can.', 'The change raises a level or adds a permission apart on a role the caller holds.');
             }
@@ -202,7 +206,7 @@ final readonly class RoleService
      */
     public function retire(Role $role, ActedBy $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($role, $by): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($role, $by): true|Refusal {
             $this->lock();
             $refused = $this->refusalOfActing($by);
             if ($refused !== null) {
@@ -322,32 +326,6 @@ final readonly class RoleService
         }
 
         return StandardRefusals::permissionMissing(Permission::SystemGlobalAdmin);
-    }
-
-    /**
-     * Whether a change raises what a role gives: a higher level in any area, or a permission apart it
-     * does not carry now.
-     *
-     * @param  Role  $role  The role as stored.
-     * @param  list<Permission>  $carried  The permissions apart it carries now.
-     * @param  ?AreaLevels  $levels  The levels asked for, if any.
-     * @param  ?list<Permission>  $permissionsApart  The permissions apart asked for, if any.
-     */
-    private static function raises(Role $role, array $carried, ?AreaLevels $levels, ?array $permissionsApart): bool
-    {
-        if ($levels !== null) {
-            $now = $role->levels();
-            foreach (Area::cases() as $area) {
-                if (! $now->of($area)->includes($levels->of($area))) {
-                    return true;
-                }
-            }
-        }
-
-        return $permissionsApart !== null && array_diff(
-            array_map(static fn (Permission $permission): string => $permission->value, $permissionsApart),
-            array_map(static fn (Permission $permission): string => $permission->value, $carried),
-        ) !== [];
     }
 
     /**

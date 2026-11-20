@@ -17,6 +17,7 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Certifications\CertificationPermissionApart;
 use App\Models\Courses\Course;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\HoldingLimit;
@@ -197,6 +198,58 @@ final class CertificationSources implements HeldCertificationSources
         }
 
         return $this->givingsOf([$certification])[$certification->id] ?? [];
+    }
+
+    /**
+     * The permissions apart some certifications carry as stored, for their answer: one statement however
+     * many, each in the catalogue's order, a key the catalogue no longer holds left out; none for any while
+     * the migration is pending.
+     *
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, list<Permission>> By the certification's row key; one that carries none is left out.
+     */
+    public function apartOfEach(array $certificationKeys): array
+    {
+        if ($certificationKeys === [] || $this->missing) {
+            return [];
+        }
+        $keys = array_values(array_unique($certificationKeys));
+        $carried = [];
+        foreach ($this->read(static fn (): array => CertificationPermissionApart::query()->whereIn('certification_id', $keys)->get(['certification_id', 'permission'])->all()) ?? [] as $row) {
+            $permission = $row->catalogued();
+            if ($permission !== null) {
+                $carried[$row->certification_id][] = $permission;
+            }
+        }
+
+        return array_map(static fn (array $apart): array => array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission, $apart, true))), $carried);
+    }
+
+    /**
+     * What one certification would give its holders were it to carry other levels, permissions apart and
+     * reach, by the same rule as {@see givings()}: for a preview of a set before it is saved. The global
+     * admin permission, which a certification never gives, gives nothing here too.
+     *
+     * @param  Certification  $certification  The certification, as stored.
+     * @param  AreaLevels  $levels  The levels it would carry.
+     * @param  list<Permission>  $apart  The permissions apart it would carry.
+     * @param  ?PermissionsWithin  $within  Where they would reach; null for everywhere.
+     * @return list<PermissionGiving>
+     */
+    public function givingsIf(Certification $certification, AreaLevels $levels, array $apart, ?PermissionsWithin $within): array
+    {
+        if ($certification->retired_at !== null || $this->missing) {
+            return [];
+        }
+        $carried = LevelPermissions::givenBy($levels, array_values(array_filter($apart, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
+        if ($carried === []) {
+            return [];
+        }
+        $as = clone $certification;
+        $as->permissions_within = $within?->value;
+        $limits = $this->limitsOf([$as]);
+
+        return PermissionGiving::within($carried, array_key_exists($as->id, $limits) ? $limits[$as->id] : []);
     }
 
     /**

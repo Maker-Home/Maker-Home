@@ -408,6 +408,13 @@ enum HookName: string
     case CertificationExpired = 'certification.expired';
 
     /**
+     * What a certification carries was set, or how long one that carries permissions lasts or how it is
+     * earned was changed (PRM-3, PRM-7, CERT-1). It carries the certification's id, and who caused it: the
+     * person's id, or the integration key's, the other null.
+     */
+    case CertificationPermissionsChanged = 'certification.permissionsChanged';
+
+    /**
      * What the hook is about, as the catalogue groups hooks.
      */
     public function area(): HookArea
@@ -511,7 +518,8 @@ enum HookName: string
             self::CertificationGranted,
             self::CertificationRevoked,
             self::CertificationExpiring,
-            self::CertificationExpired => HookArea::Certifications,
+            self::CertificationExpired,
+            self::CertificationPermissionsChanged => HookArea::Certifications,
         };
     }
 }

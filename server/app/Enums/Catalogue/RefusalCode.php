@@ -449,6 +449,12 @@ enum RefusalCode: string
      */
     case RoleHasAllPermissions = 'roleHasAllPermissions';
 
+    /**
+     * A certification never carries the global admin permission, since a certification can run out: it is
+     * given with a role (PRM-3, PRM-7).
+     */
+    case GlobalAdminOnCertification = 'globalAdminOnCertification';
+
     // The hand-overs part.
 
     /** The hand-over has ended: the admin took the screen back, or it ran out (SEC-33). */
@@ -1120,7 +1126,8 @@ enum RefusalCode: string
             self::AlreadySent => RefusalType::Conflict,
             // The permissions part.
             self::LimitNotAllowed,
-            self::RoleHasAllPermissions => RefusalType::Rule,
+            self::RoleHasAllPermissions,
+            self::GlobalAdminOnCertification => RefusalType::Rule,
             // The hand-overs part.
             self::HandOverEnded => RefusalType::Conflict,
             // The billing part.

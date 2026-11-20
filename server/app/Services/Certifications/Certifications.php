@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Permissions\HoldingsCache;
 use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
@@ -17,6 +19,8 @@ use App\Models\Items\ItemIncludedUnit;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -42,7 +46,17 @@ use Illuminate\Database\Eloquent\Model;
  * take turns, and writes nothing where nothing changes. Whether it requires an identity check is written
  * only once the migration that adds it has run ({@see IdentityCheckColumn}); setting it takes nothing from
  * anyone who holds it already (CERT-15). A certification is made carrying no permission, at no level and
- * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}).
+ * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
+ * carries is set by {@see CertificationPermissions} alone.
+ *
+ * Of a certification that carries permissions, only a holder of the global admin permission changes how
+ * long it lasts or how it is earned, since each can lengthen what it gives (PRM-7, CERT-1): its validity
+ * period, its renewal window, the days it can still be renewed, its renewal methods, the courses that
+ * grant and refresh it, and the area it is managed from. A change that sends any of these takes the lock
+ * every change of a role or a holding takes before the certification's row, as a set of its permissions
+ * does, so the two take turns; only a value that differs from the stored one is a change, so a form sent
+ * whole by an area's steward still changes the name. Such a change is announced as
+ * `certification.permissionsChanged`. Every change and deletion forgets what callers' holdings gave.
  */
 final readonly class Certifications
 {
@@ -52,6 +66,9 @@ final readonly class Certifications
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
      * @param  IdentityCheckColumn  $identityCheckColumn  Whether a certification says it requires an identity check yet.
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
+     * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
+     * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
+     * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a change.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -59,6 +76,9 @@ final readonly class Certifications
         private MembershipDays $days,
         private IdentityCheckColumn $identityCheckColumn,
         private PermissionsColumns $permissionsColumns,
+        private CertificationPermissions $permissions,
+        private RoleService $roles,
+        private HoldingsCache $cache,
     ) {}
 
     /**
@@ -110,21 +130,36 @@ final readonly class Certifications
      *
      * @param  Certification  $certification  The certification the path named.
      * @param  CertificationChange  $change  What changes.
+     * @param  ?ActedBy  $by  Who changes it; null for the system, as the command line and the samples change it.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code `notFound`
-     *                               for one deleted, `malformed` naming `courseId` for a course that
+     *                               for one deleted, `permissionMissing` naming `system.globalAdmin` for a
+     *                               change of how long one that carries permissions lasts or how it is
+     *                               earned by a caller who does not hold it, `limitNotAllowed` for no area
+     *                               on one whose permissions reach its area, `malformed` naming `courseId` for a course that
      *                               requires it before registering, which never also grants it (CERT-5), or
      *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
      *                               course, while a course names it for its teachers (CERT-11).
      */
-    public function change(Certification $certification, CertificationChange $change): Certification|Refusal
+    public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
     {
         $today = $this->days->today();
         $withColumn = $this->identityCheckColumn->isThere();
+        $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
 
-        return $this->database->transaction(function () use ($certification, $change, $today, $withColumn): Certification|Refusal {
+        return $this->database->transaction(function () use ($certification, $change, $today, $withColumn, $sendsGuarded, $by): Certification|Refusal {
+            if ($sendsGuarded) {
+                $this->roles->lock();
+            }
             $locked = $this->locked($certification->id);
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
+            }
+            $guarded = $sendsGuarded && self::changesGuarded($locked, $change) && $this->permissions->carries($locked);
+            if ($guarded && $this->roles->refusalOfActing($by ?? ActedBy::system()) !== null) {
+                return CertificationPermissions::onlyASystemAdmin($locked);
+            }
+            if ($guarded && $change->changesArea && $change->area === null && $locked->permissionsWithin() === PermissionsWithin::Area) {
+                return CertificationPermissions::noAreaToReach();
             }
             foreach (['name' => $change->name, 'description' => $change->description, 'renewal_opens_days' => $change->renewalOpensDays, 'renewable_days_after_expiry' => $change->renewableDaysAfterExpiry, 'granted_by_hand' => $change->grantedByHand] as $column => $value) {
                 if ($value !== null) {
@@ -164,6 +199,10 @@ final readonly class Certifications
             if ($locked->isDirty()) {
                 $locked->save();
             }
+            if ($guarded) {
+                $this->permissions->announce($locked, $by ?? ActedBy::system());
+            }
+            $this->cache->forget();
 
             return $locked;
         });
@@ -215,6 +254,7 @@ final readonly class Certifications
             if ($locked->retired_at === null) {
                 $locked->retired_at = CarbonImmutable::instance($this->days->now())->utc();
                 $locked->save();
+                $this->cache->forget();
             }
 
             return $locked;
@@ -368,6 +408,37 @@ final readonly class Certifications
             $field === null ? 'A course names the certification for its teachers.' : "{$field} names a course while a course names the certification for its teachers.",
             $field === null ? [] : [$field => 'Its instructors hold it. Choose another certification for this course.'],
         );
+    }
+
+    /**
+     * Whether a change sends any field that, on a certification that carries permissions, only a holder of
+     * the global admin permission changes.
+     *
+     * @param  CertificationChange  $change  What changes.
+     */
+    private static function sendsGuarded(CertificationChange $change): bool
+    {
+        return $change->changesValidity || $change->renewalOpensDays !== null || $change->renewableDaysAfterExpiry !== null
+            || $change->renewalMethods !== null || $change->changesCourse || $change->changesRefresherCourse || $change->changesArea;
+    }
+
+    /**
+     * Whether a change sets any of those fields to a value other than the stored one.
+     *
+     * @param  Certification  $stored  The certification, as stored.
+     * @param  CertificationChange  $change  What changes.
+     */
+    private static function changesGuarded(Certification $stored, CertificationChange $change): bool
+    {
+        $methods = $change->renewalMethods === null ? null : array_values(array_filter(RenewalMethod::cases(), static fn (RenewalMethod $method): bool => in_array($method, $change->renewalMethods, true)));
+
+        return ($change->changesValidity && $change->validityDays !== $stored->validity_days)
+            || ($change->renewalOpensDays !== null && $change->renewalOpensDays !== $stored->renewal_opens_days)
+            || ($change->renewableDaysAfterExpiry !== null && $change->renewableDaysAfterExpiry !== $stored->renewable_days_after_expiry)
+            || ($methods !== null && $methods !== $stored->renewalMethods())
+            || ($change->changesCourse && $change->course?->id !== $stored->course_id)
+            || ($change->changesRefresherCourse && $change->refresherCourse?->id !== $stored->refresher_course_id)
+            || ($change->changesArea && $change->area?->id !== $stored->area_id);
     }
 
     /**

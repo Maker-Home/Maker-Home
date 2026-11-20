@@ -8,8 +8,10 @@ use App\Console\Commands\Db\UpgradeCommand;
 use App\Contracts\DatabaseHostDisk;
 use App\Contracts\NamedLock;
 use App\Enums\EnvironmentName;
+use App\Services\Permissions\RoleService;
 use App\Support\Database\DatabaseHostDiskProbe;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Permissions\StartingRoles;
 use Database\Fixtures\FrontendFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -87,6 +89,23 @@ final class DatabaseCommandsTest extends TestCase
             [$againExitCode, $againOutput] = $this->runCommand('mh:db:create', ['name' => $name]);
             $this->assertSame(1, $againExitCode);
             $this->assertStringContainsString('already exists', $againOutput);
+        } finally {
+            DB::disconnect();
+            $guard->exec('DROP DATABASE IF EXISTS "'.$name.'" WITH (FORCE)');
+        }
+    }
+
+    #[Group('slow')]
+    public function test_create_makes_the_starting_roles_in_the_new_database_after_the_roles_were_used_on_the_old_one(): void
+    {
+        $name = TestRun::current()->name.'r';
+        $guard = $this->lockedServerConnection($name);
+        $this->app->make(RoleService::class)->anyEverMade();
+        try {
+            [$exitCode, $output] = $this->runCommand('mh:db:create', ['name' => $name]);
+            $this->assertSame(0, $exitCode, $output);
+            $this->assertSame($name, DB::connection()->getDatabaseName());
+            $this->assertSame(count(StartingRoles::all()), DB::table('roles')->whereNotNull('starting_key')->count());
         } finally {
             DB::disconnect();
             $guard->exec('DROP DATABASE IF EXISTS "'.$name.'" WITH (FORCE)');
