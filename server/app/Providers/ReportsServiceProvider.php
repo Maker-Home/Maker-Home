@@ -14,6 +14,10 @@ use App\Jobs\Reports\SendReportSchedules;
 use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
 use App\Services\Metrics\MetricSources;
+use App\Services\Reports\Agreements\WaiverSignaturesReport;
+use App\Services\Reports\Agreements\WaiversRunningOutReport;
+use App\Services\Reports\Agreements\WaiverStatusReport;
+use App\Services\Reports\Agreements\WaiverUnsignedForEventsReport;
 use App\Services\Reports\Lists\AccessRecordListReport;
 use App\Services\Reports\Lists\AuditTrailReport;
 use App\Services\Reports\Lists\CertificationHoldingListReport;
@@ -115,6 +119,10 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(RecurringItemListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationHoldingListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AccessRecordListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(WaiverStatusReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(WaiverSignaturesReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(WaiversRunningOutReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(WaiverUnsignedForEventsReport::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('reportKey', fn (): PathRecordResolver => $this->app->make(ReportKeyPathResolver::class));

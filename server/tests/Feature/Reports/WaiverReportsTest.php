@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Reports;
+
+use App\Enums\Agreements\AgreementSignatureVoidReason;
+use App\Enums\Catalogue\Permission;
+use App\Models\Agreements\AgreementSignatureVoid;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Reports\ReportDefinitions;
+use App\Support\Registrations\RegistrationSettings;
+use App\Support\Reports\ReportQuery;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
+
+/**
+ * What the waiver reports give, one test for each behavior (docs/design.md AGR-9, AGR-3, AGR-8, REP-2,
+ * REP-4): who is current and who is not, a person under 18 with one part, a past day and the day to sign
+ * again by; the signatures of a period, a voided one marked, and the signer filter; whose signature runs
+ * out within the days chosen and on which day, by its lifetime or a day to sign again by; the waiver read
+ * where no agreement is named and nothing found for an id that names none; and what a run of who is
+ * current costs.
+ */
+final class WaiverReportsTest extends WaiverReportsTestCase
+{
+    /** How many people the test of a run's cost adds to the three it starts with. */
+    private const int MORE_PEOPLE = 27;
+
+    public function test_the_status_tells_who_is_current_the_part_still_to_sign_and_the_day_to_sign_again_by_and_a_past_day_reads_what_was_signed_by_then(): void
+    {
+        $agreement = $this->agreement();
+        $this->travel(-5)->days();
+        $late = $this->people->person(name: 'Late Example');
+        $this->travelBack();
+        $current = $this->people->person(name: 'Current Example');
+        $unsigned = $this->people->person(name: 'Unsigned Example');
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
+        $this->signed($agreement, $current);
+        $this->signed($agreement, $late);
+        $this->signed($agreement, $minor, $guardian);
+        $this->app->make(TestAgreements::class)->publish($agreement, 'The second text.', $this->day(10));
+        $viewer = $this->viewer();
+        $people = [$current, $unsigned, $minor, $late];
+
+        $rows = $this->rowsOf($this->runReport('waiverStatus', ['parameters' => ['documentId' => $agreement->public_id]], $viewer), $people);
+        $byPerson = array_column($rows, null, 'personId');
+        $this->assertSame([true, null, $this->day(10), 'none'], [$byPerson[$current->public_id]['current'], $byPerson[$current->public_id]['stillToSign'], $byPerson[$current->public_id]['signAgainBy'], $byPerson[$current->public_id]['standing']]);
+        $this->assertSame([false, 'person', null], [$byPerson[$unsigned->public_id]['current'], $byPerson[$unsigned->public_id]['stillToSign'], $byPerson[$unsigned->public_id]['signAgainBy']]);
+        $this->assertSame([false, 'person'], [$byPerson[$minor->public_id]['current'], $byPerson[$minor->public_id]['stillToSign']], 'A person under 18 with the guardian\'s part alone still signs their own.');
+        $this->assertSame(['Current Example', 'Late Example', 'Unsigned Example'], array_values(array_filter(array_column($rows, 'person'), static fn (string $name): bool => str_ends_with($name, ' Example'))), 'By name.');
+
+        $past = $this->rowsOf($this->runReport('waiverStatus', ['on' => $this->day(-1), 'parameters' => ['documentId' => $agreement->public_id]], $viewer), $people);
+        $this->assertSame([[$late->public_id, false, 'person']], array_map(static fn (array $row): array => [$row['personId'], $row['current'], $row['stillToSign']], $past), 'A past day holds those on file by then, judged by what they had signed by then.');
+
+        $notCurrent = $this->rowsOf($this->runReport('waiverStatus', ['parameters' => ['documentId' => $agreement->public_id, 'current' => 'false']], $viewer), $people);
+        $this->assertSame(self::idsOf([$unsigned, $minor]), self::sorted(array_column($notCurrent, 'personId')));
+    }
+
+    public function test_the_signatures_of_a_period_are_given_newest_first_a_voided_one_marked_and_kept_to_one_signer(): void
+    {
+        $agreement = $this->agreement();
+        $early = $this->people->person(name: 'Early Example');
+        $recent = $this->people->person(name: 'Recent Example');
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
+        $this->signed($agreement, $early, at: $this->daysAgo(10));
+        $voided = $this->signed($agreement, $recent, at: $this->daysAgo(4));
+        DB::transaction(static fn (): bool => (new AgreementSignatureVoid(['agreement_signature_id' => $voided->id, 'reason' => AgreementSignatureVoidReason::MergedRecord]))->save());
+        $this->signed($agreement, $recent, at: $this->daysAgo(2));
+        $this->signed($agreement, $minor, $guardian);
+        $viewer = $this->viewer();
+        $people = [$early, $recent, $minor];
+        $last = ['documentId' => $agreement->public_id];
+
+        $rows = $this->rowsOf($this->runReport('waiverSignatures', ['from' => $this->day(-5), 'to' => $this->day(), 'parameters' => $last], $viewer), $people);
+        $this->assertSame([[$minor->public_id, 'guardian', false], [$recent->public_id, 'person', false], [$recent->public_id, 'person', true]], array_map(static fn (array $row): array => [$row['personId'], $row['signer'], $row['voided']], $rows), 'Newest first, the voided one listed and marked.');
+        $this->assertSame([1, 'portal', 'Signed '.$minor->display_name], [$rows[0]['version'], $rows[0]['place'], $rows[0]['nameAsSigned']]);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/', (string) $rows[0]['signedAt']);
+
+        $before = $this->rowsOf($this->runReport('waiverSignatures', ['from' => $this->day(-12), 'to' => $this->day(-6), 'parameters' => $last], $viewer), $people);
+        $this->assertSame([$early->public_id], array_column($before, 'personId'), 'The period\'s bounds hold.');
+
+        $byGuardian = $this->rowsOf($this->runReport('waiverSignatures', ['from' => $this->day(-12), 'to' => $this->day(), 'parameters' => [...$last, 'signer' => 'guardian']], $viewer), $people);
+        $this->assertSame([$minor->public_id], array_column($byGuardian, 'personId'));
+    }
+
+    public function test_the_people_whose_signature_runs_out_within_the_days_chosen_are_given_with_the_day_by_its_lifetime_or_a_day_to_sign_again_by(): void
+    {
+        $lasting = $this->agreement(40);
+        $runningOut = $this->people->person(name: 'Running Example');
+        $fresh = $this->people->person(name: 'Fresh Example');
+        $unsigned = $this->people->person(name: 'Unsigned Example');
+        $this->signed($lasting, $runningOut, at: $this->daysAgo(30));
+        $this->signed($lasting, $fresh, at: $this->daysAgo(1));
+        $viewer = $this->viewer();
+        $people = [$runningOut, $fresh, $unsigned];
+
+        $rows = $this->rowsOf($this->runReport('waiversRunningOut', ['parameters' => ['documentId' => $lasting->public_id]], $viewer), $people);
+        $this->assertSame([[$runningOut->public_id, $this->day(10), 'none']], array_map(static fn (array $row): array => [$row['personId'], $row['runsOutOn'], $row['standing']], $rows), 'Its lifetime ends inside the window; one signed yesterday runs out after it, and one who never signed is not current now.');
+        $this->assertSame([], $this->rowsOf($this->runReport('waiversRunningOut', ['parameters' => ['documentId' => $lasting->public_id, 'withinDays' => '7']], $viewer), $people), 'Nobody stops within seven days.');
+
+        $again = $this->agreement();
+        $this->signed($again, $fresh);
+        $this->app->make(TestAgreements::class)->publish($again, 'The second text.', $this->day(5));
+        $this->assertSame([[$fresh->public_id, $this->day(5)]], array_map(static fn (array $row): array => [$row['personId'], $row['runsOutOn']], $this->rowsOf($this->runReport('waiversRunningOut', ['parameters' => ['documentId' => $again->public_id, 'withinDays' => '7']], $viewer), $people)), 'A day to sign again by ends it on that day.');
+    }
+
+    public function test_the_waiver_is_read_where_no_agreement_is_named_and_an_id_that_names_none_finds_nothing(): void
+    {
+        $waiver = $this->agreement();
+        $this->asWaiver($waiver);
+        $person = $this->people->person();
+        $this->signed($waiver, $person);
+        $viewer = $this->viewer();
+
+        $this->assertSame([[$person->public_id, true]], array_map(static fn (array $row): array => [$row['personId'], $row['current']], $this->rowsOf($this->runReport('waiverStatus', [], $viewer), [$person])));
+        $this->assertSame([$person->public_id], array_column($this->rowsOf($this->runReport('waiverSignatures', ['from' => $this->day(), 'to' => $this->day()], $viewer), [$person]), 'personId'));
+        foreach ([$this->unknownId()->value, 'not-an-id'] as $id) {
+            foreach (['waiverStatus' => [], 'waiverSignatures' => ['from' => $this->day(), 'to' => $this->day()], 'waiversRunningOut' => []] as $report => $body) {
+                $this->assertSame([], $this->runReport($report, [...$body, 'parameters' => ['documentId' => $id]], $viewer)->json('result.rows'), "{$report} finds nothing for {$id}.");
+            }
+        }
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, '');
+        $this->assertSame([], $this->runReport('waiverStatus', [], $viewer)->json('result.rows'), 'No waiver set up finds nothing.');
+    }
+
+    public function test_a_run_of_the_status_costs_the_same_statements_for_three_people_as_for_thirty(): void
+    {
+        // A day long before any other test's people, so the run reads the people of this test alone.
+        $this->travel(-4000)->days();
+        $agreement = $this->agreement();
+        $people = [$this->people->person(), $this->people->person(), $this->people->person(16)];
+        $this->signed($agreement, $people[0]);
+        $definition = $this->app->make(ReportDefinitions::class)->find('waiverStatus');
+        $this->assertNotNull($definition);
+        $days = $this->app->make(MembershipDays::class);
+        $day = $days->today();
+        $this->travelBack();
+        $query = static fn (): ReportQuery => new ReportQuery($day, $day, $days->momentOf($day), ['documentId' => $agreement->public_id]);
+        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
+        $this->travel(-4000)->days();
+        foreach (range(1, self::MORE_PEOPLE) as $index) {
+            $person = $this->people->person($index % 3 === 0 ? 15 : 30);
+            if ($index % 2 === 0) {
+                $this->signed($agreement, $person);
+            }
+        }
+        $this->travelBack();
+        $rows = [];
+        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
+            return $rows = $definition->rows($query(), 10_000);
+        });
+
+        $this->assertGreaterThanOrEqual(3 + self::MORE_PEOPLE, count($rows));
+        $this->assertSame($before, $after, 'Twenty-seven more people take no read of their own.');
+        unset($people);
+    }
+
+    /**
+     * A person signed in who runs reports and reads everyone's agreements, names and standings.
+     *
+     * @return array<string, string>
+     */
+    private function viewer(): array
+    {
+        [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::MembersPersonView, Permission::MembersMembershipView]);
+
+        return $headers;
+    }
+
+    /**
+     * Some ids, sorted.
+     *
+     * @param  list<mixed>  $ids  The ids.
+     * @return list<mixed>
+     */
+    private static function sorted(array $ids): array
+    {
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * How many statements a piece of work sends to the database.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     */
+    private function queriesOf(\Closure $work): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    }
+}

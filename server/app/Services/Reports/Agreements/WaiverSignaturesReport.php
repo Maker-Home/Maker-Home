@@ -1,0 +1,253 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports\Agreements;
+
+use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Agreements\AgreementSigner;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Reports\ReportColumnType;
+use App\Enums\Reports\ReportPeriodType;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Documents\DocumentVersion;
+use App\Models\People\Person;
+use App\Services\Agreements\AgreementSignatures;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Memberships\Money;
+use App\Support\Reports\ReportColumn;
+use App\Support\Reports\ReportNumber;
+use App\Support\Reports\ReportParameter;
+use App\Support\Reports\ReportQuery;
+use App\Support\Reports\ReportRowValues;
+
+/**
+ * Every signature of an agreement given in a period (docs/design.md AGR-9, AGR-2, AGR-8, REP-4): who signed
+ * which version, as whom, in what name, where and when, the newest first. The agreement is the one its
+ * parameter names, or the waiver. A signature a merge voided is listed and marked, since every signature
+ * stays on record, and a signature stays in the report whatever is later deleted of its person.
+ *
+ * It holds personal data: a row is the signature's person's, and the engine gives it only to a caller who
+ * holds the permission that reads that person's agreements, a person holding it for their own and their
+ * child's alone given theirs alone. A signature's moment is in its row, so a past period tells nothing
+ * more. The signatures are read a batch at a time, each batch's people and versions read together, so a
+ * run costs a few reads for each batch and not for each signature. It stores nothing.
+ */
+final readonly class WaiverSignaturesReport implements ReportDefinition
+{
+    /** How many signatures are read together. */
+    private const int BATCH = 500;
+
+    /**
+     * @param  MembershipDays  $days  The first moment of the period's first day.
+     * @param  WaiverReportAgreement  $agreement  The agreement a run reads.
+     */
+    public function __construct(
+        private MembershipDays $days,
+        private WaiverReportAgreement $agreement,
+    ) {}
+
+    /**
+     * Its key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'waiverSignatures';
+    }
+
+    /**
+     * Its name.
+     */
+    #[\Override]
+    public function name(): string
+    {
+        return 'Waiver signatures';
+    }
+
+    /**
+     * What it shows.
+     */
+    #[\Override]
+    public function description(): string
+    {
+        return 'Every signature of the agreement given in a period: who signed which version, as whom, where and when.';
+    }
+
+    /**
+     * What its words mean.
+     *
+     * @return list<ReportNumber>
+     */
+    #[\Override]
+    public function numbers(): array
+    {
+        return [
+            new ReportNumber('Signature', 'One part of the agreement signed, of one of its versions, given on a day of the period in the organization\'s time zone, up to the end of its last day, or now where that is today.'),
+            new ReportNumber('Signed as', 'Whose part it gave: the person\'s own, or a parent\'s or guardian\'s for a person under 18.'),
+            new ReportNumber('Voided', 'Whether a merge of two records voided it, so it no longer counts. It stays on record.'),
+        ];
+    }
+
+    /**
+     * The agreement, and whose part was signed.
+     *
+     * @return list<ReportParameter>
+     */
+    #[\Override]
+    public function parameters(): array
+    {
+        return [
+            WaiverReportAgreement::parameter(),
+            new ReportParameter('signer', 'Only the signatures given as the person\'s own part, with person; only those given by a parent or guardian, with guardian.', array_map(static fn (AgreementSigner $signer): string => $signer->value, AgreementSigner::cases()), filters: VisibilityClass::Name),
+        ];
+    }
+
+    /**
+     * Its columns.
+     *
+     * @return list<ReportColumn>
+     */
+    #[\Override]
+    public function columns(): array
+    {
+        return [
+            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('version', 'Version', ReportColumnType::Integer),
+            new ReportColumn('signer', 'Signed as', ReportColumnType::Text),
+            new ReportColumn('nameAsSigned', 'Name as signed', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('place', 'Place', ReportColumnType::Text),
+            new ReportColumn('signedAt', 'Signed', ReportColumnType::Text),
+            new ReportColumn('voided', 'Voided', ReportColumnType::Boolean),
+        ];
+    }
+
+    /**
+     * It is run over a period.
+     */
+    #[\Override]
+    public function period(): ReportPeriodType
+    {
+        return ReportPeriodType::Period;
+    }
+
+    /**
+     * It compares no periods.
+     */
+    #[\Override]
+    public function comparesPeriods(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The permission that reads a person's agreements.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::MembersAgreementView;
+    }
+
+    /**
+     * It holds personal data.
+     */
+    #[\Override]
+    public function holdsPersonalData(): bool
+    {
+        return true;
+    }
+
+    /**
+     * It is light.
+     */
+    #[\Override]
+    public function isHeavy(): bool
+    {
+        return false;
+    }
+
+    /**
+     * A row tells a person's name.
+     */
+    #[\Override]
+    public function rowClass(): VisibilityClass
+    {
+        return VisibilityClass::Name;
+    }
+
+    /**
+     * A signature's moment is in its row, as the signature's answer gives it.
+     */
+    #[\Override]
+    public function pastDayClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * It has no money column.
+     *
+     * @param  ReportQuery  $query  The query.
+     * @return array<string, list<Money>>
+     */
+    #[\Override]
+    public function moneyTotals(ReportQuery $query): array
+    {
+        return [];
+    }
+
+    /**
+     * The signatures of the agreement's versions given from the period's first moment to the query's
+     * moment, the newest first, then by row key, a batch at a time. No agreement to read finds no rows.
+     *
+     * @param  ReportQuery  $query  The period and the parameters.
+     * @param  int  $limit  The most rows a run keeps.
+     * @return list<ReportRowValues>
+     */
+    #[\Override]
+    public function rows(ReportQuery $query, int $limit): array
+    {
+        $agreement = $this->agreement->of($query);
+        if ($agreement === null) {
+            return [];
+        }
+        $signer = $query->parameter('signer');
+        $signatures = AgreementSignature::query()
+            ->whereIn('document_version_id', DocumentVersion::query()->select('id')->where('document_id', $agreement->id))
+            ->where('signed_at', '>=', $this->days->startOf($query->from)->format(AgreementSignatures::MOMENT_FORMAT))
+            ->where('signed_at', '<=', $query->atText())
+            ->withExists('void')
+            ->orderByDesc('signed_at')->orderBy('id');
+        $rows = [];
+        foreach ($signatures->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
+            /** @var list<AgreementSignature> $batch */
+            $batch = array_values($chunk->all());
+            /** @var array<int, Person> $people */
+            $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->person_id, $batch))))->get()->keyBy('id')->all();
+            $numbers = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, $batch))))->pluck('number', 'id')->all();
+            foreach ($batch as $signature) {
+                $part = $signature->signer();
+                if ($signer !== null && $part->value !== $signer) {
+                    continue;
+                }
+                $person = $people[$signature->person_id] ?? throw new \LogicException('A signature is for a person on file.');
+                $rows[] = new ReportRowValues($person->publicId(), [
+                    'person' => $person->display_name,
+                    'version' => (int) $numbers[$signature->document_version_id],
+                    'signer' => $part->value,
+                    'nameAsSigned' => $signature->name_as_signed,
+                    'place' => $signature->place->value,
+                    'signedAt' => WaiverReportAgreement::moment($signature->signed_at),
+                    'voided' => $signature->getAttribute('void_exists') === true,
+                ]);
+                if (count($rows) > $limit) {
+                    return $rows;
+                }
+            }
+        }
+
+        return $rows;
+    }
+}
