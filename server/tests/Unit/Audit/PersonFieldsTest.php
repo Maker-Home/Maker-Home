@@ -52,6 +52,10 @@ final class PersonFieldsTest extends TestCase
             'area_id' => 'where a check was, read as the person is',
             'class_pass_id' => 'the class pass shown, which names its registration and so the person, read as the person is',
         ],
+        'App\Models\Access\ToolSession' => [
+            'person_id' => 'who used a tool, which only the tool sessions\' own list gives, under the access record\'s permission, a recent reauthentication and the steward\'s limit',
+            'tool_id' => 'which tool a session was at, read as the person is',
+        ],
     ];
 
     public function test_every_sensitive_column_of_a_record_that_refers_to_a_person_is_declared_or_named_as_read_by_nobody(): void

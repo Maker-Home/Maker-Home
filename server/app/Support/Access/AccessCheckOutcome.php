@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace App\Support\Access;
 
 /**
- * What one access check came to (docs/design.md ACC-8): the decider's answer and the two lines a reader
- * shows for it. It holds nothing of what was scanned.
+ * What one access check came to (docs/design.md ACC-8, ACC-9): the decider's answer, the two lines a
+ * reader shows for it, and the session at a tool it opened, extended or ended. It holds nothing of what
+ * was scanned.
  */
 final readonly class AccessCheckOutcome
 {
     /**
-     * @param  AccessAnswer  $answer  The decider's answer.
+     * @param  AccessAnswer  $answer  The decider's answer, or the allowing answer of a scan off, which asks no decider.
      * @param  AccessLines  $lines  The words for it.
+     * @param  string  $sessionId  The public id of the session the check opened, extended or ended; empty where it touched none.
+     * @param  int  $seconds  How long the session now runs from the check, in seconds; 0 where it opened or extended none.
      */
     public function __construct(
         public AccessAnswer $answer,
         public AccessLines $lines,
+        public string $sessionId = '',
+        public int $seconds = 0,
     ) {}
 }

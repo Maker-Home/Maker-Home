@@ -17,7 +17,8 @@ use App\Support\Areas\AreaChain;
  * at this moment, at this place, which is in service or not, on the credential shown. The person is the
  * one a credential resolved to, or nobody where it resolved to no one who stands. The place is the tool
  * or the area the hardware that asked is located at; hardware located nowhere asks at no place, in
- * service. A credential that is the person's and does not work now, such as a badge's code too old,
+ * service. A tool is asked about free or in use: in use where it has an open session that the scan does
+ * not belong to (ACC-9). A credential that is the person's and does not work now, such as a badge's code too old,
  * carries its reason, which the decider answers at the first step of ACC-2. The type of the credential,
  * with the row key of its record, says whether it was a class pass and which, since a pass is read by its
  * own registration and nothing else of the person. The question is asked of {@see AccessDecision} and
@@ -37,6 +38,7 @@ final readonly class AccessQuestion
      * @param  ?AreaChain  $chain  The place's areas as the asker read them already: a tool's area and every
      *                             area above it, empty for a tool in no area, or the area and every area
      *                             above it; null where the asker did not, when the decider reads it.
+     * @param  bool  $inUse  Whether the tool asked about has an open session that this scan does not belong to.
      *
      * @throws \InvalidArgumentException When the reason is not one a credential gives by itself, or a class pass names no record.
      */
@@ -49,6 +51,7 @@ final readonly class AccessQuestion
         public ?int $credentialKey = null,
         public Tool|Area|null $place = null,
         public ?AreaChain $chain = null,
+        public bool $inUse = false,
     ) {
         if ($credentialRefusal !== null && ! $credentialRefusal->isOfCredential()) {
             throw new \InvalidArgumentException('A credential is refused by itself only for a reason of a credential.');

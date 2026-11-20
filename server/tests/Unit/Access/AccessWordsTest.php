@@ -36,6 +36,7 @@ final class AccessWordsTest extends TestCase
             'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
             'keyInDemonstration' => ['Demonstration only', 'Nobody is let in'],
             'outOfService' => ['Out of service', 'Ask an admin'],
+            'inUse' => ['In use', 'Try again later'],
             'passNotValidNow' => ['Pass has ended', 'The class is over'],
             'passNotValidHere' => ['Not valid here', 'Ask your instructor'],
             'registrationCanceled' => ['Pass not valid', 'Seat was canceled'],
@@ -58,6 +59,16 @@ final class AccessWordsTest extends TestCase
 
             $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2]);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line2));
+        }
+    }
+
+    public function test_a_scan_off_says_the_session_ended_and_how_long_it_ran_in_hours_and_minutes(): void
+    {
+        foreach ([0 => 'Under 1 min', 59 => 'Under 1 min', 60 => '1 min', 719 => '11 min', 720 => '12 min', 3599 => '59 min', 3600 => '1 h 0 min', 4320 => '1 h 12 min', 86400 => '24 h 0 min', -5 => 'Under 1 min'] as $seconds => $length) {
+            $lines = AccessWords::sessionEnded($seconds);
+
+            $this->assertSame(['Session ended', $length], [$lines->line1, $lines->line2], "{$seconds} seconds.");
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line2));
         }
     }

@@ -11,12 +11,15 @@ use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Hardware\HardwareCheckInWindow;
 use App\Http\Resources\Hardware\HardwareKeySummary;
 use App\Http\Resources\Hardware\HardwarePointedAt;
+use App\Http\Resources\Hardware\HardwareSession;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Access\ToolSession;
 use App\Models\Areas\Area;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
+use App\Services\Access\ToolSessions;
 use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
@@ -38,6 +41,10 @@ use Psr\Clock\ClockInterface;
  * now or next, which its screen checks people in by, a private class's included, since that class is the
  * one its key reaches; no other answer is given them.
  *
+ * The open tool session each piece's working key opened is read for every piece of an answer in one
+ * statement, and in none where no piece has a working key, naming nobody (ACC-9, HW-7): by its own read a
+ * reader that restarted learns the session it holds.
+ *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
  * it, to a caller who may see that piece of hardware and that person's name, whole or not at all. So the hardware
@@ -55,6 +62,7 @@ final readonly class HardwareAnswers
      * @param  EventRules  $rules  The title of each event a tablet reaches.
      * @param  EarlyStarts  $early  From when a check-in at a meeting is taken.
      * @param  EventDays  $days  The day a meeting starts on where the organization is.
+     * @param  ToolSessions  $sessions  The open tool session each piece's working key opened.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -66,6 +74,7 @@ final readonly class HardwareAnswers
         private EventRules $rules,
         private EarlyStarts $early,
         private EventDays $days,
+        private ToolSessions $sessions,
     ) {}
 
     /**
@@ -140,6 +149,13 @@ final readonly class HardwareAnswers
         }
         $rules = $events === [] ? [] : $this->rules->of(array_values($events));
         $now = $this->clock->now();
+        $workingKeys = [];
+        foreach ($facts as $pieceFacts) {
+            if ($pieceFacts->workingKey !== null) {
+                $workingKeys[] = $pieceFacts->workingKey->id;
+            }
+        }
+        $sessions = $this->sessions->openOfKeys($workingKeys, $now);
         $answers = [];
         foreach ($hardware as $piece) {
             $pieceFacts = $facts[$piece->id];
@@ -153,10 +169,21 @@ final readonly class HardwareAnswers
                 $now,
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
+                self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * The answer for the open tool session a piece's working key opened, naming nobody; null for none.
+     *
+     * @param  ?ToolSession  $session  The session; null for none.
+     */
+    private static function session(?ToolSession $session): ?HardwareSession
+    {
+        return $session === null ? null : new HardwareSession($session->publicId(), $session->started_at, $session->ends_by);
     }
 
     /**

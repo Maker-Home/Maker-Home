@@ -16,7 +16,8 @@ use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 
 /**
- * Change a tool (docs/design.md ACC-29, D284): any of its name and its area. An admin presses Edit on the
+ * Change a tool (docs/design.md ACC-29, D284, ACC-9): any of its name, its area, and how its sessions run
+ * and for how long, which changes no session open at it. An admin presses Edit on the
  * Tools page. A new area is asked for as well as the tool, so an area's steward moves a tool only within
  * their own area, and a tool given no area is a system admin's alone. A retired tool takes no change.
  */
@@ -49,7 +50,7 @@ final readonly class ChangeTool
         if ($area instanceof Refusal) {
             return $area;
         }
-        $tool = $this->tools->change($toolId, new ToolChange($request->name(), $request->changesArea(), $area));
+        $tool = $this->tools->change($toolId, new ToolChange($request->name(), $request->changesArea(), $area, $request->sessionMode(), $request->sessionSeconds()));
 
         return $tool instanceof Refusal ? $tool : $this->answers->tool($tool, $caller);
     }

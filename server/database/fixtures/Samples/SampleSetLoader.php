@@ -44,6 +44,7 @@ final readonly class SampleSetLoader
      * @param  MoneySamples  $money  The year of money.
      * @param  RestSamples  $rest  The rest.
      * @param  CardSamples  $cards  The paying members' saved cards.
+     * @param  ToolSessionSamples  $toolSessions  The sessions at the sample tools over the past weeks.
      * @param  RegistrationSamples  $registrations  The registrations for events.
      * @param  InstructorSamples  $instructors  Who teaches some of the classes.
      * @param  AttendanceSamples  $attendance  The attendance taken at a past class.
@@ -79,6 +80,7 @@ final readonly class SampleSetLoader
         MoneySamples $money,
         RestSamples $rest,
         CardSamples $cards,
+        ToolSessionSamples $toolSessions,
         RegistrationSamples $registrations,
         InstructorSamples $instructors,
         AttendanceSamples $attendance,
@@ -101,7 +103,7 @@ final readonly class SampleSetLoader
         MailingListSamples $mailingLists,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $instructorEarningQuestions, $queues, $reportedPayments, $mailingLists, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $instructorEarningQuestions, $queues, $reportedPayments, $mailingLists, $search];
     }
 
     /**

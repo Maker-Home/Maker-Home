@@ -19,6 +19,7 @@ enum ListAccessRecordsReason: string
     case MembershipLapsed = 'membershipLapsed';
     case KeyInDemonstration = 'keyInDemonstration';
     case OutOfService = 'outOfService';
+    case InUse = 'inUse';
     case PassNotValidNow = 'passNotValidNow';
     case PassNotValidHere = 'passNotValidHere';
     case RegistrationCanceled = 'registrationCanceled';

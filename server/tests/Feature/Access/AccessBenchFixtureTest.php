@@ -6,26 +6,32 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonRecords;
+use App\Enums\Access\ToolSessionMode;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
+use App\Models\Access\ToolSession;
 use App\Models\AccessCards\AccessCard;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use App\Models\Tools\ToolCertification;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Settings\StoredSettings;
 use App\Services\Tools\Tools;
+use App\Support\Access\ToolSessionState;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleAgreements;
@@ -205,9 +211,37 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $this->assertSame([9, 12], [count(AccessBenchFixture::PLACES) + count($rooms), count($tools)]);
         $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $areas->keysWithin([$building->public_id]), null, null);
         $this->assertInstanceOf(Page::class, $page);
-        $this->assertSame(count($tools), count($page->items), 'Every sample tool is in an area inside the building.');
+        $this->assertSame(count($tools) + 1, count($page->items), 'Every sample tool is in an area inside the building, the laser cutter in its own room among them.');
         $this->assertSame(4, count($areas->named('Wood room')?->chain()->areas ?? []), 'A room is on the fourth level, the deepest.');
         $this->assertSame($site->id, $areas->named('Wood room')?->chain()->addressHolder()?->id, 'A room takes the site\'s address.');
+    }
+
+    public function test_the_sample_load_adds_the_laser_cutter_in_its_room_and_the_soldering_station_on_only_and_a_second_load_adds_no_session(): void
+    {
+        $this->runCommand('mh:db:load-samples');
+        $tools = $this->app->make(Tools::class);
+        $areas = $this->app->make(Areas::class);
+        $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf(AccessBenchFixture::KEY);
+        $this->assertNotNull($key);
+        $sessions = $this->stored(ToolSession::class)->where('integration_key_id', $key->id)->count();
+        $this->runCommand('mh:db:load-samples');
+
+        $laser = $tools->named(AccessBenchFixture::LASER);
+        $this->assertNotNull($laser);
+        $this->assertSame([ToolSessionMode::OnAndOff, Tool::SESSION_SECONDS], [$laser->sessionMode(), $laser->sessionSeconds()]);
+        $room = $areas->named(AccessBenchFixture::LASER_ROOM);
+        $this->assertSame([$room?->id, $areas->named('Electronics lab')?->id], [$laser->area_id, $room?->parent_id]);
+        $this->assertSame(1, $this->stored(Tool::class)->where('name', AccessBenchFixture::LASER)->count(), 'Made once.');
+        $this->assertSame(0, $this->stored(ToolCertification::class)->where('tool_id', $laser->id)->count(), 'With no certification of its own.');
+        $soldering = $tools->named(AccessBenchFixture::ON_ONLY_TOOL);
+        $this->assertSame([ToolSessionMode::OnOnly, AccessBenchFixture::ON_ONLY_SECONDS], [$soldering?->sessionMode(), $soldering?->sessionSeconds()]);
+        $this->assertSame($sessions, $this->stored(ToolSession::class)->where('integration_key_id', $key->id)->count(), 'A second load adds no session.');
+        $now = CarbonImmutable::now();
+        foreach ($this->stored(ToolSession::class)->where('integration_key_id', $key->id)->get() as $session) {
+            $this->assertFalse(ToolSessionState::of($session, $now)->open, 'None is open.');
+            $this->assertTrue($session->started_at->greaterThan($now->subDays(61)));
+        }
+        $this->assertLessThanOrEqual(1, $this->stored(ToolSession::class)->where('integration_key_id', $key->id)->where('tool_id', $soldering?->id)->whereNull('ended_at')->count(), 'At most one session of the tool that runs on only ran to its limit.');
     }
 
     public function test_after_the_sample_load_the_bench_readers_key_reads_its_state_from_a_development_sites_network(): void

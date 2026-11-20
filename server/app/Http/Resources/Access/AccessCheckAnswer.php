@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * alone, and may show the two lines. It never holds the credential sent, a person's id, legal name,
  * contact details or plan, or anything of another person; a refusal never names the person.
  */
-#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0])]
+#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => 'Tq3vXm8KpR2nLw6ZcY4sHb', 'seconds' => 14400])]
 final readonly class AccessCheckAnswer
 {
     /**
@@ -27,10 +27,16 @@ final readonly class AccessCheckAnswer
      *                         end; for a refusal what is wrong, naming nobody.
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a
      *                         notice such as a payment overdue.
-     * @param  string  $sessionId  The id of the session the check opened; empty where none was opened,
-     *                             and a caller ends no session for an empty id.
-     * @param  int  $seconds  How long the session runs, in seconds; 0 where none was opened, and the
-     *                        caller then holds its latch for the time in its own settings.
+     * @param  string  $sessionId  The id of the session at a tool the check opened, extended or ended. An
+     *                             allowed answer at a tool opens a session, or extends the holder's own
+     *                             on a tool that runs on only, and gives its id; a scan off by the holder
+     *                             at the reader that opened it, on a tool that runs on and off, gives the
+     *                             same id and ends it. Empty where the check touched no session, as at an
+     *                             area or for a refusal, and a caller ends no session for an empty id.
+     * @param  int  $seconds  How long the session runs from now, in seconds: the tool's time, for a
+     *                        session opened or extended. 0 for a scan off, which ended it, and where no
+     *                        session was opened, when the caller holds its latch for the time in its
+     *                        own settings.
      */
     public function __construct(
         public bool $allowed,
@@ -42,12 +48,12 @@ final readonly class AccessCheckAnswer
     ) {}
 
     /**
-     * The answer for a check, which opens no session.
+     * The answer for a check, with the session it opened, extended or ended.
      *
      * @param  AccessCheckOutcome  $outcome  What the check came to.
      */
     public static function of(AccessCheckOutcome $outcome): self
     {
-        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, '', 0);
+        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds);
     }
 }

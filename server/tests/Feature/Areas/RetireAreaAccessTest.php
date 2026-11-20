@@ -68,7 +68,13 @@ final class RetireAreaAccessTest extends CertificationsTestCase
         $scan = function (string $key) use ($phone, $member, $enrollment): TestResponse {
             $this->travel(20)->seconds();
 
-            return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+            $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+            // A check allowed at a tool opens a session, which its reader ends at once, so each scan here is decided afresh.
+            if ($answer->json('sessionId') !== '') {
+                $this->callOperation('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+            }
+
+            return $answer;
         };
         $shopHolding = (string) $this->grant($admin['headers'], $member, $shopOrientation)->assertStatus(200)->json('id');
         foreach ([$atRoom, $atTool] as $reader) {

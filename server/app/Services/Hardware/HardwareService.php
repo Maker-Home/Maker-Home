@@ -15,6 +15,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Services\Access\ToolSessions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyHealth;
@@ -58,7 +59,9 @@ use Psr\Clock\ClockInterface;
  * transaction as the key is made, so of two hand-ins at once one makes the key and the other finds the
  * code used.
  *
- * Revoking revokes the key, and the record stays: setting it up again brings it back. Retiring is for
+ * Revoking revokes the key, and the record stays: setting it up again brings it back. Revoking, retiring
+ * and setting up again each end, as stopped, the open tool session the piece's key opened, in the act's
+ * own transaction, since a reader whose key no longer works cannot end it itself. Retiring is for
  * hardware that is gone: its key is revoked, a waiting code stops working, and nothing is done with it
  * any more but reading it. Every act reads the piece again under a lock inside its transaction and
  * decides from that copy, and writes nothing where nothing changes, so one change is one audit entry
@@ -96,6 +99,7 @@ final readonly class HardwareService
      * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
      * @param  KeyColumns  $keyColumns  Writes who added a piece and who started its set-up.
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
+     * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as they are revoked.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -107,6 +111,7 @@ final readonly class HardwareService
         private SettingsReader $settings,
         private KeyColumns $keyColumns,
         private CredentialTypesColumn $credentialTypesColumn,
+        private ToolSessions $sessions,
     ) {}
 
     /**
@@ -663,13 +668,16 @@ final readonly class HardwareService
     }
 
     /**
-     * Revoke every key of a piece that is not revoked yet.
+     * Revoke every key of a piece that is not revoked yet, ending first, as stopped, every open tool session
+     * one of them opened: a reader that can no longer speak for its tool holds it in use no longer (ACC-9).
      *
      * @param  Hardware  $hardware  The piece, locked.
      */
     private function revokeKeysOf(Hardware $hardware): void
     {
-        foreach (IntegrationKey::query()->where('hardware_id', $hardware->id)->whereNull('revoked_at')->orderBy('id')->get() as $key) {
+        $keys = IntegrationKey::query()->where('hardware_id', $hardware->id)->whereNull('revoked_at')->orderBy('id')->get()->all();
+        $this->sessions->stopOpenedBy(array_values(array_map(static fn (IntegrationKey $key): int => $key->id, $keys)));
+        foreach ($keys as $key) {
             $this->keys->revoke($key);
         }
     }

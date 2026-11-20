@@ -49,6 +49,6 @@ final readonly class CreateTool
             return $area;
         }
 
-        return $this->answers->tool($this->tools->create($request->name(), $area), $caller);
+        return $this->answers->tool($this->tools->create($request->name(), $area, $request->sessionMode(), $request->sessionSeconds()), $caller);
     }
 }

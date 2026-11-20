@@ -21,14 +21,17 @@ use App\Support\Api\FailedAnswer;
  * belongs to nobody, a code never made or one that no longer works, is answered exactly as any text that
  * is no code. Every check is recorded with who asked, the person if known, the answer and the reason, and
  * never with what was scanned. A second scan of one credential is answered as the first, and recorded
- * again. No session is opened yet: `sessionId` is empty and `seconds` is 0, and a caller holds its latch
- * for the time in its own settings. The credential is a secret, never logged, kept or repeated back.
+ * again. At a tool, an allowed check opens a session and answers its id and `seconds`, the tool's time,
+ * and the holder's scan again at the same reader ends it or, on a tool that runs on only, extends it
+ * (ACC-9); a tool with another open session is refused `inUse`. Elsewhere `sessionId` is empty and
+ * `seconds` is 0, and a caller holds its latch for the time in its own settings. The credential is a
+ * secret, never logged, kept or repeated back.
  *
  * A check whose credential belongs to nobody (`credentialUnknown`: no code, a code never made or no longer
  * working, a type the reader does not read) is what a guesser gets, so its answer is marked as a failure,
  * which the rate limit step counts against the calling key's failure limit: past it, every check from that
  * key is answered `overLimit` until the minute ends, and no other key is held. A refusal for a person's
- * standing, their pass or their phone, a place out of service, and every check of a key in a
+ * standing, their pass or their phone, a place out of service, a tool in use, and every check of a key in a
  * demonstration is a real answer to a real credential and is never marked. The mark changes nothing of
  * what the decider answers.
  */

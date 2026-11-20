@@ -11,6 +11,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\ToolSessionMode;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
@@ -25,6 +26,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Models\Tools\Tool;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Agreements\AgreementDocuments;
@@ -49,6 +51,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\People\DetailsChange;
 use App\Support\People\PostalAddress;
 use App\Support\Refusal;
+use App\Support\Tools\ToolChange;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleIdentityChecks;
 use Database\Fixtures\Samples\SampleSetWords;
@@ -89,6 +92,10 @@ use Illuminate\Database\ConnectionInterface;
  * recorded first by the sample admin where the orientation requires one ({@see SampleIdentityChecks}). In
  * the same way, where a waiver is named, each sample person not current in it signs it at each load, since
  * every door asks it (AGR-4): the member under 16 with their guardian, both parts (AGR-8).
+ *
+ * The sample laser cutter stands in a laser room inside the electronics lab, on and off for four hours,
+ * and the sample soldering station runs on only for half an hour a session, where it still runs as a new
+ * tool does, so the bench tries both ways a tool session runs (ACC-9).
  *
  * The member under 16 is made at {@see UNDER_16_AGE} with the member in good standing tied as their
  * guardian, and the sample building is given the line with a guardian for the band that starts at 0 where it
@@ -217,6 +224,18 @@ final readonly class AccessBenchFixture
         ],
     ];
 
+    /** The sample area inside the electronics lab that holds the sample laser cutter. */
+    public const string LASER_ROOM = 'Laser room';
+
+    /** The sample tool a reader runs sessions at, on and off for four hours (ACC-9). */
+    public const string LASER = 'Laser cutter';
+
+    /** The sample tool that runs on only, for half an hour a session. */
+    public const string ON_ONLY_TOOL = 'Soldering station';
+
+    /** How long a session at the sample tool that runs on only lasts, in seconds. */
+    public const int ON_ONLY_SECONDS = 1800;
+
     /** The note of each sample person's orientation. */
     private const string ORIENTED = 'Walked through the building at the bench.';
 
@@ -291,11 +310,9 @@ final readonly class AccessBenchFixture
     {
         $this->database->transaction(function (): void {
             $admin = $this->sampleAdmin->sampleAdmin();
-            if ($this->keys->withShortId(self::KEY_SHORT_ID) === null) {
-                $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $admin, AccessCredentialType::cases());
-                self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
-            }
+            $this->reader();
             $this->places();
+            $this->sessionTools();
             $this->buildingLine();
             $this->placeReader();
             $this->wallDisplay($admin);
@@ -428,6 +445,60 @@ final readonly class AccessBenchFixture
                 }
             }
         }
+    }
+
+    /**
+     * Add the sample reader with its key of a known text, and give it the words it shows while it waits,
+     * where its key's short id was never given: a key revoked, or a reader retired, is left as it is. The
+     * sample admin adds it. The caller holds a transaction and sets who is acting.
+     */
+    public function reader(): void
+    {
+        if ($this->keys->withShortId(self::KEY_SHORT_ID) !== null) {
+            return;
+        }
+        $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $this->sampleAdmin->sampleAdmin(), AccessCredentialType::cases());
+        self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
+    }
+
+    /**
+     * The sample tools' sessions as the bench tries them: the laser cutter made where it is not there yet,
+     * and the soldering station set to run on only. The caller holds a transaction and sets who is acting.
+     */
+    public function sessionTools(): void
+    {
+        $this->laser();
+        $this->onOnly();
+    }
+
+    /**
+     * Make the sample laser room inside the electronics lab, with the sample laser cutter in it, on and off
+     * for four hours with no certification of its own, where no laser cutter is there yet: at every load, so
+     * a set loaded before the laser gains it. The bench reader is not moved there: whoever runs the bench
+     * locates it at the laser to try sessions.
+     */
+    private function laser(): void
+    {
+        $lab = $this->areas->named(array_keys(self::PLACES)[3]);
+        if ($lab === null || $this->tools->named(self::LASER) !== null) {
+            return;
+        }
+        $room = $this->areas->named(self::LASER_ROOM)
+            ?? self::accepted($this->areas->create(self::LASER_ROOM, self::accepted($this->areas->inUseForUpdate($lab->public_id)), null));
+        $this->tools->create(self::LASER, self::accepted($this->areas->inUseForUpdate($room->public_id)), ToolSessionMode::OnAndOff, Tool::SESSION_SECONDS);
+    }
+
+    /**
+     * Set the sample soldering station to run on only, for half an hour a session, where it still runs as a
+     * new tool does, so a setting an admin chose is kept.
+     */
+    private function onOnly(): void
+    {
+        $tool = $this->tools->named(self::ON_ONLY_TOOL);
+        if ($tool === null || $tool->sessionMode() !== ToolSessionMode::OnAndOff || $tool->sessionSeconds() !== Tool::SESSION_SECONDS) {
+            return;
+        }
+        self::accepted($this->tools->change($tool, new ToolChange(null, false, null, ToolSessionMode::OnOnly, self::ON_ONLY_SECONDS)));
     }
 
     /**

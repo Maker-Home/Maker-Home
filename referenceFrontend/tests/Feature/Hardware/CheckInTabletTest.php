@@ -474,7 +474,7 @@ final class CheckInTabletTest extends TestCase
     public static function current(?array $pointedAt): array
     {
         return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'permissionsHeld' => ['events.checkIn.make'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
-            'id' => A::id('doorTablet'), 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pointedAt' => $pointedAt,
+            'id' => A::id('doorTablet'), 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pointedAt' => $pointedAt, 'session' => null,
         ])];
     }
 

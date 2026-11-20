@@ -45,8 +45,10 @@ use App\Support\Areas\AreaChain;
  *
  * It takes these steps of ACC-2 now. Step 1: a credential that resolved to nobody on record is refused as
  * unknown, and one that is the person's and does not work now is refused for its own reason: a badge's
- * code too old or too far ahead, used already, or from a phone whose enrollment was revoked (ACC-5). Step 2: a suspended person is refused. Then a place that is out of service refuses everyone
- * (ACC-12), and the steps after it are still taken, for their reasons; nobody passes a mark yet.
+ * code too old or too far ahead, used already, or from a phone whose enrollment was revoked (ACC-5). Step 2: a suspended person is refused. Step 3: a place that is out of service refuses everyone
+ * (ACC-12), and nobody passes a mark yet; then a tool that is not free, one with an open session that the
+ * scan does not belong to, refuses `inUse` (ACC-9), naming nobody. The steps after it are still taken,
+ * for their reasons.
  *
  * Step 4, a reason to be there. For a class pass it reads that pass's registration and nothing else of the
  * person, so a fixed code never carries a membership's access (D303), through {@see AccessRegistrations},
@@ -106,11 +108,11 @@ use App\Support\Areas\AreaChain;
  * at step 4, or holds at the place now; the step is taken otherwise, the membership's refusal or not.
  *
  * For any credential but a class pass, every reason is collected from the out-of-service step on (ACC-3):
- * a reader shows the first, and the portal all of them. Steps 5 and 6 are taken whatever steps 4 and 7
+ * a reader shows the first, and the portal all of them: out of service first, then in use. Steps 5 and 6 are taken whatever steps 4 and 7
  * find. For a class pass whose registration is found, steps 5 and 6 are taken after the pass's own steps,
  * and their reasons collected after its reason (EVT-34); a pass reads nothing else of the person. The steps before it, an unknown credential, a
- * credential's own refusal and a suspension, are each the one reason, and so is a place out of service for
- * a class pass, whose registration is then not read.
+ * credential's own refusal and a suspension, are each the one reason, and so are a place out of service
+ * and then a tool in use for a class pass, whose registration is then not read.
  *
  * Each later step of ACC-2 is one more step of this class, taken in its place in the order: never a
  * second path.
@@ -166,10 +168,13 @@ final readonly class AccessDecision
         if (! $question->inService && $question->credentialType === AccessCredentialType::ClassPass) {
             return AccessAnswer::refused(AccessReason::OutOfService);
         }
+        if ($question->inUse && $question->credentialType === AccessCredentialType::ClassPass) {
+            return AccessAnswer::refused(AccessReason::InUse);
+        }
         if ($question->credentialType === AccessCredentialType::ClassPass && $question->credentialKey !== null) {
             return $this->byPass($question->credentialKey, $question, $standing);
         }
-        $outOfService = $question->inService ? [] : [AccessReason::OutOfService];
+        $closed = [...($question->inService ? [] : [AccessReason::OutOfService]), ...($question->inUse ? [AccessReason::InUse] : [])];
 
         $membership = match ($standing) {
             Standing::Good => AccessAnswer::allowed(),
@@ -182,7 +187,7 @@ final readonly class AccessDecision
         $waiver = $this->waiver($question->person, $question->at, $standing);
         $age = $this->aged($question->person, $question);
         [$shortfalls, $due] = $entry->allowed && ! $membership->allowed ? [[], false] : $this->certified($question->person, $question, $membership->allowed);
-        $answer = self::collected($outOfService, $entry, $waiver, $age, $shortfalls);
+        $answer = self::collected($closed, $entry, $waiver, $age, $shortfalls);
 
         if ($answer->allowed && $answer->notice === null && $due) {
             $soon = AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon);
@@ -452,16 +457,16 @@ final readonly class AccessDecision
      * or a class pass's own, then step 5's, step 6's and step 7's, with what each says. That the waiver was
      * not asked is said only of an answer that allows, since a check refused for anything let nobody past.
      *
-     * @param  list<AccessReason>  $outOfService  The out-of-service reason, or none.
+     * @param  list<AccessReason>  $closed  Step 3's reasons: out of service, then in use, or none.
      * @param  AccessAnswer  $entry  Step 4's answer, or a class pass's own.
      * @param  ?AccessAnswer  $waiver  Step 5's refusal, or its answer that the waiver was not asked; null where it found nothing.
      * @param  ?AccessAnswer  $age  Step 6's refusal; null where it found nothing.
      * @param  list<CertificationShortfall>  $shortfalls  What step 7 found lacking.
      */
-    private static function collected(array $outOfService, AccessAnswer $entry, ?AccessAnswer $waiver, ?AccessAnswer $age, array $shortfalls): AccessAnswer
+    private static function collected(array $closed, AccessAnswer $entry, ?AccessAnswer $waiver, ?AccessAnswer $age, array $shortfalls): AccessAnswer
     {
         $reasons = [
-            ...$outOfService,
+            ...$closed,
             ...$entry->reasons,
             ...($waiver->reasons ?? []),
             ...($age->reasons ?? []),
@@ -475,8 +480,8 @@ final readonly class AccessDecision
             false,
             $reasons,
             null,
-            $outOfService === [] ? $entry->opensAt : null,
-            $outOfService === [] && $entry->eventCanceled,
+            $closed === [] ? $entry->opensAt : null,
+            $closed === [] && $entry->eventCanceled,
             $shortfalls,
             $waiver !== null && $waiver->waiverNotSetUp,
             $age !== null && $age->birthDateMissing,
@@ -484,7 +489,7 @@ final readonly class AccessDecision
             $age !== null && $age->noGuardianOnRecord,
             false,
             $age !== null && $age->noReaderToScan,
-            $outOfService === [] && $entry->registrationRefunded,
+            $closed === [] && $entry->registrationRefunded,
         );
     }
 

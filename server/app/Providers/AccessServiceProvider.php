@@ -9,6 +9,7 @@ use App\Contracts\Access\AccessCertifications;
 use App\Contracts\Access\AccessDoors;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Activity\ActivityType;
@@ -20,15 +21,20 @@ use App\Services\Access\AgeLineTables;
 use App\Services\Access\OutsideDoors;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\ScanActivitySource;
+use App\Services\Access\ToolSessionActivitySource;
+use App\Services\Access\ToolSessionPathResolver;
+use App\Services\Access\ToolSessionsTable;
 use App\Services\Access\WaiverNotAskedColumn;
 use App\Services\Activity\ActivitySources;
 use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
+use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
+use Psr\Clock\ClockInterface;
 
 /**
  * The access part (docs/design.md ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
@@ -37,15 +43,15 @@ use Illuminate\Support\ServiceProvider;
  * of age lines ({@see PlaceAgeLines}), and who is present ({@see AccessRecordPresence}), declares how long a
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
  * building, and from when imported members are asked for the waiver ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
- * lines of a person's activity. The waiver it reads is given by the registrations part. The types of
+ * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. The waiver it reads is given by the registrations part. The types of
  * credential add their resolvers to the registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
     /**
      * Bind which doors are outside doors, what the decider reads of certifications and of age lines, the
-     * one answers of whether the age lines' tables and the record's waiver column are there yet, and the
-     * one function of who is present.
+     * one answers of whether the age lines' tables, the record's waiver column and the tool sessions'
+     * table are there yet, and the one function of who is present.
      */
     #[\Override]
     public function register(): void
@@ -55,12 +61,14 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->bind(AccessAgeLines::class, PlaceAgeLines::class);
         $this->app->singleton(AgeLineTables::class);
         $this->app->singleton(WaiverNotAskedColumn::class);
+        $this->app->singleton(ToolSessionsTable::class);
         $this->app->singleton(AccessPresence::class, AccessRecordPresence::class);
     }
 
     /**
-     * Declare the settings, with their checks, register the holder of references to people, and add the
-     * activity source of the scans, which asks the caller of the request it is asked in.
+     * Declare the settings, with their checks, register the holder of references to people, add the
+     * activity sources of the scans and of the tool sessions, which ask the caller of the request they are
+     * asked in, and resolve a tool session named in a path.
      */
     public function boot(): void
     {
@@ -78,5 +86,13 @@ final class AccessServiceProvider extends ServiceProvider
             $this->app->make(PermissionAnswer::class),
             fn (): Caller => Caller::of($this->app->make(Request::class)),
         ));
+        $this->app->make(ActivitySources::class)->add(ActivityType::ToolSession, fn (): ActivitySource => new ToolSessionActivitySource(
+            $this->app->make(AccessRecords::class),
+            $this->app->make(ToolSessionsTable::class),
+            $this->app->make(PermissionAnswer::class),
+            fn (): Caller => Caller::of($this->app->make(Request::class)),
+            $this->app->make(ClockInterface::class),
+        ));
+        $this->app->make(PathRecords::class)->register('toolSessionId', fn (): PathRecordResolver => $this->app->make(ToolSessionPathResolver::class));
     }
 }

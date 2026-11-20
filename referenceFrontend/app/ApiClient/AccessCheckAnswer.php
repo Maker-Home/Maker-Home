@@ -18,8 +18,8 @@ final readonly class AccessCheckAnswer
      * @param  AccessReason|string  $reason  Empty when allowed; otherwise why not, one fixed code. A caller that does not know a code treats it as any refusal and shows the two lines.
      * @param  string  $line1  The first line to show, never empty, at most 20 characters: for an allowed answer the person's display name, cut to fit with … at its end; for a refusal what is wrong, naming nobody.
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a notice such as a payment overdue.
-     * @param  string  $sessionId  The id of the session the check opened; empty where none was opened, and a caller ends no session for an empty id.
-     * @param  int  $seconds  How long the session runs, in seconds; 0 where none was opened, and the caller then holds its latch for the time in its own settings.
+     * @param  string  $sessionId  The id of the session at a tool the check opened, extended or ended. An allowed answer at a tool opens a session, or extends the holder's own on a tool that runs on only, and gives its id; a scan off by the holder at the reader that opened it, on a tool that runs on and off, gives the same id and ends it. Empty where the check touched no session, as at an area or for a refusal, and a caller ends no session for an empty id.
+     * @param  int  $seconds  How long the session runs from now, in seconds: the tool's time, for a session opened or extended. 0 for a scan off, which ended it, and where no session was opened, when the caller holds its latch for the time in its own settings.
      */
     public function __construct(
         public bool $allowed,

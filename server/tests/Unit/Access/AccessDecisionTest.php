@@ -105,6 +105,33 @@ final class AccessDecisionTest extends TestCase
         $this->assertSame([AccessReason::CredentialUnknown], $decision->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), false))->reasons, 'A code nobody holds is still unknown.');
     }
 
+    public function test_a_tool_in_use_refuses_after_out_of_service_and_before_the_membership_whose_reason_is_collected(): void
+    {
+        $standings = new ScriptedStandings;
+        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
+        $at = new \DateTimeImmutable('@0');
+        $expected = [
+            [Standing::Good, true, [AccessReason::InUse]],
+            [Standing::Good, false, [AccessReason::OutOfService, AccessReason::InUse]],
+            [Standing::Lapsed, true, [AccessReason::InUse, AccessReason::MembershipLapsed]],
+            [Standing::Lapsed, false, [AccessReason::OutOfService, AccessReason::InUse, AccessReason::MembershipLapsed]],
+            [Standing::Suspended, true, [AccessReason::Suspended]],
+        ];
+
+        foreach ($expected as [$standing, $inService, $reasons]) {
+            $standings->standing = $standing;
+
+            $answer = $decision->decide(new AccessQuestion(new Person, $at, $inService, inUse: true));
+
+            $this->assertSame([false, $reasons], [$answer->allowed, $answer->reasons], 'For '.($standing->value ?? 'none').': in use comes after out of service, and the later reasons are collected after it.');
+        }
+        $standings->standing = Standing::Good;
+        $this->assertTrue($decision->decide(new AccessQuestion(new Person, $at, true, inUse: false))->allowed, 'A free tool lets in whom the rest lets in.');
+        $this->assertSame([AccessReason::CredentialUnknown], $decision->decide(new AccessQuestion(null, $at, true, inUse: true))->reasons, 'A code nobody holds is still unknown.');
+        $this->assertSame([AccessReason::BadgeExpired], $decision->decide(new AccessQuestion(new Person, $at, true, AccessReason::BadgeExpired, inUse: true))->reasons, 'A credential that does not work is refused for its own reason first.');
+        $this->assertFalse(AccessReason::InUse->isOfCredential());
+    }
+
     public function test_the_moment_asked_about_is_the_moment_standing_is_asked_at(): void
     {
         $standings = new ScriptedStandings;

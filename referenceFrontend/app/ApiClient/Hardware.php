@@ -31,6 +31,7 @@ final readonly class Hardware
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
      * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  HardwarePointedAt|null  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
+     * @param  HardwareSession|null  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  PersonSummary|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  string|null  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
@@ -53,6 +54,7 @@ final readonly class Hardware
         public HardwareScreen $screen,
         public ?HardwareDemonstration $demonstration,
         public ?HardwarePointedAt $pointedAt,
+        public ?HardwareSession $session,
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
         public ?string $addedByIntegrationKeyId,
@@ -85,6 +87,7 @@ final readonly class Hardware
             screen: HardwareScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
             demonstration: (Decode::field($data, 'demonstration')) === null ? null : HardwareDemonstration::fromArray(Decode::asObject(Decode::field($data, 'demonstration'))),
             pointedAt: (Decode::field($data, 'pointedAt')) === null ? null : HardwarePointedAt::fromArray(Decode::asObject(Decode::field($data, 'pointedAt'))),
+            session: (Decode::field($data, 'session')) === null ? null : HardwareSession::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             key: (Decode::field($data, 'key')) === null ? null : HardwareKeySummary::fromArray(Decode::asObject(Decode::field($data, 'key'))),
             addedBy: (Decode::field($data, 'addedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
             addedByIntegrationKeyId: ($data['addedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['addedByIntegrationKeyId'] ?? null),
@@ -116,6 +119,7 @@ final readonly class Hardware
         $fields['screen'] = $this->screen->toArray();
         $fields['demonstration'] = $this->demonstration === null ? null : $this->demonstration->toArray();
         $fields['pointedAt'] = $this->pointedAt === null ? null : $this->pointedAt->toArray();
+        $fields['session'] = $this->session === null ? null : $this->session->toArray();
         $fields['key'] = $this->key === null ? null : $this->key->toArray();
         $fields['addedBy'] = $this->addedBy === null ? null : $this->addedBy->toArray();
         $fields['addedByIntegrationKeyId'] = $this->addedByIntegrationKeyId;

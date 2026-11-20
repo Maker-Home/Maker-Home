@@ -177,6 +177,18 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([], $this->registrations->asked, 'Neither reads the registration.');
     }
 
+    public function test_a_tool_in_use_refuses_a_pass_alone_after_out_of_service_and_before_its_registration(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->registration(state: RegistrationState::Canceled);
+        $this->standings->standing = null;
+
+        $inUse = new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, inUse: true);
+        $this->assertSame([AccessReason::InUse], $this->decision->decide($inUse)->reasons);
+        $both = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, inUse: true);
+        $this->assertSame([AccessReason::OutOfService], $this->decision->decide($both)->reasons);
+        $this->assertSame([], $this->registrations->asked, 'Neither reads the registration.');
+    }
+
     public function test_a_pass_no_longer_on_file_is_nobodys(): void
     {
         $this->assertSame([AccessReason::CredentialUnknown], $this->pass($this->inner, $this->start)->reasons);

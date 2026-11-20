@@ -28,7 +28,9 @@ use App\Services\Access\AccessDecision;
  * soon. The waiver not signed says to sign it on the phone, and one not set up to ask an admin; an age
  * the place does not let in says from what age it does, or to ask an admin where no age does or the date of
  * birth is missing; a guardian not present says the guardian scans first, or to ask an admin where none is
- * on record. It decides nothing: it words what the decider answered.
+ * on record. A tool in use says so, naming nobody, and to try again later. A scan that ends a session at a
+ * tool says the session ended, and how long it ran: hours and minutes, minutes alone below an hour, and
+ * under a minute below one. It decides nothing: it words what the decider answered.
  */
 final readonly class AccessWords
 {
@@ -71,6 +73,33 @@ final readonly class AccessWords
     }
 
     /**
+     * The two lines of a scan that ended a session at a tool: that it ended, and how long it ran.
+     *
+     * @param  int  $seconds  How long it ran, in seconds, from 0.
+     */
+    public static function sessionEnded(int $seconds): AccessLines
+    {
+        return new AccessLines('Session ended', self::length($seconds));
+    }
+
+    /**
+     * How long a session ran, as a reader shows it: `1 h 12 min`, `12 min`, or `Under 1 min` below a
+     * minute, the minutes counted whole.
+     *
+     * @param  int  $seconds  How long it ran, in seconds, from 0.
+     */
+    public static function length(int $seconds): string
+    {
+        $minutes = intdiv(max(0, $seconds), 60);
+        if ($minutes === 0) {
+            return 'Under 1 min';
+        }
+        $hours = intdiv($minutes, 60);
+
+        return $hours === 0 ? "{$minutes} min" : $hours.' h '.($minutes % 60).' min';
+    }
+
+    /**
      * The two lines of a refusal, by its reason.
      *
      * @param  AccessReason  $reason  The reason a reader shows.
@@ -104,6 +133,7 @@ final readonly class AccessWords
             AccessReason::MembershipLapsed => new AccessLines('Dues not paid', 'Pay to use this'),
             AccessReason::KeyInDemonstration => new AccessLines('Demonstration only', 'Nobody is let in'),
             AccessReason::OutOfService => new AccessLines('Out of service', $why === '' ? 'Ask an admin' : $why),
+            AccessReason::InUse => new AccessLines('In use', 'Try again later'),
             AccessReason::PassNotValidNow => $opensAt === null
                 ? new AccessLines('Pass has ended', 'The class is over')
                 : new AccessLines('Not valid yet', self::from($opensAt, $now ?? throw new \LogicException('The next window is worded against the moment of the check.'))),

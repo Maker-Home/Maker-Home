@@ -112,10 +112,26 @@ final readonly class AccessRecords
      */
     public static function keepToAreas(Builder $query, ?array $areaKeys): void
     {
+        self::keepToAreasBy($query, $areaKeys, self::AREA_SQL);
+    }
+
+    /**
+     * Keep a query of records of an area to those that belong to some areas, by the SQL that gives each
+     * record's area: the entries of the access record by {@see keepToAreas()}, and a tool's sessions by
+     * the tool's area now.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query  The query; changed in place.
+     * @param  ?list<int>  $areaKeys  The areas, by row key; null keeps every record, and none keeps none.
+     * @param  literal-string  $areaSql  The area of a record of the query, as SQL, holding no value.
+     */
+    public static function keepToAreasBy(Builder $query, ?array $areaKeys, string $areaSql): void
+    {
         if ($areaKeys === null) {
             return;
         }
-        $areaKeys === [] ? $query->whereRaw('false') : $query->whereRaw(self::AREA_SQL.' IN ('.implode(', ', array_fill(0, count($areaKeys), '?')).')', $areaKeys);
+        $areaKeys === [] ? $query->whereRaw('false') : $query->whereRaw($areaSql.' IN ('.implode(', ', array_fill(0, count($areaKeys), '?')).')', $areaKeys);
     }
 
     /**

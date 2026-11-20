@@ -404,7 +404,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'area' => $area, 'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'outOfServiceInheritedFrom' => null,
-            'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+            'inUse' => false, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400, 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }
 
@@ -475,7 +475,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => self::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
             'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => null, 'software' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 }

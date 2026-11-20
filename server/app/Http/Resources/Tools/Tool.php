@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tools;
 
+use App\Enums\Access\ToolSessionMode;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Areas\PlaceAgeLine;
@@ -18,7 +19,7 @@ use App\Support\PublicId;
 
 /**
  * A tool, as the API gives it (docs/design.md ACC-29, ACC-12, R598): a machine that people use and that
- * access is controlled to, what it requires and what it is to the caller. One shape for its read, a row of
+ * access is controlled to, how its sessions run, whether it is in use, what it requires and what it is to the caller. One shape for its read, a row of
  * its list and every write to it.
  */
 final readonly class Tool
@@ -31,6 +32,9 @@ final readonly class Tool
      * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
      * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
      * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
+     * @param  bool  $inUse  Whether it has an open session now, when a scan by anyone but its holder at the reader that opened it is refused; it names nobody. Derived.
+     * @param  ToolSessionMode  $sessionMode  How its sessions run: `onOnly`, on only for a set time, which the holder's scan again extends, or `onAndOff`, which the holder's scan again ends.
+     * @param  int  $sessionSeconds  How long a session runs, in seconds, from 60 to 86400; an allowed check at it opens one for this long.
      * @param  ?list<Hardware>  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -47,6 +51,9 @@ final readonly class Tool
         #[Derived] public ?string $outOfServiceReason,
         #[Derived] public ?\DateTimeInterface $outOfServiceSince,
         #[Derived] public ?AreaSummary $outOfServiceInheritedFrom,
+        #[Derived] public bool $inUse,
+        public ToolSessionMode $sessionMode,
+        public int $sessionSeconds,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
         #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
@@ -65,12 +72,13 @@ final readonly class Tool
      *
      * @param  ToolRecord  $tool  The tool, saved.
      * @param  AreaChain  $chain  Its area and every area above it; empty for a tool in no area.
+     * @param  bool  $inUse  Whether it has an open session now.
      * @param  ?list<Hardware>  $hardware  The hardware located at it; null for a row, or a caller who may not see it.
      * @param  ?list<PlaceRequirement>  $requirements  What it requires; null for a row.
      * @param  ?ToolYours  $yours  What it is to the caller; null for a row, or a caller who is no person.
      * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every band; null for a row.
      */
-    public static function of(ToolRecord $tool, AreaChain $chain, ?array $hardware, ?array $requirements = null, ?ToolYours $yours = null, ?array $ageLines = null): self
+    public static function of(ToolRecord $tool, AreaChain $chain, bool $inUse, ?array $hardware, ?array $requirements = null, ?ToolYours $yours = null, ?array $ageLines = null): self
     {
         $mark = $chain->markAt($tool);
 
@@ -82,6 +90,9 @@ final readonly class Tool
             $mark?->out_of_service_reason,
             $mark?->out_of_service_since,
             $mark instanceof AreaRecord ? AreaSummary::of($mark) : null,
+            $inUse,
+            $tool->sessionMode(),
+            $tool->sessionSeconds(),
             $hardware,
             $tool->retired_at,
             $tool->created_at,

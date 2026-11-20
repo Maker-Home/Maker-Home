@@ -399,6 +399,8 @@ final class OperationReauthentications
         'listAccessRecords' => Reauthentication::Recent,
         'listEventAccessRecords' => Reauthentication::Recent,
         'listPresences' => Reauthentication::None,
+        'listToolSessions' => Reauthentication::Recent,
+        'endToolSession' => Reauthentication::None,
         'listAccessCards' => Reauthentication::None,
         'assignAccessCard' => Reauthentication::Recent,
         'unassignAccessCard' => Reauthentication::RecentForOthers,

@@ -9111,6 +9111,77 @@ final readonly class ApiClient
     }
 
     /**
+     * List the tool sessions.
+     *
+     * `GET /api/v1/toolSessions`, permission access.record.view.
+     *
+     * @param  string|null  $toolId  Only the sessions at this tool, by its id. It asks the permission to view that tool.
+     * @param  string|null  $personId  Only the sessions of this person, by their id.
+     * @param  bool|null  $open  Only the sessions open now, or only those ended.
+     * @param  \DateTimeImmutable|null  $startedAtFrom  Only the sessions started at or after this moment.
+     * @param  \DateTimeImmutable|null  $startedAtBefore  Only the sessions started before this moment.
+     * @param  DatePreset|null  $startedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?DatePreset $startedAtPreset = null, ?string $cursor = null, ?int $limit = null): ToolSessionList|Refusal
+    {
+        $query = [];
+        if ($toolId !== null) {
+            $query['toolId'] = $toolId;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($open !== null) {
+            $query['open'] = $open ? 'true' : 'false';
+        }
+        if ($startedAtFrom !== null) {
+            $query['startedAtFrom'] = Decode::moment($startedAtFrom);
+        }
+        if ($startedAtBefore !== null) {
+            $query['startedAtBefore'] = Decode::moment($startedAtBefore);
+        }
+        if ($startedAtPreset !== null) {
+            $query['startedAtPreset'] = $startedAtPreset->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/toolSessions', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ToolSessionList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End a tool session.
+     *
+     * `PUT /api/v1/toolSessions/{toolSessionId}/end`, permission access.check.start.
+     *
+     * @param  string  $toolSessionId  The tool session's id.
+     * @param  EndToolSessionRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endToolSession(string $toolSessionId, EndToolSessionRequest $body): true|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/toolSessions/{toolSessionId}/end', ['{toolSessionId}' => rawurlencode((string) $toolSessionId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * List a person's access cards.
      *
      * `GET /api/v1/people/{personId}/accessCards`, permission access.accessCard.view.

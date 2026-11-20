@@ -19,6 +19,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
+use App\Services\Access\ToolSessions;
 use App\Services\Hardware\HardwareAnswers;
 use App\Support\Access\AccessQuestion;
 use App\Support\Api\Caller;
@@ -40,8 +41,9 @@ use Psr\Clock\ClockInterface;
  *
  * A read also carries what the record requires ({@see PlaceRequirements}), and a tool's read what the
  * tool is to the caller now, as the one decider answers for them at it with no credential named, so a
- * member sees what it would take to use it (CERT-10, P5). A caller who is no person is given no such
- * answer. A read carries the line in force for every age band too, as the access decision reads it
+ * member sees what it would take to use it (CERT-10, P5), a tool another person holds now asked about as
+ * in use. A caller who is no person is given no such answer. Whether a tool is in use, which names nobody,
+ * is read for every tool of an answer in one statement (ACC-9). A read carries the line in force for every age band too, as the access decision reads it
  * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4).
  */
 final readonly class PlaceAnswers
@@ -57,6 +59,7 @@ final readonly class PlaceAnswers
      * @param  PersonRecords  $people  The person a caller stands for.
      * @param  ClockInterface  $clock  The moment the caller is answered for.
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a tool or an area.
+     * @param  ToolSessions  $sessions  Who holds each tool now.
      */
     public function __construct(
         private HardwareAnswers $hardware,
@@ -66,6 +69,7 @@ final readonly class PlaceAnswers
         private PersonRecords $people,
         private ClockInterface $clock,
         private AccessAgeLines $ageLines,
+        private ToolSessions $sessions,
     ) {}
 
     /**
@@ -77,10 +81,12 @@ final readonly class PlaceAnswers
     public function tool(Tool $tool, Caller $caller): ToolAnswer
     {
         $chain = $this->toolChains([$tool])[$tool->id];
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $holder = $this->sessions->holders([$tool->id], $now)[$tool->id] ?? null;
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
-        $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, \DateTimeImmutable::createFromInterface($this->clock->now()), $chain->markAt($tool) === null, place: $tool, chain: $chain)));
+        $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, $now, $chain->markAt($tool) === null, place: $tool, chain: $chain, inUse: $holder !== null && $holder !== $person->id)));
 
-        return ToolAnswer::of($tool, $chain, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
+        return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
     }
 
     /**
@@ -92,8 +98,9 @@ final readonly class PlaceAnswers
     public function toolRows(array $tools): array
     {
         $chains = $this->toolChains($tools);
+        $holders = $this->sessions->holders(array_map(static fn (Tool $tool): int => $tool->id, $tools), $this->clock->now());
 
-        return array_map(static fn (Tool $tool): ToolAnswer => ToolAnswer::of($tool, $chains[$tool->id], null), $tools);
+        return array_map(static fn (Tool $tool): ToolAnswer => ToolAnswer::of($tool, $chains[$tool->id], isset($holders[$tool->id]), null), $tools);
     }
 
     /**

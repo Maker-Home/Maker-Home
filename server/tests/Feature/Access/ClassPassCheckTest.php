@@ -718,7 +718,13 @@ final class ClassPassCheckTest extends AreasTestCase
      */
     private function scan(string $text, string $key): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+        $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+        // A check allowed at a tool opens a session, which its reader ends at once, so each scan here is decided afresh.
+        if ($answer->json('sessionId') !== '') {
+            $this->callOperation('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+        }
+
+        return $answer;
     }
 
     /**

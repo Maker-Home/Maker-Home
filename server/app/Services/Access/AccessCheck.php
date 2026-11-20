@@ -6,6 +6,7 @@ namespace App\Services\Access;
 
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
+use App\Enums\Access\ToolSessionMode;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -17,6 +18,7 @@ use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessWords;
+use App\Support\Access\ToolSessionState;
 use App\Support\Areas\AreaChain;
 use App\Support\PublicId;
 use Psr\Clock\ClockInterface;
@@ -59,9 +61,23 @@ use Psr\Log\LoggerInterface;
  * which names its registration (EVT-37), and whether the waiver was not asked (MIG-24). A pass refused before its window is worded with when the next
  * opens on the organization's clock.
  *
- * The scanned text is a secret: it is passed as a sensitive parameter, and no record, log line, job or
- * answer holds it or anything worked out from it. The record is written in the caller's transaction, by
- * whoever is acting, as every record is.
+ * At a tool, a scan opens, extends or ends a session (ACC-9, {@see ToolSessions}). Where the hardware that
+ * asks is located at a tool and is not in a demonstration, once the scan has found whose the credential is
+ * (so the credential's claim is taken first), the tool's row is taken for update in the caller's
+ * transaction and its open session read, so two scans at one tool take turns and never both find it free.
+ * A tool with no open session is asked about free, and an allowed check opens a session in the tool's
+ * mode for the tool's time, answered with its id and its seconds. A session opened by the calling key for
+ * the person whose credential it is, with no refusal of the credential, is that person's scan again: on
+ * and off, it is a scan off, which asks no decider since ending opens nothing, is recorded as allowed and
+ * ends the session, answered with its id, no seconds and how long it ran; on only, the decider is asked
+ * with the tool free, and an allowed check extends it by the tool's time as it stands now, while a refusal
+ * leaves it to run to its own end. Any other open session, another person's or this person's at another
+ * reader of the tool, makes the tool in use, which the decider refuses naming nobody. Hardware at an area
+ * or nowhere, a key with no hardware and a person's token open no session and lock no tool.
+ *
+ * The scanned text is a secret: it is passed as a sensitive parameter, and no record, session, log line,
+ * job or answer holds it or anything worked out from it. The record is written in the caller's
+ * transaction, by whoever is acting, as every record is.
  */
 final readonly class AccessCheck
 {
@@ -74,6 +90,7 @@ final readonly class AccessCheck
      * @param  LoggerInterface  $log  Where each answer is logged.
      * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
      * @param  WaiverNotAskedColumn  $waiverColumn  Whether the record keeps whether the waiver was not asked yet.
+     * @param  ToolSessions  $sessions  The sessions at a tool.
      */
     public function __construct(
         private CredentialScan $scan,
@@ -84,6 +101,7 @@ final readonly class AccessCheck
         private LoggerInterface $log,
         private EventDays $days,
         private WaiverNotAskedColumn $waiverColumn,
+        private ToolSessions $sessions,
     ) {}
 
     /**
@@ -112,6 +130,9 @@ final readonly class AccessCheck
         $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
         $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
         $mark = $place === null ? null : $chain->markAt($place);
+        $session = null;
+        $scanOff = false;
+        $lockedTool = null;
         if ($hardware?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
@@ -120,7 +141,19 @@ final readonly class AccessCheck
             $type = $scanned->type;
             $notice = $scanned->notice;
             $credentialKey = $scanned->credentialKey;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain));
+            if ($place instanceof Tool && $this->sessions->kept()) {
+                $lockedTool = $this->sessions->lockTool($place);
+                $session = $this->sessions->openAtTool($lockedTool, $at);
+            }
+            $holders = $session !== null && $person !== null && $scanned->refusal === null
+                && $session->integration_key_id === $key->id && $session->person_id === $person->id;
+            $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
+            $answer = $scanOff
+                ? AccessAnswer::allowed()
+                : $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain, $session !== null && ! $holders));
+            if (! $holders) {
+                $session = null;
+            }
         }
 
         $record = new AccessRecord([
@@ -144,6 +177,22 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at)));
+        $lines = AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at));
+        if ($lockedTool === null || $person === null || ! $answer->allowed) {
+            return new AccessCheckOutcome($answer, $lines);
+        }
+        if ($session === null) {
+            $opened = $this->sessions->open($lockedTool, $person, $key, $record, $at);
+
+            return new AccessCheckOutcome($answer, $lines, $opened->public_id, $lockedTool->sessionSeconds());
+        }
+        if ($scanOff) {
+            $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
+
+            return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id);
+        }
+        $this->sessions->extend($session, $lockedTool, $key, $person, $at);
+
+        return new AccessCheckOutcome($answer, $lines, $session->public_id, $lockedTool->sessionSeconds());
     }
 }

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Tools;
 
+use App\Enums\Access\ToolSessionMode;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\PlaceAgeLines;
+use App\Services\Access\ToolSessionsTable;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -45,6 +47,7 @@ final readonly class Tools
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      * @param  PlaceAgeLines  $ageLines  Gives a new tool each band's default line.
+     * @param  ToolSessionsTable  $sessionsTable  Whether a tool keeps how its sessions run yet.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -52,17 +55,21 @@ final readonly class Tools
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
         private PlaceAgeLines $ageLines,
+        private ToolSessionsTable $sessionsTable,
     ) {}
 
     /**
-     * Make a tool, in service, with each band's default line (AGE-3). The caller has its actor set.
+     * Make a tool, in service, with each band's default line (AGE-3), its sessions on and off for four
+     * hours where nothing else is given (ACC-9). The caller has its actor set.
      *
      * @param  string  $name  Its name, 1 to 100 characters.
      * @param  ?Area  $area  The area it belongs to, not retired and locked; null for none.
+     * @param  ?ToolSessionMode  $sessionMode  How its sessions run; null for on and off.
+     * @param  ?int  $sessionSeconds  How long a session runs, 60 to 86400 seconds; null for {@see Tool::SESSION_SECONDS}.
      */
-    public function create(string $name, ?Area $area): Tool
+    public function create(string $name, ?Area $area, ?ToolSessionMode $sessionMode = null, ?int $sessionSeconds = null): Tool
     {
-        return $this->connections->connection()->transaction(function () use ($name, $area): Tool {
+        return $this->connections->connection()->transaction(function () use ($name, $area, $sessionMode, $sessionSeconds): Tool {
             $tool = new Tool([
                 'name' => $name,
                 'area_id' => $area?->id,
@@ -70,6 +77,10 @@ final readonly class Tools
                 'out_of_service_since' => null,
                 'out_of_service_by_person_id' => null,
                 'retired_at' => null,
+                ...($this->sessionsTable->isThere() ? [
+                    'session_mode' => $sessionMode ?? ToolSessionMode::OnAndOff,
+                    'session_seconds' => $sessionSeconds ?? Tool::SESSION_SECONDS,
+                ] : []),
             ]);
             $tool->save();
             $this->ageLines->startTool($tool);
@@ -79,7 +90,9 @@ final readonly class Tools
     }
 
     /**
-     * Change a tool's name or its area. The caller has its actor set.
+     * Change a tool's name, its area, or how its sessions run and for how long. A change changes no session
+     * open at it: a session keeps the mode and the limit it has, and only an on-only extension takes the
+     * new time. The caller has its actor set.
      *
      * @param  Tool  $tool  The tool the path named.
      * @param  ToolChange  $change  What changes.
@@ -87,12 +100,20 @@ final readonly class Tools
      */
     public function change(Tool $tool, ToolChange $change): Tool|Refusal
     {
-        return $this->act($tool, static function (Tool $locked) use ($change): Tool {
+        $sessionsKept = $this->sessionsTable->isThere();
+
+        return $this->act($tool, static function (Tool $locked) use ($change, $sessionsKept): Tool {
             if ($change->name !== null) {
                 $locked->name = $change->name;
             }
             if ($change->changesArea) {
                 $locked->area_id = $change->area?->id;
+            }
+            if ($sessionsKept && $change->sessionMode !== null) {
+                $locked->session_mode = $change->sessionMode;
+            }
+            if ($sessionsKept && $change->sessionSeconds !== null) {
+                $locked->session_seconds = $change->sessionSeconds;
             }
 
             return $locked;

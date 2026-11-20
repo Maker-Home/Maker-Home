@@ -44,6 +44,9 @@ enum AccessReason: string
     /** The tool or area the hardware is located at is out of service; the second line is the reason given with the mark (ACC-12). */
     case OutOfService = 'outOfService';
 
+    /** The tool asked about has an open session that this scan does not belong to: someone else's, or the holder's at another reader of the tool (ACC-9). */
+    case InUse = 'inUse';
+
     /** A class pass shown outside every window of its class's meetings: before the next opens, or after the last has closed (EVT-34). */
     case PassNotValidNow = 'passNotValidNow';
 
@@ -92,7 +95,7 @@ enum AccessReason: string
         return match ($this) {
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
-            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::PassNotValidNow, self::PassNotValidHere,
+            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::InUse, self::PassNotValidNow, self::PassNotValidHere,
             self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::AgreementMissing,
             self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired => false,
         };

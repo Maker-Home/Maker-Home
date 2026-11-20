@@ -14,10 +14,14 @@ final readonly class CreateToolRequest
      *
      * @param  string  $name  What the organization calls the tool, as its members know it.
      * @param  string|null|Omitted  $areaId  The area it belongs to, by its id, which the caller must reach. Left out or null for none, which makes it a system admin's alone; an area's steward names their own area or one inside it.
+     * @param  ToolSessionMode|Omitted  $sessionMode  How its sessions run: `onOnly`, on only for a set time, which the holder's scan again extends, or `onAndOff`, which the holder's scan again ends. Left out for `onAndOff`.
+     * @param  int|Omitted  $sessionSeconds  How long a session runs, in seconds, from 60 to 86400. Left out for 14400, four hours.
      */
     public function __construct(
         public string $name,
         public string|null|Omitted $areaId = Omitted::Field,
+        public ToolSessionMode|Omitted $sessionMode = Omitted::Field,
+        public int|Omitted $sessionSeconds = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +36,8 @@ final readonly class CreateToolRequest
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
             areaId: array_key_exists('areaId', $data) ? (($data['areaId']) === null ? null : Decode::asString($data['areaId'])) : Omitted::Field,
+            sessionMode: array_key_exists('sessionMode', $data) ? (Decode::case(ToolSessionMode::class, Decode::asString($data['sessionMode']))) : Omitted::Field,
+            sessionSeconds: array_key_exists('sessionSeconds', $data) ? (Decode::asInt($data['sessionSeconds'])) : Omitted::Field,
         );
     }
 
@@ -46,6 +52,12 @@ final readonly class CreateToolRequest
         $fields['name'] = $this->name;
         if ($this->areaId !== Omitted::Field) {
             $fields['areaId'] = $this->areaId;
+        }
+        if ($this->sessionMode !== Omitted::Field) {
+            $fields['sessionMode'] = $this->sessionMode->value;
+        }
+        if ($this->sessionSeconds !== Omitted::Field) {
+            $fields['sessionSeconds'] = $this->sessionSeconds;
         }
 
         return $fields;

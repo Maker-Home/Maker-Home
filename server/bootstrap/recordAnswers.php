@@ -12,6 +12,8 @@ return [
     'App\\Http\\Resources\\Access\\AccessRecordList' => null,
     'App\\Http\\Resources\\Access\\Presence' => null,
     'App\\Http\\Resources\\Access\\PresenceList' => null,
+    'App\\Http\\Resources\\Access\\ToolSession' => null,
+    'App\\Http\\Resources\\Access\\ToolSessionList' => null,
     'App\\Http\\Resources\\Activity\\PersonActivity' => null,
     'App\\Http\\Resources\\Activity\\PersonActivityLine' => null,
     'App\\Http\\Resources\\Agreements\\PersonAgreement' => null,

@@ -59,16 +59,18 @@ final class FoldShopsIntoAreasMigrationTest extends AreasTestCase
         try {
             $window->during(function () use ($now, $admin, $key, $role, $marker, &$made): void {
                 $this->putBackTheShops();
+                // A tool keeps how its sessions run, which no shop had; the migration under test reads neither.
+                $sessions = ['session_mode' => 'onAndOff', 'session_seconds' => 14400];
                 $row = fn (string $table, array $values): int => (int) DB::table($table)->insertGetId(['public_id' => $this->ids->next()->value, ...$values, 'created_at' => $now, 'updated_at' => $now]);
                 $made['shop'] = $row('shops', ['name' => 'Wood shop', 'retired_at' => null]);
                 $made['retiredShop'] = $row('shops', ['name' => 'Old shop', 'retired_at' => $now->subDay()]);
                 $made['room'] = $row('areas', ['name' => 'Wood room', 'shop_id' => $made['shop'], 'outside_door' => false]);
                 $made['door'] = $row('areas', ['name' => 'Front door', 'shop_id' => null, 'outside_door' => true]);
-                $made['kept'] = $row('tools', ['name' => 'Table saw', 'shop_id' => $made['shop'], 'area_id' => $made['room']]);
-                $made['loose'] = $row('tools', ['name' => 'Bandsaw', 'shop_id' => $made['shop'], 'area_id' => null]);
-                $made['lone'] = $row('tools', ['name' => 'Drill', 'shop_id' => null, 'area_id' => null]);
-                $made['astray'] = $row('tools', ['name' => 'Planer', 'shop_id' => $made['retiredShop'], 'area_id' => $made['room']]);
-                $made['atDoor'] = $row('tools', ['name' => 'Jointer', 'shop_id' => $made['shop'], 'area_id' => $made['door']]);
+                $made['kept'] = $row('tools', [...$sessions, 'name' => 'Table saw', 'shop_id' => $made['shop'], 'area_id' => $made['room']]);
+                $made['loose'] = $row('tools', [...$sessions, 'name' => 'Bandsaw', 'shop_id' => $made['shop'], 'area_id' => null]);
+                $made['lone'] = $row('tools', [...$sessions, 'name' => 'Drill', 'shop_id' => null, 'area_id' => null]);
+                $made['astray'] = $row('tools', [...$sessions, 'name' => 'Planer', 'shop_id' => $made['retiredShop'], 'area_id' => $made['room']]);
+                $made['atDoor'] = $row('tools', [...$sessions, 'name' => 'Jointer', 'shop_id' => $made['shop'], 'area_id' => $made['door']]);
                 $made['spare'] = $row('hardware', ['name' => 'Spare reader', 'type' => 'reader', 'credential_types' => '["badge","classPass"]', 'shop_id' => $made['shop']]);
                 $made['placed'] = $row('hardware', ['name' => 'Door reader', 'type' => 'reader', 'credential_types' => '["badge","classPass"]', 'shop_id' => null, 'area_id' => $made['door']]);
                 $shopPublicId = (string) DB::table('shops')->where('id', $made['shop'])->value('public_id');

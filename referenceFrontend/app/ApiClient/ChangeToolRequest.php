@@ -16,10 +16,14 @@ final readonly class ChangeToolRequest
      *
      * @param  string|Omitted  $name  What the tool is called; a tool always has a name.
      * @param  string|null|Omitted  $areaId  The area it now belongs to, by its id, which the caller must reach too; null for none, which makes it a system admin's alone.
+     * @param  ToolSessionMode|Omitted  $sessionMode  How its sessions now run: `onOnly`, on only for a set time, which the holder's scan again extends, or `onAndOff`, which the holder's scan again ends. A session open now keeps how it runs.
+     * @param  int|Omitted  $sessionSeconds  How long a session now runs, in seconds, from 60 to 86400. A session open now keeps its limit, and an extension of one that runs on only takes the new time.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
         public string|null|Omitted $areaId = Omitted::Field,
+        public ToolSessionMode|Omitted $sessionMode = Omitted::Field,
+        public int|Omitted $sessionSeconds = Omitted::Field,
     ) {}
 
     /**
@@ -34,6 +38,8 @@ final readonly class ChangeToolRequest
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             areaId: array_key_exists('areaId', $data) ? (($data['areaId']) === null ? null : Decode::asString($data['areaId'])) : Omitted::Field,
+            sessionMode: array_key_exists('sessionMode', $data) ? (Decode::case(ToolSessionMode::class, Decode::asString($data['sessionMode']))) : Omitted::Field,
+            sessionSeconds: array_key_exists('sessionSeconds', $data) ? (Decode::asInt($data['sessionSeconds'])) : Omitted::Field,
         );
     }
 
@@ -50,6 +56,12 @@ final readonly class ChangeToolRequest
         }
         if ($this->areaId !== Omitted::Field) {
             $fields['areaId'] = $this->areaId;
+        }
+        if ($this->sessionMode !== Omitted::Field) {
+            $fields['sessionMode'] = $this->sessionMode->value;
+        }
+        if ($this->sessionSeconds !== Omitted::Field) {
+            $fields['sessionSeconds'] = $this->sessionSeconds;
         }
 
         return $fields;

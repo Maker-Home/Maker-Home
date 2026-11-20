@@ -7,13 +7,15 @@ namespace App\Enums\Activity;
 /**
  * The types of line in a person's activity (docs/design.md ADM-2, R525): each type is given by the one
  * part that keeps its records, and lines at one moment come in the order of these values. A type no
- * part gives yet has no line and is not offered. A later part adds its type when it lands: a session on
- * a device.
+ * part gives yet has no line and is not offered.
  */
 enum ActivityType: string
 {
     /** A scan at a door or a machine, with its answer: let in, or turned away and why (ACC-13). */
     case Scan = 'scan';
+
+    /** A session at a tool that a scan opened, open or ended and why, with how long it ran (ACC-9). */
+    case ToolSession = 'toolSession';
 
     /** A message sent to the person, by its notification and channel, with how its delivery stands (MSG-8). */
     case Message = 'message';

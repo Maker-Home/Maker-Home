@@ -6,6 +6,7 @@ namespace App\Models\Tools;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Enums\Access\ToolSessionMode;
 use App\Enums\AuditClass;
 use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
@@ -34,13 +35,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $public_id
  * @property string $name What the organization calls it, 1 to 100 characters.
  * @property ?int $area_id The area it belongs to; null for none.
+ * @property ?ToolSessionMode $session_mode How its sessions run (ACC-9); null only on a tool read while the migration that adds it is pending.
+ * @property ?int $session_seconds How long a session runs, 60 to 86400 seconds; null only on a tool read while the migration that adds it is pending.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is not.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read ?Area $area
  */
 #[Table('tools')]
-#[Fillable(['name', 'area_id', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'out_of_service_by_integration_key_id', 'retired_at'])]
+#[Fillable(['name', 'area_id', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'out_of_service_by_integration_key_id', 'retired_at', 'session_mode', 'session_seconds'])]
 final class Tool extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -48,6 +51,15 @@ final class Tool extends Model implements AuditedRecord, HiddenOutsideLimits
     use HasPublicId;
     use UnderAreaLimit;
     use WritesMoments;
+
+    /** How long a session runs where nothing else is set, in seconds: four hours (ACC-8). */
+    public const int SESSION_SECONDS = 14400;
+
+    /** The fewest seconds a session may be set to run. */
+    public const int FEWEST_SESSION_SECONDS = 60;
+
+    /** The most seconds a session may be set to run: a day. */
+    public const int MOST_SESSION_SECONDS = 86400;
 
     /**
      * Each column's audit class: nothing of a tool is secret, and the person who marked it is named by
@@ -67,6 +79,8 @@ final class Tool extends Model implements AuditedRecord, HiddenOutsideLimits
             'out_of_service_by_person_id' => AuditClass::Ordinary,
             'out_of_service_by_integration_key_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
+            'session_mode' => AuditClass::Ordinary,
+            'session_seconds' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -107,6 +121,24 @@ final class Tool extends Model implements AuditedRecord, HiddenOutsideLimits
     }
 
     /**
+     * How its sessions run, as stored: on and off for a tool read while the migration that adds it is
+     * pending.
+     */
+    public function sessionMode(): ToolSessionMode
+    {
+        return $this->session_mode ?? ToolSessionMode::OnAndOff;
+    }
+
+    /**
+     * How long a session runs, in seconds, as stored: {@see self::SESSION_SECONDS} for a tool read while the
+     * migration that adds it is pending.
+     */
+    public function sessionSeconds(): int
+    {
+        return $this->session_seconds ?? self::SESSION_SECONDS;
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -116,6 +148,8 @@ final class Tool extends Model implements AuditedRecord, HiddenOutsideLimits
     {
         return [
             'area_id' => 'integer',
+            'session_mode' => ToolSessionMode::class,
+            'session_seconds' => 'integer',
             'out_of_service_by_person_id' => 'integer',
             'out_of_service_by_integration_key_id' => 'integer',
             'out_of_service_since' => 'immutable_datetime',
