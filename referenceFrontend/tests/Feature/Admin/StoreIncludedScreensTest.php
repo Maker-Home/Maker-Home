@@ -10,9 +10,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The admin's Store where units of an item are included with a plan (docs/design.md SVC-11), with the
- * client faked: the item form's fieldset of the plans that include its units, with its rows sent whole and
- * a row of another type or of a plan the list lacks kept, hidden for an item with no numbered units; the
+ * The admin's Store where units of an item are included with a plan, a role or a certification
+ * (docs/design.md SVC-11), with the client faked: the item form's fieldset of what includes its units, with
+ * its rows sent whole, each in its own type's field, a type the person may not list drawn disabled with its
+ * rows kept, and a plan the list lacks kept, hidden for an item with no numbered units; the
  * item's page that says what includes its units; a recurring item, on its page and on a person's, that
  * says what it is included with or that it is no longer; and the rows' refusals in the server's words.
  */
@@ -54,8 +55,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.$toteId.'/edit');
 
-        $form->assertSeeInOrder(['Prices', 'Included with plans', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'Delete',
-            'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward, 3 units', 'Add a plan', 'Choose a plan', 'Grace period'], false);
+        $form->assertSeeInOrder(['Prices', 'Included with<', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'Delete',
+            'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward (role), 3 units', 'Add another', 'Choose a plan', 'Grace period'], false);
         $this->assertSame(4, substr_count((string) $form->getContent(), 'data-testid="includedRow"'), 'A row for each row the item has, and one to add.');
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/plans')[0]['query']);
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
@@ -69,6 +70,52 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $this->assertSame([['type' => 'plan', 'units' => 4, 'planId' => A::id('supporting')], ['type' => 'role', 'units' => 3, 'roleId' => A::id('steward')],
             ['type' => 'plan', 'units' => 1, 'planId' => A::id('family')]], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']['includedUnits'] ?? null);
+    }
+
+    public function test_the_form_offers_plans_roles_and_certifications_and_sends_each_row_in_its_own_types_field(): void
+    {
+        $this->signInHolding(['money.item.manage', 'system.role.view', 'certifications.certification.view']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward'), A::role('host', 'Host')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser cutter'), S::certification('old', 'Old lathe', A::MOMENT)]));
+
+        $form = (string) $this->get('/admin/store/'.$toteId.'/edit')->assertOk()->getContent();
+
+        $this->assertStringContainsString('value="'.A::id('steward').'" selected>Shop steward', $form);
+        $this->assertStringContainsString('>Choose a certification<', $form);
+        $this->assertStringContainsString('>Laser cutter<', $form);
+        $this->assertStringNotContainsString('Old lathe', $form, 'A retired certification is not offered.');
+        $this->assertStringNotContainsString('data-testid="includedTypeDenied"', $form);
+        $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/roles')[0]['query']);
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
+
+        $this->patch('/admin/store/'.$toteId, self::toteForm([
+            ['type' => 'plan', 'planId' => A::id('supporting'), 'roleId' => '', 'certificationId' => '', 'units' => '2'],
+            ['type' => 'role', 'planId' => '', 'roleId' => A::id('host'), 'certificationId' => '', 'units' => '1'],
+            ['type' => 'certification', 'planId' => '', 'roleId' => '', 'certificationId' => A::id('laser'), 'units' => '3'],
+        ]))->assertRedirect('/admin/store/'.$toteId);
+
+        $this->assertSame([['type' => 'plan', 'units' => 2, 'planId' => A::id('supporting')], ['type' => 'role', 'units' => 1, 'roleId' => A::id('host')],
+            ['type' => 'certification', 'units' => 3, 'certificationId' => A::id('laser')]], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']['includedUnits'] ?? null);
+    }
+
+    public function test_a_type_the_person_may_not_list_is_drawn_disabled_and_its_row_is_kept(): void
+    {
+        $this->signInHolding(['money.item.manage', 'certifications.certification.view']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser cutter')]));
+
+        $form = (string) $this->get('/admin/store/'.$toteId.'/edit')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/value="role"\s+disabled>Role</', $form);
+        $this->assertMatchesRegularExpression('/value="certification"\s*>Certification</', $form);
+        $this->assertStringContainsString('data-testid="includedTypeDenied">You can&#039;t see the roles.<', $form);
+        $this->assertStringContainsString('data-testid="includedKept">Shop steward (role), 3 units', $form);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'A list the person may not read is not asked for.');
     }
 
     public function test_every_row_deleted_sends_an_empty_list_and_a_new_item_sends_its_rows_while_it_has_numbered_units(): void
@@ -99,7 +146,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $kitId = A::id('kit');
         $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null, 'includedUnits' => []]));
 
-        $this->get('/admin/store/'.$kitId.'/edit')->assertOk()->assertDontSee('Included with plans')->assertDontSee('includedUnitsDrawn');
+        $this->get('/admin/store/'.$kitId.'/edit')->assertOk()->assertDontSee('includedField')->assertDontSee('includedUnitsDrawn');
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
     }
@@ -116,7 +163,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $form = $this->get('/admin/store/'.$toteId.'/edit');
 
-        $form->assertSeeInOrder(['Included with plans', 'data-testid="includedFault">There is no such plan.', 'data-testid="includedRow"', 'Add a plan'], false);
+        $form->assertSeeInOrder(['Included with<', 'data-testid="includedFault">There is no such plan.', 'data-testid="includedRow"', 'Add another'], false);
         $this->assertSame(2, substr_count((string) $form->getContent(), 'data-testid="includedRow"'), 'The rows as they were typed, and one to add.');
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '0']]))->assertRedirect();
@@ -129,11 +176,12 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['money.item.manage']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $certificationRow = ['id' => A::id('rowFour'), 'type' => 'certification', 'units' => 1, 'certification' => ['id' => A::id('laser'), 'name' => 'Laser cutter']];
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => [...self::tote()['includedUnits'], $certificationRow]]));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => []]));
 
         $html = (string) $this->get('/admin/store/'.$toteId)->assertOk()->getContent();
-        $this->assertStringContainsString('Included with: Supporting, 2 units; Founding, 1 unit; Shop steward, 3 units.', InPlace::part($html, 'itemIncluded'));
+        $this->assertStringContainsString('Included with: Supporting, 2 units; Founding, 1 unit; Shop steward (role), 3 units; Laser cutter (certification), 1 unit.', InPlace::part($html, 'itemIncluded'));
         $this->assertStringContainsString('data-mh-target="itemHead itemIncluded" data-testid="editItem"', $html);
 
         $this->assertStringContainsString('Included with no plan.', InPlace::part((string) $this->get('/admin/store/'.$toteId)->getContent(), 'itemIncluded'));
@@ -150,6 +198,26 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->get('/admin/store/recurring/'.$id)->assertSeeInOrder(['Amount', 'data-testid="recurringAmount">Included<', 'data-testid="recurringIncluded">Included with Supporting<'], false);
 
         $this->get('/admin/store/recurring/'.$id)->assertSeeInOrder(['data-testid="recurringAmount">$5.00<', 'No longer included. Kept until '.MembershipWords::day(S::day('+9 days')).'.'], false);
+    }
+
+    public function test_a_recurring_item_included_with_a_role_or_a_certification_says_which(): void
+    {
+        $this->signInHolding(['members.recurringItem.view', 'members.person.view']);
+        $id = A::id('holding');
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member',
+            ['includedWith' => S::includedWith('role', 'steward', 'Shop steward'), 'yours' => ['mayEnd' => true, 'renewal' => null]]));
+
+        $this->get('/admin/store/recurring/'.$id)->assertSee('data-testid="recurringIncluded">Included with the role Shop steward<', false);
+
+        $personId = A::id('member');
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
+            S::holding('holding', 'member', 'Sample Member', ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')]),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/admin/people/'.$personId)->assertOk()->getContent(), 'personRecurring');
+        $this->assertStringContainsString('Included with the certification Laser cutter', $card);
     }
 
     public function test_a_persons_card_says_under_each_item_what_it_is_included_with(): void

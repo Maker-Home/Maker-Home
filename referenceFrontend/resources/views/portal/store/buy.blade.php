@@ -3,7 +3,7 @@
     which $priceWords says, with $chosen, the amount the giver chose where the price has none; $preview, what
     buying it now charges, the tax where it is more than nothing and, for a recurring price, for which days, or null with $previewRefused
     where the API refused it, with $shown, its total as the form carries it back; and $method, the member's saved card, or null, with $methodsRefused where the
-    list was refused. Where the preview says it would be included with a plan, one line says so and that
+    list was refused. Where the preview says it would be included with a plan, a role or a certification, one line says so and that
     nothing is charged, in place of the lines of the charge, and nothing about a card is drawn. With no unit free, or a refusal, the page says so in the server's words and offers no
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
     donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with

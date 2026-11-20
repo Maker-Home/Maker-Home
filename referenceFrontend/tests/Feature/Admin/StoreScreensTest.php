@@ -38,6 +38,8 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward')]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser cutter')]));
     }
 
     /**

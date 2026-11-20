@@ -18,6 +18,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Support\Admin\IncludedWords;
 use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
@@ -31,9 +32,10 @@ use Illuminate\Http\Request;
  * the giver, no price at all, or a choice not in the contract's list cannot be sent, so it is answered here
  * as the API answers a malformed field, on that field; everything else is the API's to judge. A change sends
  * every field, its prices whole, since a price left out is taken off. An item with numbered units also sends
- * the units its plans include without charge (SVC-11), the rows whole, where the form drew them
- * ({@see self::INCLUDED_DRAWN}): a plan's row with a plan and a whole number of units from 1, a row ticked
- * Delete or left empty being left out, and a row of another type as the form kept it.
+ * the units its plans, roles and certifications include without charge (SVC-11), the rows whole, where the
+ * form drew them ({@see self::INCLUDED_DRAWN}): each row with its type, the record of that type in its own
+ * field (`planId`, `roleId`, `certificationId`) and a whole number of units from 1, a row ticked Delete or
+ * left empty being left out.
  */
 final readonly class ItemInput
 {
@@ -70,10 +72,10 @@ final readonly class ItemInput
     /** A plan's row's plan. */
     public const string PLAN_ID = 'planId';
 
-    /** A role's row's role, kept as the item gives it. */
+    /** A role's row's role. */
     public const string ROLE_ID = 'roleId';
 
-    /** A certification's row's certification, kept as the item gives it. */
+    /** A certification's row's certification. */
     public const string CERTIFICATION_ID = 'certificationId';
 
     /** A row's number of units. */
@@ -223,7 +225,7 @@ final readonly class ItemInput
                 continue;
             }
             if ($record === '') {
-                $faults[self::INCLUDED.'.'.$place.'.'.$field] = 'Choose a plan for each row with units.';
+                $faults[self::INCLUDED.'.'.$place.'.'.$field] = 'Choose a '.strtolower(IncludedWords::typeLabel($type)).' for each row with units.';
 
                 continue;
             }
@@ -256,7 +258,8 @@ final readonly class ItemInput
     /**
      * The rows of included units the form draws: what was typed, after a refusal, or the item's own rows,
      * each followed by one empty row of a plan. A row's name is read from the item's answer, by its type and
-     * its record's id; a row of a type this client does not know is left out, since it cannot be sent.
+     * its record's id; a row of a type this client does not know is left out, since it cannot be sent, and
+     * a row typed with neither a record nor units is left out, as it is not sent.
      *
      * @param  ?Item  $item  The item edited; null for a new one.
      * @param  ?array<array-key, mixed>  $old  The rows as they were typed, as the session kept them; null where nothing was.
@@ -293,7 +296,7 @@ final readonly class ItemInput
                 $id = $row[self::idField($type->value)] ?? '';
                 $id = is_string($id) ? $id : '';
                 $units = is_string($row[self::UNITS] ?? null) ? $row[self::UNITS] : '';
-                if ($type === IncludedUnitType::Plan && $id === '' && $units === '') {
+                if ($id === '' && $units === '') {
                     continue;
                 }
                 $rows[] = ['type' => $type->value, 'id' => $id, 'units' => $units, 'delete' => ($row[self::DELETE] ?? null) === '1', 'name' => $names[$type->value.' '.$id] ?? null];

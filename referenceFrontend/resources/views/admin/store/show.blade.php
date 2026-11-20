@@ -8,7 +8,7 @@
     names the person, which opens the recurring item, the unit, the amount, the term, the status and the
     paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
     waitlist. Under the units, for an item with numbered units and a person the item's answer gives its
-    included units, what plans include its units, or that none does (IncludedWords::itemLine). Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
+    included units, what plans, roles and certifications include its units, or that none does (IncludedWords::itemLine). Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
     in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
     first) and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
     with its limits under the field and a refusal of the file in the API's words. Its field is a picture

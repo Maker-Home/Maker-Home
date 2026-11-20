@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The member's Store where a unit is included with their plan (docs/design.md SVC-8, SVC-11), with the client
+ * The member's Store where a unit is included with their plan, role or certification (docs/design.md SVC-8, SVC-11), with the client
  * faked: the page that buys says it is included and charges nothing; the card Recurring says Included, and
  * for a holding no longer included until when it is theirs, with Keep it; and Keep it, a press that charges
  * the amount the server answers or nothing, sent once with its key, the same key again after an answer whose
@@ -137,6 +137,19 @@ final class StoreIncludedTest extends CheckoutTestCase
 
         $page->assertSeeInOrder(['Storage tote', 'Included with your Supporting membership. No charge.', '>Buy</button>'], false);
         $page->assertDontSee('data-testid="buyTotal"', false)->assertDontSee('Charged now')->assertDontSee('After that')->assertDontSee('Save a card')->assertDontSee('Charged to your');
+    }
+
+    public function test_the_page_that_buys_says_a_unit_included_with_a_role_or_a_certification_charges_nothing(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')] + S::preview(0));
+        $this->api->fallback('GET', $this->person().'/paymentMethods', 200, A::list([]));
+
+        $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your role Shop steward. No charge.<', false);
+        $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your Laser cutter certification. No charge.<', false);
     }
 
     public function test_the_page_that_buys_without_included_with_shows_the_charge_as_before(): void

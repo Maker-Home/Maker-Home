@@ -8,7 +8,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Answers of the item operations as the contract gives them, for the tests of the admin's and the
- * member's items pages: an item with its terms, a unit, a holding, a take and its preview. Each id is
+ * member's items pages: an item with its terms, a unit, a holding, a take and its preview, and the plans
+ * and certifications its units may be included with. Each id is
  * made from a word ({@see A::id()}), so a test can read it.
  */
 final class ItemAnswers
@@ -123,6 +124,34 @@ final class ItemAnswers
     public static function includedWithPlan(string $word, string $name): array
     {
         return ['type' => 'plan', 'plan' => ['id' => A::id($word), 'name' => $name]];
+    }
+
+    /**
+     * What an answer says a holding or a take is included with: a role or a certification.
+     *
+     * @param  string  $type  `role` or `certification`.
+     * @param  string  $word  The record's id's word.
+     * @param  string  $name  The record's name.
+     * @return array<string, mixed>
+     */
+    public static function includedWith(string $type, string $word, string $name): array
+    {
+        return ['type' => $type, $type => ['id' => A::id($word), 'name' => $name]];
+    }
+
+    /**
+     * A certification, as listCertifications answers it.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $name  Its name.
+     * @param  ?string  $retiredAt  When it was retired; null while it counts.
+     * @return array<string, mixed>
+     */
+    public static function certification(string $word, string $name, ?string $retiredAt = null): array
+    {
+        return ['id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
+            'grantedByHand' => true, 'requiresIdCheck' => false, 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
