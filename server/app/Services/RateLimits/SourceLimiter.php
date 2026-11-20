@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\RateLimits;
 
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
@@ -22,6 +23,7 @@ use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\RateLimits\IpAddress;
+use App\Support\RateLimits\PendingFailure;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
@@ -30,9 +32,11 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Cache\RateLimiting\Unlimited;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The named limiter of every rate limit class (docs/design.md SEC-7, SEC-55, SEC-63): what one call is
@@ -64,8 +68,18 @@ use Psr\Clock\ClockInterface;
  * account's sign-in attempts, since anyone who knows the account's sign-in address could then keep it
  * refused for as long as they liked, the lockout SEC-63 rules out.
  *
- * A credential that was sent and refused is counted here too ({@see refusedCredential()}), against the
- * caller's address by a number of its own, so that guessing a token or a key is limited. So is a scanned
+ * Every class also limits failures ({@see FailureLimit}): a call answered with a refusal of a type that
+ * fails is counted against its source ({@see countFailure()}), under the class's failure name and never
+ * by a target, by a much lower number of its own in a minute, whatever the class's window. {@see Limit()}
+ * and {@see limitCounts()} ask it of each count not by target before they ask or count calls, so past
+ * it every call of the class from that source is answered `overLimit` with the seconds to the minute's
+ * end, before anything it sent is looked at, and is counted as neither a call nor a failure. A success
+ * clears nothing. The failure that reaches the number is written as one security event. The class of the
+ * webhook door is left to its operation ({@see RateLimitClass::countsFailuresInItsOperation()}).
+ *
+ * A credential that was sent and refused is counted here too ({@see refusedCredential()}): by the step
+ * that identifies the caller as a failure of the route's class against the caller's address, and by the
+ * other callers against the address by a number of its own, so that guessing a token or a key is limited. So is a scanned
  * code that belongs to nobody, for a class that caps them ({@see countUnknownCode()}), against the caller
  * by the hour and by the day (ACC-25, EVT-9), and past either cap every scan of theirs is refused before
  * its code is looked at ({@see limitUnknownCode()}).
@@ -81,7 +95,7 @@ use Psr\Clock\ClockInterface;
  * for the brake the token address puts on one sign-in session, so a refused call's rollback takes no
  * count with it and no store counts one twice.
  */
-final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit, TargetLimit, UnknownCodeLimit
+final readonly class SourceLimiter implements FailureLimit, MadeLimit, RefusedCredentialLimit, TargetLimit, UnknownCodeLimit
 {
     /**
      * How long the window of the refused credentials is, and of every class but one that counts a day, in
@@ -101,6 +115,7 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
      * @param  ClockInterface  $clock  The time now.
      * @param  AfterTransactions  $after  Writes each count outside any transaction.
      * @param  SinglePurposeLinks  $links  The link a link's token was exchanged from.
+     * @param  LoggerInterface  $log  Told of a security event about failures that could not be written.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -111,10 +126,18 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
         private ClockInterface $clock,
         private AfterTransactions $after,
         private SinglePurposeLinks $links,
+        private LoggerInterface $log,
     ) {}
 
     /**
-     * Count one call against its class's limits.
+     * Count one call of an operation against its class's limits, for the rate limit step. Its source's
+     * failures come first: the call is counted as a failure at once, before anything else is asked, and
+     * one past the class's failure number is taken back and refused, so calls sent side by side are held
+     * at the number however many are in flight. A call that goes on carries that failure on the request
+     * ({@see PendingFailure}) for the step to settle once it is answered ({@see settleFailure()}); a call
+     * refused for any limit here has it taken back, and is counted as nothing.
+     *
+     * The failure is counted at once, not after a transaction, since the step comes before the layer opens one.
      *
      * @param  RateLimitClass  $class  The operation's class.
      * @param  Request  $request  The call.
@@ -124,12 +147,169 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
     public function limit(RateLimitClass $class, Request $request): RefusalResponse|Unlimited
     {
         $counts = $this->countsFor($class, $request);
-        if (! $class->countsWhatIsMade()) {
-            return $this->limitCounts($class, $counts);
+        $pending = $this->holdFailure($class, $counts[0][0], $counts[0][1]);
+        if ($pending instanceof RefusalResponse) {
+            return $pending;
         }
         $refused = $this->overAny($class, $counts, $class->value, null);
+        if ($refused !== null) {
+            if ($pending !== null) {
+                $this->takeBackFailure($pending);
+            }
 
-        return $refused ?? Limit::none();
+            return $refused;
+        }
+        if (! $class->countsWhatIsMade()) {
+            $this->countCalls($class, $counts, $class->value, null);
+        }
+        $pending?->keepOn($request);
+
+        return Limit::none();
+    }
+
+    /**
+     * Count a call's failure before its operation runs, or refuse the call where that failure is past the
+     * class's number, taking it back, with the seconds to the end of the minute, counted as a security
+     * event over the class's limit. Nothing is counted for a class whose failures its operation counts.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  CountedBy  $countedBy  What the source is counted by.
+     * @param  string  $subject  The source.
+     */
+    private function holdFailure(RateLimitClass $class, CountedBy $countedBy, string $subject): PendingFailure|RefusalResponse|null
+    {
+        if ($class->countsFailuresInItsOperation()) {
+            return null;
+        }
+        [$key, $endsAt] = $this->failureCount($class, $countedBy, $subject);
+        $maximum = $this->settings->integer(RateLimitSettings::failuresPerMinute($class));
+        $pending = new PendingFailure($class, $countedBy, $subject, $key, $endsAt, $this->addFailure($key), $maximum);
+        if ($pending->count <= $maximum) {
+            return $pending;
+        }
+        $this->takeBackFailure($pending);
+        $this->after->run(function () use ($class, $countedBy, $subject, $endsAt): void {
+            $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
+        });
+
+        return self::overLimitAnswer($this->secondsTo($endsAt));
+    }
+
+    /**
+     * Settle the failure counted for a call before it ran: kept for an answer that fails, and written as
+     * one security event where it was the failure that reached the number; taken back for any other answer,
+     * and for a call that ended with no answer. A security event that cannot be written is logged and
+     * changes no answer.
+     *
+     * @param  PendingFailure  $pending  The failure counted for the call.
+     * @param  bool  $failed  Whether the call's answer fails.
+     */
+    #[\Override]
+    public function settleFailure(PendingFailure $pending, bool $failed): void
+    {
+        if (! $failed) {
+            $this->takeBackFailure($pending);
+
+            return;
+        }
+        if ($pending->count === $pending->maximum) {
+            $this->writeReached($pending->class, $pending->countedBy, $pending->subject, $pending->endsAt);
+        }
+    }
+
+    /**
+     * Take back one failure counted before a call ran, from the minute it was counted in, in one step of
+     * the store, which moves no minute's end. A take back that finds nothing left is undone, so the count
+     * never goes below nothing.
+     *
+     * @param  PendingFailure  $pending  The failure.
+     */
+    private function takeBackFailure(PendingFailure $pending): void
+    {
+        $store = $this->limiterStore();
+        $left = $store->decrement($pending->key);
+        if (is_int($left) && $left < 0) {
+            $store->increment($pending->key);
+        }
+    }
+
+    /**
+     * Count one failure in one step of the store, the minute's first making the count with nothing in it:
+     * the store adds to a count in one locked step, and makes one only where there is none.
+     *
+     * @param  string  $key  The key of a source's failures in one minute.
+     * @return int The failures counted in that minute, this one included.
+     */
+    private function addFailure(string $key): int
+    {
+        $store = $this->limiterStore();
+        $count = $store->increment($key);
+        if (! is_int($count)) {
+            $store->add($key, 0, 2 * self::WINDOW_SECONDS);
+            $count = $store->increment($key);
+        }
+
+        return (int) $count;
+    }
+
+    /**
+     * The key a source's failures in a class are counted under in the minute of the clock now is in, and
+     * when that minute ends. Each minute is a count of its own, so the end of a source's hold is the end of
+     * that minute, the same for every call that asks it, and nothing counted or taken back moves it.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  CountedBy  $countedBy  What the source is counted by.
+     * @param  string  $subject  The source.
+     * @return array{0: string, 1: CarbonImmutable}
+     */
+    private function failureCount(RateLimitClass $class, CountedBy $countedBy, string $subject): array
+    {
+        $minute = intdiv($this->clock->now()->getTimestamp(), self::WINDOW_SECONDS);
+
+        return [$this->key(self::failures($class), $countedBy, $subject).':'.$minute, CarbonImmutable::createFromTimestampUTC(($minute + 1) * self::WINDOW_SECONDS)];
+    }
+
+    /**
+     * The seconds from now to a moment, at least one.
+     *
+     * @param  CarbonImmutable  $moment  The moment.
+     * @return int<1, max>
+     */
+    private function secondsTo(CarbonImmutable $moment): int
+    {
+        return max(1, $moment->getTimestamp() - $this->clock->now()->getTimestamp());
+    }
+
+    /**
+     * The cache store the limits are counted in.
+     */
+    private function limiterStore(): CacheRepository
+    {
+        $store = $this->config->get('cache.limiter');
+
+        return $this->caches->store(is_string($store) ? $store : null);
+    }
+
+    /**
+     * Write that a source reached its class's failure limit; a failure to write it is logged as a warning
+     * and changes nothing of the call's answer.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  CountedBy  $countedBy  What the source is counted by.
+     * @param  string  $subject  The source.
+     * @param  CarbonImmutable  $endsAt  When the minute of its failures ends.
+     */
+    private function writeReached(RateLimitClass $class, CountedBy $countedBy, string $subject, CarbonImmutable $endsAt): void
+    {
+        try {
+            $this->events->countFailureLimitReached($class, $countedBy, $subject, $endsAt);
+        } catch (\Throwable $failure) {
+            $this->log->warning('A failure limit reached could not be written as a security event', [
+                'rateLimitClass' => $class->value,
+                'countedBy' => $countedBy->value,
+                'exception' => $failure,
+            ]);
+        }
     }
 
     /**
@@ -177,7 +357,8 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
      * Count one call against limits its caller worked out, for a call that is not an operation: the token
      * address counts the browser's address a frontend's key states, or the connection's, and the sign-in
      * session of a code or a renewal value as one person's brake. Each count is
-     * kept and refused as {@see Limit()} keeps and refuses its own. A count kept under a name of its own
+     * kept and refused as {@see Limit()} keeps and refuses its own, and each that is not by target first
+     * asks the failures of its subject in the class, whatever name the count is kept under. A count kept under a name of its own
      * is apart from the class's: the token address counts a browser's address apart from the sign-in
      * pages, so what is spent at one does not stop the other.
      *
@@ -196,10 +377,120 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
     public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null, ?\Closure $whenNotWritten = null): RefusalResponse|Unlimited
     {
         $limit = $under ?? $class->value;
-        $refused = $this->overAny($class, $counts, $limit, $whenNotWritten);
+        $refused = $this->overFailures($class, $counts, $whenNotWritten) ?? $this->overAny($class, $counts, $limit, $whenNotWritten);
         if ($refused !== null) {
             return $refused;
         }
+        $this->countCalls($class, $counts, $limit, $whenNotWritten);
+
+        return Limit::none();
+    }
+
+    /**
+     * Count one failed call against its source in its class, by the source {@see source()} gives the call
+     * and under the class's failure name, never by a target, outside any transaction. The failure whose
+     * count reaches the class's number is written as one security event naming the class and the source,
+     * once a minute, since a source at the number is refused before anything more of it is counted.
+     *
+     * @param  RateLimitClass  $class  The call's class.
+     * @param  Request  $request  The call.
+     */
+    #[\Override]
+    public function countFailure(RateLimitClass $class, Request $request): void
+    {
+        [$countedBy, $subject] = $this->source($class, $request);
+        $this->hitFailure($class, $countedBy, $subject);
+    }
+
+    /**
+     * Count one failure of a source in a class, outside any transaction, and write the security event of the
+     * failure that reaches the number.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  CountedBy  $countedBy  What the source is counted by.
+     * @param  string  $subject  The source.
+     */
+    private function hitFailure(RateLimitClass $class, CountedBy $countedBy, string $subject): void
+    {
+        [$key, $endsAt] = $this->failureCount($class, $countedBy, $subject);
+        $maximum = $this->settings->integer(RateLimitSettings::failuresPerMinute($class));
+        $this->after->run(function () use ($class, $countedBy, $subject, $key, $endsAt, $maximum): void {
+            if ($this->addFailure($key) === $maximum) {
+                $this->writeReached($class, $countedBy, $subject, $endsAt);
+            }
+        });
+    }
+
+    /**
+     * The refusal of the first count, not by target, whose subject is past the class's failure number,
+     * with the seconds to the end of its failures' minute, counted as a security event over the class's
+     * limit; null where none is, and for a class whose failures its operation counts. Nothing is counted.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  list<array{0: CountedBy, 1: string, 2: int, 3?: string}>  $counts  The counts, as {@see limitCounts()} takes them.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a security event that could not be written; null to let it throw.
+     */
+    private function overFailures(RateLimitClass $class, array $counts, ?\Closure $whenNotWritten): ?RefusalResponse
+    {
+        if ($class->countsFailuresInItsOperation()) {
+            return null;
+        }
+        foreach ($counts as [$countedBy, $subject]) {
+            if ($countedBy === CountedBy::Target) {
+                continue;
+            }
+            $refused = $this->pastFailures($class, $countedBy, $subject, $whenNotWritten);
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The refusal of a source past the class's failure number, counted as a security event over the
+     * class's limit; null while it is not. Nothing is counted.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  CountedBy  $countedBy  What the source is counted by.
+     * @param  string  $subject  The source.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a security event that could not be written; null to let it throw.
+     */
+    private function pastFailures(RateLimitClass $class, CountedBy $countedBy, string $subject, ?\Closure $whenNotWritten): ?RefusalResponse
+    {
+        [$key, $endsAt] = $this->failureCount($class, $countedBy, $subject);
+        $counted = $this->limiterStore()->get($key);
+        if (! is_numeric($counted) || (int) $counted < $this->settings->integer(RateLimitSettings::failuresPerMinute($class))) {
+            return null;
+        }
+        $this->after->run(self::guarded(function () use ($class, $countedBy, $subject, $endsAt): void {
+            $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
+        }, $whenNotWritten));
+
+        return self::overLimitAnswer($this->secondsTo($endsAt));
+    }
+
+    /**
+     * The name a class's failures are counted under, apart from its calls and from any count's own name.
+     *
+     * @param  RateLimitClass  $class  The class.
+     */
+    private static function failures(RateLimitClass $class): string
+    {
+        return $class->value.'Failures';
+    }
+
+    /**
+     * Count one call against each of its counts, outside any transaction.
+     *
+     * @param  RateLimitClass  $class  The class, whose window the counts last.
+     * @param  list<array{0: CountedBy, 1: string, 2: int, 3?: string}>  $counts  The counts, as {@see limitCounts()} takes them.
+     * @param  string  $limit  The name the counts are kept under, where a count names none of its own.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a count that could not be written; null to let it throw.
+     */
+    private function countCalls(RateLimitClass $class, array $counts, string $limit, ?\Closure $whenNotWritten): void
+    {
         $keys = array_map(fn (array $count): string => $this->key($count[3] ?? $limit, $count[0], $count[1]), $counts);
         $window = $class->windowSeconds();
         $this->after->run(self::guarded(function () use ($keys, $window): void {
@@ -207,8 +498,6 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
                 $this->limiter->hit($key, $window);
             }
         }, $whenNotWritten));
-
-        return Limit::none();
     }
 
     /**
@@ -367,16 +656,34 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
 
     /**
      * Count a refused credential against the caller's address, an IPv6 one by its /64, and write it as a
-     * security event. The number is the setting {@see RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE}.
+     * security event. Given a class, as the step that identifies the caller gives the one its route
+     * declares ({@see FailureLimit}), it is a failure of that class: past the class's failure number the
+     * answer is `overLimit` with the seconds to the minute's end, and below it one failure is counted.
+     * Given the address alone, as the other callers of {@see RefusedCredentialLimit} give it, it is counted
+     * by the number of the setting {@see RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE}. The one method takes
+     * both forms, since both contracts name it.
      *
-     * @param  string  $callerAddress  The caller's address.
+     * @param  RateLimitClass|string  $classOrAddress  The route's class; or the caller's address, for the bad-credential limit.
+     * @param  ?string  $callerAddress  The caller's address, beside a class; null beside an address.
      * @return ?RefusalResponse The refusal `overLimit` with `Retry-After` once the address is over the
      *                          number; null while it is under, the refusal counted.
+     *
+     * @throws \LogicException When a class comes with no address, or an address with a second one.
      */
     #[\Override]
-    public function refusedCredential(string $callerAddress): ?RefusalResponse
+    public function refusedCredential(RateLimitClass|string $classOrAddress, ?string $callerAddress = null): ?RefusalResponse
     {
-        $subject = self::countedAs($callerAddress);
+        if ($classOrAddress instanceof RateLimitClass) {
+            if ($callerAddress === null) {
+                throw new \LogicException('A refused credential counted in a class names the caller\'s address.');
+            }
+
+            return $this->refusedInClass($classOrAddress, $callerAddress);
+        }
+        if ($callerAddress !== null) {
+            throw new \LogicException('A refused credential counted by the bad-credential limit names one address.');
+        }
+        $subject = self::countedAs($classOrAddress);
         $this->after->run(function () use ($subject): void {
             $this->events->countRefusal(SecurityEventType::BadCredential, $subject);
         });
@@ -387,6 +694,29 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
         $this->after->run(function () use ($key): void {
             $this->limiter->hit($key, self::WINDOW_SECONDS);
         });
+
+        return null;
+    }
+
+    /**
+     * Write a refused credential as a security event, and count it as a failure of the class against the
+     * caller's address, the source of a call with no proven caller, unless the address is past the
+     * class's failure number already.
+     *
+     * @param  RateLimitClass  $class  The route's class.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    private function refusedInClass(RateLimitClass $class, string $callerAddress): ?RefusalResponse
+    {
+        $subject = self::countedAs($callerAddress);
+        $this->after->run(function () use ($subject): void {
+            $this->events->countRefusal(SecurityEventType::BadCredential, $subject);
+        });
+        $refused = $this->pastFailures($class, CountedBy::Address, $subject, null);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $this->hitFailure($class, CountedBy::Address, $subject);
 
         return null;
     }

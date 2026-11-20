@@ -9,12 +9,14 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Support\DeclaredDefaultSettings;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Settings\SettingChecks;
 use Tests\TestCase;
 
 /**
  * Every number of a limit is a setting with a default, declared by the part's service provider
  * (docs/design.md SEC-7, SEC-28): one for each class's sources and one more for each class counted by
- * target, and the number at which each type of security event reaches a person.
+ * target, one for each class's failures a minute, and the number at which each type of security event
+ * reaches a person.
  */
 final class RateLimitSettingsTest extends TestCase
 {
@@ -44,5 +46,35 @@ final class RateLimitSettingsTest extends TestCase
         $this->assertSame(1, $settings->integer(RateLimitSettings::alertAt(SecurityEventType::KeyNewAddress)));
         $this->assertSame('securityAlertAtPermissionRefused', RateLimitSettings::alertAt(SecurityEventType::PermissionRefused));
         $this->assertSame(RateLimitSettings::DEFAULT_SECURITY_ALERT_HOURS, $settings->integer(RateLimitSettings::SECURITY_ALERT_HOURS));
+    }
+
+    public function test_every_class_has_a_failure_setting_with_its_default_checked_from_1_to_1000(): void
+    {
+        $settings = $this->app->make(DeclaredDefaultSettings::class);
+        $checks = $this->app->make(SettingChecks::class);
+        $defaults = ['publicReading' => 30, 'publicWriting' => 20, 'signIn' => 20, 'signInStep' => 20, 'checkout' => 10, 'signedInMember' => 20,
+            'admin' => 30, 'integration' => 60, 'accessCheck' => 20, 'incomingNotification' => 10, 'hardwareSetUp' => 3, 'classScheduling' => 10,
+            'checkIn' => 15, 'eventWalkInCode' => 5];
+
+        foreach (RateLimitClass::cases() as $class) {
+            $name = RateLimitSettings::failuresPerMinute($class);
+            $this->assertSame('rateLimit'.ucfirst($class->value).'FailuresPerMinute', $name);
+            $this->assertSame($defaults[$class->value], $settings->integer($name), $class->value);
+            $this->assertNull($checks->problem($name, 1), $class->value);
+            $this->assertNull($checks->problem($name, 1000), $class->value);
+            $this->assertSame('This setting is a whole number from 1 to 1000.', $checks->problem($name, 0), $class->value);
+            $this->assertSame('This setting is a whole number from 1 to 1000.', $checks->problem($name, 1001), $class->value);
+        }
+        $this->assertCount(count(RateLimitClass::cases()), $defaults);
+    }
+
+    public function test_reaching_a_failure_limit_alerts_at_1_and_may_be_set_to_nothing_else(): void
+    {
+        $name = RateLimitSettings::alertAt(SecurityEventType::FailureLimitReached);
+        $checks = $this->app->make(SettingChecks::class);
+
+        $this->assertSame(1, $this->app->make(DeclaredDefaultSettings::class)->integer($name));
+        $this->assertNull($checks->problem($name, 1));
+        $this->assertNotNull($checks->problem($name, 2));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Purchases;
 
 use App\Contracts\Ledger\PaidLineHandler;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
@@ -17,6 +18,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Purchases\Purchase;
 use App\Services\Items\RecurringItemPaidLines;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\ItemFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -95,6 +97,8 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
 
     public function test_each_refusal_of_a_donation_line(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicWriting), 1000);
         $event = $this->openClass();
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
         [$id, $secret] = [(string) $started->json('purchase.id'), (string) $started->json('secret')];

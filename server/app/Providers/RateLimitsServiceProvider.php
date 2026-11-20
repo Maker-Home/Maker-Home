@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\CallerAddress;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\RefusedPermissions;
@@ -39,15 +40,15 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The rate limits part (docs/design.md SEC-7, SEC-28, SEC-54, SEC-55, SEC-63): the one caller-address
- * function, a named limiter for every rate limit class, the limit on refused credentials, the blocked
+ * function, a named limiter for every rate limit class with its failure limit, the limit on refused credentials, the blocked
  * addresses, the security events with their daily purge and the queue a person reads them in, and the
  * settings that give every number.
  */
 final class RateLimitsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the caller-address function, the limit on refused credentials, the limit by target, the count
-     * of what is made and the part's services.
+     * Bind the caller-address function, the limit on refused credentials, the failure limit, the limit by
+     * target, the count of what is made and the part's services.
      */
     #[\Override]
     public function register(): void
@@ -59,27 +60,31 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->app->singleton(TargetLimit::class, SourceLimiter::class);
         $this->app->singleton(MadeLimit::class, SourceLimiter::class);
         $this->app->singleton(UnknownCodeLimit::class, SourceLimiter::class);
+        $this->app->singleton(FailureLimit::class, SourceLimiter::class);
         $this->app->singleton(RefusedPermissions::class, SecurityEvents::class);
         $this->app->singleton(CallerAddress::class, TrustedCallerAddress::class);
     }
 
     /**
-     * Declare the settings, each whole number with a floor of 1 and each type's count with the bounds that
-     * keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
+     * Declare the settings, each whole number with a floor of 1, each class's failures from 1 to
+     * {@see RateLimitSettings::MOST_FAILURES_PER_MINUTE} and each type's count with the bounds that keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
      * class its limiter, schedule the purge of the security events, and declare their queue.
      */
     public function boot(): void
     {
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
-        $alertAt = [];
+        $own = [];
         foreach (SecurityEventType::cases() as $type) {
-            $alertAt[RateLimitSettings::alertAt($type)] = RateLimitSettings::alertAtCheck($type);
+            $own[RateLimitSettings::alertAt($type)] = RateLimitSettings::alertAtCheck($type);
+        }
+        foreach (RateLimitClass::cases() as $class) {
+            $own[RateLimitSettings::failuresPerMinute($class)] = RateLimitSettings::failuresPerMinuteCheck();
         }
         foreach (RateLimitSettings::declarations() as $declaration) {
             $settings->declare($declaration);
             if ($declaration->type === SettingType::Integer) {
-                $checks->add($declaration->name, $alertAt[$declaration->name] ?? SettingChecks::atLeast(1));
+                $checks->add($declaration->name, $own[$declaration->name] ?? SettingChecks::atLeast(1));
             }
         }
         $checks->add(RateLimitSettings::FRONT_SCHEME_HEADER, RateLimitSettings::frontSchemeHeaderCheck());

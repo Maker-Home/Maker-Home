@@ -39,4 +39,17 @@ enum RefusalType: string
 
     /** The server cannot answer now, such as while it is down for maintenance. */
     case Unavailable = 'unavailable';
+
+    /**
+     * Whether a call answered with a refusal of this type fails, and so is counted against its source's
+     * failure limit (docs/design.md SEC-7): every type a caller's own call brings about. Never one over a
+     * limit, since each retry would lengthen the wait, and never one of the server's own state.
+     */
+    public function isFailure(): bool
+    {
+        return match ($this) {
+            self::Malformed, self::TooLarge, self::NoCredential, self::Forbidden, self::NotFound, self::Conflict, self::Rule => true,
+            self::RateLimited, self::Unexpected, self::Unavailable => false,
+        };
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\RecurringItemState;
@@ -199,6 +200,8 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
 
     public function test_each_refusal_of_what_is_sent(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicWriting), 1000);
         $donation = $this->items->donation(once: 500, monthly: null, offersOnce: true);
         $tote = $this->items->item(yearly: 6000, numbered: false, takenBy: ItemTakenBy::Anyone);
         $before = $this->stored(Purchase::class)->count();

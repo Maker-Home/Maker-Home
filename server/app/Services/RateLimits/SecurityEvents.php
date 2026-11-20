@@ -68,6 +68,20 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
+     * Count a source reaching its class's failure limit: the class, what the source is counted by and its
+     * subject, in the row's own columns, as a limit's row.
+     *
+     * @param  RateLimitClass  $class  The class whose failure limit it is.
+     * @param  CountedBy  $countedBy  What the source is counted by.
+     * @param  string  $subject  The source: an address, or an id.
+     * @param  \DateTimeInterface  $windowEndsAt  When the minute of its failures ends.
+     */
+    public function countFailureLimitReached(RateLimitClass $class, CountedBy $countedBy, string $subject, \DateTimeInterface $windowEndsAt): void
+    {
+        $this->count(SecurityEventType::FailureLimitReached, $subject, $class, $countedBy, $this->now(), CarbonImmutable::instance($windowEndsAt)->utc());
+    }
+
+    /**
      * Count a refusal that is not a limit: a bad credential or a blocked address, within the hour.
      *
      * @param  SecurityEventType  $type  The refusal.
@@ -77,8 +91,8 @@ final readonly class SecurityEvents implements RefusedPermissions
      */
     public function countRefusal(SecurityEventType $type, string $subject): void
     {
-        if ($type === SecurityEventType::OverLimit) {
-            throw new \InvalidArgumentException('A limit is counted with its class, by countOverLimit().');
+        if ($type === SecurityEventType::OverLimit || $type === SecurityEventType::FailureLimitReached) {
+            throw new \InvalidArgumentException('A limit is counted with its class, by countOverLimit() or countFailureLimitReached().');
         }
         $now = $this->now();
         $this->count($type, $subject, null, null, $now, $now->startOfHour()->addHour());

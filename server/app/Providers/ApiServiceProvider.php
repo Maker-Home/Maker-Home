@@ -11,6 +11,7 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\PathPersons;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
@@ -31,6 +32,7 @@ use App\Support\Api\ConnectionOnlyCallerAddress;
 use App\Support\Api\CursorPager;
 use App\Support\Api\ExceptionAnswers;
 use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\Api\NoFailureLimit;
 use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\NoIntegrationKeys;
 use App\Support\Api\NoMadeLimit;
@@ -65,7 +67,7 @@ use Illuminate\Support\ServiceProvider;
  * The seams the layer stands on belong to later parts, and each is bound here only when no part has
  * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
  * known, nobody holds a permission and no field of a person is shown, the address is the connection's,
- * no reauthentication has been given, a hook cannot be announced, and neither a refused credential nor a target is counted. A part binds its own with `singleton`
+ * no reauthentication has been given, a hook cannot be announced, and neither a refused credential, a failure nor a target is counted. A part binds its own with `singleton`
  * in its own service provider. So does a named limiter: each rate limit class counts nothing until the
  * rate limits part defines it.
  */
@@ -99,6 +101,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(TargetLimit::class, NoTargetLimit::class);
         $this->app->singletonIf(MadeLimit::class, NoMadeLimit::class);
         $this->app->singletonIf(UnknownCodeLimit::class, NoUnknownCodeLimit::class);
+        $this->app->singletonIf(FailureLimit::class, NoFailureLimit::class);
     }
 
     /**

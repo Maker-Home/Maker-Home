@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendReauthentication;
 
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\Reauthentication;
 use App\Services\SecondFactor\WrongAnswers;
+use App\Support\RateLimits\RateLimitSettings;
 
 /**
  * The frontendReauthentication tag's operations as a first-party frontend's dialog calls them (docs/design.md SEC-59,
@@ -93,6 +95,8 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
 
     public function test_an_undeclared_field_is_refused_on_each_operation_that_takes_input(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1000);
         $browser = $this->browser();
         $reauthenticationId = (string) $this->begin($browser)->json('id');
 

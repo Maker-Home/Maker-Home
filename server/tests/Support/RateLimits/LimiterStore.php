@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\RateLimits;
 
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\UnknownCodeLimit;
 use App\Enums\Catalogue\RateLimitClass;
@@ -41,7 +42,7 @@ final class LimiterStore
         }
         $app->instance(RateLimiter::class, $limiter);
         RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
-        foreach ([SourceLimiter::class, RefusedCredentialLimit::class, UnknownCodeLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
+        foreach ([SourceLimiter::class, FailureLimit::class, RefusedCredentialLimit::class, UnknownCodeLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
             $app->forgetInstance($made);
         }
     }

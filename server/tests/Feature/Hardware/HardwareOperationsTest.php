@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hardware;
 
+use App\Contracts\RateLimits\FailureLimit;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Http\Resources\Hardware\HardwareSetUp;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\RateLimits\SourceLimiter;
+use App\Support\RateLimits\RateLimitSettings;
+use App\Support\SettingDeclarations;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
 /**
@@ -109,6 +116,16 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_a_code_works_once_and_for_ten_minutes_and_anything_else_is_not_found_alike(): void
     {
+        // The test hands in many wrong codes from one address, more than the failure limit allows.
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $settings = new StaticSettings($values);
+        $settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::HardwareSetUp), 1000);
+        $this->app->instance(SettingsReader::class, $settings);
+        $this->app->forgetInstance(SourceLimiter::class);
+        $this->app->forgetInstance(FailureLimit::class);
         $admin = $this->manager();
         $first = $this->addReader($admin['headers']);
         $late = $this->addReader($admin['headers']);

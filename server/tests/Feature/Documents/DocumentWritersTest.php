@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Documents;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
@@ -18,6 +19,7 @@ use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
+use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -51,6 +53,8 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
 
     public function test_a_document_that_must_be_signed_is_written_by_whoever_manages_agreements_and_any_other_by_whoever_manages_documents(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::Admin), 1000);
         foreach ($this->callers() as $name => [$headers, $holds]) {
             foreach (self::OPERATIONS as $operation => $writtenBy) {
                 foreach ([true, false] as $signed) {

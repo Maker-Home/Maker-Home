@@ -7,6 +7,7 @@ namespace Tests\Feature\Documents;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -25,6 +26,7 @@ use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
@@ -90,6 +92,9 @@ final class DocumentReadersTest extends DocumentsTestCase
     #[Group('slow')]
     public function test_the_read_answers_each_caller_each_document_as_who_may_read_says(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::Admin), 1000);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1000);
         [$documents, $callers] = $this->world();
 
         foreach (self::TABLE as $who => $row) {
@@ -106,6 +111,9 @@ final class DocumentReadersTest extends DocumentsTestCase
     #[Group('slow')]
     public function test_the_read_of_a_file_answers_each_caller_as_its_document_does_and_a_retired_ones_file_is_not_found(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::Admin), 1000);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1000);
         [$documents, $callers, $files] = $this->world();
 
         foreach (self::TABLE as $who => $row) {

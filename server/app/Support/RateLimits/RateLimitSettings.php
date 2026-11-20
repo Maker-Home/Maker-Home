@@ -9,12 +9,13 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
+use App\Support\Settings\SettingChecks;
 
 /**
  * The settings of the rate limits part, by name, with their defaults (docs/design.md SEC-7, SEC-28,
- * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, and
- * one more for a class that is also counted by target. Each counts calls in its class's window, a minute
- * but for a class that counts them a day. So are the numbers at
+ * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, one
+ * for the failures of its sources in a minute, and one more for a class that is also counted by target.
+ * Each counts calls in its class's window, a minute but for a class that counts them a day. So are the numbers at
  * which a security event reaches a person: one setting a type, the count in one window, and how long it
  * stays in its queue.
  */
@@ -94,8 +95,8 @@ final class RateLimitSettings
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
-     * a caller's scans of codes that belong to nobody reaching a cap at once, since it is counted once a
-     * window; a hardware's key from outside the building's network at once, since the hardware does not
+     * a caller's scans of codes that belong to nobody reaching a cap, and a source reaching a failure
+     * limit, at once, since each is counted once a window; a hardware's key from outside the building's network at once, since the hardware does not
      * work from there; the rest when a window holds more than a mistake would make.
      *
      * @param  SecurityEventType  $type  The type.
@@ -110,6 +111,7 @@ final class RateLimitSettings
             SecurityEventType::KeyPasswordChecksOverLimit, SecurityEventType::KeyLinkRequestsOverLimit, SecurityEventType::KeyBrowsersOverLimit => 1,
             SecurityEventType::MarkedKeyOutlivesMaker => 1,
             SecurityEventType::UnknownCodesCapReached => 1,
+            SecurityEventType::FailureLimitReached => 1,
         };
     }
 
@@ -130,8 +132,8 @@ final class RateLimitSettings
 
     /**
      * The check of a type's setting for the count at which it reaches the queue: exactly 1 for a key's
-     * types, for a first-party frontend's key that outlived its maker and for reaching a cap on scanned
-     * codes that belong to nobody, each counted once for what it marks, so any other number would end that
+     * types, for a first-party frontend's key that outlived its maker, for reaching a cap on scanned
+     * codes that belong to nobody and for reaching a failure limit, each counted once for what it marks, so any other number would end that
      * alert; from 1 to {@see MOST_ALERT_AT} for the rest, which no window of a working limit fails to reach
      * when it is being abused.
      *
@@ -148,6 +150,9 @@ final class RateLimitSettings
         }
         if ($type === SecurityEventType::UnknownCodesCapReached) {
             return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'Reaching a cap on scanned codes that belong to nobody is counted once, so it alerts at 1 and at nothing else.';
+        }
+        if ($type === SecurityEventType::FailureLimitReached) {
+            return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'Reaching a failure limit is counted once a minute, so it alerts at 1 and at nothing else.';
         }
 
         return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= 1 && $value <= self::MOST_ALERT_AT
@@ -200,6 +205,61 @@ final class RateLimitSettings
     /** The codes that belong to nobody one caller may scan in a day until the setting is changed. */
     public const int DEFAULT_UNKNOWN_CODES_PER_DAY = 100;
 
+    /** The most failures a minute a class's setting may allow one source. */
+    public const int MOST_FAILURES_PER_MINUTE = 1000;
+
+    /**
+     * The name of a class's setting for the failures one source may make in a minute, whatever the
+     * window of the class's calls (SEC-7): past it, every call of the class from that source is refused
+     * until the minute ends.
+     *
+     * @param  RateLimitClass  $class  The class.
+     */
+    public static function failuresPerMinute(RateLimitClass $class): string
+    {
+        return 'rateLimit'.ucfirst($class->value).'FailuresPerMinute';
+    }
+
+    /**
+     * The check of a class's failure setting: a whole number from 1 to {@see MOST_FAILURES_PER_MINUTE}.
+     *
+     * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function failuresPerMinuteCheck(): \Closure
+    {
+        return SettingChecks::between(1, self::MOST_FAILURES_PER_MINUTE);
+    }
+
+    /**
+     * The failures one source may make in a minute until the setting is changed: well below the class's
+     * calls, and above what an honest caller makes: a mistyped code or a form sent back a few times, a
+     * fumbled card at a door, a sync meeting records gone. A class counted by address is set for the
+     * organization's own building, where everyone shares one address and a group of new members signs in
+     * at once; each account keeps its own waits, which are what hold a guesser of one password. A code
+     * handed in to set up hardware is held lowest.
+     *
+     * @param  RateLimitClass  $class  The class.
+     */
+    public static function defaultFailuresPerMinute(RateLimitClass $class): int
+    {
+        return match ($class) {
+            RateLimitClass::PublicReading => 30,
+            RateLimitClass::PublicWriting => 20,
+            RateLimitClass::SignIn => 20,
+            RateLimitClass::SignInStep => 20,
+            RateLimitClass::Checkout => 10,
+            RateLimitClass::SignedInMember => 20,
+            RateLimitClass::Admin => 30,
+            RateLimitClass::Integration => 60,
+            RateLimitClass::AccessCheck => 20,
+            RateLimitClass::IncomingNotification => 10,
+            RateLimitClass::HardwareSetUp => 3,
+            RateLimitClass::ClassScheduling => 10,
+            RateLimitClass::CheckIn => 15,
+            RateLimitClass::EventWalkInCode => 5,
+        };
+    }
+
     /**
      * The name of a class's setting for one target a minute.
      *
@@ -230,6 +290,7 @@ final class RateLimitSettings
         }
         foreach (RateLimitClass::cases() as $class) {
             $declarations[] = new SettingDeclaration(self::perSource($class), SettingType::Integer, self::defaultPerSource($class));
+            $declarations[] = new SettingDeclaration(self::failuresPerMinute($class), SettingType::Integer, self::defaultFailuresPerMinute($class));
             if (in_array(CountedBy::Target, $class->countedBy(), true)) {
                 $declarations[] = new SettingDeclaration(self::perTarget($class), SettingType::Integer, self::defaultPerTarget($class));
             }

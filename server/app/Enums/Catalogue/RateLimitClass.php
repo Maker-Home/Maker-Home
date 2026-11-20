@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 use App\Contracts\RateLimits\MadeLimit;
+use App\Enums\RefusalType;
 
 /**
  * The rate limit classes (docs/design.md SEC-7, API-10): the catalogue `x-catalogues.rateLimitClasses`.
  *
  * An operation declares one on its route, and its limiter is the named Laravel limiter of the case's
  * value. The numbers are settings, never code. Each counts calls a minute, but one that says it counts
- * them a day.
+ * them a day or an hour. Each also counts failures, the calls answered with a refusal of a type that
+ * fails ({@see RefusalType::isFailure()}), by the same source and a much lower number of its
+ * own, in a minute whatever its calls' window.
  */
 enum RateLimitClass: string
 {
@@ -138,6 +141,16 @@ enum RateLimitClass: string
     public function capsUnknownCodes(): bool
     {
         return $this === self::CheckIn;
+    }
+
+    /**
+     * Whether the class's failures are left to its operation and never asked or counted by the rate limit
+     * step: the webhook door proves a call before any count is asked, and stores a proven call whatever the
+     * count (SEC-26). Its calls are counted as any class's are.
+     */
+    public function countsFailuresInItsOperation(): bool
+    {
+        return $this === self::IncomingNotification;
     }
 
     /**

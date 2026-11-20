@@ -17,9 +17,11 @@ use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\StaticSettings;
 
 /**
- * A refused credential is a counted refusal, and limited (docs/design.md SEC-7, SEC-28): each one is
- * counted against the caller's address, an IPv6 one by its /64, as a security event, and past the number
- * the setting gives the address is answered `overLimit` with the seconds to wait.
+ * The bad-credential limit, as its callers other than the step that identifies the caller count it
+ * (docs/design.md SEC-7, SEC-28): each refused credential is counted against the caller's address, an
+ * IPv6 one by its /64, as a security event, and past the number the setting gives the address is answered
+ * `overLimit` with the seconds to wait. The step counts a refused credential as a failure of its route's
+ * class ({@see FailureLimitTest}).
  */
 final class RefusedCredentialTest extends RateLimitsTestCase
 {
@@ -80,23 +82,6 @@ final class RefusedCredentialTest extends RateLimitsTestCase
         $this->assertInstanceOf(RefusalResponse::class, $limit->overLimit($address), 'Three counted, past the two the setting allows.');
         $this->assertSame([3], $this->counts($address), 'Asking whether it is over counts nothing.');
         $this->assertNull($limit->overLimit($this->ownAddress()));
-    }
-
-    public function test_bad_tokens_through_the_layer_are_refused_then_limited_with_one_event_row(): void
-    {
-        $address = $this->ownAddress();
-        $this->withServerVariables(['REMOTE_ADDR' => $address]);
-        $bad = ['Authorization' => 'Bearer noSuchToken'];
-
-        $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $bad)->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $bad)->assertStatus(401);
-        $refused = $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $bad);
-
-        $refused->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->assertGreaterThan(0, (int) $refused->headers->get('Retry-After'));
-        $this->assertSame([3], $this->counts($address));
-        $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
-        $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $bad)->assertStatus(401);
     }
 
     /**

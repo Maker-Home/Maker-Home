@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecondFactorAgain;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\RateLimits\RateLimitSettings;
 
 /**
  * What the tag's two operations declare holds through the whole kernel (docs/design.md API-10, API-13,
@@ -33,6 +35,8 @@ final class AgainLayerTest extends AgainTestCase
 
     public function test_another_persons_token_and_another_browsers_handle_are_answered_sign_in_needed_and_prove_nothing(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1000);
         $mine = $this->signedInWithApp(roleHolder: true);
         $theirs = $this->signedInWithApp(roleHolder: true);
         $notSignedIn = ['headers' => $mine['headers'], 'handle' => $this->frontends->handle($this->frontend)];

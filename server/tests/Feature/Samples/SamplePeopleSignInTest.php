@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
+use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\Samples\SampleAgreements;
@@ -42,6 +44,8 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
 
     public function test_each_sample_person_who_signs_in_does_so_with_the_password_named_and_a_wrong_one_is_refused(): void
     {
+        // The test makes more refusals from one caller than the failure limit allows.
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1000);
         $signers = array_values(array_filter(SampleRoster::of(SampleSize::small()), static fn (SamplePerson $sample): bool => $sample->signsIn));
         $this->assertNotEmpty($signers);
 

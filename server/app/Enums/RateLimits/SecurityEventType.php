@@ -83,4 +83,14 @@ enum SecurityEventType: string
      * the class's limit.
      */
     case UnknownCodesCapReached = 'unknownCodesCapReached';
+
+    // Failing again and again.
+
+    /**
+     * A source reaching its class's failure limit (SEC-7, SEC-28): counted once, at the failure that
+     * reaches the number, naming the class, what the source is counted by and its subject, as a limit's
+     * row does, and nothing the caller sent; the refusals that follow in the minute are counted as over
+     * the class's limit.
+     */
+    case FailureLimitReached = 'failureLimitReached';
 }
