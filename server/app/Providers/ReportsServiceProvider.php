@@ -14,6 +14,9 @@ use App\Jobs\Reports\SendReportSchedules;
 use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
 use App\Services\Metrics\MetricSources;
+use App\Services\Reports\Access\AccessEntriesByHourReport;
+use App\Services\Reports\Access\AccessRefusalsReport;
+use App\Services\Reports\Access\ToolTimeOutOfServiceReport;
 use App\Services\Reports\Agreements\WaiverSignaturesReport;
 use App\Services\Reports\Agreements\WaiversRunningOutReport;
 use App\Services\Reports\Agreements\WaiverStatusReport;
@@ -49,6 +52,8 @@ use App\Services\Reports\ReportSchedulePathResolver;
 use App\Services\Reports\ReportSchedules;
 use App\Services\Reports\ReportsReferenceHolder;
 use App\Services\Reports\SavedViewPathResolver;
+use App\Services\Reports\Security\AdminRolesReport;
+use App\Services\Reports\Security\SecurityEventsReport;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurpose;
@@ -72,7 +77,7 @@ use Illuminate\Support\ServiceProvider;
  * It binds the catalogue, to which every part adds its definitions from its own service provider
  * ({@see ReportDefinitions::add()}), and the catalogue of metrics, to which every part adds its sources
  * the same way ({@see MetricSources::add()}), and adds the lists of people, memberships, invoices,
- * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record and the events, so each can be saved as a view and exported (REP-3), and the board summary with the queues waiting too long (REP-4, REP-5). It declares its settings with their checks, its two notices, the purpose its
+ * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record and the events, so each can be saved as a view and exported (REP-3), the board summary with the queues waiting too long (REP-4, REP-5), the access record's entries by hour and refusals by reason with each tool's time out of service, and the security events with every admin's roles (REP-4). It declares its settings with their checks, its two notices, the purpose its
  * downloads' files are kept for, resolves and declares the path parameters `reportKey`, `reportRunId`,
  * `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's notices of them,
  * registers its holder of references to people for a merge, fails a heavy run whose job failed for good and
@@ -141,6 +146,11 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(ToolCertifiedMembersReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(BoardSummaryReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(QueuesWaitingReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(AccessEntriesByHourReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(AccessRefusalsReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ToolTimeOutOfServiceReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(SecurityEventsReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(AdminRolesReport::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('reportKey', fn (): PathRecordResolver => $this->app->make(ReportKeyPathResolver::class));

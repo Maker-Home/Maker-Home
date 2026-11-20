@@ -211,6 +211,50 @@ final readonly class AuditReader
     }
 
     /**
+     * Every change of one ordinary field of the records of one type in a span of time, and for each record
+     * the last change before the span: the history a report reads of how long a field held a value, such
+     * as how long a tool was out of service. Only an ordinary field keeps its values on the trail, so a
+     * sensitive or a secret one gives nothing. One query answers, whatever the span holds.
+     *
+     * @param  string  $recordType  The type of record, as entries name it.
+     * @param  string  $field  The field, as entries name it (`outOfServiceSince`).
+     * @param  \DateTimeInterface  $from  The span starts at this moment.
+     * @param  \DateTimeInterface  $to  It ends before this one.
+     * @return list<array{recordId: string, at: CarbonImmutable, after: ?string}> Each change with its
+     *                                                                            record's public id, its
+     *                                                                            moment and the value
+     *                                                                            after, null for none; by
+     *                                                                            record, then in the
+     *                                                                            trail's order.
+     */
+    public function changesWithLastBefore(string $recordType, string $field, \DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        $start = CarbonImmutable::instance($from)->utc()->format('Y-m-d H:i:s.uP');
+        $found = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
+            ->where('record_type', $recordType)
+            ->whereRaw("change->>'field' = ?", [$field])
+            ->whereRaw("change->>'auditClass' = ?", [AuditClass::Ordinary->value])
+            ->where(WriteGuard::AUDIT_ENTRIES.'.created_at', '<', CarbonImmutable::instance($to)->utc()->format('Y-m-d H:i:s.uP'))
+            ->selectRaw(
+                "record_public_id, created_at, sequence, change->>'after' AS after, created_at >= ? AS within, "
+                .'row_number() OVER (PARTITION BY record_public_id, created_at >= ? ORDER BY sequence DESC) AS back',
+                [$start, $start],
+            );
+        $rows = $this->connections->connection()->table($found, 'found')
+            ->where(static fn (Builder $query): Builder => $query->where('within', true)->orWhere('back', 1))
+            ->orderBy('record_public_id')->orderBy('sequence')
+            ->get(['record_public_id', 'created_at', 'after']);
+        $changes = [];
+        foreach ($rows as $row) {
+            /** @var object{record_public_id: ?string, created_at: string, after: ?string} $row */
+            $changes[] = ['recordId' => (string) $row->record_public_id, 'at' => CarbonImmutable::parse($row->created_at)->utc(), 'after' => $row->after];
+        }
+
+        return $changes;
+    }
+
+    /**
      * What an integration key vouched for since a moment, of some types of records made or changed: the
      * history the written response to a frontend's host that was read takes, to find who typed or was
      * shown a secret through that frontend (docs/design.md SEC-29, SEC-19). Each entry is given with the

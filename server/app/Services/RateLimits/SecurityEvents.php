@@ -302,6 +302,28 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
+     * What was counted in a span, for each type and rate limit class: the refusals of the rows whose last
+     * count fell in it, added up, and how many rows those are. A row is one subject's window, so the rows
+     * are the sources; no subject is read. The most refusals first. While the table's migration is
+     * pending, none.
+     *
+     * @param  \DateTimeInterface  $from  From this moment.
+     * @param  \DateTimeInterface  $to  To this one, itself counted.
+     * @param  int  $most  The most rows given.
+     * @return list<\stdClass> Each with `type`, `rate_limit_class` (null for a type that is not a limit's),
+     *                         `refusals` and `sources`.
+     */
+    public function countedBetween(\DateTimeInterface $from, \DateTimeInterface $to, int $most): array
+    {
+        return $this->select(
+            'SELECT type, rate_limit_class, sum(count) AS refusals, count(*) AS sources FROM security_events '
+            .'WHERE last_at >= ? AND last_at <= ? GROUP BY type, rate_limit_class '
+            .'ORDER BY refusals DESC, type, rate_limit_class NULLS FIRST LIMIT ?',
+            [self::stamp(CarbonImmutable::instance($from)->utc()), self::stamp(CarbonImmutable::instance($to)->utc()), $most],
+        );
+    }
+
+    /**
      * Remove the rows last counted before a number of days ago.
      *
      * @param  int  $keepDays  How many days a row is kept after it was last counted.
