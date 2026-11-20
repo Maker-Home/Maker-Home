@@ -24,9 +24,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * with a class that started in the span, or a request made in it while no class of it was coming, how
  * many of its classes started, how many were full when they started, the median hours from publishing
  * to full, how many places were still on the waiting list at the start, how many offers from a waiting
- * list ran out unanswered, and how many requests were made while no class was coming. A row is about a
- * course and names nobody, so the report holds no personal data. It is read from what was recorded by
- * the moment it is run for, in one statement.
+ * list ran out unanswered, how many requests were made while no class was coming, and whether it was
+ * meeting demand at the period's end, by the demand board's own rule ({@see ClassDemand::unmetAt()}).
+ * A row is about a course and names nobody, so the report holds no personal data. It is read from what
+ * was recorded by the moment it is run for, in two statements.
  */
 final readonly class CourseDemandReport implements ReportDefinition
 {
@@ -94,10 +95,12 @@ final readonly class CourseDemandReport implements ReportDefinition
     /**
      * @param  MembershipDays  $days  Where the span starts.
      * @param  ConnectionResolverInterface  $connections  Reads the rows. Its default connection is asked at each call.
+     * @param  ClassDemand  $demand  Whether each course was meeting demand at the period's end.
      */
     public function __construct(
         private MembershipDays $days,
         private ConnectionResolverInterface $connections,
+        private ClassDemand $demand,
     ) {}
 
     /**
@@ -143,6 +146,7 @@ final readonly class CourseDemandReport implements ReportDefinition
             new ReportNumber('Waiting at start', 'Of those classes, the places joined on a waiting list by the start of the first meeting and not ended by then.'),
             new ReportNumber('Offers ran out', 'Of those classes, the offers from a waiting list that ran out without an answer.'),
             new ReportNumber('Interested', 'The people who became interested in the course in the period, at a moment when no class of it was coming: published, not private, not canceled and not started.'),
+            new ReportNumber('Not meeting demand', 'Whether, at the end of the period, enough of the course\'s last classes that had started began with people still on the waiting list: of its classes published, not private and not canceled by then whose first meeting had started by then, the latest as many as the setting of classes looked at says, as many as the setting of classes waiting says began with a place joined by the start of the first meeting and not ended by then. The two settings are read as they stand.'),
         ];
     }
 
@@ -158,7 +162,8 @@ final readonly class CourseDemandReport implements ReportDefinition
     }
 
     /**
-     * Its columns.
+     * Its columns. Whether a course is meeting demand is shown only to a reader who sees every course's
+     * demand, as a course's own answer shows it.
      *
      * @return list<ReportColumn>
      */
@@ -173,6 +178,7 @@ final readonly class CourseDemandReport implements ReportDefinition
             new ReportColumn('waitingAtStart', 'Waiting at start', ReportColumnType::Integer, totaled: true),
             new ReportColumn('offersRanOut', 'Offers ran out', ReportColumnType::Integer, totaled: true),
             new ReportColumn('requests', 'Interested', ReportColumnType::Integer, totaled: true),
+            new ReportColumn('notMeetingDemand', 'Not meeting demand', ReportColumnType::Boolean, shownWith: Permission::EventsDemandView),
         ];
     }
 
@@ -266,9 +272,11 @@ final readonly class CourseDemandReport implements ReportDefinition
     {
         $from = $this->days->momentOf(CarbonImmutable::parse($query->from)->subDay()->format('Y-m-d'))->format(self::MOMENT_FORMAT);
         $at = $query->atText();
+        /** @var list<object{id: int|string, name: string, classes: int|string, full_classes: int|string, median_hours: float|int|string|null, waiting: int|string, missed: int|string, requests: int|string}> $found */
+        $found = $this->connections->connection()->select(self::ROWS, [$from, $at, $at, $at, $from, $at, $limit + 1]);
+        $unmet = $this->demand->unmetAt($query->at, array_map(static fn (object $row): int => (int) $row->id, $found));
         $rows = [];
-        foreach ($this->connections->connection()->select(self::ROWS, [$from, $at, $at, $at, $from, $at, $limit + 1]) as $row) {
-            /** @var object{name: string, classes: int|string, full_classes: int|string, median_hours: float|int|string|null, waiting: int|string, missed: int|string, requests: int|string} $row */
+        foreach ($found as $row) {
             $rows[] = new ReportRowValues(null, [
                 'course' => $row->name,
                 'classes' => (int) $row->classes,
@@ -277,6 +285,7 @@ final readonly class CourseDemandReport implements ReportDefinition
                 'waitingAtStart' => (int) $row->waiting,
                 'offersRanOut' => (int) $row->missed,
                 'requests' => (int) $row->requests,
+                'notMeetingDemand' => $unmet[(int) $row->id]['notMeetingDemand'] ?? false,
             ]);
         }
 

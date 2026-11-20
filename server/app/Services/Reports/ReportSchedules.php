@@ -407,7 +407,7 @@ final readonly class ReportSchedules
         } elseif ($schedule->place !== null && $schedule->place_plugin !== null) {
             $pluginId = PublicId::fromText($schedule->place_plugin);
             if ($pluginId instanceof PublicId) {
-                $this->notices->posted(new SharedPlace($pluginId, $schedule->place), $definition->name(), $done[0], $definition->holdsPersonalData() ? null : count($result->rows), $schedule->public_id.'.'.$day);
+                $this->notices->posted(new SharedPlace($pluginId, $schedule->place), $definition->name(), $done[0], $definition->holdsPersonalData() ? null : count(array_filter($result->rows, static fn (ReportRowValues $row): bool => $row->shownWith === null)), $schedule->public_id.'.'.$day);
             }
         }
 

@@ -203,7 +203,8 @@ final readonly class StandingService implements MembershipStandings
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, PersonStanding> By the people's row keys.
      */
-    private function peopleStandingsAt(array $people, \DateTimeImmutable $at): array
+    #[\Override]
+    public function peopleStandingsAt(array $people, \DateTimeImmutable $at): array
     {
         if ($people === []) {
             return [];

@@ -277,6 +277,62 @@ final readonly class ReportEngine
     }
 
     /**
+     * The permissions some rows ask ({@see ReportRowValues::$shownWith}) that a reader does not hold for
+     * every record, by value, decided as a column's are ({@see withheldColumns()}). Asked once for each
+     * permission, whatever the number of rows.
+     *
+     * @param  Caller  $caller  Who reads.
+     * @param  list<ReportRowValues>  $rows  The rows kept.
+     * @return array<string, true>
+     */
+    private function unheldRowPermissions(Caller $caller, array $rows): array
+    {
+        $asked = [];
+        foreach ($rows as $row) {
+            if ($row->shownWith !== null) {
+                $asked[$row->shownWith->value] = $row->shownWith;
+            }
+        }
+        $unheld = [];
+        foreach ($asked as $value => $permission) {
+            if ($this->everywhere($caller, $permission) !== true) {
+                $unheld[$value] = true;
+            }
+        }
+
+        return $unheld;
+    }
+
+    /**
+     * Money totals with each left out that is over a row the reader is not given: a row whose permission
+     * the reader does not hold for every record and whose cell of that column holds an amount, since the
+     * total would tell what the row does not.
+     *
+     * @param  array<string, list<Money>>  $totals  The totals the reader would be given, by column.
+     * @param  list<ReportRowValues>  $rows  The rows kept.
+     * @param  array<string, true>  $unheld  The permissions rows ask that the reader does not hold.
+     * @return array<string, list<Money>>
+     */
+    private static function overRowsGiven(array $totals, array $rows, array $unheld): array
+    {
+        if ($unheld === []) {
+            return $totals;
+        }
+        foreach ($rows as $row) {
+            if ($row->shownWith === null || ! isset($unheld[$row->shownWith->value])) {
+                continue;
+            }
+            foreach (array_keys($totals) as $column) {
+                if (($row->cells[$column] ?? null) !== null) {
+                    unset($totals[$column]);
+                }
+            }
+        }
+
+        return $totals;
+    }
+
+    /**
      * Some permissions with none named twice, in the order first named.
      *
      * @param  list<Permission>  $permissions  The permissions.
@@ -512,11 +568,12 @@ final readonly class ReportEngine
      * A done run's result as the caller may see it, through the permission function and the visibility
      * classes: a row about a person is kept only where the caller holds the report's permission for that
      * person and sees their name and the class the row tells by being there, a cell of a person's field
-     * only where the caller sees its class on them, and a cell of a column that asks a permission only
-     * where the caller holds it for every record, on every row; then the counts are added up, the rows are grouped
+     * only where the caller sees its class on them, a cell of a column that asks a permission only
+     * where the caller holds it for every record, on every row, and a row that asks a permission only
+     * where the caller holds it for every record; then the counts are added up, the rows are grouped
      * where the run asked, each group with how many rows it holds. A money column's totals are the
      * definition's, kept with the run, and are given only where they are over nothing the caller is not
-     * given ({@see moneyTotalsSeen()}).
+     * given ({@see moneyTotalsSeen()}, {@see overRowsGiven()}).
      *
      * @param  Caller  $caller  Who reads.
      * @param  ReportDefinition  $definition  The report.
@@ -542,16 +599,17 @@ final readonly class ReportEngine
             }
         }
         $withheld = $this->withheldColumns($caller, $definition);
+        $unheld = $this->unheldRowPermissions($caller, [...$result->rows, ...($result->previous ?? [])]);
         $shown = [];
-        $rows = $this->visibleRows($definition, $result->rows, $people, $given, $shown, $withheld);
+        $rows = $this->visibleRows($definition, $result->rows, $people, $given, $shown, $withheld, $unheld);
         $totals = self::totals($definition, $rows);
-        $moneyTotals = array_diff_key($this->moneyTotalsSeen($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord), $withheld);
+        $moneyTotals = array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord), $result->rows, $unheld), $withheld);
         $previousTotals = null;
         $previousMoneyTotals = null;
         if ($result->previous !== null) {
             $ignored = [];
-            $previousTotals = self::totals($definition, $this->visibleRows($definition, $result->previous, $people, $given, $ignored, $withheld));
-            $previousMoneyTotals = array_diff_key($this->moneyTotalsSeen($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord), $withheld);
+            $previousTotals = self::totals($definition, $this->visibleRows($definition, $result->previous, $people, $given, $ignored, $withheld, $unheld));
+            $previousMoneyTotals = array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord), $result->previous, $unheld), $withheld);
         }
         if ($run->groupBy !== null) {
             $rows = self::grouped($definition, $run->groupBy, $rows);
@@ -723,12 +781,17 @@ final readonly class ReportEngine
      * @param  array<string, list<VisibilityClass>>  $given  The people the caller is given, with the classes seen.
      * @param  array<string, array{person: Person, classes: list<VisibilityClass>}>  $shown  Filled with the people shown.
      * @param  array<string, true>  $withheld  The keys of the columns whose cells the caller is not given.
+     * @param  array<string, true>  $unheld  The permissions, by value, that rows ask and the caller does
+     *                                       not hold for every record: a row that asks one is left out.
      * @return list<ReportRowValues>
      */
-    private function visibleRows(ReportDefinition $definition, array $rows, array $people, array $given, array &$shown, array $withheld): array
+    private function visibleRows(ReportDefinition $definition, array $rows, array $people, array $given, array &$shown, array $withheld, array $unheld): array
     {
         $visible = [];
         foreach ($rows as $row) {
+            if ($row->shownWith !== null && isset($unheld[$row->shownWith->value])) {
+                continue;
+            }
             if ($row->personId === null) {
                 $visible[] = $withheld === [] ? $row : new ReportRowValues(null, [...$row->cells, ...array_fill_keys(array_keys($withheld), null)], $row->groupCount);
 

@@ -112,6 +112,32 @@ final class ReportExportsTest extends ReportsTestCase
         $this->assertStringContainsString(',4,', $csv, 'A whole number is written as it is.');
     }
 
+    public function test_a_row_that_asks_a_permission_is_left_out_of_the_rows_the_totals_and_the_file_of_a_reader_without_it(): void
+    {
+        $this->storage();
+        $plain = $this->sample(static fn (ReportQuery $query): array => [
+            new ReportRowValues(null, ['group' => 'a', 'count' => 2]),
+            new ReportRowValues(null, ['group' => 'b', 'count' => 3, 'amount' => new Money(300, 'USD')], shownWith: Permission::MoneyPaymentList),
+        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(300, 'USD')]]);
+        [, $without] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyPaymentList]);
+        $read = [];
+        $csv = [];
+        foreach (['without' => $without, 'with' => $with] as $who => $as) {
+            $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $as)->assertStatus(202)->json('id');
+            $read[$who] = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $as)->assertStatus(200);
+            $csv[$who] = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $as)->assertStatus(200)->streamedContent();
+        }
+
+        $this->assertCount(1, (array) $read['without']->json('result.rows'));
+        $this->assertSame("Name,Group,Count,\"Date of birth\",Amount\n,a,2,,\nTotal,,2,,\n", $csv['without'], 'The row, its count and its amount are in no part of the file.');
+        $this->assertCount(2, (array) $read['with']->json('result.rows'));
+        $this->assertSame("Name,Group,Count,\"Date of birth\",Amount\n,a,2,,\n,b,3,,\"300 USD\"\nTotal,,5,,\n", $csv['with']);
+        $this->assertSame([1, 2], [$read['without']->json('result.rowCount'), $read['with']->json('result.rowCount')]);
+        $this->assertNotContains('amount', array_column((array) $read['without']->json('result.totals'), 'column'), 'The amount total over the row is given only with it.');
+        $this->assertContains('amount', array_column((array) $read['with']->json('result.totals'), 'column'));
+    }
+
     public function test_a_money_cell_is_written_with_its_currency_and_the_total_line_adds_up_counts_alone(): void
     {
         $this->storage();

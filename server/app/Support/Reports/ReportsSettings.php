@@ -27,6 +27,9 @@ final class ReportsSettings
     /** The highest the most rows one run keeps may be set: what one read of a run can carry. */
     public const int ROW_LIMIT_CEILING = 10_000;
 
+    /** How many days an item waits in a queue before the report of queues waiting counts it as waiting too long. */
+    public const string QUEUE_WAIT_DAYS = 'boardSummaryQueueWaitDays';
+
     /**
      * The settings this part declares.
      *
@@ -37,6 +40,7 @@ final class ReportsSettings
         return [
             new SettingDeclaration(self::RUN_KEEP_HOURS, SettingType::Integer, 24),
             new SettingDeclaration(self::ROW_LIMIT, SettingType::Integer, self::ROW_LIMIT_CEILING),
+            new SettingDeclaration(self::QUEUE_WAIT_DAYS, SettingType::Integer, 7),
         ];
     }
 
@@ -50,6 +54,7 @@ final class ReportsSettings
         return [
             self::RUN_KEEP_HOURS => static fn (string|int|bool|array $hours): ?string => is_int($hours) && $hours >= 1 && $hours <= 24 * 31 ? null : 'From 1 to 744 hours.',
             self::ROW_LIMIT => static fn (string|int|bool|array $rows): ?string => is_int($rows) && $rows >= 1 && $rows <= self::ROW_LIMIT_CEILING ? null : 'From 1 to '.self::ROW_LIMIT_CEILING.' rows.',
+            self::QUEUE_WAIT_DAYS => static fn (string|int|bool|array $days): ?string => is_int($days) && $days >= 1 ? null : 'At least 1 day.',
         ];
     }
 }

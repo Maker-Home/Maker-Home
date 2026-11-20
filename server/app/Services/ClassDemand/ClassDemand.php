@@ -35,7 +35,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * published classes, not canceled and not private, whose first meeting has started, the latest first, as
  * many as the setting says; one began with a place still on the waiting list where a place joined by
  * the start of its first meeting had not ended by then. It is not meeting demand where as many of them
- * as the other setting says began so.
+ * as the other setting says began so. The same rule is asked of a moment before now ({@see unmetAt()}):
+ * the classes published, not canceled and started by then.
  *
  * Its open offers to teach are the offers for the course itself, and not for a class of it, that are not
  * accepted, declined or withdrawn (EVT-18).
@@ -107,6 +108,35 @@ final readonly class ClassDemand
             $matching->whereRaw($notMeetingDemand ? 'demand.not_meeting_demand' : 'NOT demand.not_meeting_demand');
         }
         $courses->whereIn('courses.id', $matching);
+    }
+
+    /**
+     * Whether each of some courses, or every one, was meeting demand at a moment (REP-10), by the same
+     * rule a course's demand gives now: of its last classes that had started by then, as many as the
+     * setting says, how many began with a place still waiting, and whether that is as many as the other
+     * setting says. The settings are read as they stand. In one statement.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?list<int>  $keys  The courses' row keys; null for every course.
+     * @return array<int, array{classesWaiting: int, notMeetingDemand: bool}> By the courses' row keys.
+     */
+    public function unmetAt(\DateTimeImmutable $at, ?array $keys = null): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        $rows = $this->connections->connection()->table('courses')->select('courses.id', 'recent.recent_classes_waiting')
+            ->selectRaw('(recent.recent_classes_waiting >= ?) AS not_meeting_demand', [$this->classesWaiting()])
+            ->leftJoinLateral($this->recent($at), 'recent')
+            ->when($keys !== null, static fn (QueryBuilder $some): QueryBuilder => $some->whereIn('courses.id', $keys ?? []))
+            ->get()->all();
+        $unmet = [];
+        foreach ($rows as $row) {
+            /** @var object{id: int|string, recent_classes_waiting: int|string, not_meeting_demand: bool} $row */
+            $unmet[(int) $row->id] = ['classesWaiting' => (int) $row->recent_classes_waiting, 'notMeetingDemand' => (bool) $row->not_meeting_demand];
+        }
+
+        return $unmet;
     }
 
     /**
@@ -203,9 +233,18 @@ final readonly class ClassDemand
     {
         $figures = $this->connections->connection()->table($this->figures($keys), 'figures')->select('figures.*')
             ->selectRaw('(figures.total >= ? AND NOT figures.coming) AS needs_teacher', [$this->settings->integer(ClassDemandSettings::THRESHOLD)])
-            ->selectRaw('(figures.recent_classes_waiting >= ?) AS not_meeting_demand', [$this->settings->integer(ClassDemandSettings::CLASSES_WAITING)]);
+            ->selectRaw('(figures.recent_classes_waiting >= ?) AS not_meeting_demand', [$this->classesWaiting()]);
 
         return $this->connections->connection()->table($figures, 'demand')->select('demand.*');
+    }
+
+    /**
+     * How many of a course's last classes must have begun with a place still waiting for it not to be
+     * meeting demand, as the setting stands.
+     */
+    private function classesWaiting(): int
+    {
+        return $this->settings->integer(ClassDemandSettings::CLASSES_WAITING);
     }
 
     /**
@@ -238,7 +277,7 @@ final readonly class ClassDemand
                     ->whereColumn('teaching_offers.course_id', 'courses.id')->whereNull('teaching_offers.event_id')->whereNull('teaching_offers.ended_at'), 'open_offer_count'),
                 static fn (QueryBuilder $none): QueryBuilder => $none->selectRaw('0 AS open_offer_count'),
             )
-            ->leftJoinLateral($this->recent(), 'recent')
+            ->leftJoinLateral($this->recent($this->days->now()), 'recent')
             ->when($keys !== null, static fn (QueryBuilder $some): QueryBuilder => $some->whereIn('courses.id', $keys ?? []));
     }
 
@@ -279,18 +318,24 @@ final readonly class ClassDemand
     }
 
     /**
-     * Of the last classes of the course of the row that have started, how many are looked at, how many
-     * began with a place still on the waiting list, and when the last began.
+     * Of the last classes of the course of the row that had started by a moment, how many are looked at,
+     * how many began with a place still on the waiting list, and when the last began: the classes
+     * published by then, not canceled by then and not private, whose first meeting had started by then.
+     * A class published, canceled or started after the moment is as it was then.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
      */
-    private function recent(): QueryBuilder
+    private function recent(\DateTimeImmutable $at): QueryBuilder
     {
-        $now = $this->days->now()->format(self::MOMENT_FORMAT);
+        $moment = $at->format(self::MOMENT_FORMAT);
         $last = $this->connections->connection()->table('events')
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereColumn('events.course_id', 'courses.id')
-            ->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
+            ->whereNotNull('events.published_at')->where('events.published_at', '<=', $moment)
+            ->where(static fn (QueryBuilder $standing): QueryBuilder => $standing->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $moment))
+            ->where('events.private', false)
             ->groupBy('events.id')
-            ->havingRaw('min(event_meetings.starts_at) <= ?', [$now])
+            ->havingRaw('min(event_meetings.starts_at) <= ?', [$moment])
             ->select('events.id')->selectRaw('min(event_meetings.starts_at) AS first_start')
             ->orderByRaw('min(event_meetings.starts_at) DESC')->orderByDesc('events.id')
             ->limit($this->settings->integer(ClassDemandSettings::CLASSES));

@@ -14,6 +14,7 @@ use App\Services\Events\EventBook;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
@@ -151,6 +152,19 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $this->travel(30)->hours();
 
         $this->assertSame([1, 0, false], [$this->recentOf($course)[0], $this->recentOf($course)[1], $this->recentOf($course)[3]]);
+    }
+
+    public function test_a_class_that_started_but_is_published_only_after_now_is_not_among_its_last_classes(): void
+    {
+        $course = $this->demandCourse();
+        $this->settings->set(ClassDemandSettings::CLASSES_WAITING, 1);
+        $event = $this->filledClass($course, 24, 1);
+        $this->travel(30)->hours();
+        $this->assertSame([1, 1, true], [$this->recentOf($course)[0], $this->recentOf($course)[1], $this->recentOf($course)[3]], 'Published before it started, it is counted.');
+        $event->published_at = CarbonImmutable::now()->addHour();
+        DB::transaction(static fn (): bool => $event->save());
+
+        $this->assertSame([0, 0, false], [$this->recentOf($course)[0], $this->recentOf($course)[1], $this->recentOf($course)[3]], 'Published after now, it is not yet one of them.');
     }
 
     public function test_the_demand_of_a_page_of_ten_courses_is_read_in_one_statement_however_many_requests_classes_and_holders(): void

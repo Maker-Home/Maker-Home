@@ -127,6 +127,17 @@ interface MembershipStandings
     public function peopleAt(array $people, \DateTimeImmutable $at): array;
 
     /**
+     * Where each of some people stood at a moment, whole, as {@see personAt()} answers for one: the
+     * standing, the membership it came from and that membership's paid-through day, in the same few reads
+     * for them all that {@see peopleAt()} makes, of which it is the whole answer.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, PersonStanding> By the people's row keys.
+     */
+    public function peopleStandingsAt(array $people, \DateTimeImmutable $at): array;
+
+    /**
      * The plan a household's account is on now (MEM-2, D187): the plan of the membership that covers
      * the household and stands best now, the newest among equals. A membership that has ended covers it
      * no longer.

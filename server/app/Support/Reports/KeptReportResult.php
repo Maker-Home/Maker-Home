@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
+use App\Enums\Catalogue\Permission;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -12,7 +13,8 @@ use App\Support\Refusal;
  * What a run found, as kept (docs/design.md REP-7, REP-9): every row its definition gave, up to the most
  * a run keeps, whether there were more, the rows of the period before where they were asked for, and the
  * totals of its money columns as its definition gave them, each currency apart, for the run and for the
- * period before. It is written to the run's row as JSON and read back the same way.
+ * period before. It is written to the run's row as JSON and read back the same way. A row that asks a
+ * permission keeps it; a row kept with none, as every row kept before rows could ask one, asks none.
  */
 final readonly class KeptReportResult
 {
@@ -36,7 +38,7 @@ final readonly class KeptReportResult
     /**
      * The result as the JSON value its row keeps.
      *
-     * @return array{rows: list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>}>, truncated: bool, previous: ?list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>}>, money: array<string, list<array{a: int, c: string}>>, previousMoney: ?array<string, list<array{a: int, c: string}>>}
+     * @return array{rows: list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>, truncated: bool, previous: ?list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>, money: array<string, list<array{a: int, c: string}>>, previousMoney: ?array<string, list<array{a: int, c: string}>>}
      */
     public function toStored(): array
     {
@@ -76,16 +78,17 @@ final readonly class KeptReportResult
     }
 
     /**
-     * Rows as kept.
+     * Rows as kept, each with the permission it asks where it asks one.
      *
      * @param  list<ReportRowValues>  $rows  The rows.
-     * @return list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>}>
+     * @return list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>
      */
     private static function rowsToStored(array $rows): array
     {
         return array_map(static fn (ReportRowValues $row): array => [
             'p' => $row->personId?->value,
             'c' => array_map(static fn (string|int|bool|Money|null $value): string|int|bool|array|null => $value instanceof Money ? self::moneyToStored($value) : $value, $row->cells),
+            ...($row->shownWith === null ? [] : ['s' => $row->shownWith->value]),
         ], $rows);
     }
 
@@ -117,7 +120,12 @@ final readonly class KeptReportResult
             if ($personId instanceof Refusal) {
                 throw new \UnexpectedValueException('A kept report row names a person by no id this system gives.');
             }
-            $rows[] = new ReportRowValues($personId, $cells);
+            $shownWith = $row['s'] ?? null;
+            $permission = is_string($shownWith) ? Permission::tryFrom($shownWith) : null;
+            if ($shownWith !== null && $permission === null) {
+                throw new \UnexpectedValueException('A kept report row asks a permission this system does not have.');
+            }
+            $rows[] = new ReportRowValues($personId, $cells, shownWith: $permission);
         }
 
         return $rows;
