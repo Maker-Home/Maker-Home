@@ -104,12 +104,12 @@ final class EventListingGuardsTest extends EventListingsTestCase
     public function test_a_plugin_the_registry_will_not_hand_out_is_tried_again_or_waits_with_the_words(): void
     {
         $unmade = $this->publisher();
-        $updated = $this->publisher();
+        $unfit = $this->publisher();
         $event = $this->event();
         $this->announce(HookName::EventPublished, $event);
         $this->script->misbehave($unmade->name(), 'make', 'throw');
-        $manifest = $this->folders->root.'/'.$updated->name().'/manifest.json';
-        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'version' => '1.0.1'], JSON_UNESCAPED_SLASHES));
+        $manifest = $this->folders->root.'/'.$unfit->name().'/manifest.json';
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9'], JSON_UNESCAPED_SLASHES));
         $this->readFolders();
 
         try {
@@ -117,14 +117,14 @@ final class EventListingGuardsTest extends EventListingsTestCase
             $this->fail('A plugin that could not be made is tried again.');
         } catch (ListingNotPostedYet) {
         }
-        $this->runJob($this->listing($event, $updated));
+        $this->runJob($this->listing($event, $unfit));
 
         $this->assertSame(EventListingStatus::Failed, $this->viewAt($event, $unmade)->status);
-        $waiting = $this->viewAt($event, $updated);
+        $waiting = $this->viewAt($event, $unfit);
         $this->assertSame(EventListingStatus::Waiting, $waiting->status);
-        $this->assertStringContainsString('was updated', (string) $waiting->listing->failure);
+        $this->assertStringContainsString('built for another version', (string) $waiting->listing->failure);
         $this->assertSame([], $this->calls($unmade));
-        $this->assertSame([], $this->calls($updated));
+        $this->assertSame([], $this->calls($unfit));
     }
 
     public function test_a_listing_whose_job_runs_out_of_tries_waits_in_the_queue_with_the_words(): void

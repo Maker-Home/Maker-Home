@@ -28,10 +28,8 @@ use App\Support\Settings\SettingChecks;
  *
  * A change to in use strands nothing and asks neither. A plugin that does not fit is handed to nothing
  * in any state, so nothing depends on it: neither type is asked, and an admin always has a way out of a
- * broken plugin, its waiting calls included, which nothing would work. The exception is a plugin
- * that does not fit only because an update waits: closing or history only accepts its folder, so it
- * fits once changed and is asked as any other. Each check names what still depends, in words for an
- * admin, or answers null.
+ * broken plugin, its waiting calls included, which nothing would work. Each check names what still
+ * depends, in words for an admin, or answers null.
  */
 final class PluginDependents
 {
@@ -159,7 +157,7 @@ final class PluginDependents
      */
     public function nothingDependsOn(InstalledPlugin $plugin, PluginState $state): true|Refusal
     {
-        if ($state->takesOnNew() || $state === $plugin->state || ! self::fitsAfter($plugin, $state)) {
+        if ($state->takesOnNew() || $state === $plugin->state || $plugin->unfit !== null) {
             return true;
         }
         $checks = $state === PluginState::Off ? [...$this->chosen, ...$this->served] : $this->chosen;
@@ -185,18 +183,5 @@ final class PluginDependents
                 "The {$plugin->name()} plugin cannot be wound down yet, because it would take on no new work: ".implode(' ', $reasons),
                 'Work a setting sends to the plugin would stop; the message names the setting to change first.',
             );
-    }
-
-    /**
-     * Whether a plugin fits once it has the state: it fits now, or the one reason it does not is an
-     * update waiting, which giving it a state it is handed in accepts (SEC-25), so the change itself
-     * makes it fit and hands it work again.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin, as it is now.
-     * @param  PluginState  $state  The state it is to be given.
-     */
-    private static function fitsAfter(InstalledPlugin $plugin, PluginState $state): bool
-    {
-        return $plugin->unfit === null || ($plugin->updateWaiting && $state->isHanded());
     }
 }

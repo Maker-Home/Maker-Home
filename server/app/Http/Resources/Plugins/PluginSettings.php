@@ -23,7 +23,7 @@ final readonly class PluginSettings
     /**
      * @param  string  $interfaceVersion  The version of the interface it was built for (INT-12).
      * @param  PluginState  $state  Its state.
-     * @param  bool  $fits  Whether it is used at all. A plugin that does not fit is used for nothing, in any state: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a development site one that may reach an outside system.
+     * @param  bool  $fits  Whether it is used at all. A plugin that does not fit is used for nothing, in any state: one built for another version of its interface, and on a development site one that may reach an outside system.
      * @param  ?string  $unfitReason  Why it does not fit, for an admin, saying what to do where there is something to do; null when it fits.
      * @param  bool  $noDevelopmentMode  Whether it is not used only because this is a development site and its developer gave it no mode for one; it is then used on a real server as its state says.
      * @param  bool  $devMode  Whether this development site uses it in its dev mode: either it reaches only its outside company's test account, the setting of that mode then reading as on whatever is saved and not changeable here, or its dev mode is reading alone, which only a plugin whose type of work never writes may have, or it is used by the credentials its manifest says to give it (devModeCredentials). Always false on a production site, which uses a plugin as it is and never in a dev mode of a setting.

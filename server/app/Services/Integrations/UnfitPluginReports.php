@@ -29,9 +29,10 @@ use Psr\Log\LoggerInterface;
  * which reason it is about, and carries {@see SystemFaults::SHOWN_AS}, so the queue shows it as the
  * plugin's fault and not as a line of its own. The line is the episode's: it carries the fingerprint
  * of the reason together with the manifest found in the folder and the moment the plugin's record last
- * changed, which each acceptance moves. It is written again only when the stored log holds no line about
- * that plugin for that episode, so a reason that changes, a manifest edited again at one version and a
- * plugin that stops fitting again after an admin accepted it are each reported, and one whose line was
+ * changed, which each change of its state or of the manifest it keeps moves. It is written again only
+ * when the stored log holds no line about that plugin for that episode, so a reason that changes, a
+ * manifest edited again at one version and a plugin that stops fitting again after an admin changed its
+ * state are each reported, and one whose line was
  * purged is reported again. The stored log is asked at most once in {@see CLAIM_SECONDS} for a plugin,
  * a reason and a manifest, by every process together, through a claim in the shared cache; the claim is
  * made once the request's transaction has ended, so a rollback takes neither it nor the line.

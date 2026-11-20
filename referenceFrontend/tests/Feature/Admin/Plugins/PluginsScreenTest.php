@@ -149,7 +149,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_a_plugin_that_does_not_fit_says_so_with_the_apis_reason_on_its_page_and_in_the_list(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $unfit = self::plugin(['fits' => false, 'unfitReason' => 'Its folder has changed since it was accepted: accept the update.']);
+        $unfit = self::plugin(['fits' => false, 'unfitReason' => 'It was built for another version of this server, and cannot be used until it is updated.']);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $unfit);
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
         $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$unfit, self::plugin(['id' => 'PluginId00000000000002', 'etag' => '"r324aea2f4b31bbc320fd8198c156eac1"', 'name' => 'Second sample'])], 'nextCursor' => null]);
@@ -158,11 +158,11 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $list = $this->get('/admin/plugins');
 
         $page->assertOk()->assertSee('data-testid="pluginUnfit"', false)->assertSee('Not used')->assertDontSee('No dev mode')->assertDontSee('data-testid="pluginState"', false);
-        $page->assertSeeInOrder(['data-testid="unfitReason">', 'This plugin is not being used here.', 'Its folder has changed since it was accepted: accept the update.</div>'], false);
+        $page->assertSeeInOrder(['data-testid="unfitReason">', 'This plugin is not being used here.', 'It was built for another version of this server, and cannot be used until it is updated.</div>'], false);
         $page->assertDontSee('Does not fit')->assertDontSee('handed to nothing');
         $list->assertOk();
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="pluginUnfit"'), 'Only the plugin that does not fit is marked.');
-        $list->assertSee('title="Its folder has changed since it was accepted: accept the update."', false);
+        $list->assertSee('title="It was built for another version of this server, and cannot be used until it is updated."', false);
         foreach ([$page, $list] as $shown) {
             foreach (['handed to nothing', 'does not fit', 'Does not fit', 'whatever its state says', 'fake plugins'] as $jargon) {
                 $shown->assertDontSee($jargon);

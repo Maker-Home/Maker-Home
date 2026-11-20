@@ -14,8 +14,7 @@ use App\Support\Refusal;
  * A plugin whose folder is in place (docs/design.md INT-2, INT-12, INT-15): its manifest, its id, the
  * state an admin gave it, and whether it fits the contracts this server has. A plugin that does not
  * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
- * whose folder has changed since an admin last accepted it (SEC-25): giving it a state again accepts it.
- * So is one that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there,
+ * that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there,
  * unless its manifest gives it a dev mode (D278, D289).
  */
 final readonly class InstalledPlugin
@@ -27,8 +26,6 @@ final readonly class InstalledPlugin
      * @param  ?int  $recordId  The row key of its record; null before it has one. Never leaves the server.
      * @param  ?string  $unfit  Why it does not fit, for an admin; null when it fits.
      * @param  string  $manifestHash  The SHA-256 of the manifest in its folder now, in hex.
-     * @param  bool  $updateWaiting  Whether the only reason it does not fit is that its folder changed
-     *                               since an admin accepted it.
      * @param  bool  $heldOnDevelopment  Whether it does not fit because it may reach an outside system and
      *                                   this is a developer's machine.
      * @param  ?bool  $devModeValue  The value where the site decides its dev mode setting, whatever is
@@ -48,7 +45,6 @@ final readonly class InstalledPlugin
         public ?int $recordId,
         public ?string $unfit,
         public string $manifestHash = '',
-        public bool $updateWaiting = false,
         public bool $heldOnDevelopment = false,
         public ?bool $devModeValue = null,
         public bool $readsOnlyInDevMode = false,
@@ -93,9 +89,7 @@ final readonly class InstalledPlugin
 
         return new Refusal(
             RefusalCode::InterfaceVersionMismatch,
-            $this->updateWaiting
-                ? "The plugin {$this->manifest->name} was updated, and is not used until an admin approves the update by changing its state."
-                : "The plugin {$this->manifest->name} was built for another version of this server, and cannot be used until it is updated.",
+            "The plugin {$this->manifest->name} was built for another version of this server, and cannot be used until it is updated.",
             $this->unfit,
         );
     }
@@ -131,12 +125,9 @@ final readonly class InstalledPlugin
      *
      * @param  PluginState  $state  The state.
      * @param  int  $recordId  Its record's row key.
-     * @param  bool  $accepted  Whether an admin has just accepted its folder as it is now.
      */
-    public function withRecord(PluginState $state, int $recordId, bool $accepted = false): self
+    public function withRecord(PluginState $state, int $recordId): self
     {
-        $waiting = $this->updateWaiting && ! $accepted;
-
-        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting, $this->heldOnDevelopment, $this->devModeValue, $this->readsOnlyInDevMode, $this->devModeCredentials);
+        return new self($this->manifest, $this->id, $state, $recordId, $this->unfit, $this->manifestHash, $this->heldOnDevelopment, $this->devModeValue, $this->readsOnlyInDevMode, $this->devModeCredentials);
     }
 }

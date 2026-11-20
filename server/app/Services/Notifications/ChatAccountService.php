@@ -154,7 +154,7 @@ final readonly class ChatAccountService implements ChatAccounts
 
     /**
      * Whether a chat transport takes a new tie: one that takes on new work, or one that is off and was
-     * never in use, which no manifest accepted for its record tells (INT-15, R212). The one answer, for
+     * never in use, which no manifest kept on its record tells (INT-15, R212). The one answer, for
      * the tie and for the list of chat transports alike. Whether the transport's code fits its contract
      * does not count: a tie calls nothing at the transport, and is in place once the code is put right.
      *

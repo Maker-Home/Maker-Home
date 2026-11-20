@@ -22,8 +22,8 @@ use Tests\Support\FakeActorContext;
 /**
  * The destination backups go to still depends on being there (docs/design.md INT-15, OPS-34): it is
  * neither wound down nor switched off while the setting names it, or names none and it is the one
- * destination in use, an update waiting for it included; and the setting names only a destination in
- * use.
+ * destination in use, one an update changed included, since an update pauses nothing; and the setting
+ * names only a destination in use.
  */
 final class BackupDestinationDependentsTest extends BackupsTestCase
 {
@@ -51,7 +51,7 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
         $this->assertSame(RefusalCode::StillDependedOn, $theOneLeft->code);
     }
 
-    public function test_the_one_destination_with_an_update_waiting_is_not_wound_down_while_no_destination_is_named(): void
+    public function test_the_one_destination_an_update_changed_is_neither_wound_down_nor_switched_off_while_no_destination_is_named(): void
     {
         $this->settings->set(BackupSettings::DESTINATION, '');
         $manifest = $this->pluginRoot.'/'.$this->destination.'/manifest.json';
@@ -60,16 +60,13 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(BackupDestinations::class);
 
-        $woundDown = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($this->destination, $state), [PluginState::Closing, PluginState::HistoryOnly]);
-        $off = $this->changeState($this->destination, PluginState::Off);
+        $refused = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($this->destination, $state), [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off]);
 
-        foreach ($woundDown as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused, 'Giving it the state would accept its folder, and backups would stop with nothing to say so.');
-            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-            $this->assertStringContainsString(BackupSettings::DESTINATION, $refused->message);
+        foreach ($refused as $refusal) {
+            $this->assertInstanceOf(Refusal::class, $refusal, 'The update pauses nothing, so backups still go to it.');
+            $this->assertSame(RefusalCode::StillDependedOn, $refusal->code);
+            $this->assertStringContainsString(BackupSettings::DESTINATION, $refusal->message);
         }
-        $this->assertInstanceOf(InstalledPlugin::class, $off, 'Off accepts nothing, so it is never refused for an update waiting.');
-        $this->assertSame(PluginState::Off, $off->state);
     }
 
     public function test_the_setting_takes_only_a_destination_in_use(): void

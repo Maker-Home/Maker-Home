@@ -4,9 +4,8 @@
     action and no setting.
 
     Where the settings are shown, its actions lead, in the page's header, each drawn disabled, with the
-    kit's sentence, where $mayManage says the person lacks the permission to manage plugins. Its state is one plain control: Switch on where it is not in use, Switch off behind an "are
-    you sure" where it is, and Switch on again where it is in use and not used here, since giving it its
-    state again is how an update waiting is approved, as the API's reason says. Test it now where it can
+    kit's sentence, where $mayManage says the person lacks the permission to manage plugins. Its state is one plain control: Enable where it is not in use, and Disable behind an "are
+    you sure" where it is. Test it now where it can
     run. Wind it down, for a plugin not off, offers the two states between on and off with what each
     means. Its one status word stands under the title: the status, or, where the plugin is not used here,
     No dev mode available for one held back only because this is a development site and Not used for any
@@ -50,13 +49,13 @@
                             </x-confirm-action>
                         </x-permitted-action>
                     @endif
-                    @if ($settings->state !== PluginState::InUse || ! $settings->fits)
-                        <x-permitted-action :when="$mayManage" :label="$settings->state === PluginState::InUse ? 'Approve update' : 'Enable'" testid="switchOnForm">
+                    @if ($settings->state !== PluginState::InUse)
+                        <x-permitted-action :when="$mayManage" label="Enable" testid="switchOnForm">
                             <form method="post" action="{{ $stateRoute }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE }}" data-testid="switchOnForm">
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="state" value="{{ PluginState::InUse->value }}">
-                                <button type="submit" class="btn btn-primary">{{ $settings->state === PluginState::InUse ? 'Approve update' : 'Enable' }}</button>
+                                <button type="submit" class="btn btn-primary">Enable</button>
                             </form>
                         </x-permitted-action>
                     @endif

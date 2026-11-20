@@ -210,9 +210,25 @@ abstract class IntegrationsTestCase extends ApiTestCase
     }
 
     /**
-     * Read the plugin folders again: the test's own and the test support folder's.
+     * Change a plugin's manifest in its folder, as an update of the server would, and read the folders
+     * again.
+     *
+     * @param  string  $name  The plugin's name.
+     * @param  array<string, mixed>  $changes  The fields the update changes.
      */
-    private function readFolders(): void
+    protected function updateManifest(string $name, array $changes): void
+    {
+        $manifest = $this->folders->root.'/'.$name.'/manifest.json';
+        $fields = (array) json_decode((string) file_get_contents($manifest), true);
+        file_put_contents($manifest, (string) json_encode([...$fields, ...$changes]));
+        $this->readFolders();
+    }
+
+    /**
+     * Read the plugin folders again, the test's own and the test support folder's, with the registry made
+     * again, as a process starting does.
+     */
+    protected function readFolders(): void
     {
         $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);

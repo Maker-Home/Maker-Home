@@ -95,16 +95,16 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $this->assertNotNull($checks->problem(SystemSettings::ALERT_TRANSPORT, $this->ids->next()->value), 'An id no transport has.');
     }
 
-    public function test_neither_setting_takes_a_transport_that_is_off_wound_down_or_waiting_for_an_update(): void
+    public function test_neither_setting_takes_a_transport_that_is_off_wound_down_or_built_for_another_version(): void
     {
         $checks = $this->app->make(SettingChecks::class);
         $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace'];
         $notInUse = array_map(fn (PluginState $state): InstalledPlugin => $this->transport($abilities, $state), self::WINDING_DOWN);
-        $waiting = $this->transport($abilities);
-        $manifest = $this->folders->root.'/'.$waiting->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
+        $unfit = $this->transport($abilities);
+        $manifest = $this->folders->root.'/'.$unfit->name().'/manifest.json';
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9']));
         $this->transport(['carriesText']);
-        $notInUse[] = $this->plugin($waiting->name());
+        $notInUse[] = $this->plugin($unfit->name());
         $inUse = $this->transport($abilities);
 
         foreach ([NotificationSettings::EMAIL_TRANSPORT, SystemSettings::ALERT_TRANSPORT] as $setting) {

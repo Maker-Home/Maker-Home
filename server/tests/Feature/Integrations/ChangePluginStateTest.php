@@ -113,28 +113,6 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
     }
 
-    public function test_the_only_transport_email_goes_by_with_an_update_waiting_is_not_wound_down_by_the_change_that_accepts_it(): void
-    {
-        $this->settingDependency();
-        $only = $this->enable($this->placePlugin());
-        $manifest = $this->folders->root.'/'.$only->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
-        $this->placePlugin(['abilities' => ['carriesText']]);
-        $this->assertTrue($this->plugin($only->name())->updateWaiting);
-
-        $closing = $this->changeState($only->name(), PluginState::Closing);
-        $historyOnly = $this->changeState($only->name(), PluginState::HistoryOnly);
-        $off = $this->changeState($only->name(), PluginState::Off);
-
-        foreach ([$closing, $historyOnly] as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused, 'Closing and history only accept the folder, so it would fit and take no email.');
-            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-            $this->assertStringContainsString('the setting '.NotificationSettings::EMAIL_TRANSPORT.' is empty', $refused->message);
-        }
-        $this->assertInstanceOf(InstalledPlugin::class, $off, 'Off accepts nothing, so the way out of a broken plugin stays.');
-        $this->assertSame(PluginState::Off, $off->state);
-    }
-
     public function test_a_change_of_state_waits_for_another_change_of_state_to_commit_and_is_refused_past_the_wait(): void
     {
         $plugin = $this->enable($this->placePlugin());

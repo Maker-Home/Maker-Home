@@ -24,9 +24,9 @@ final class StoragePluginSettingTest extends FilesTestCase
         $off = $this->changed($off, PluginState::Off);
         $closing = $this->changed($this->placeStorage($this->newFolder('closing')), PluginState::Closing);
         $historyOnly = $this->changed($this->placeStorage($this->newFolder('history')), PluginState::HistoryOnly);
-        $waiting = $this->placeStorage($this->newFolder('waiting'));
-        $manifest = (new \ReflectionProperty(FilesTestCase::class, 'pluginRoot'))->getValue($this).'/'.$waiting->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"version":"', '"version":"9.', (string) file_get_contents($manifest)));
+        $unfit = $this->placeStorage($this->newFolder('unfit'));
+        $manifest = (new \ReflectionProperty(FilesTestCase::class, 'pluginRoot'))->getValue($this).'/'.$unfit->name().'/manifest.json';
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9'], JSON_UNESCAPED_SLASHES));
         $this->placeStorage($this->newFolder('reread'));
 
         $this->assertNull($checks->problem(FilesSettings::PLUGIN, ''));
@@ -34,7 +34,7 @@ final class StoragePluginSettingTest extends FilesTestCase
         $this->assertStringContainsString('put it in use first', (string) $checks->problem(FilesSettings::PLUGIN, $off->id->value));
         $this->assertStringContainsString('is closing', (string) $checks->problem(FilesSettings::PLUGIN, $closing->id->value));
         $this->assertStringContainsString('is historyOnly', (string) $checks->problem(FilesSettings::PLUGIN, $historyOnly->id->value));
-        $this->assertStringContainsString('does not fit', (string) $checks->problem(FilesSettings::PLUGIN, $waiting->id->value));
+        $this->assertStringContainsString('does not fit', (string) $checks->problem(FilesSettings::PLUGIN, $unfit->id->value));
         $this->assertSame('No installed storage plugin has this id.', $checks->problem(FilesSettings::PLUGIN, $this->ids->next()->value));
         $this->assertNotNull($checks->problem(FilesSettings::PLUGIN, 'not an id'));
     }

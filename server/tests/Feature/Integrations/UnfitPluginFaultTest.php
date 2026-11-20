@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
@@ -32,20 +33,19 @@ use Tests\Support\System\RecordingAlerts;
  * A plugin in use that does not fit is one fault while it holds (docs/design.md INT-12, SEC-25, LOG-5,
  * QUE-3): however often the core looks for plugins, one line at error is reported, which the system
  * faults queue shows as one item while the plugin stays so, and not again as a line of its own; the
- * item leaves once an admin accepts the folder. Two plugins that do not fit are two alerts, each naming
+ * item leaves once the plugin fits again. Two plugins that do not fit are two alerts, each naming
  * its plugin. The line is the episode's: past the claim it still stands, another reason, another
- * manifest or another acceptance is another line, and a purged line is reported again. The fault is
+ * manifest or another change of the plugin by an admin is another line, and a purged line is reported
+ * again. The fault is
  * reported by the queue's own read, and by the door, without other work looking. So is a plugin in use
  * whose folder is gone or whose manifest no longer reads, which is known by its record alone.
  */
 final class UnfitPluginFaultTest extends IntegrationsTestCase
 {
-    public function test_a_plugin_in_use_whose_folder_changed_is_one_fault_however_often_it_is_looked_for(): void
+    public function test_a_plugin_in_use_built_for_another_version_is_one_fault_however_often_it_is_looked_for(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"1.0.0"', '"3.0.0"', (string) file_get_contents($manifest)));
-        $this->placePlugin();
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $this->app->instance(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
         $registry = $this->app->make(PluginRegistry::class);
@@ -56,12 +56,12 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $lines = DB::table('log_entries')->where('level', 'error')
             ->where('context', 'like', '%"'.UnfitPluginReports::PLUGIN.'":"'.$plugin->name().'"%')->pluck('public_id')->all();
         $whileUnfit = $this->faults();
-        $this->enable($plugin->name());
-        $accepted = $this->faults();
+        $this->updateManifest($plugin->name(), ['contractVersion' => MessageTransportInterface::VERSION]);
+        $fits = $this->faults();
 
         $this->assertCount(1, $lines, 'One line however often it is looked for.');
         $this->assertSame(1, count(array_keys($whileUnfit, 'logEntry:'.$lines[0], true)), 'Its line is its item in the system faults queue, once.');
-        $this->assertNotContains('logEntry:'.$lines[0], $accepted, 'It leaves once an admin accepts the folder.');
+        $this->assertNotContains('logEntry:'.$lines[0], $fits, 'It leaves once the plugin fits again.');
         $this->assertSame(1, DB::table('log_entries')->where('public_id', $lines[0])->where('context', 'like', '%"'.SystemFaults::SHOWN_AS.'":"'.SystemFaults::SHOWN_AS_UNFIT_PLUGIN.'"%')->count());
     }
 
@@ -70,11 +70,9 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $names = [];
         foreach ([1, 2] as $each) {
             $plugin = $this->enable($this->placePlugin());
-            $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
-            file_put_contents($manifest, str_replace('"1.0.0"', '"3.0.0"', (string) file_get_contents($manifest)));
+            $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
             $names[] = $plugin->name();
         }
-        $this->placePlugin();
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->forgetInstance(UnfitPluginReports::class);
@@ -101,14 +99,14 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_one_line_stands_past_the_claim_a_changed_reason_and_a_purged_line_are_each_reported_again(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $this->changeManifest($plugin->name(), '"1.0.0"', '"3.0.0"');
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $registry = $this->registryLogging();
 
         $this->lookFor($registry);
         $this->travel(UnfitPluginReports::CLAIM_SECONDS + 1)->seconds();
         $this->lookFor($registry);
         $afterTheClaim = count($this->lines($plugin->name()));
-        $this->changeManifest($plugin->name(), '"3.0.0"', '"4.0.0"');
+        $this->updateManifest($plugin->name(), ['contractVersion' => '8']);
         $registry = $this->registryLogging();
         $this->lookFor($registry);
         $afterANewReason = count($this->lines($plugin->name()));
@@ -124,20 +122,18 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $this->assertCount(1, $this->lines($plugin->name()), 'Once its line is purged, the fault is reported again.');
     }
 
-    public function test_a_plugin_that_stops_fitting_again_for_the_same_reason_after_it_was_accepted_is_reported_again(): void
+    public function test_a_plugin_that_stops_fitting_again_for_the_same_reason_after_an_admin_changed_it_is_reported_again(): void
     {
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
         $plugin = $this->enable($this->placePlugin());
-        $accepted = 'Who messages come from.';
-        $edited = 'Who messages come from, edited.';
-        $this->changeManifest($plugin->name(), $accepted, $edited);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $this->lookFor($this->registryLogging());
         $first = $this->lines($plugin->name());
-        $this->changeManifest($plugin->name(), $edited, $accepted);
+        $this->updateManifest($plugin->name(), ['contractVersion' => MessageTransportInterface::VERSION]);
         $this->enable($plugin->name(), PluginState::Closing);
         $this->enable($plugin->name());
-        $this->changeManifest($plugin->name(), $accepted, $edited);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $this->travel(UnfitPluginReports::CLAIM_SECONDS + 1)->seconds();
         $this->lookFor($this->registryLogging());
         $lines = $this->lines($plugin->name());
@@ -152,7 +148,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_an_unfit_plugin_nobody_has_looked_for_is_reported_by_the_faults_queue_and_by_its_door(): void
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
-        $this->changeManifest($plugin->name(), '"1.0.0"', '"3.0.0"');
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $this->app->instance(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 
@@ -170,29 +166,13 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_the_door_reports_an_unfit_plugin_whose_calls_it_cannot_take(): void
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
-        $this->changeManifest($plugin->name(), '"1.0.0"', '"3.0.0"');
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $this->app->instance(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r1', 'id' => 'unseen']))->assertStatus(404);
 
         $this->assertCount(1, $this->lines($plugin->name()), 'A call the door drops leaves the fault seen.');
-    }
-
-    /**
-     * Change a plugin's manifest in its folder, and read the folders again.
-     *
-     * @param  string  $name  The plugin's name.
-     * @param  string  $from  The text replaced.
-     * @param  string  $to  What replaces it.
-     */
-    private function changeManifest(string $name, string $from, string $to): void
-    {
-        $manifest = $this->folders->root.'/'.$name.'/manifest.json';
-        $text = (string) file_get_contents($manifest);
-        $this->assertStringContainsString($from, $text);
-        file_put_contents($manifest, str_replace($from, $to, $text));
-        $this->placePlugin(['abilities' => ['carriesText']]);
     }
 
     public function test_a_plugin_in_use_whose_folder_is_gone_or_whose_manifest_no_longer_reads_is_listed_and_is_one_fault(): void

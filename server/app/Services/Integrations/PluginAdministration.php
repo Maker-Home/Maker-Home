@@ -21,9 +21,9 @@ use Psr\Log\LoggerInterface;
  * What an admin changes about a plugin (docs/design.md ADM-4, INT-6, INT-12, INT-15, SEC-25): its
  * settings, its state and running its test. Each is made inside the operation's transaction, with the
  * admin as the actor, and the first of them makes the plugin's record, so installing a plugin is in
- * the audit trail. Giving a plugin a state it is handed in accepts its folder as it is (SEC-25), so an
- * update placed in its folder is used only once an admin has done so, and lets the work that waited for
- * it go on ({@see PluginResumption}).
+ * the audit trail. Giving a plugin a state it is handed in lets the work that waited for it go on
+ * ({@see PluginResumption}). An update placed in its folder waits for nobody: the registry keeps it in
+ * the audit trail by itself ({@see PluginRecords::keepManifest()}).
  *
  * Changes of state go one after another, under one named lock released with the transaction: each reads
  * what depends on the other plugins after the change before it has committed, so two admins winding
@@ -168,7 +168,7 @@ final readonly class PluginAdministration
         }
         if ($state->takesOnNew()) {
             $fits = $plugin->fits();
-            if ($fits instanceof Refusal && ! $plugin->updateWaiting) {
+            if ($fits instanceof Refusal) {
                 return $fits;
             }
         }
@@ -195,7 +195,7 @@ final readonly class PluginAdministration
             $this->announce($record, $plugin, ['state'], false);
             $this->log->info('Plugin state changed', ['plugin' => $plugin->name(), 'state' => $state->value, 'version' => $plugin->manifest->version]);
         }
-        $changed = $plugin->withRecord($record->state, $record->id, $state->isHanded());
+        $changed = $plugin->withRecord($record->state, $record->id);
         if ($state->isHanded()) {
             $this->resumption->resume($changed);
         }

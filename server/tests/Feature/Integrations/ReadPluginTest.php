@@ -82,12 +82,10 @@ final class ReadPluginTest extends IntegrationsTestCase
         $this->assertStringNotContainsString('leaked-secret-value', (string) json_encode($faults->all()));
     }
 
-    public function test_a_plugin_in_use_whose_folder_changed_reads_that_it_does_not_fit_and_why_and_the_log_says_so_at_error(): void
+    public function test_a_plugin_in_use_built_for_another_version_reads_that_it_does_not_fit_and_why_and_the_log_says_so_at_error(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
-        $this->placePlugin();
+        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
         $this->permissions->reach($adminId, $plugin->id);
         $log = new MemoryLogger;
@@ -100,11 +98,11 @@ final class ReadPluginTest extends IntegrationsTestCase
         $handed = $registry->ofCapability(Capability::MessageTransportInterface);
 
         $response->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('sections.0.settings.fits', false);
-        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $response->json('sections.0.settings.unfitReason'));
+        $this->assertStringContainsString('it is of version 9 of its type', (string) $response->json('sections.0.settings.unfitReason'));
         $this->assertNotContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $handed));
         $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error' && ($entry['context']['plugin'] ?? null) === $plugin->name()));
         $this->assertNotSame([], $errors, 'A plugin in use that is handed to nothing is a fault somebody should look at.');
-        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $errors[0]['context']['reason']);
+        $this->assertStringContainsString('it is of version 9 of its type', (string) $errors[0]['context']['reason']);
     }
 
     public function test_a_plugin_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void

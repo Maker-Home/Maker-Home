@@ -17,22 +17,25 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An installed plugin's record (docs/design.md INT-2, INT-15, SEC-25): its name, which is its folder's,
- * the state an admin gave it, and the version and fingerprint of the manifest an admin last accepted by
- * giving it a state it is handed in. It is made the first time an admin changes the plugin's state, its
- * settings or runs its test, so enabling a plugin is in the audit trail. Its public id is the one the
+ * the state an admin gave it, and the manifest it runs with, kept from the first time an admin gives it a
+ * state it is handed in and again each time an update changes it ({@see PluginRecords::keepManifest()}):
+ * its version, its fingerprint, and the keys of its abilities and services. It is made the first time an
+ * admin changes the plugin's state, its settings or runs its test, so enabling a plugin is in the audit trail. Its public id is the one the
  * plugin was listed under before it had a record. Written only through {@see PluginRecords}.
  *
  * @property int $id
  * @property string $public_id
  * @property string $name The plugin's name.
  * @property PluginState $state Its state.
- * @property ?string $manifest_version The version its accepted manifest gave.
- * @property ?string $manifest_hash The SHA-256 of its accepted manifest's text, in hex.
+ * @property ?string $manifest_version The version its kept manifest gives; null until it keeps one.
+ * @property ?string $manifest_hash The SHA-256 of its kept manifest's text, in hex; null until it keeps one.
+ * @property ?string $manifest_abilities The keys of the abilities its kept manifest declares, in order, apart by a comma and a space.
+ * @property ?string $manifest_services The core services its kept manifest names, in order, apart by a comma and a space.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('plugins')]
-#[Fillable(['public_id', 'name', 'state', 'manifest_version', 'manifest_hash'])]
+#[Fillable(['public_id', 'name', 'state', 'manifest_version', 'manifest_hash', 'manifest_abilities', 'manifest_services'])]
 final class PluginRecord extends Model implements AuditedRecord
 {
     use Audited;
@@ -64,6 +67,8 @@ final class PluginRecord extends Model implements AuditedRecord
             'state' => AuditClass::Ordinary,
             'manifest_version' => AuditClass::Ordinary,
             'manifest_hash' => AuditClass::Ordinary,
+            'manifest_abilities' => AuditClass::Ordinary,
+            'manifest_services' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

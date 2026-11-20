@@ -42,8 +42,8 @@ use Psr\Log\LoggerInterface;
  * the plugins of a capability, reads what each declares, and is handed one by what it found.
  *
  * Installed plugins are the folders {@see PluginFolders} reads, each with its record if it has one.
- * The core is handed a plugin only when it fits the contracts this server has, only when its folder is
- * the one an admin accepted (SEC-25), only when its state takes the work asked for ({@see PluginWork},
+ * The core is handed a plugin only when it fits the contracts this server has, only when its state takes
+ * the work asked for ({@see PluginWork},
  * INT-15: new work to one in use, work on what it has to one closing too, questions about the past to one
  * history only too), and only inside the guard for its contract, which turns any failure into a recorded
  * fault and a refusal. The plugin is made afresh for each hand-out, by the container, with its context:
@@ -51,6 +51,11 @@ use Psr\Log\LoggerInterface;
  * given are its own, with no way to the container. Its own test can be run in any state, so an
  * admin can test it before enabling it. A plugin's incoming calls are taken in any state but off, since
  * a call about the past is one a plugin winding down still answers.
+ *
+ * An update that changes a plugin's folder waits for nobody: the plugin is handed out as before, in the
+ * state, with the settings and to the work it had. The first time the registry meets a manifest other
+ * than the one the plugin's record keeps, the record keeps the new one, by the system, so the change is in
+ * the audit trail once (SEC-25, {@see PluginRecords::keepManifest()}).
  *
  * On a developer's machine the guard fails closed: a plugin fits there only when it is a development
  * plugin or its manifest declares it local and names no way out ({@see PluginFolders::runsOnDevelopment()}).
@@ -129,13 +134,16 @@ final readonly class PluginRegistry
             $heldReason = $held ? 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.' : null;
             $record = $records[$found->manifest->name] ?? null;
             if ($record === null) {
-                $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held, $devModeValue, $readsOnly, $credentials);
+                $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, $held, $devModeValue, $readsOnly, $credentials);
 
                 continue;
             }
-            $changed = ! $held && $found->unfit === null && $record->state->isHanded() && $record->manifest_hash !== $found->manifestHash;
-            $unfit = $changed ? self::waitingForApproval($record->manifest_version, $found->manifest->version) : $heldReason ?? $found->unfit;
-            $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held, $devModeValue, $readsOnly, $credentials);
+            // A plugin an update changed is handed out as before, since every plugin ships with the server and is updated with it. Were
+            // plugins ever to come from a marketplace and update by themselves, this is where such an update would wait for an admin; nothing does.
+            if ($record->manifest_hash !== null && $record->manifest_hash !== $found->manifestHash) {
+                $this->records->keepManifest($record, $found);
+            }
+            $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $heldReason ?? $found->unfit, $found->manifestHash, $held, $devModeValue, $readsOnly, $credentials);
         }
 
         return $installed;
@@ -144,13 +152,13 @@ final readonly class PluginRegistry
     /**
      * The plugin folders as this process read them, read again first where the records say what they
      * do not: a plugin an admin gave a state it is handed in whose folder was not read, or whose folder
-     * was read with another manifest than the one approved. So a long-running process, a worker above
-     * all, that read the folders before an admin placed a plugin, put it in use or approved its update
-     * in another process goes by the records as they are now, at its next question, with no restart
-     * (INT-2). The folders are read again once for each change of the records
-     * ({@see PluginFolders::readAgainFor()}): where they still disagree, the plugin is missing or waits
-     * for approval, as {@see missing()} and {@see installed()} say, and they are not read again for it
-     * until a record changes.
+     * was read with another manifest than the one its record keeps. So a long-running process, a worker
+     * above all, that read the folders before an admin placed a plugin or put it in use, or before an
+     * update placed in its folder was met in another process, goes by the folders as they are now, at its
+     * next question, with no restart (INT-2). The folders are read again once for each change of the
+     * records ({@see PluginFolders::readAgainFor()}): where they still disagree, the plugin is missing, or
+     * its manifest changed, as {@see missing()} and {@see installed()} say, and they are not read again for
+     * it until a record changes.
      *
      * @param  array<string, PluginRecord>  $records  Every record, by plugin name, as read now.
      * @return list<FoundPlugin>
@@ -175,22 +183,6 @@ final readonly class PluginRegistry
         $this->folders->readAgainFor(implode("\n", $said));
 
         return $this->folders->found();
-    }
-
-    /**
-     * Why a plugin whose folder changed since an admin gave it its state is handed nothing until one
-     * approves the change, as its page and `mh plugins waiting` say it.
-     *
-     * @param  ?string  $approved  The version an admin approved; null where none was kept.
-     * @param  string  $now  The version its folder holds now.
-     */
-    private static function waitingForApproval(?string $approved, string $now): string
-    {
-        $what = $approved === null || $approved === $now
-            ? 'Its files changed since it was approved'
-            : "It was updated (version {$approved} before, {$now} now)";
-
-        return $what.', and an admin has not approved the update yet. Change its state to approve it: choosing the state it has now is enough.';
     }
 
     /**

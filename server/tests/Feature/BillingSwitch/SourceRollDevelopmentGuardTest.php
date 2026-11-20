@@ -148,7 +148,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
         $this->inEnvironment('production');
         $made = $this->guarded();
         $plugin = $this->source;
-        $readingAlone = new InstalledPlugin($plugin->manifest, $plugin->id, $plugin->state, $plugin->recordId, null, $plugin->manifestHash, false, false, null, true, null);
+        $readingAlone = new InstalledPlugin($plugin->manifest, $plugin->id, $plugin->state, $plugin->recordId, null, $plugin->manifestHash, false, null, true, null);
         $inner = new RecordedImportSource(new PluginContext($plugin->name(), new PluginSettings([]), new MemoryPluginStore), $this->sources);
 
         $refused = new GuardedImportSourcePlugin($this->app->make(PluginGuard::class), $readingAlone, $inner, $this->app->make(RuntimeEnvironment::class), $this->app->make(PluginFaults::class), $this->app->make(SettingsReader::class))

@@ -19,6 +19,7 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginGuard;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginStores;
 use App\Support\Integrations\InstalledPlugin;
@@ -33,9 +34,9 @@ use Tests\Support\Integrations\Greedy\GreedyTransport;
  * What the registry hands out, and to whom (docs/design.md INT-11, INT-15, SEC-25, INT-6): a plugin
  * that faults is rolled back to the call before its fault is kept, a database error it caused included;
  * a plugin being wound down is handed only the work its state takes; a plugin that takes more than
- * its manifest names, or than any plugin may be given, is never made; a folder changed since an admin
- * accepted it is handed to nothing until an admin gives it its state again; and two first changes of one
- * plugin at once answer a refusal, not a failure.
+ * its manifest names, or than any plugin may be given, is never made; a plugin whose manifest an update
+ * changed is handed out as before, with no act of an admin, and the change is in the audit trail once, by
+ * the system; and two first changes of one plugin at once answer a refusal, not a failure.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -130,28 +131,48 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertNull($text->unfit);
     }
 
-    public function test_a_folder_changed_since_an_admin_accepted_it_is_handed_to_nothing_until_an_admin_gives_it_its_state_again(): void
+    public function test_a_plugin_in_use_whose_manifest_an_update_changed_is_handed_out_and_does_its_work_with_no_act_of_an_admin(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
-        $this->placePlugin();
+        $this->updateManifest($plugin->name(), ['version' => '2.0.0', 'abilities' => ['carriesEmail', 'carriesText']]);
         $changed = $this->plugin($plugin->name());
         $registry = $this->app->make(PluginRegistry::class);
 
-        $refused = $registry->messageTransport($changed);
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::InterfaceVersionMismatch, $refused->code);
-        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $changed->unfit);
-        $this->assertNotContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface)));
+        $transport = $registry->messageTransport($changed);
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $this->admin($plugin))->assertStatus(200);
+        $this->assertSame([PluginState::InUse, null, '2.0.0'], [$changed->state, $changed->unfit, $changed->manifest->version]);
+        $this->assertContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface)));
+        $this->assertInstanceOf(MessageTransportInterface::class, $transport);
+        $this->assertInstanceOf(SentMessage::class, $this->send($transport));
+    }
 
-        $this->assertInstanceOf(MessageTransportInterface::class, $this->app->make(PluginRegistry::class)->messageTransport($this->plugin($plugin->name())));
-        $entry = DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame('changePluginState', $entry->operation_id, 'Accepting the update is an audited change.');
-        $this->assertSame(['2.0.0', hash_file('sha256', $manifest)], DB::table('plugins')->where('id', $plugin->recordId)->first(['manifest_version', 'manifest_hash']) === null ? [] : array_values((array) DB::table('plugins')->where('id', $plugin->recordId)->first(['manifest_version', 'manifest_hash'])));
+    public function test_a_changed_manifest_is_in_the_audit_trail_once_by_the_system_and_a_second_change_makes_a_second(): void
+    {
+        $plugin = $this->enable($this->placePlugin());
+        $enabled = (int) DB::table('audit_entries')->max('sequence');
+
+        $this->updateManifest($plugin->name(), ['version' => '2.0.0', 'abilities' => ['carriesEmail', 'carriesText'], 'services' => []]);
+        $this->plugin($plugin->name());
+        foreach ([1, 2] as $boot) {
+            $this->readFolders();
+            $this->plugin($plugin->name());
+        }
+        $once = $this->entriesSince($plugin, $enabled);
+        $this->updateManifest($plugin->name(), ['version' => '2.1.0']);
+        $this->plugin($plugin->name());
+        $this->readFolders();
+        $this->plugin($plugin->name());
+        $twice = $this->entriesSince($plugin, $enabled);
+
+        $this->assertCount(1, $once, 'Two more boots record nothing more.');
+        $this->assertSame(['system', PluginRecords::MANIFEST_CHANGED_CAUSE, null, null], [$once[0]->actor_type, $once[0]->cause, $once[0]->actor_person_id, $once[0]->operation_id]);
+        $changes = array_column((array) json_decode((string) $once[0]->changes, true), null, 'field');
+        $this->assertSame(['1.0.0', '2.0.0'], [$changes['manifestVersion']['before'] ?? null, $changes['manifestVersion']['after'] ?? null]);
+        $this->assertSame(['carriesEmail', 'carriesEmail, carriesText'], [$changes['manifestAbilities']['before'] ?? null, $changes['manifestAbilities']['after'] ?? null]);
+        $this->assertSame([ClockInterface::class, ''], [$changes['manifestServices']['before'] ?? null, $changes['manifestServices']['after'] ?? null]);
+        $this->assertArrayNotHasKey('state', $changes, 'The update pauses nothing, so its state is as it was.');
+        $this->assertCount(2, $twice, 'A second change is a second entry.');
+        $this->assertSame(PluginState::InUse, $this->plugin($plugin->name())->state);
     }
 
     #[Group('slow')]
@@ -206,6 +227,20 @@ final class PluginHandOutTest extends IntegrationsTestCase
     private function names(array $plugins): array
     {
         return array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $plugins);
+    }
+
+    /**
+     * The audit entries of a plugin's record after a point in the trail, oldest first.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin, with a record.
+     * @param  int  $after  The sequence they come after.
+     * @return list<object{actor_type: string, cause: ?string, actor_person_id: ?string, operation_id: ?string, changes: string}>
+     */
+    private function entriesSince(InstalledPlugin $plugin, int $after): array
+    {
+        /** @var list<object{actor_type: string, cause: ?string, actor_person_id: ?string, operation_id: ?string, changes: string}> */
+        return DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)
+            ->where('sequence', '>', $after)->orderBy('sequence')->get(['actor_type', 'cause', 'actor_person_id', 'operation_id', 'changes'])->all();
     }
 
     /**

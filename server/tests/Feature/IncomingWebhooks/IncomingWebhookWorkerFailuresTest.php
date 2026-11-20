@@ -167,18 +167,21 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $job->assertNotFailed();
     }
 
-    public function test_calls_wait_while_their_plugins_folder_is_not_the_one_accepted_and_go_on_once_an_admin_accepts_it(): void
+    public function test_calls_wait_while_their_plugin_does_not_fit_and_go_on_once_it_fits_and_an_admin_gives_it_its_state(): void
     {
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r3', 'id' => 'waited'])->assertStatus(204);
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
-        file_put_contents($manifest, str_replace('"1.0.0"', '"1.1.0"', (string) file_get_contents($manifest)));
+        $fitting = (string) file_get_contents($manifest);
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode($fitting, true), 'contractVersion' => '9']));
         $this->placePlugin();
 
         $this->workCalls($plugin->id);
         $this->assertSame(['waiting', 0], [$this->rows($plugin)[0]->state, (int) $this->rows($plugin)[0]->attempts], 'A call waits, and does not fail, while its plugin is not handed out.');
         $this->assertSame([], DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->pluck('id')->all());
 
+        file_put_contents($manifest, $fitting);
+        $this->placePlugin();
         $this->enable($plugin->name());
         $this->workCalls($plugin->id);
 
