@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Level;
 use App\Http\Requests\Areas\ChangeAreaRequest;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Areas\ListAreasRequest;
+use App\Http\Requests\Areas\RetireAreaRequest;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Places\OutOfServiceMarkRequest;
@@ -47,7 +48,7 @@ abstract class AreasTestCase extends HardwareTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, OutOfServiceMarkRequest::class, ListToolsRequest::class, CreateToolRequest::class, ChangeToolRequest::class, ListAreasRequest::class, CreateAreaRequest::class, ChangeAreaRequest::class, SetHardwareLocationRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, OutOfServiceMarkRequest::class, ListToolsRequest::class, CreateToolRequest::class, ChangeToolRequest::class, ListAreasRequest::class, CreateAreaRequest::class, ChangeAreaRequest::class, RetireAreaRequest::class, SetHardwareLocationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

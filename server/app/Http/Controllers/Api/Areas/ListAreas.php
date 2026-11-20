@@ -20,7 +20,8 @@ use App\Support\Refusal;
  * included, by name, each with the area it is inside, its address and whether it is in service, each
  * read up the tree. The Areas page reads it and draws the tree, and so do the forms that locate hardware,
  * say which area a tool belongs to and choose the area another goes inside. An area's steward is given
- * their own area and every area inside it alone. A row does not carry the hardware located there, which
+ * their own area and every area inside it alone. Asked for the areas the caller may manage, it gives
+ * those alone, which the dialog that deletes an area offers to take what is inside. A row does not carry the hardware located there, which
  * an area's read does.
  */
 final readonly class ListAreas
@@ -49,7 +50,15 @@ final readonly class ListAreas
         if ($request->parentId() !== null && $parent === null) {
             return new Page([], null);
         }
-        $page = $this->areas->page($request->page(), $within === null ? null : $this->areas->keysWithin($within), $parent, $request->inService());
+        $keys = $within === null ? null : $this->areas->keysWithin($within);
+        if ($request->manageable()) {
+            $managed = $this->limits->limitedTo(Caller::of($request), Permission::AccessAreaManage, HoldingLimitType::Area);
+            if ($managed !== null) {
+                $managedKeys = $this->areas->keysWithin($managed);
+                $keys = $keys === null ? $managedKeys : array_values(array_intersect($keys, $managedKeys));
+            }
+        }
+        $page = $this->areas->page($request->page(), $keys, $parent, $request->inService());
         if ($page instanceof Refusal) {
             return $page;
         }

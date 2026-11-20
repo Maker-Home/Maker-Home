@@ -10,7 +10,9 @@ use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -18,8 +20,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChange;
 use App\Support\Areas\AreaTreeSql;
+use App\Support\Areas\RetireRefused;
 use App\Support\People\PostalAddress;
 use App\Support\Refusal;
+use App\Support\Tools\ToolChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,9 +42,11 @@ use Psr\Clock\ClockInterface;
  * once take turns and make no loop. The parent a write names is the caller's to find and lock, so it is
  * not retired while the area goes inside it.
  *
- * An area is retired and never deleted, and is not retired while an area or a tool that is not retired
- * is inside it, or hardware that is not retired is located at it. A retired area is
- * still read and listed, and takes no change. Each change takes the area's row for update, so two changes
+ * An area is retired and never deleted. One with an area or a tool that is not retired inside it, or
+ * hardware that is not retired located at it, is retired only with the area that takes them: each moves
+ * there through the code that moves it by hand, so it is audited as such a move is, and the area is
+ * retired in the same transaction, or nothing is. A retired area is still read and listed, and takes no
+ * change. Each change takes the area's row for update, so two changes
  * of one area take turns, and writes nothing where nothing changes.
  */
 final readonly class Areas
@@ -57,6 +63,8 @@ final readonly class Areas
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  NamedLock  $locks  The lock on the tree.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
+     * @param  Tools  $tools  Moves the tools of an area retired.
+     * @param  HardwareService  $hardware  Moves the hardware located at an area retired, never touching its key.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -64,6 +72,8 @@ final readonly class Areas
         private ClockInterface $clock,
         private NamedLock $locks,
         private KeyColumns $keyColumns,
+        private Tools $tools,
+        private HardwareService $hardware,
     ) {}
 
     /**
@@ -174,35 +184,73 @@ final readonly class Areas
     }
 
     /**
-     * Retire an area now. One retired already is left as it is. The caller has its actor set.
+     * Retire an area now, moving what is inside it to the area that takes it. One retired already is left
+     * as it is, and nothing moves. Under the lock on the tree, every area directly inside it goes inside
+     * the area that takes them, every tool of it becomes a tool of that area, and every piece of hardware
+     * located at it is located there, its key untouched; retired ones stay where they are. Where any move
+     * is refused, nothing moves and the area is not retired. The caller has its actor set.
      *
      * @param  Area  $area  The area the path named.
-     * @return Area|Refusal The area as it now stands, or a refusal with code `stillInUse` while an area or
-     *                      a tool that is not retired is inside it, or hardware that is not retired is
-     *                      located at it.
+     * @param  ?Area  $moveTo  The area that takes what is inside, not retired and locked, which the caller
+     *                         may manage; null where none was named.
+     * @param  ?\Closure(list<Area>, list<Tool>, list<Hardware>): ?Refusal  $mayMove  Asked, with the areas, the
+     *                                                                                tools and the hardware about to
+     *                                                                                move, whether the caller may move
+     *                                                                                them; a refusal moves nothing and
+     *                                                                                retires nothing. Null asks nothing.
+     * @return Area|Refusal The area as it now stands, or a refusal with code `stillInUse` where something
+     *                      that is not retired is inside it and no area takes it, `unknownReference` for
+     *                      an area to take it that is the area itself or inside it, `parentNotAllowed`
+     *                      where an area inside would then be deeper than the tree allows, or
+     *                      `locationFull` where the area that takes the hardware would hold more than it may,
+     *                      or what $mayMove refused.
      */
-    public function retire(Area $area): Area|Refusal
+    public function retire(Area $area, ?Area $moveTo = null, ?\Closure $mayMove = null): Area|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($area): Area|Refusal {
-            $stored = $this->locked($area->id) ?? throw new \LogicException('An area is never deleted.');
-            if ($stored->retired_at !== null) {
-                return $stored;
-            }
-            $inUse = Area::query()->where('parent_id', $stored->id)->whereNull('retired_at')->exists()
-                || Tool::query()->where('area_id', $stored->id)->whereNull('retired_at')->exists()
-                || Hardware::query()->where('area_id', $stored->id)->whereNull('retired_at')->exists();
-            if ($inUse) {
-                return new Refusal(
-                    RefusalCode::StillInUse,
-                    'Something is still in this area. Move or delete the areas, tools and hardware in it first.',
-                    'An area or a tool inside the area, or hardware located at it, is not retired.',
-                );
-            }
-            $stored->retired_at = $this->now();
-            $stored->save();
+        try {
+            return $this->connections->connection()->transaction(function () use ($area, $moveTo, $mayMove): Area|Refusal {
+                if ($moveTo !== null) {
+                    $this->lockTree();
+                }
+                $stored = $this->locked($area->id) ?? throw new \LogicException('An area is never deleted.');
+                if ($stored->retired_at !== null) {
+                    return $stored;
+                }
+                // Each is locked as it is listed, so only what is still inside when the lock is held moves, and
+                // a record moved away meanwhile is left where it went.
+                $areas = Area::query()->where('parent_id', $stored->id)->whereNull('retired_at')->orderBy('id')->lockForUpdate()->get();
+                $tools = Tool::query()->where('area_id', $stored->id)->whereNull('retired_at')->orderBy('id')->lockForUpdate()->get();
+                $hardware = Hardware::query()->where('area_id', $stored->id)->whereNull('retired_at')->orderBy('id')->lockForUpdate()->get();
+                if ($moveTo === null) {
+                    if ($areas->isNotEmpty() || $tools->isNotEmpty() || $hardware->isNotEmpty()) {
+                        return self::stillInUse();
+                    }
+                } else {
+                    if ($moveTo->id === $stored->id || in_array($stored->id, array_map(static fn (Area $above): int => $above->id, $moveTo->chain()->areas), true)) {
+                        return self::cannotTake();
+                    }
+                    $refused = $mayMove === null ? null : $mayMove(array_values($areas->all()), array_values($tools->all()), array_values($hardware->all()));
+                    if ($refused !== null) {
+                        return $refused;
+                    }
+                    foreach ($areas as $inside) {
+                        self::undoneWhereRefused($this->change($inside, new AreaChange(null, true, $moveTo, false, null)));
+                    }
+                    foreach ($tools as $tool) {
+                        self::undoneWhereRefused($this->tools->change($tool, new ToolChange(null, true, $moveTo)));
+                    }
+                    foreach ($hardware as $piece) {
+                        self::undoneWhereRefused($this->hardware->setLocation($piece, $moveTo));
+                    }
+                }
+                $stored->retired_at = $this->now();
+                $stored->save();
 
-            return $stored;
-        });
+                return $stored;
+            });
+        } catch (RetireRefused $refused) {
+            return $refused->refusal;
+        }
     }
 
     /**
@@ -299,6 +347,50 @@ final readonly class Areas
         foreach (Area::query()->where('out_of_service_by_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $area) {
             $area->out_of_service_by_person_id = $to->id;
             $area->save();
+        }
+    }
+
+    /**
+     * The refusal of an area retired with something inside it and no area to take it.
+     */
+    private static function stillInUse(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::StillInUse,
+            'Something is still in this area. Choose the area that takes it, and delete it again.',
+            'An area or a tool inside the area, or hardware located at it, is not retired, and moveTo names no area to take them.',
+        );
+    }
+
+    /**
+     * The refusal of an area to take what is inside that is the area retired or inside it.
+     */
+    private static function cannotTake(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::UnknownReference,
+            'What is inside can\'t move to this area or to an area inside it. Choose another area from the list.',
+            'moveTo names the area retired or an area inside it.',
+            ['moveTo' => 'Choose another area.'],
+        );
+    }
+
+    /**
+     * A move of one record at retiring that was made, or the refusal that undoes the whole retiring.
+     *
+     * @param  object  $moved  The record moved, or the refusal of its move.
+     *
+     * @throws RetireRefused Where the move was refused, a parent the tree does not allow said of `moveTo`.
+     */
+    private static function undoneWhereRefused(object $moved): void
+    {
+        if ($moved instanceof Refusal) {
+            throw new RetireRefused($moved->code === RefusalCode::ParentNotAllowed ? new Refusal(
+                RefusalCode::ParentNotAllowed,
+                'The areas inside can\'t move to that area: they would be more than four levels deep. Choose an area with fewer levels above it.',
+                'An area inside would be deeper than four levels inside moveTo.',
+                ['moveTo' => 'Choose another area.'],
+            ) : $moved);
         }
     }
 

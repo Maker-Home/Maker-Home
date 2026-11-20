@@ -11,7 +11,9 @@
     nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Add's and Edit's
     saves, Take out of service's save, Return to service and Delete redraw it in place, a refusal of
     Return to service or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
-    here).
+    here). An area's Delete is drawn disabled with $retireWords, by the area's id, where the person may not
+    move what is inside it. An area's Delete opens its dialog (admin.places.retire), which asks where what is inside moves
+    and draws a refusal in itself.
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Support\Admin\PlaceWords')
@@ -78,11 +80,16 @@
                                             <a class="btn btn-sm btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
                                         </x-permitted-action>
                                     @endif
-                                    <x-permitted-action :when="$mayManage" label="Delete" testid="retirePlace" small>
-                                        <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
-                                                          :action="route($routes.'retire', ['placeId' => $place->id])" target="placesList">
-                                            <p class="mb-0">It is kept in the history and can no longer be used. Move or delete {{ $tools ? 'its hardware' : 'the areas, tools and hardware in it' }} first.</p>
-                                        </x-confirm-action>
+                                    @php($lacking = $retireWords[$place->id] ?? null)
+                                    <x-permitted-action :when="$mayManage && $lacking === null" label="Delete" testid="retirePlace" small :words="$mayManage && $lacking !== null ? $lacking : \App\Support\Kit\NoPermission::WORDS">
+                                        @if ($tools)
+                                            <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
+                                                              :action="route($routes.'retire', ['placeId' => $place->id])" target="placesList">
+                                                <p class="mb-0">It is kept in the history and can no longer be used. Move or delete its hardware first.</p>
+                                            </x-confirm-action>
+                                        @else
+                                            <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.areas.retire.confirm', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="retirePlace">Delete</a>
+                                        @endif
                                     </x-permitted-action>
                                 </div>
                             @endif

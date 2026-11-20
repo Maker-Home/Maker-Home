@@ -23,7 +23,10 @@ use Psr\Clock\ClockInterface;
  * ACC-29, ACC-12, HW-5, D284, D285): its facts and its status, and a Hardware card of each piece located
  * there with its status and its demonstration, where the API gives the person the hardware, with Add
  * hardware here. An area's page names the area it is inside, its address and its stewards where the
- * person may see who holds roles, then the areas inside it and its tools.
+ * person may see who holds roles, then the areas inside it and its tools. An area's Delete is drawn
+ * disabled, saying what the person lacks, where moving what is inside asks a permission they do not hold:
+ * deleting an area moves its tools and hardware, and nobody moves through it what they could not move by
+ * itself (ACC-29, PRM-7).
  */
 final readonly class ShowPlace
 {
@@ -80,10 +83,13 @@ final readonly class ShowPlace
             }
         }
 
+        $areaTools = array_values(array_filter($tools, static fn (PlaceShown $tool): bool => $tool->area?->id === $place->id));
+
         return new Response($this->views->make('admin.places.show', [
             'place' => $place,
             'inside' => $tree === null ? [] : array_values(array_filter(array_column($tree->rows, 'area'), static fn (PlaceShown $one): bool => $one->area?->id === $place->id)),
-            'areaTools' => array_values(array_filter($tools, static fn (PlaceShown $tool): bool => $tool->area?->id === $place->id)),
+            'areaTools' => $areaTools,
+            'retireWords' => $area ? PlaceWords::retireLacking(array_filter($areaTools, static fn (PlaceShown $tool): bool => ! $tool->retired) !== [], ($place->hardware ?? []) !== [], $this->access->holds(PermissionKey::AccessToolManage), $this->access->holds(PermissionKey::AccessHardwareManage)) : null,
             'tree' => $tree,
             'stewards' => $stewards?->of($place, $tree ?? AreaTree::of([])),
             'now' => $this->clock->now(),

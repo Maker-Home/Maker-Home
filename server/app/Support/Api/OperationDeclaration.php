@@ -102,6 +102,26 @@ final readonly class OperationDeclaration
     }
 
     /**
+     * Whether a reauthentication may be asked for the operation (docs/design.md SEC-59): one it declares,
+     * or, for one that declares none, a recent one its own code asks in some cases, which it declares by
+     * listing `reauthenticationNeeded` among its own refusals. What is given for it is a recent
+     * reauthentication.
+     */
+    public function mayAskReauthentication(): bool
+    {
+        return $this->reauthentication !== Reauthentication::None || $this->asksRecentInSomeCases();
+    }
+
+    /**
+     * Whether the operation declares no reauthentication on its route and asks a recent one in its own
+     * code in some cases, which it declares by listing `reauthenticationNeeded` among its own refusals.
+     */
+    public function asksRecentInSomeCases(): bool
+    {
+        return $this->reauthentication === Reauthentication::None && in_array(RefusalCode::ReauthenticationNeeded, $this->refusals, true);
+    }
+
+    /**
      * Every refusal the operation can answer, the one list the contract, the answer check and the log of
      * an undeclared refusal read: the API layer's own, for every operation (a malformed request, a
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an

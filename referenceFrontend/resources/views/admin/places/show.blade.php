@@ -8,12 +8,15 @@
     actions. Each is drawn disabled, with the kit's sentence, where the person lacks its permission: Add
     hardware here where $mayAddHardware says they may not add hardware, Edit where $mayManage says they may
     not manage it, and Take out of service, or Return to service for a mark of its own, where $mayMark says
-    they may not mark it. $now is the moment each piece's last seen is counted from. The Requires card is
+    they may not mark it, and an area's Delete where $mayManage says they may not manage it, or with $retireWords where they may
+    not move what is inside it. $now is the moment each piece's last seen is counted from. The Requires card is
     admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's.
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
     (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
-    (ShowPlace::WHOLE), a refusal of Return to service drawn at the top of the body. Each comes back here
+    (ShowPlace::WHOLE), a refusal of Return to service drawn at the top of the body. An area's Delete opens
+    its dialog (admin.places.retire), which asks where what is inside moves, draws a refusal in itself, and
+    once done redraws both parts, the area drawn deleted. Each comes back here
     (App\Http\Middleware\BackToPlaces). Add hardware here leads to a page that shows the new hardware's
     set-up once, so it is a page of its own.
 --}}
@@ -44,6 +47,11 @@
                 @else
                     <x-permitted-action :when="$mayMark" label="Take out of service" testid="takeOutOfService">
                         <a class="btn btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="takeOutOfService">Take out of service</a>
+                    </x-permitted-action>
+                @endif
+                @if (! $tools)
+                    <x-permitted-action :when="$mayManage && $retireWords === null" label="Delete" testid="retirePlace" :words="$mayManage ? $retireWords : \App\Support\Kit\NoPermission::WORDS">
+                        <a class="btn btn-outline-danger" href="{{ route('admin.areas.retire.confirm', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="retirePlace">Delete</a>
                     </x-permitted-action>
                 @endif
             </x-slot:actions>

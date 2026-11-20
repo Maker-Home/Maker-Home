@@ -12,6 +12,7 @@ use App\ApiClient\ChangeToolRequest;
 use App\ApiClient\CreateAreaRequest;
 use App\ApiClient\CreateToolRequest;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\HardwareState;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
 use App\ApiClient\PermissionKey;
@@ -85,6 +86,58 @@ final readonly class Places
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
         return $all;
+    }
+
+    /**
+     * Every area the person may manage, as the API answers it, up to {@see MOST_PAGES} pages: where they may
+     * move tools, hardware and other areas to.
+     *
+     * @return list<PlaceShown>|Refusal
+     */
+    public function manageableAreas(): array|Refusal
+    {
+        $all = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $page = $this->api->listAreas(manageable: true, cursor: $cursor, limit: self::PAGE_SIZE);
+            if ($page instanceof Refusal) {
+                return $page;
+            }
+            array_push($all, ...array_map(self::shown(...), $page->items));
+            $cursor = $page->nextCursor;
+            $pages++;
+        } while ($cursor !== null && $pages < self::MOST_PAGES);
+
+        return $all;
+    }
+
+    /**
+     * The ids of the areas that hardware which is not retired is located at, among the hardware the person
+     * may see, up to {@see MOST_PAGES} pages.
+     *
+     * @return list<string>|Refusal
+     */
+    public function areasWithHardware(): array|Refusal
+    {
+        $ids = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $page = $this->api->listHardware(cursor: $cursor, limit: self::PAGE_SIZE);
+            if ($page instanceof Refusal) {
+                return $page;
+            }
+            foreach ($page->items as $piece) {
+                if ($piece->location !== null && $piece->location->type === HardwareLocationType::Area && $piece->state !== HardwareState::Retired) {
+                    $ids[$piece->location->id] = true;
+                }
+            }
+            $cursor = $page->nextCursor;
+            $pages++;
+        } while ($cursor !== null && $pages < self::MOST_PAGES);
+
+        return array_keys($ids);
     }
 
     /**
@@ -213,10 +266,11 @@ final readonly class Places
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
+     * @param  ?string  $moveTo  For an area, the area that takes what is inside it; null for none.
      */
-    public function retire(HardwareLocationType $type, string $id): PlaceShown|Refusal
+    public function retire(HardwareLocationType $type, string $id, ?string $moveTo = null): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id) : $this->api->retireArea($id));
+        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id) : $this->api->retireArea($id, $moveTo));
     }
 
     /**

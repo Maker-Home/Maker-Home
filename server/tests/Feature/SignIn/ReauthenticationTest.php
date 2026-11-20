@@ -66,6 +66,21 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertSame(0, (new ReauthenticationRecord)->newQuery()->where('sign_in_session_id', $signedIn['session']->id)->count());
     }
 
+    public function test_an_operation_that_asks_a_recent_one_in_its_own_code_in_some_cases_is_asked_by_its_name_and_given_a_recent_one(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $verifier = $this->app->make(ReauthenticationVerifier::class);
+        $area = ['areaId' => 'Area000000000000000000a'];
+        $caller = $this->callerOf($signedIn['headers']);
+        $this->assertSame(Reauthentication::None, $this->declaredReauthentication('retireArea'), 'Retiring an area asks one only where hardware moves.');
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'retireArea', array_values($area)));
+
+        $this->give($this->ask($signedIn, 'retireArea', $area));
+
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'retireArea', array_values($area)));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'raiseInvoice', []), 'What is given is a recent reauthentication.');
+    }
+
     public function test_asking_refuses_an_undeclared_field_a_personal_token_and_no_token(): void
     {
         $signedIn = $this->callers->signedIn();

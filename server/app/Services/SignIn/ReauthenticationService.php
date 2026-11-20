@@ -20,6 +20,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
 use App\Services\SignInPages\Reauthenticating;
 use App\Support\Api\Caller;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
@@ -178,7 +179,8 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     }
 
     /**
-     * Ask for a reauthentication.
+     * Ask for a reauthentication, for an operation that declares one or that asks a recent one in its own
+     * code in some cases ({@see OperationDeclaration::mayAskReauthentication()}).
      *
      * @param  CurrentAccessToken  $token  The token the call is made with.
      * @param  string  $operationId  The operation.
@@ -195,7 +197,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
             throw new \LogicException('A reauthentication is asked with a return address and a state, or with neither.');
         }
         $route = $this->routeOf($operationId);
-        if ($route === null || $this->operations->read($route)->reauthentication === ReauthenticationAsked::None) {
+        if ($route === null || ! $this->operations->read($route)->mayAskReauthentication()) {
             return new Refusal(
                 RefusalCode::NoReauthenticationAsked,
                 'That action does not ask you to prove who you are again.',
@@ -364,7 +366,9 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
 
     /**
      * The operations that ask for a type of reauthentication, by the names the contract gives them. Those that ask
-     * a recent one of others alone are counted with those that ask a recent one, since what they are given is one.
+     * a recent one of others alone are counted with those that ask a recent one, since what they are given is one,
+     * and so are those that ask a recent one in their own code in some cases
+     * ({@see OperationDeclaration::asksRecentInSomeCases()}).
      *
      * @param  ReauthenticationAsked  $asked  The type.
      * @return list<string>
@@ -374,8 +378,13 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         $asking = $asked === ReauthenticationAsked::Recent ? [ReauthenticationAsked::Recent, ReauthenticationAsked::RecentForOthers] : [$asked];
         $operationIds = [];
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            if ($this->operations->isOperation($route) && in_array($this->operations->read($route)->reauthentication, $asking, true)) {
-                $operationIds[] = $this->operations->read($route)->operationId;
+            if (! $this->operations->isOperation($route)) {
+                continue;
+            }
+            $declared = $this->operations->read($route);
+            // An operation that asks a recent one in its own code in some cases is given a recent one.
+            if (in_array($declared->reauthentication, $asking, true) || ($asked === ReauthenticationAsked::Recent && $declared->asksRecentInSomeCases())) {
+                $operationIds[] = $declared->operationId;
             }
         }
 

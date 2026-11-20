@@ -9829,12 +9829,13 @@ final readonly class ApiClient
      *
      * @param  string|null  $parentId  Only the areas directly inside this one, by its id.
      * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.
+     * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAreas(?string $parentId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null): AccessAreaList|Refusal
+    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?string $cursor = null, ?int $limit = null): AccessAreaList|Refusal
     {
         $query = [];
         if ($parentId !== null) {
@@ -9842,6 +9843,9 @@ final readonly class ApiClient
         }
         if ($inService !== null) {
             $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($manageable !== null) {
+            $query['manageable'] = $manageable ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -9926,12 +9930,17 @@ final readonly class ApiClient
      * `DELETE /api/v1/areas/{areaId}`, permission access.area.manage.
      *
      * @param  string  $areaId  The area's id.
+     * @param  string|null  $moveTo  The area that takes the areas, the tools and the hardware inside this one, by its id, which the caller must manage too. Needed where anything that is not retired is inside; never the area itself or an area inside it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireArea(string $areaId): AccessArea|Refusal
+    public function retireArea(string $areaId, ?string $moveTo = null): AccessArea|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        $query = [];
+        if ($moveTo !== null) {
+            $query['moveTo'] = $moveTo;
+        }
+        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

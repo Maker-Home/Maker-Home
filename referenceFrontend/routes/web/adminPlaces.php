@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\Places\ShowAgeLines;
 use App\Http\Controllers\Admin\Places\ShowMarkPlace;
 use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ShowPlaceForm;
+use App\Http\Controllers\Admin\Places\ShowRetireArea;
 use App\Http\Middleware\BackToPlaces;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,9 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
         Route::get('/{placeId}/edit', ShowPlaceForm::class)->defaults('type', $type)->where('placeId', $id)->name('edit');
         Route::patch('/{placeId}', SavePlace::class)->defaults('type', $type)->where('placeId', $id)->name('change');
         Route::delete('/{placeId}', PlaceAct::class)->defaults('type', $type)->defaults('act', 'retire')->where('placeId', $id)->name('retire');
+        if ($type === 'area') {
+            Route::get('/{placeId}/delete', ShowRetireArea::class)->defaults('type', $type)->where('placeId', $id)->name('retire.confirm');
+        }
         Route::get('/{placeId}/outOfService', ShowMarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('outOfService');
         Route::put('/{placeId}/outOfService', MarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('mark');
         Route::delete('/{placeId}/outOfService', PlaceAct::class)->defaults('type', $type)->defaults('act', 'returnToService')->where('placeId', $id)->name('returnToService');
