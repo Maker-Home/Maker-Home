@@ -454,6 +454,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $form = $this->get(self::PAGE.'/orientationPhoto/edit');
         self::assertPortalPage($form);
         $form->assertSee('capture="environment"', false)->assertSee('enctype="multipart/form-data"', false)->assertSee('/assets/camera.js?v=', false);
+        $form->assertSee('Tell the member before you take it: this is their private photo, not their public one. Only admins and instructors see it.');
 
         $this->api->answer('PUT', self::PERSON.'/orientationPhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => $this->today('11:45')]);
         $this->call('POST', self::PAGE.'/orientationPhoto', ['_method' => 'PUT'], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
