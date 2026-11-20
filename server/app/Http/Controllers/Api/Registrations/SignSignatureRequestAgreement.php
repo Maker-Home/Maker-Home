@@ -26,7 +26,8 @@ use App\Support\Refusal;
  *
  * Anyone may call it with the code's secret, and a caller whose token the emailed link was exchanged for
  * may call it for that one request with no secret; any other request is answered to that token as one that
- * does not exist, counted as nothing (SEC-32). It keeps an idempotency key.
+ * does not exist, which is not written as a refused credential and is counted once, as a failure of the
+ * class by the rate limit step (SEC-32). It keeps an idempotency key.
  */
 final readonly class SignSignatureRequestAgreement
 {
@@ -45,8 +46,7 @@ final readonly class SignSignatureRequestAgreement
      * @param  SignSignatureRequestAgreementRequest  $request  The secret, the agreement and version, and the name.
      * @param  SignatureRequest  $signatureRequestId  The request the path names.
      * @return SignatureRequestAnswer|Refusal A refusal: `notFound` for a wrong secret, or none sent by a
-     *                                        caller who holds no link's token for the request; `overLimit` past the
-     *                                        address's number of refused credentials;
+     *                                        caller who holds no link's token for the request;
      *                                        `signatureRequestRefused` for a request not open;
      *                                        `unknownReference`; `signerNeeded` for a person under 18
      *                                        with no part said; `notUnder18` for a guardian's part of an

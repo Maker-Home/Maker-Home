@@ -22,8 +22,9 @@ use App\Support\Refusal;
  * draft and a private event are in no feed.
  *
  * Anyone may read it with the secret of the address, in the query: the person's id alone is answered as a
- * person who does not exist, and so is a secret that is wrong or was replaced, which is counted against the
- * caller's address.
+ * person who does not exist, and so is a secret that is wrong or was replaced, which is written as a
+ * refused credential against the caller's address; the rate limit step counts the refusal once, as a
+ * failure of the class, and holds a caller past the class's failure number before its secret is looked at.
  */
 final readonly class ReadPersonCalendarFeed
 {
@@ -41,8 +42,7 @@ final readonly class ReadPersonCalendarFeed
      *
      * @param  ReadPersonCalendarFeedRequest  $request  The secret.
      * @param  Person  $personId  The person the path named, whose feed it is.
-     * @return CalendarFile|Refusal A refusal with code `notFound` for a wrong secret, or `overLimit` once the
-     *                              caller's address has sent too many.
+     * @return CalendarFile|Refusal A refusal with code `notFound` for a wrong secret.
      */
     public function __invoke(ReadPersonCalendarFeedRequest $request, Person $personId): CalendarFile|Refusal
     {

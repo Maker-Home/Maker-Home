@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\PermissionAnswer;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
@@ -42,14 +42,16 @@ use App\Support\Refusal;
  * purchase of the same plan they started before, and that one is canceled first; a buyer signed in has
  * their own open purchases of the plan canceled. Either stays open where the new one is refused, and one
  * whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that
- * does not exist, and counted against the caller's address as a refused credential.
+ * does not exist, written as a refused credential against the caller's address, and counted once, as a
+ * failure of the class by the rate limit step.
  *
  * An email on file is refused `accountExists` before anything is made: the form then offers to sign the
  * person in, with a password or a link, and they join as themselves. So the form tells whoever types an
  * address that it is on file, which D224 accepts for joining alone. Every call is counted against the
  * caller by a setting of its own, whatever it answers, the email typed is counted as a target under the
- * count every mail to a typed address shares, and each address on file is counted against the caller's
- * address as a refused credential: together these hold how many addresses one caller can try. A person
+ * count every mail to a typed address shares, and each address on file is written as a refused credential
+ * against the caller's address and counted once, as a failure of the class by the rate limit step: together
+ * these hold how many addresses one caller can try. A person
  * under 18 is refused `guardianNeeded`, since a guardian signs for them, and joins at the space.
  */
 final readonly class StartMembershipPurchase
@@ -58,14 +60,14 @@ final readonly class StartMembershipPurchase
      * @param  MembershipJoins  $joins  Starts it.
      * @param  PurchaseCallers  $callers  The person calling, the caller's address, and the earlier purchase's secret.
      * @param  Purchases  $purchases  The earlier purchase named.
-     * @param  RefusedCredentialLimit  $refused  Counts an earlier purchase named that does not exist.
+     * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
      * @param  PermissionAnswer  $permissions  Whether a person on record may join as themselves.
      */
     public function __construct(
         private MembershipJoins $joins,
         private PurchaseCallers $callers,
         private Purchases $purchases,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -138,14 +140,16 @@ final readonly class StartMembershipPurchase
      * @param  PurchaseReplacement  $replacing  What was sent.
      * @param  Plan  $plan  The plan joined now.
      * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a
-     *                          secret not its own, each counted; `overLimit` past the caller's refused
-     *                          credentials; `malformed` for a purchase of anything but this plan.
+     *                          secret not its own, each recorded; `malformed` for a purchase of anything
+     *                          but this plan.
      */
     private function earlier(StartMembershipPurchaseRequest $request, PurchaseReplacement $replacing, Plan $plan): Purchase|Refusal
     {
         $purchase = $this->purchases->find($replacing->purchaseId);
         if ($purchase === null) {
-            return $this->refused->refusedCredential($this->callers->addressOf($request)) === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+            $this->failures->recordRefusedCredential($this->callers->addressOf($request));
+
+            return StandardRefusals::notFound();
         }
         $proven = $this->callers->proven($request, $purchase, $replacing->secret);
         if ($proven instanceof Refusal) {

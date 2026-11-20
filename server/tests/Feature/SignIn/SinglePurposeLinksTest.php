@@ -41,6 +41,7 @@ use Laravel\Passport\PersonalAccessTokenFactory;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\SignIn\LinkSampleOperations;
 use Tests\Support\TableText;
 
@@ -49,7 +50,8 @@ use Tests\Support\TableText;
  * and exchanged, through `exchangeSinglePurposeLink`, for a token of its type's scope that reaches that
  * record and nothing else of anyone's, the receiver's own records included; a link works, at the exchange
  * and at every call of its token, only while its record stands and still goes to whom it was sent; once
- * means one act, not one opening; any secret that does not work is one answer, counted as a wrong guess;
+ * means one act, not one opening; any secret that does not work is one answer, written as a refused
+ * credential and counted once, as a failure of its class;
  * a link for an address with no person stands for that address; its token is ended by `endLinkSession`
  * or by the earliest of its ends; and its secret is kept nowhere.
  *
@@ -59,6 +61,8 @@ use Tests\Support\TableText;
  */
 final class SinglePurposeLinksTest extends SignInTestCase
 {
+    use GuessesCountedOnce;
+
     /** The address a link for an address goes to. */
     private const string ADDRESS = 'someone@example.org';
 
@@ -359,20 +363,20 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $this->exchange($secret)->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
-    public function test_secrets_that_do_not_work_are_counted_against_the_address_and_limited(): void
+    public function test_a_secret_that_does_not_work_is_written_once_and_counted_once_as_a_failure_of_its_class(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(now()->startOfHour()->addMinutes(10));
         $secret = $this->issue(SinglePurposeLinkType::PayOverdue, $this->people->person());
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
 
-        $this->exchange('AWrongGuessAtALinkSecret0000000000000000001')->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
-        $this->exchange('AWrongGuessAtALinkSecret0000000000000000002')->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
-        $this->exchange('AWrongGuessAtALinkSecret0000000000000000003')->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->exchange($secret)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->assertSame(0, $this->exchangesOf($secret));
-
-        $this->travel(61)->seconds();
-        $this->exchange($secret)->assertStatus(201);
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->exchange('AWrongGuessAtALinkSecret0000000000000000001'),
+            [401, 'linkRefused'],
+            fn (): TestResponse => $this->exchange($secret),
+            201,
+            'AWrongGuessAtALinkSecret0000000000000000001',
+            fn (): int => $this->exchangesOf($secret),
+        );
     }
 
     public function test_an_undeclared_input_field_is_refused(): void

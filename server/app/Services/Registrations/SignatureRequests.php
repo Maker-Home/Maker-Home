@@ -11,7 +11,7 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
@@ -90,7 +90,7 @@ final readonly class SignatureRequests
      * @param  Agreements  $agreements  Records the signature.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
-     * @param  RefusedCredentialLimit  $refused  Counts a wrong secret.
+     * @param  FailureLimit  $failures  Records a wrong secret.
      * @param  EventDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
@@ -112,7 +112,7 @@ final readonly class SignatureRequests
         private Agreements $agreements,
         private RandomSource $random,
         private SettingsReader $settings,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
         private EventDays $days,
         private CursorPager $pager,
         private LoggerInterface $log,
@@ -355,8 +355,8 @@ final readonly class SignatureRequests
 
     /**
      * Whether a secret is a code's own: true, or the refusal `notFound`, exactly as for a request that does
-     * not exist, once the wrong secret is counted against the caller's address; `overLimit` once the
-     * address is past its number of refused credentials. A request with no code, an email's, has no secret
+     * not exist, once the wrong secret is written as a refused credential against the caller's address; the
+     * rate limit step counts the refusal once, as a failure of the operation's class. A request with no code, an email's, has no secret
      * of its own here, so every secret sent for it is wrong.
      *
      * @param  SignatureRequest  $request  The request its path names.
@@ -368,15 +368,16 @@ final readonly class SignatureRequests
         if ($request->secret_fingerprint !== null && hash_equals($request->secret_fingerprint, self::fingerprint($secret))) {
             return true;
         }
-        $over = $this->refused->refusedCredential($callerAddress);
+        $this->failures->recordRefusedCredential($callerAddress);
 
-        return $over === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+        return StandardRefusals::notFound();
     }
 
     /**
      * Whether a caller who sent no secret holds the emailed link of this very request (SEC-32): true where
      * the caller's token carries the scope `signatureRequestLink` and was issued for this request; the
-     * refusal `notFound`, exactly as for a request that does not exist and counted as nothing, for a token
+     * refusal `notFound`, exactly as for a request that does not exist, written as no refused credential and
+     * counted by the rate limit step as a failure of the class, for a token
      * of that scope issued for another request or whose link no longer works; null for a caller whose token
      * carries no such scope, whom the operation asks its own way.
      *

@@ -62,8 +62,7 @@ Route::put('/purchases/{purchaseId}/discountCode', [SetPurchaseDiscountCode::cla
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // overLimit: an address past its number of refused codes, each counted as a wrong guess.
-    DeclareRefusals::using(RefusalCode::CodeRefused, RefusalCode::OverLimit, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
+    DeclareRefusals::using(RefusalCode::CodeRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
 ]);
 Route::delete('/purchases/{purchaseId}/discountCode', [ClearPurchaseDiscountCode::class, '__invoke'])->middleware([
     CheckPermission::public(),

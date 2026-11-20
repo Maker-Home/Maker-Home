@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Checkouts;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -18,14 +19,17 @@ use App\Services\SignIn\ClientService;
 use App\Support\Checkouts\CheckoutsSettings;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * The checkouts tag's operations through the whole API layer (docs/design.md PAY-1, PAY-2, PAY-4, PAY-9,
  * PAY-24, PAY-25, PAY-46, D130, SEC-10, SEC-12, SEC-62, API-4; decisions 23 and 24 of the plan): a payer
  * starts a checkout of their own invoice, completes it with the entry the plugin's fields gave and reads it
  * until it is paid, and completing twice charges once; the checkout is read, completed and tried again
- * only with its secret, its id alone being answered as none; an entry that holds a card's number is
+ * only with its secret, its id alone being answered as none, and a wrong secret is written as a refused
+ * credential and counted once, as a failure of the checkout class; an entry that holds a card's number is
  * refused before anything is recorded; a redirect's addresses must be ones a registered client holds;
  * another person's invoice is an unknown reference, and another person's record is not found; a declined
  * checkout is tried again with a fresh presentation; a method is saved, or replaced with a reauthentication,
@@ -34,6 +38,8 @@ use Tests\Support\Integrations\FakePaymentCompany;
  */
 final class CheckoutOperationsTest extends CheckoutsTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_payer_pays_their_own_invoice_through_a_checkout_and_completing_twice_charges_once(): void
     {
         $plugin = $this->fakePlugin();
@@ -94,6 +100,26 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->assertNull($this->checkoutOf($id)->completed_at);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->callOperation('GET', '/api/v1/checkouts/'.$id.'?secret='.urlencode((string) $started->json('secret')))->assertStatus(200)->assertJsonPath('state', 'open');
+    }
+
+    public function test_a_wrong_secret_at_completing_is_written_once_and_counted_once_as_a_failure_of_the_checkout_class(): void
+    {
+        $plugin = $this->fakePlugin();
+        [$payer, $as] = $this->signedIn();
+        $started = $this->start($this->ledgerRows->invoice($payer, [900]), $plugin, $as)->assertStatus(201);
+        $id = (string) $started->json('checkout.id');
+        $wrong = 'not-the-secret-'.$this->unknownId()->value;
+        $address = $this->countGuessesOf(RateLimitClass::Checkout);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->complete($id, $wrong),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->complete($id, (string) $started->json('secret')),
+            202,
+            $wrong,
+            fn (): int => $this->stored(Charge::class)->where('person_id', $payer->id)->count(),
+        );
     }
 
     public function test_an_entry_that_holds_a_card_number_is_refused_and_nothing_is_recorded(): void

@@ -6,6 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
@@ -25,26 +26,29 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\Registrations;
-use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * A member's registration with a discount code and a donation (docs/design.md PAY-17, PAY-18, EVT-3,
  * EVT-40, SEC-7): the code is priced by the one price quote over every seat and materials fee of the call,
  * and the charge and the invoice agree to the minor unit; a code that takes the whole price confirms at once
- * and claims its use; a wrong code is one answer, counted against the address, and a real one that takes
- * nothing off is not counted; a failed charge frees the use, also where the call's first registration cost
+ * and claims its use; a wrong code is one answer, written as a refused credential against the address and
+ * counted once, as a failure of the class, by person, and a real one that takes nothing off is not written;
+ * a failed charge frees the use, also where the call's first registration cost
  * nothing, and leaves nothing owed of the donation, while a use that left every seat costing nothing is kept; a confirmed registration canceled keeps the use; the donation
  * is one more line no code takes anything off, whose receipt follows the payment; and a call with an event
  * walk-in code is held to the total with both. The clock stands still, at the base's noon.
  */
 final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
 {
+    use GuessesCountedOnce;
+
     private PricingFixture $pricing;
 
     private ItemFixture $items;
@@ -97,24 +101,48 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         $this->assertSame(1, $this->claimsOf($code));
     }
 
-    public function test_a_wrong_code_is_refused_counted_as_a_wrong_guess_and_past_the_limit_is_over_limit(): void
+    public function test_a_wrong_code_is_refused_written_once_and_counted_once_by_person_and_past_the_number_is_over_limit(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(now()->startOfMinute()->addSeconds(5));
         $member = $this->member();
         $event = $this->openClass(seats: 3);
         $ended = $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10));
         $free = $this->openClass(seats: 3, nonmember: 0, member: 0);
+        $right = $this->pricing->shareCode()->code;
+        $address = $this->countGuessesOf(RateLimitClass::SignedInMember);
 
-        $this->registerWith($member, $free, null, ['code' => $this->pricing->shareCode()->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $free->id)->count(), 'A real code that takes nothing off is refused, and is no guess.');
+        $written = $this->badCredentialsOf($address);
+        $this->registerWith($member, $free, null, ['code' => $right])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $free->id)->count(), 'A real code that takes nothing off is refused.');
+        $this->assertSame($written, $this->badCredentialsOf($address), 'A real code that takes nothing off is no guess, and is not written as one.');
         $unknown = $this->registerWith($member, $event, null, ['code' => 'NO-SUCH-CODE'])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $over = $this->registerWith($member, $event, null, ['code' => $ended->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $this->assertSame($unknown->json('error'), $over->json('error'), 'A guess learns nothing of which.');
-        $this->registerWith($member, $event, null, ['code' => $this->pricing->shareCode()->code])->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->travel(1)->minutes();
 
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
-        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'Nothing is charged.');
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->registerWith($member, $event, null, ['code' => 'ANOTHER-GUESS']),
+            [422, 'codeRefused'],
+            fn (): TestResponse => $this->registerWith($member, $event, null, ['code' => $right]),
+            201,
+            'ANOTHER-GUESS',
+            fn (): int => $this->stored(Registration::class)->where('event_id', $event->id)->count() + $this->stored(Charge::class)->where('person_id', $member->id)->count(),
+            fn (): TestResponse => $this->registerWith($this->member(), $event, null, ['code' => $right]),
+        );
+    }
+
+    public function test_a_refused_code_is_written_as_a_guess_by_the_one_rule_every_operation_that_takes_a_code_follows(): void
+    {
+        $member = $this->member();
+        $event = $this->openClass(seats: 3);
+        $address = $this->countGuessesOf(RateLimitClass::SignedInMember);
+
+        $this->assertCodesRecordedByTheOneRule(
+            $address,
+            fn (string $code): TestResponse => $this->registerWith($member, $event, null, ['code' => $code]),
+            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->member()->public_id)->code],
+            $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
+        );
     }
 
     public function test_a_failed_charge_frees_the_use_and_voids_the_donation_so_nothing_is_owed(): void

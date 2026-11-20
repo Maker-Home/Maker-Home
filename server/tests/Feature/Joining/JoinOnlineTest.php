@@ -8,6 +8,7 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\Standing;
@@ -28,18 +29,24 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\Purchases;
+use App\Support\Joining\JoiningSettings;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Agreements\TestAgreements;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
  * Joining online (docs/design.md MEM-4, MEM-5, D224): a visitor with no record joins and pays, and one
- * payment makes one member in good standing; an address on file stops the form before anything is made;
+ * payment makes one member in good standing; an address on file stops the form before anything is made,
+ * and is written as a refused credential and counted once, as a failure of the class;
  * the agreements are signed before the payment, each at its own moment.
  */
 final class JoinOnlineTest extends JoiningTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_visitor_who_signs_and_pays_becomes_one_member_in_good_standing_with_a_saved_card(): void
     {
         $plan = $this->fixture->plan();
@@ -147,6 +154,23 @@ final class JoinOnlineTest extends JoiningTestCase
 
         $this->assertSame($purchasesBefore, $this->stored(Purchase::class)->count(), 'Nothing is made.');
         $this->assertCount(1, $this->peopleAt($address), 'No second record is made.');
+    }
+
+    public function test_an_address_on_file_is_written_once_and_counted_once_as_a_failure_of_the_class(): void
+    {
+        $plan = $this->fixture->plan();
+        $onFile = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting, [JoiningSettings::PURCHASES_PER_MINUTE => 100]);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->join($plan, $this->visitor(['email' => $onFile])),
+            [409, 'accountExists'],
+            fn (): TestResponse => $this->join($plan, $this->visitor()),
+            201,
+            $onFile,
+            fn (): int => $this->stored(Purchase::class)->count(),
+        );
     }
 
     public function test_a_record_the_move_brought_with_no_sign_in_address_yet_is_on_file_and_an_address_nobody_proved_is_not(): void

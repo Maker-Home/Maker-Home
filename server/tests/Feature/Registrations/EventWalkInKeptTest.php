@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Suspensions;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -15,10 +16,11 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Support\ActedBy;
-use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * What an event walk-in code never lifts, and when it does not let a person in (docs/design.md EVT-40,
@@ -27,7 +29,8 @@ use PHPUnit\Framework\Attributes\Group;
  * the waiver not set up, a person registered already and a suspension. A code seats one person: a child or
  * a guest with it is malformed. A code that is wrong, of another event, run out, used, being paid for,
  * replaced, or whose maker no longer teaches the class or whose attendance is submitted, is one refusal in
- * the same words and status, and a wrong one is counted as a refused credential. The bounds on the seats
+ * the same words and status, and a wrong one is written as a refused credential and counted once, as a
+ * failure of the operation's class: by address to buy a seat, by person to register. The bounds on the seats
  * of one address are not asked of a code.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -36,6 +39,8 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('slow')]
 final class EventWalkInKeptTest extends EventWalkInsTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_canceled_a_draft_a_private_event_and_one_not_registered_for_here_are_refused_with_a_code(): void
     {
         $canceled = $this->openClass();
@@ -174,17 +179,44 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $this->travelBack();
     }
 
-    public function test_a_wrong_code_is_counted_as_a_refused_credential(): void
+    public function test_a_wrong_code_to_buy_a_seat_is_written_once_and_counted_once_by_address(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(CarbonImmutable::now()->startOfHour()->addMinutes(10));
         $event = $this->openClass(seats: 9);
         $code = $this->code($event);
         $wrong = ['id' => $code['id'], 'secret' => 'NoSuchSecret0123456789'];
-        $this->assertRefusedCode($this->buyWith($event, $wrong), 'the first wrong secret');
-        // The amount is sent as typed: a read with the wrong secret would be counted too.
-        $this->assertRefusedCode($this->registerWith($this->member(), $event, $wrong, ['expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]]), 'the second');
-        $this->answered($this->buyWith($event, $wrong), 429, 'the third, past the number of refused credentials');
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->buyWith($event, $wrong),
+            [422, 'walkInCodeRefused'],
+            fn (): TestResponse => $this->buyWith($event, $code),
+            201,
+            'NoSuchSecret0123456789',
+            fn (): int => $this->stored(Purchase::class)->where('subject_reference', $event->public_id)->count(),
+        );
+        $this->travelBack();
+    }
+
+    public function test_a_wrong_code_to_register_is_written_once_and_counted_once_by_person(): void
+    {
+        $event = $this->openClass(seats: 9);
+        $code = $this->code($event);
+        $wrong = ['id' => $code['id'], 'secret' => 'NoSuchSecret0123456789'];
+        $member = $this->member();
+        $address = $this->countGuessesOf(RateLimitClass::SignedInMember);
+
+        // The amount is sent as typed: a read with the wrong secret would be a guess of its own.
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->registerWith($member, $event, $wrong, ['expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]]),
+            [422, 'walkInCodeRefused'],
+            fn (): TestResponse => $this->registerWith($member, $event, $code),
+            201,
+            'NoSuchSecret0123456789',
+            fn (): int => $this->stored(Registration::class)->where('event_id', $event->id)->count(),
+            fn (): TestResponse => $this->registerWith($this->member(), $event, null),
+        );
         $this->travelBack();
     }
 

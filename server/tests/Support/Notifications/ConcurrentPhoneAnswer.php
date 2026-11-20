@@ -11,7 +11,6 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Services\Notifications\PhoneConfirmations;
-use App\Support\Api\RefusalResponse;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel;
@@ -71,7 +70,6 @@ final class ConcurrentPhoneAnswer
         $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $confirmations->answer($person, $code, $address));
         fwrite(STDOUT, match (true) {
             $answer instanceof Refusal => $answer->code->value,
-            $answer instanceof RefusalResponse => $answer->refusal->code->value,
             default => $answer->confirmed ? 'confirmed' : 'asked',
         });
     }

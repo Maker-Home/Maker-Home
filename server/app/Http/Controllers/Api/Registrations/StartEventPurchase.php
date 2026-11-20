@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -62,7 +62,9 @@ use App\Support\Registrations\EventPurchaseAsk;
  * their own one seat with it, signed in or not: it lifts registration that has closed, an event that has
  * started, a full event, a certification the course requires and an event for members, and the bounds on
  * the seats of one address are not asked. A code that is wrong, of another event or no longer open is
- * refused as one, and a wrong one is counted against the caller's address as a refused credential.
+ * refused as one, and a wrong one is written as a refused credential against the caller's address and
+ * counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase
+ * named is the same.
  */
 final readonly class StartEventPurchase
 {
@@ -74,7 +76,7 @@ final readonly class StartEventPurchase
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
      * @param  Purchases  $records  The earlier purchase named.
-     * @param  RefusedCredentialLimit  $refused  Counts an earlier purchase named that does not exist.
+     * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
      */
     public function __construct(
@@ -85,7 +87,7 @@ final readonly class StartEventPurchase
         private AddressFingerprints $fingerprints,
         private PurchaseCallers $callers,
         private Purchases $records,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
         private EventWalkInCodes $walkInCodes,
     ) {}
 
@@ -106,8 +108,7 @@ final readonly class StartEventPurchase
      *                                 `agreementNeeded` for a waiver that is not set up,
      *                                 `alreadyRegistered` for a signed-in caller's own people, `eventFull`,
      *                                 `walkInCodeRefused` for an event walk-in code that does not let the
-     *                                 buyer in, and `overLimit` past the caller's refused credentials,
-     *                                 `priceUnavailable` and `currencyRefused`.
+     *                                 buyer in, `priceUnavailable` and `currencyRefused`.
      */
     public function __invoke(StartEventPurchaseRequest $request, Event $eventId): PurchaseStarted|Refusal
     {
@@ -175,14 +176,16 @@ final readonly class StartEventPurchase
      * @param  PurchaseReplacement  $replacing  What was sent.
      * @param  Event  $event  The event bought from now.
      * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a secret
-     *                          not its own, each counted; `overLimit` past the caller's refused
-     *                          credentials; `malformed` for a purchase of anything but seats at this event.
+     *                          not its own, each recorded; `malformed` for a purchase of anything but
+     *                          seats at this event.
      */
     private function earlier(StartEventPurchaseRequest $request, PurchaseReplacement $replacing, Event $event): Purchase|Refusal
     {
         $purchase = $this->records->find($replacing->purchaseId);
         if ($purchase === null) {
-            return $this->refused->refusedCredential($this->callers->addressOf($request)) === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+            $this->failures->recordRefusedCredential($this->callers->addressOf($request));
+
+            return StandardRefusals::notFound();
         }
         $proven = $this->callers->proven($request, $purchase, $replacing->secret);
         if ($proven instanceof Refusal) {

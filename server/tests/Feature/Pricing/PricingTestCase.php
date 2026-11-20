@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Pricing;
 
 use App\Contracts\Pricing\PriceQuotes;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Http\Requests\Pricing\AddTaxRateRequest;
 use App\Http\Requests\Pricing\ChangeDiscountCodeRequest;
 use App\Http\Requests\Pricing\ChangeTaxClassRequest;
@@ -16,6 +16,7 @@ use App\Http\Requests\Pricing\SetItemTaxClassRequest;
 use App\Http\Requests\Pricing\SetLineTypeTaxClassRequest;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Services\RateLimits\SourceLimiter;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Pricing\PricingRules;
 use App\Support\System\SystemSettings;
@@ -44,7 +45,7 @@ abstract class PricingTestCase extends MembershipsTestCase
         parent::setUp();
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $this->app->instance(ClaimingOrders::class, new ClaimingOrders);
-        foreach ([PriceQuotes::class, DiscountCodes::class, DiscountRedemptions::class, PricingRules::class, RefusedCredentialLimit::class, PricingFixture::class] as $readsSettings) {
+        foreach ([PriceQuotes::class, DiscountCodes::class, DiscountRedemptions::class, PricingRules::class, FailureLimit::class, SourceLimiter::class, PricingFixture::class] as $readsSettings) {
             $this->app->forgetInstance($readsSettings);
         }
         $this->pricing = $this->app->make(PricingFixture::class);

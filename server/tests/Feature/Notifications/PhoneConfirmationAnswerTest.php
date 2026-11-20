@@ -6,6 +6,7 @@ namespace Tests\Feature\Notifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Messages\AnswerPhoneConfirmationRequest;
 use App\Jobs\Notifications\SendPhoneConfirmationCode;
@@ -29,18 +30,22 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * Answering the code texted to a phone number, through its operation (docs/design.md SEC-14, MSG-9,
  * API-13, LOG-3, SEC-10): called by a first-party frontend of the test's own, with its marked key and the
  * person's token, for a browser signed in to the token's sign-in session, with the real permission
  * function. A right answer confirms the number and a second press does nothing; a wrong one is refused
- * naming the code; another person's id is answered as an id nobody has; a field the operation does not
+ * naming the code, written as a refused credential against the caller's address and counted once, as a
+ * failure of the class by person, so another person at the same address is not held; another person's id is answered as an id nobody has; a field the operation does not
  * declare is refused; a call that does not come through a first-party frontend is refused; and the code
  * is in no row, no record of the message, no log line, no audit entry and no answer.
  */
 final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
 {
+    use GuessesCountedOnce;
+
     /** The tables a code could reach. */
     private const array LEAK_TABLES = ['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'jobs', 'failed_jobs', 'idempotency_keys', 'messages', 'phone_confirmation_codes', 'contact_points'];
 
@@ -101,6 +106,26 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
         $this->assertSame(1, (int) DB::table('phone_confirmation_codes')->where('person_id', $as['person']->id)->value('wrong_answers'), 'The wrong answer is counted though the call was refused.');
         $this->assertNull($this->phonePoint($as['person'])->confirmed_at);
         $this->answer($as, ['code' => $code])->assertStatus(200)->assertJsonPath('confirmed', true);
+    }
+
+    public function test_a_wrong_answer_is_written_once_and_counted_once_as_a_failure_of_the_persons_class(): void
+    {
+        $as = $this->signedInWithPhone('+1 555 030 6407');
+        $other = $this->signedInWithPhone('+1 555 030 6408');
+        $code = $this->codeTexted($as);
+        $wrong = $code === '000000' ? '111111' : '000000';
+        $this->countGuessesOf(RateLimitClass::SignedInMember);
+
+        $this->assertEachGuessCountedOnce(
+            $this->address,
+            fn (): TestResponse => $this->answer($as, ['code' => $wrong]),
+            [422, 'phoneCodeWrong'],
+            fn (): TestResponse => $this->answer($as, ['code' => $code]),
+            200,
+            $wrong,
+            fn (): int => $this->phonePoint($as['person'])->confirmed_at === null ? 0 : 1,
+            fn (): TestResponse => $this->answer($other, ['code' => $wrong]),
+        );
     }
 
     public function test_with_no_code_asked_an_answer_is_refused_as_run_out(): void

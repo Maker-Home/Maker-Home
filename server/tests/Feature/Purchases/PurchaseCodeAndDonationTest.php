@@ -6,6 +6,7 @@ namespace Tests\Feature\Purchases;
 
 use App\Contracts\Donations\DonationOffers;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Purchases\PurchaseState;
@@ -20,23 +21,27 @@ use App\Services\Pricing\TaxTable;
 use App\Services\Purchases\Purchases;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\StartedPurchase;
-use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Seams\RefusingDonationOffers;
+use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\PurchaseFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\Seams\FakeDonationOffers;
 
 /**
  * A discount code and a donation on a purchase (docs/design.md PAY-17, PAY-18, R622): the four setters
  * against what they declare, the price worked out again by the one quote, the code's use claimed when the
  * purchase's charge is ordered or it is completed with nothing to pay, a claim freed by the purchase's own
- * end, and the donation line carried onto the invoice beside the type's own lines.
+ * end, and the donation line carried onto the invoice beside the type's own lines. A refused code and a
+ * wrong secret are each written as a refused credential and counted once, as a failure of the class.
  */
 final class PurchaseCodeAndDonationTest extends PurchasesTestCase
 {
+    use GuessesCountedOnce;
+
     private PricingFixture $pricing;
 
     #[\Override]
@@ -94,20 +99,57 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $this->assertSame(900, $this->stand($started)->total_amount);
     }
 
-    public function test_a_refused_code_is_one_answer_counted_as_a_wrong_guess_and_limited(): void
+    public function test_a_refused_code_is_one_answer_written_once_and_counted_once_as_a_failure(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(now()->startOfMinute()->addSeconds(5));
         $started = $this->purchases->made([1500]);
         $ended = $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10));
 
         $unknown = $this->setCode($started, 'NO-SUCH-CODE')->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $over = $this->setCode($started, $ended->code)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $this->assertSame($unknown->getContent(), $over->getContent(), 'A stranger learns nothing of which.');
-        $this->setCode($started, $this->pricing->shareCode()->code)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
-        $this->travelTo(now()->addMinutes(2));
-        $this->setCode($started, $this->pricing->shareCode()->code)->assertStatus(200);
+        $right = $this->pricing->shareCode()->code;
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->setCode($started, 'ANOTHER-GUESS'),
+            [422, 'codeRefused'],
+            fn (): TestResponse => $this->setCode($started, $right),
+            200,
+            'ANOTHER-GUESS',
+            fn (): int => $this->stand($started)->discount_code_id === null ? 0 : 1,
+        );
+    }
+
+    public function test_a_refused_code_is_written_as_a_guess_by_the_one_rule_every_operation_that_takes_a_code_follows(): void
+    {
+        $started = $this->purchases->made([1500]);
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertCodesRecordedByTheOneRule(
+            $address,
+            fn (string $code): TestResponse => $this->setCode($started, $code),
+            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->app->make(PersonFixture::class)->person()->public_id)->code],
+            $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
+        );
+    }
+
+    public function test_a_wrong_secret_of_a_purchase_is_written_once_and_counted_once_as_a_failure(): void
+    {
+        $started = $this->purchases->made([1500]);
+        $code = $this->pricing->shareCode()->code;
+        $wrong = str_repeat('w', strlen($started->secret));
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode', ['secret' => $wrong, 'code' => $code]),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->setCode($started, $code),
+            200,
+            $wrong,
+            fn (): int => $this->stand($started)->discount_code_id === null ? 0 : 1,
+        );
     }
 
     public function test_a_code_for_one_person_is_refused_to_a_buyer_not_on_record_and_given_to_that_person(): void

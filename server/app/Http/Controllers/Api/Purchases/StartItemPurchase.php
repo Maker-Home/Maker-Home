@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Purchases;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Purchases\PurchaseSubjectType;
@@ -46,7 +46,8 @@ use App\Support\Refusal;
  * the purchase of the same item they started before, and that one is canceled first; a buyer signed in has
  * their own open purchases of the item canceled. Either stays open where the new one is refused, and one
  * whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does
- * not exist, and counted against the caller's address as a refused credential.
+ * not exist, written as a refused credential against the caller's address, and counted once, as a failure
+ * of the class by the rate limit step.
  */
 final readonly class StartItemPurchase
 {
@@ -57,7 +58,7 @@ final readonly class StartItemPurchase
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
      * @param  Purchases  $records  The earlier purchase named.
-     * @param  RefusedCredentialLimit  $refused  Counts an earlier purchase named that does not exist.
+     * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
      */
     public function __construct(
         private ItemPurchases $purchases,
@@ -66,7 +67,7 @@ final readonly class StartItemPurchase
         private AddressFingerprints $fingerprints,
         private PurchaseCallers $callers,
         private Purchases $records,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
     ) {}
 
     /**
@@ -81,7 +82,7 @@ final readonly class StartItemPurchase
      *                                 out, an amount left out or given against the price, or an earlier
      *                                 purchase of another item; `paymentUnderWay` while an earlier
      *                                 purchase's charge is not settled; `overLimit` past the count of the
-     *                                 email typed, the refused credentials or the open purchases; and
+     *                                 email typed or the open purchases; and
      *                                 `priceUnavailable` and `currencyRefused` as the price quote answers.
      */
     public function __invoke(StartItemPurchaseRequest $request, Item $itemId): PurchaseStarted|Refusal
@@ -128,14 +129,16 @@ final readonly class StartItemPurchase
      * @param  PurchaseReplacement  $replacing  What was sent.
      * @param  Item  $item  The item bought now.
      * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a secret
-     *                          not its own, each counted; `overLimit` past the caller's refused
-     *                          credentials; `malformed` for a purchase of anything but this item.
+     *                          not its own, each recorded; `malformed` for a purchase of anything but
+     *                          this item.
      */
     private function earlier(StartItemPurchaseRequest $request, PurchaseReplacement $replacing, Item $item): Purchase|Refusal
     {
         $purchase = $this->records->find($replacing->purchaseId);
         if ($purchase === null) {
-            return $this->refused->refusedCredential($this->callers->addressOf($request)) === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+            $this->failures->recordRefusedCredential($this->callers->addressOf($request));
+
+            return StandardRefusals::notFound();
         }
         $proven = $this->callers->proven($request, $purchase, $replacing->secret);
         if ($proven instanceof Refusal) {

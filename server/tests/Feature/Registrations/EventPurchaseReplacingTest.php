@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Purchases\PurchaseState;
+use App\Models\Purchases\Purchase;
 use App\Services\Purchases\Purchases;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Purchases\ShownPurchaseTotal;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
@@ -14,10 +18,32 @@ use Tests\Support\TableText;
  * EVT-6, PAY-2, SEC-13): a stranger who types an owner's email neither cancels the owner's hold nor
  * refuses the owner, and a buyer who goes back replaces their own hold, so it is not counted against them
  * and they hold the last seat again. A replacing undone by a refusal of the new purchase leaves the old
- * one open, and one being paid is not replaced.
+ * one open, and one being paid is not replaced. An earlier purchase named that does not exist is written
+ * as a refused credential and counted once, as a failure of the class.
  */
 final class EventPurchaseReplacingTest extends EventPurchasesTestCase
 {
+    use GuessesCountedOnce;
+
+    public function test_an_earlier_purchase_named_that_does_not_exist_is_written_once_and_counted_once_as_a_failure(): void
+    {
+        $event = $this->openClass(seats: 3);
+        $body = $this->nonmember();
+        $first = $this->buy($event, $body)->assertStatus(201);
+        $guessed = 'AGuessedSecretOfAnEarlierPurchase';
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->buy($event, [...$body, 'replacementFor' => ['purchaseId' => $this->unknownId()->value, 'secret' => $guessed]]),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->buy($event, [...$body, 'replacementFor' => ['purchaseId' => (string) $first->json('purchase.id'), 'secret' => (string) $first->json('secret')]]),
+            201,
+            $guessed,
+            fn (): int => $this->stored(Purchase::class)->count(),
+        );
+    }
+
     public function test_a_buyer_not_signed_in_who_goes_back_replaces_their_hold_by_its_secret_and_holds_the_last_seat_again(): void
     {
         $event = $this->openClass(seats: 1);

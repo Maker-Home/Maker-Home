@@ -44,4 +44,12 @@ final readonly class NoFailureLimit implements FailureLimit
     {
         return null;
     }
+
+    /**
+     * Record nothing.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function recordRefusedCredential(string $callerAddress): void {}
 }

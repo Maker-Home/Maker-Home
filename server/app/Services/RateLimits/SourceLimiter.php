@@ -763,6 +763,22 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, RefusedCr
     }
 
     /**
+     * Write a secret or a code an operation refused as a `badCredential` security event against the
+     * caller's address, an IPv6 one by its /64, after any transaction, so it stands though the call rolls
+     * back. It counts nothing: the rate limit step counts the operation's refusal as a failure of its class.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function recordRefusedCredential(string $callerAddress): void
+    {
+        $subject = self::countedAs($callerAddress);
+        $this->after->run(function () use ($subject): void {
+            $this->events->countRefusal(SecurityEventType::BadCredential, $subject);
+        });
+    }
+
+    /**
      * Write a refused credential as a security event, and count it as a failure of the class against the
      * caller's address, the source of a call with no proven caller, unless the address is past the
      * class's failure number already.

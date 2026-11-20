@@ -6,6 +6,7 @@ namespace Tests\Feature\Pricing;
 
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\Memberships\Plan;
@@ -17,19 +18,22 @@ use App\Support\Memberships\PlanChange;
 use App\Support\Pricing\ClaimingOrder;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
-use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * The public operation quotePrice (docs/design.md PAY-17, PAY-68, PAY-70, SEC-7): the price of a plan the
  * public can buy, as it would be invoiced today, with its discount and its taxes by name; a code that
- * cannot be used is one answer whatever the reason, counted against the caller's address as a wrong
- * guess and limited; a signed-in caller is priced as the payer; several things in `items` are priced
+ * cannot be used is one answer whatever the reason, written as a refused credential against the caller's
+ * address and counted once, as a failure of its class; a signed-in caller is priced as the payer; several things in `items` are priced
  * together as one invoice is; nothing is written.
  */
 final class QuotePriceTest extends PricingTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_plan_is_priced_for_anyone_with_its_term_discount_and_taxes(): void
     {
         $plan = $this->fixture->plan();
@@ -115,10 +119,8 @@ final class QuotePriceTest extends PricingTestCase
         $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $hidden->public_id, 'amount' => ['amount' => 1, 'currency' => 'USD']])->assertStatus(422);
     }
 
-    public function test_a_refused_code_is_one_answer_counted_as_a_wrong_guess_and_limited(): void
+    public function test_a_refused_code_is_one_answer_written_once_and_counted_once_as_a_failure(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(now()->startOfMinute()->addSeconds(5));
         $plan = $this->fixture->plan();
         $usedUp = $this->pricing->shareCode(usesAllowed: 1);
         $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
@@ -129,13 +131,29 @@ final class QuotePriceTest extends PricingTestCase
         $used = $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $usedUp->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $this->assertSame($unknown->getContent(), $used->getContent(), 'A stranger learns nothing of which.');
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => 'ANOTHER-GUESS'])->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $over = $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $this->pricing->shareCode()->code])->assertStatus(429);
-        $this->assertGreaterThan(0, (int) $over->headers->get('Retry-After'));
-        $this->callOperation('POST', '/api/v1/priceQuotes', $body)->assertStatus(200);
+        $right = $this->pricing->shareCode()->code;
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => 'ANOTHER-GUESS']),
+            [422, 'codeRefused'],
+            fn (): TestResponse => $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $right]),
+            200,
+            'ANOTHER-GUESS',
+        );
+    }
 
-        $this->travelTo(now()->addMinutes(2));
-        $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $this->pricing->shareCode()->code])->assertStatus(200);
+    public function test_a_refused_code_is_written_as_a_guess_by_the_one_rule_every_operation_that_takes_a_code_follows(): void
+    {
+        $body = ['type' => 'membershipTerm', 'thingId' => $this->fixture->plan()->public_id];
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertCodesRecordedByTheOneRule(
+            $address,
+            fn (string $code): TestResponse => $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $code]),
+            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->people->person()->public_id)->code],
+            $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
+        );
     }
 
     public function test_a_signed_in_caller_is_priced_as_the_payer_of_a_code_for_one_person(): void

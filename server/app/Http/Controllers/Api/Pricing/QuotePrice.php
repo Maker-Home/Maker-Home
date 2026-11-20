@@ -6,14 +6,14 @@ namespace App\Http\Controllers\Api\Pricing;
 
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Pricing\QuotePriceRequest;
 use App\Http\Resources\Pricing\PricingQuote;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountRedemptions;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
-use App\Support\Api\RefusalResponse;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 use App\Support\Refusal;
@@ -31,9 +31,10 @@ use App\Support\Refusal;
  *
  * A wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not yet begun,
  * not for this caller or for nothing asked is one answer, `codeRefused`, in the same words, and each is
- * counted against the caller's address as a refused credential is; an address past its number of those
- * a minute is answered `overLimit`, with `Retry-After`, before its code is looked at. It names no target,
- * since it takes no address.
+ * counted once, as a failure of its class by the rate limit step. A guess, a code that is unknown or that
+ * this caller may not use today, is also written as a refused credential against the caller's address
+ * ({@see DiscountRedemptions::isGuess()}); a real code that takes nothing off what was asked is not; an address past the class's failure number is answered `overLimit`, with
+ * `Retry-After`, before its code is looked at. It names no target, since it takes no address.
  */
 final readonly class QuotePrice
 {
@@ -41,39 +42,31 @@ final readonly class QuotePrice
      * @param  PriceQuotes  $quotes  The price quote.
      * @param  QuotableThings  $things  What a type and an id name.
      * @param  MembershipDays  $days  Today, in the organization's days.
-     * @param  RefusedCredentialLimit  $guesses  Counts each refused code against the caller's address.
+     * @param  FailureLimit  $failures  Records each refused guess against the caller's address.
+     * @param  DiscountRedemptions  $redemptions  Whether a code is a guess.
      */
     public function __construct(
         private PriceQuotes $quotes,
         private QuotableThings $things,
         private MembershipDays $days,
-        private RefusedCredentialLimit $guesses,
+        private FailureLimit $failures,
+        private DiscountRedemptions $redemptions,
     ) {}
 
     /**
      * Price it.
      *
      * @param  QuotePriceRequest  $request  The thing or the items, and the code.
-     * @return PricingQuote|RefusalResponse|Refusal A refusal: `unknownReference` for a thing that is nothing
-     *                                              of its type the public can buy by that id or amount; `codeRefused` for a
-     *                                              code that cannot be used; `currencyRefused` for an amount
-     *                                              in another currency; `priceUnavailable` for a price a rule
-     *                                              could not work out. The answer `overLimit`, with
-     *                                              `Retry-After`, for an address past its number of refused
-     *                                              codes.
+     * @return PricingQuote|Refusal A refusal: `unknownReference` for a thing that is nothing of its type the
+     *                              public can buy by that id or amount; `codeRefused` for a code that cannot
+     *                              be used; `currencyRefused` for an amount in another currency;
+     *                              `priceUnavailable` for a price a rule could not work out.
      *
      * @throws \LogicException When the price quote answers no line for what was asked, which it never does.
      */
-    public function __invoke(QuotePriceRequest $request): PricingQuote|RefusalResponse|Refusal
+    public function __invoke(QuotePriceRequest $request): PricingQuote|Refusal
     {
-        $address = AddressFacts::of($request)->callerAddress();
         $code = $request->code();
-        if ($code !== null) {
-            $overLimit = $this->guesses->overLimit($address);
-            if ($overLimit !== null) {
-                return $overLimit;
-            }
-        }
         $day = $this->days->today();
         $items = [];
         foreach ($request->items() as $position => $asked) {
@@ -87,9 +80,15 @@ final readonly class QuotePrice
                 $items[] = $item;
             }
         }
-        $lines = $this->quotes->quote(new PriceRequest($items, $day, Caller::of($request)->signedInPersonId()?->value, $code));
+        $payerId = Caller::of($request)->signedInPersonId()?->value;
+        $guess = $code !== null && $this->redemptions->isGuess($code, $this->redemptions->payer($payerId), $day);
+        $lines = $this->quotes->quote(new PriceRequest($items, $day, $payerId, $code));
         if ($lines instanceof Refusal) {
-            return $lines->code === RefusalCode::CodeRefused ? ($this->guesses->refusedCredential($address) ?? $lines) : $lines;
+            if ($lines->code === RefusalCode::CodeRefused && $guess) {
+                $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+            }
+
+            return $lines;
         }
         if ($lines === []) {
             throw new \LogicException('The price quote answered no line for what was asked.');

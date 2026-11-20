@@ -5,20 +5,47 @@ declare(strict_types=1);
 namespace Tests\Feature\Joining;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
 use App\Services\Purchases\Purchases;
+use App\Support\Joining\JoiningSettings;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
  * Who lets an earlier joining go (docs/design.md MEM-4, SEC-13): only a caller who proves its secret, or
- * its buyer signed in, so a stranger who types an owner's address stops none of the owner's joinings; and
+ * its buyer signed in, so a stranger who types an owner's address stops none of the owner's joinings; an
+ * earlier joining named that does not exist is written as a refused credential and counted once, as a
+ * failure of the class; and
  * a person on record whose record holds no date of birth gives one as they join (AGE-1).
  */
 final class JoinReplacingTest extends JoiningTestCase
 {
+    use GuessesCountedOnce;
+
+    public function test_an_earlier_joining_named_that_does_not_exist_is_written_once_and_counted_once_as_a_failure(): void
+    {
+        $plan = $this->fixture->plan();
+        [$firstId, $firstSecret] = $this->joined($plan, $this->visitor());
+        $guessed = 'AGuessedSecretOfAnEarlierJoining';
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting, [JoiningSettings::PURCHASES_PER_MINUTE => 100]);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->join($plan, $this->visitor(['replacementFor' => ['purchaseId' => $this->unknownId()->value, 'secret' => $guessed]])),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->join($plan, $this->visitor(['replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]])),
+            201,
+            $guessed,
+            fn (): int => $this->stored(Purchase::class)->count(),
+        );
+    }
+
     public function test_strangers_who_type_an_owners_address_leave_the_owners_joining_open_and_the_owner_goes_on(): void
     {
         $plan = $this->fixture->plan();

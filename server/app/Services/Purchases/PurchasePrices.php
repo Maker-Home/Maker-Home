@@ -76,6 +76,18 @@ final readonly class PurchasePrices
     }
 
     /**
+     * Whether a code typed for a purchase is a guess, judged for its buyer today and the purchase's own
+     * claim ({@see DiscountRedemptions::isGuess()}).
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @param  string  $typed  The code as typed, in any case.
+     */
+    public function isGuess(Purchase $purchase, string $typed): bool
+    {
+        return $this->redemptions->isGuess($typed, $this->purchases->facts($purchase)->buyer, $this->days->today(), self::orderOf($purchase));
+    }
+
+    /**
      * Keep a discount code with a purchase, in place of any it had, and price it again, in a transaction of
      * its own. A claim of the code it replaces is released. Setting it claims nothing.
      *

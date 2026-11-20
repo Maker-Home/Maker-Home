@@ -6,6 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
@@ -13,9 +14,10 @@ use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventInstructors;
 use App\Support\ActedBy;
-use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
@@ -24,11 +26,14 @@ use Tests\Support\TableText;
  * suspended, and when attendance is submitted; paying while an open purchase or a registration not yet
  * confirmed names it, and used once a confirmed registration does, itself or through its purchase. Rows
  * that name a code are written here by hand, to reach each status alone. A press sent twice makes
- * one code; a wrong secret is answered as a code that does not exist and counted as a refused credential;
+ * one code; a wrong secret is answered as a code that does not exist, written as a refused credential and
+ * counted once, as a failure of the class;
  * and the secret is in no table, log line, audit entry or hook after the press.
  */
 final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_code_ends_when_it_runs_out_and_when_its_maker_presses_again_and_another_instructors_stays(): void
     {
         [$event, $teacher] = $this->taughtClass();
@@ -145,10 +150,8 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $this->answered($this->press($event, $as, body: ['seats' => 2]), 400, 'a field it does not declare');
     }
 
-    public function test_a_wrong_secret_is_not_found_and_counted_as_a_refused_credential(): void
+    public function test_a_wrong_secret_is_not_found_written_once_and_counted_once_as_a_failure(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(CarbonImmutable::now()->startOfHour()->addMinutes(10));
         [$event, $teacher] = $this->taughtClass();
         $made = $this->press($event, $this->signedIn(person: $teacher)[1])->assertStatus(201);
         $id = (string) $made->json('id');
@@ -159,7 +162,16 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
             $this->read($id, 'AnotherWrongSecret0123')->assertStatus(404)->json('error'),
             'A wrong secret is answered exactly as a code that does not exist.',
         );
-        $this->read($id, 'AThirdWrongSecret01234')->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $address = $this->countGuessesOf(RateLimitClass::PublicReading);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->read($id, 'AThirdWrongSecret01234'),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->read($id, (string) $made->json('secret')),
+            200,
+            'AThirdWrongSecret01234',
+        );
         $this->travelBack();
     }
 

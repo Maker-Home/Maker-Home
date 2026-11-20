@@ -9,7 +9,6 @@ use App\Http\Resources\Messages\NotificationPhoneConfirmation;
 use App\Models\People\Person;
 use App\Services\Notifications\PhoneConfirmations;
 use App\Support\Api\AddressFacts;
-use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 
 /**
@@ -20,9 +19,9 @@ use App\Support\Refusal;
  *
  * The answer is counted against the code before it is checked, outside any transaction, so the count
  * stands when the call is refused: the call keeps its own transactions. Five wrong answers end a code,
- * and each wrong one is also counted against the caller's address as a refused credential is; an address
- * past its number of those a minute is answered `overLimit`, with `Retry-After`, before its code is
- * looked at. Where no code stands and the number is confirmed already and on no list, it is answered as
+ * and each wrong one is also written as a refused credential against the caller's address. Each refusal
+ * is counted once, as a failure of its class by the rate limit step, and a caller past the class's failure
+ * number is answered `overLimit`, with `Retry-After`, before its code is looked at. Where no code stands and the number is confirmed already and on no list, it is answered as
  * confirmed, unchecked, so a second press does nothing.
  */
 final readonly class AnswerPhoneConfirmation
@@ -37,20 +36,15 @@ final readonly class AnswerPhoneConfirmation
      *
      * @param  AnswerPhoneConfirmationRequest  $request  The code.
      * @param  Person  $personId  The person the path named, whose number it is.
-     * @return NotificationPhoneConfirmation|RefusalResponse|Refusal A refusal with code `phoneCodeWrong`,
-     *                                                               naming `code`, for a code that is not
-     *                                                               the one texted; `phoneCodeRanOut` where
-     *                                                               no code stands for the number on record
-     *                                                               and it is not confirmed, or this wrong
-     *                                                               answer was the code's last; the answer
-     *                                                               `overLimit`, with `Retry-After`, for an
-     *                                                               address past its number of refused
-     *                                                               credentials.
+     * @return NotificationPhoneConfirmation|Refusal A refusal with code `phoneCodeWrong`, naming `code`, for a
+     *                                               code that is not the one texted; `phoneCodeRanOut` where
+     *                                               no code stands for the number on record and it is not
+     *                                               confirmed, or this wrong answer was the code's last.
      */
-    public function __invoke(AnswerPhoneConfirmationRequest $request, Person $personId): NotificationPhoneConfirmation|RefusalResponse|Refusal
+    public function __invoke(AnswerPhoneConfirmationRequest $request, Person $personId): NotificationPhoneConfirmation|Refusal
     {
         $answered = $this->confirmations->answer($personId, $request->code(), AddressFacts::of($request)->callerAddress());
 
-        return $answered instanceof Refusal || $answered instanceof RefusalResponse ? $answered : NotificationPhoneConfirmation::of($personId->publicId(), $answered);
+        return $answered instanceof Refusal ? $answered : NotificationPhoneConfirmation::of($personId->publicId(), $answered);
     }
 }

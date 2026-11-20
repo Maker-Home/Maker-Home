@@ -7,8 +7,8 @@ namespace App\Services\Registrations;
 use App\Contracts\Events\Teaching;
 use App\Contracts\People\Suspensions;
 use App\Contracts\RandomSource;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
@@ -69,7 +69,7 @@ final readonly class EventWalkInCodes
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
      * @param  MadeLimit  $made  Counts each code made against the person's number an hour.
-     * @param  RefusedCredentialLimit  $refused  Counts a wrong secret.
+     * @param  FailureLimit  $failures  Records a wrong secret.
      * @param  EventDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
@@ -83,7 +83,7 @@ final readonly class EventWalkInCodes
         private RandomSource $random,
         private SettingsReader $settings,
         private MadeLimit $made,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
         private EventDays $days,
         private CursorPager $pager,
         private LoggerInterface $log,
@@ -151,8 +151,8 @@ final readonly class EventWalkInCodes
 
     /**
      * Whether a secret is a code's own: true, or the refusal `notFound`, exactly as for a code that does not
-     * exist, once the wrong secret is counted against the caller's address; `overLimit` once the address is
-     * past its number of refused credentials.
+     * exist, once the wrong secret is written as a refused credential against the caller's address; the
+     * rate limit step counts the refusal once, as a failure of the operation's class.
      *
      * @param  EventWalkInCode  $code  The code its path names.
      * @param  string  $secret  The secret sent.
@@ -163,15 +163,15 @@ final readonly class EventWalkInCodes
         if (hash_equals($code->secret_fingerprint, self::fingerprint($secret))) {
             return true;
         }
-        $over = $this->refused->refusedCredential($callerAddress);
+        $this->failures->recordRefusedCredential($callerAddress);
 
-        return $over === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+        return StandardRefusals::notFound();
     }
 
     /**
      * The code a person sends to register with, once its secret is proven: the refusal `walkInCodeRefused`
-     * for an id that names no code or a secret not its own, each counted against the caller's address as a
-     * refused credential, and `overLimit` once the address is past its number of those.
+     * for an id that names no code or a secret not its own, each written as a refused credential against the
+     * caller's address; the rate limit step counts the refusal once, as a failure of the operation's class.
      *
      * @param  string  $publicId  The code's id, as sent.
      * @param  string  $secret  Its secret, as sent.
@@ -185,7 +185,9 @@ final readonly class EventWalkInCodes
             return $code;
         }
 
-        return $this->refused->refusedCredential($callerAddress) === null ? self::refused() : StandardRefusals::overLimit();
+        $this->failures->recordRefusedCredential($callerAddress);
+
+        return self::refused();
     }
 
     /**

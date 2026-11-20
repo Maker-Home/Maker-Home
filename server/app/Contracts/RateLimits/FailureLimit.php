@@ -24,7 +24,8 @@ use Illuminate\Http\Request;
  * sent side by side cannot pass the number, and settles it once the call is answered. So a source's calls
  * in flight at one instant count toward its failure number until each is answered, and a source with more
  * calls in flight than its number has the extra ones refused `overLimit` with `Retry-After`. The step that
- * identifies the caller counts each credential it refuses. Every count is written outside any transaction, so it stands though the call
+ * identifies the caller counts each credential it refuses; an operation that refuses a secret or a code
+ * sent in its body only records it ({@see recordRefusedCredential()}). Every count is written outside any transaction, so it stands though the call
  * rolls back. The rate limits part binds it; until that part is there, nothing is counted.
  */
 interface FailureLimit
@@ -59,4 +60,13 @@ interface FailureLimit
      *                          when the credential's own refusal is the answer.
      */
     public function refusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse;
+
+    /**
+     * Write a secret or a code that an operation refused as a `badCredential` security event against the
+     * caller's address, counting nothing: the operation's refusal is a failure of its class, which the
+     * rate limit step counts, so the guess is counted once. The event records, and limits nothing.
+     *
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     */
+    public function recordRefusedCredential(string $callerAddress): void;
 }

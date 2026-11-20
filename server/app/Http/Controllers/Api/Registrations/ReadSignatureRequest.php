@@ -21,9 +21,11 @@ use App\Support\Refusal;
  * and who signs, and the class. The page a person opens by scanning the code reads it first.
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a request that does
- * not exist, and a wrong secret is counted against the caller's address as a refused credential. A caller
+ * not exist, and a wrong secret is written as a refused credential against the caller's address, and its
+ * refusal counted once, as a failure of the class by the rate limit step. A caller
  * whose token the emailed link was exchanged for reads that one request with no secret, and any other
- * request is answered as one that does not exist, counted as nothing (SEC-32). A caller who reads the
+ * request is answered as one that does not exist, which is not written as a refused credential and is
+ * counted once, as a failure of the class by the rate limit step (SEC-32). A caller who reads the
  * class's roster reads it with no secret, and is also given how it was sent, who made it, when, and when it
  * was signed; for a request made for a person at onboarding, so does a caller who records paper signatures
  * for that person (MEM-22). A request made for a person has no class.
@@ -48,8 +50,7 @@ final readonly class ReadSignatureRequest
      * @param  SignatureRequest  $signatureRequestId  The request the path names.
      * @return SignatureRequestAnswer|Refusal A refusal with code `notFound` for a wrong secret, a link's
      *                                        token issued for another request, or no secret from a caller
-     *                                        who does not read the roster; `overLimit` past the address's
-     *                                        number of refused credentials.
+     *                                        who does not read the roster.
      */
     public function __invoke(ReadSignatureRequestRequest $request, SignatureRequest $signatureRequestId): SignatureRequestAnswer|Refusal
     {

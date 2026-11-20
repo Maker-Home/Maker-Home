@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Purchases;
 
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Purchases\SetPurchaseDiscountCodeRequest;
 use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
 use App\Models\Purchases\Purchase;
+use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\PurchasePrices;
 use App\Support\Api\AddressFacts;
-use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 
 /**
@@ -24,10 +24,13 @@ use App\Support\Refusal;
  *
  * A wrong code is a guess at a secret. A code that is unknown, used up, ended, outside its days, another
  * person's, for one named person where the buyer is not on record, or for nothing the purchase bills is one
- * answer, `codeRefused`, in the same words, and each is counted against the caller's address as a refused
- * credential is; an address past its number of those is answered `overLimit`, with `Retry-After`, before its
- * code is looked at. A buyer not on record is priced as a new person, so a limit for each person does not
- * bind them until they are on record.
+ * answer, `codeRefused`, in the same words, and each is counted once, as a failure of its class by the
+ * rate limit step. A guess, a code that is unknown or that this buyer may not use today, is also written
+ * as a refused credential against the caller's address ({@see DiscountRedemptions::isGuess()}); a real
+ * code that takes nothing off the purchase, or whose last use another call took meanwhile, is not; an address past the
+ * class's failure number is answered `overLimit`, with `Retry-After`, before its code is looked at. A
+ * buyer not on record is priced as a new person, so a limit for each person does not bind them until they
+ * are on record.
  *
  * Anyone may call it with the purchase's secret. A PUT, so sending it twice is the same as once.
  */
@@ -36,12 +39,12 @@ final readonly class SetPurchaseDiscountCode
     /**
      * @param  PurchasePrices  $prices  Keeps the code and prices the purchase again.
      * @param  PurchaseCallers  $callers  The reauthentication of its secret.
-     * @param  RefusedCredentialLimit  $guesses  Counts each refused code against the caller's address.
+     * @param  FailureLimit  $failures  Records each refused guess against the caller's address.
      */
     public function __construct(
         private PurchasePrices $prices,
         private PurchaseCallers $callers,
-        private RefusedCredentialLimit $guesses,
+        private FailureLimit $failures,
     ) {}
 
     /**
@@ -49,29 +52,25 @@ final readonly class SetPurchaseDiscountCode
      *
      * @param  SetPurchaseDiscountCodeRequest  $request  The secret and the code.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|RefusalResponse|Refusal A refusal with code `notFound` for a wrong secret;
-     *                                                `purchaseExpired` for one no longer open;
-     *                                                `paymentUnderWay` while a charge for it is not settled;
-     *                                                `codeRefused` for a code that cannot be used;
-     *                                                `currencyRefused` or `priceUnavailable` where the
-     *                                                price cannot be worked out. The answer `overLimit`,
-     *                                                with `Retry-After`, for an address past its number of
-     *                                                refused codes.
+     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
+     *                                one no longer open; `paymentUnderWay` while a charge for it is not
+     *                                settled; `codeRefused` for a code that cannot be used; `currencyRefused`
+     *                                or `priceUnavailable` where the price cannot be worked out.
      */
-    public function __invoke(SetPurchaseDiscountCodeRequest $request, Purchase $purchaseId): PurchaseAnswer|RefusalResponse|Refusal
+    public function __invoke(SetPurchaseDiscountCodeRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $address = AddressFacts::of($request)->callerAddress();
-        $overLimit = $this->guesses->overLimit($address);
-        if ($overLimit !== null) {
-            return $overLimit;
-        }
+        $guess = $this->prices->isGuess($purchaseId, $request->code());
         $set = $this->prices->setCode($purchaseId, $request->code());
         if ($set instanceof Refusal) {
-            return $set->code === RefusalCode::CodeRefused ? ($this->guesses->refusedCredential($address) ?? $set) : $set;
+            if ($set->code === RefusalCode::CodeRefused && $guess) {
+                $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+            }
+
+            return $set;
         }
 
         return PurchaseAnswer::of($set);

@@ -329,7 +329,8 @@ Route::get('/events/{eventId}/walkInCodes', [ListEventWalkInCodes::class, '__inv
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Anyone who holds a code reads it with its secret; a wrong secret is counted as a refused credential.
+// Anyone who holds a code reads it with its secret; a wrong secret is recorded as a refused credential, and
+// its refusal is counted as a failure of the class.
 Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
@@ -383,8 +384,8 @@ Route::get('/events/{eventId}/signatureRequests', [ListEventSignatureRequests::c
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Anyone who holds a code reads its request with its secret; a wrong secret is counted as a refused
-// credential. The emailed link's token reads its one request without one: the operation is public, so it
+// Anyone who holds a code reads its request with its secret; a wrong secret is recorded as a refused
+// credential, and its refusal is counted as a failure of the class. The emailed link's token reads its one request without one: the operation is public, so it
 // lists no scope, and checks the scope signatureRequestLink itself (SEC-32). A caller who reads the class's
 // roster reads it without one.
 Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::class, '__invoke'])->middleware([
@@ -392,8 +393,6 @@ Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::cla
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // overLimit: an address past its number of refused credentials, each a wrong secret.
-    DeclareRefusals::using(RefusalCode::OverLimit),
 ]);
 // Sign the waiver through a request with its code's secret, or the emailed link's token, which the
 // operation checks itself, on the person's own phone.
@@ -402,7 +401,6 @@ Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [Sign
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // overLimit: an address past its number of refused credentials, each a wrong secret.
-    DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::OverLimit, RefusalCode::UnknownReference, RefusalCode::SignerNeeded, RefusalCode::NotUnder18, RefusalCode::AlreadySigned, RefusalCode::VersionNotCurrent),
+    DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::UnknownReference, RefusalCode::SignerNeeded, RefusalCode::NotUnder18, RefusalCode::AlreadySigned, RefusalCode::VersionNotCurrent),
     KeepIdempotency::class,
 ]);

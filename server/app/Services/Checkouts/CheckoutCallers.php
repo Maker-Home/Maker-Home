@@ -6,7 +6,7 @@ namespace App\Services\Checkouts;
 
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SignIn\SignInSessions;
 use App\Models\Checkouts\Checkout;
 use App\Models\People\Person;
@@ -24,8 +24,9 @@ use Illuminate\Http\Request;
  * the plan): the checkout guard's attempt for a caller, counted by the caller's address and by the link a
  * payment comes through, which is the link's own id from the session its token names, so attempts through
  * one link are counted against it whichever exchange made the token; the person calling; and the reauthentication of
- * a checkout's secret. A wrong secret is counted as a refused credential against the caller's address, and
- * answered exactly as a checkout that does not exist.
+ * a checkout's secret. A wrong secret is written as a refused credential against the caller's address, and
+ * answered exactly as a checkout that does not exist; the rate limit step counts that answer once, as a
+ * failure of the operation's class.
  */
 final readonly class CheckoutCallers
 {
@@ -34,7 +35,7 @@ final readonly class CheckoutCallers
      * @param  SinglePurposeLinkService  $links  The link a session was made by.
      * @param  PersonRecords  $people  The person calling.
      * @param  Checkouts  $checkouts  The secret's check.
-     * @param  RefusedCredentialLimit  $refused  Counts a wrong secret.
+     * @param  FailureLimit  $failures  Records a wrong secret.
      * @param  ActedByCaller  $actors  Who starts a checkout of invoices: the caller's person, or an integration key.
      */
     public function __construct(
@@ -42,7 +43,7 @@ final readonly class CheckoutCallers
         private SinglePurposeLinkService $links,
         private PersonRecords $people,
         private Checkouts $checkouts,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
         private ActedByCaller $actors,
     ) {}
 
@@ -90,8 +91,7 @@ final readonly class CheckoutCallers
 
     /**
      * Whether a call holds a checkout's secret: true, or the refusal `notFound`, as for a checkout that
-     * does not exist, once the wrong secret is counted; `overLimit` once the caller's address is past its
-     * number of refused credentials.
+     * does not exist, once the wrong secret is recorded.
      *
      * @param  Request  $request  The call.
      * @param  Checkout  $checkout  The checkout its path names.
@@ -102,8 +102,8 @@ final readonly class CheckoutCallers
         if ($this->checkouts->holdsSecret($checkout, $secret)) {
             return true;
         }
-        $over = $this->refused->refusedCredential(AddressFacts::of($request)->callerAddress());
+        $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
 
-        return $over === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+        return StandardRefusals::notFound();
     }
 }

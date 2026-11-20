@@ -19,7 +19,8 @@ use App\Support\Refusal;
  * where it stands. The page a person opens by scanning the code reads it first.
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a code that does not
- * exist, and a wrong secret is counted against the caller's address as a refused credential. It names
+ * exist, and a wrong secret is written as a refused credential against the caller's address, and its
+ * refusal counted once, as a failure of the class by the rate limit step. It names
  * nobody. While the code is the caller's to use, `open`, or being paid for or used by their own purchase
  * or registration, it gives the event whole, an event for members included, as the code lets them in, and
  * what its seat costs them (`price`), so their page shows what they pay before they pay it. A caller who is

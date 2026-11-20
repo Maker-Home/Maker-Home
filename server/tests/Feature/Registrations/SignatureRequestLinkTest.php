@@ -12,11 +12,11 @@ use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Support\Notifications\NotificationTarget;
-use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Api\ScriptedCallerIdentifier;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * The emailed link to sign the waiver (docs/design.md AGR-6, API-19, API-24, SEC-32): the full set, as for
@@ -28,6 +28,8 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
  */
 final class SignatureRequestLinkTest extends SignatureRequestsTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_the_token_reads_and_signs_its_own_request_and_the_person_is_checked_in(): void
     {
         $at = $this->arrivedWaiting();
@@ -60,13 +62,15 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $theirs = $this->email($secondCheckIn, $at['as'])->assertStatus(201);
         $code = $this->press($secondCheckIn, $at['as'])->assertStatus(201);
         $token = $this->exchanged($this->secretOf($this->mailTo($at['person']->id)));
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 1);
+        $address = '203.0.113.'.random_int(1, 254);
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+        $written = $this->badCredentialsOf($address);
 
         foreach ([$theirs, $code] as $made) {
             $this->answered($this->read((string) $made->json('id'), null, $token), 404, 'another request read')->assertJsonPath('error.code', 'notFound');
             $this->answered($this->signByToken((string) $made->json('id'), $token), 404, 'another request signed')->assertJsonPath('error.code', 'notFound');
         }
-        // Counted as wrong secrets, the second of these would be over the limit of one.
+        $this->assertSame($written, $this->badCredentialsOf($address), 'A link\'s token for another request is no wrong secret, and is not written as one.');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('signature_request_id', $this->stored(SignatureRequest::class)->whereIn('public_id', [$theirs->json('id'), $code->json('id')])->pluck('id'))->count());
 
         $this->answered($this->callOperation('GET', '/api/v1/people/'.$at['person']->public_id, headers: $token), 403, 'readPerson')->assertJsonPath('error.code', 'scopeExcludes');

@@ -8,7 +8,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\RandomSource;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
@@ -51,8 +51,9 @@ use Psr\Log\LoggerInterface;
  *
  * Answering ({@see answer()}) is made outside any transaction: the answer is counted against the code
  * before it is checked, so the count stands when the call is refused, and taken back when it was right.
- * Five wrong answers end a code, and each wrong one is also counted against the caller's address as a
- * refused credential is. A right answer marks the number confirmed on the person's record, takes it off
+ * Five wrong answers end a code, and each wrong one is also written as a refused credential against the
+ * caller's address; the rate limit step counts the refusal once, as a failure of the operation's class,
+ * and holds a source past the class's failure number before its code is looked at. A right answer marks the number confirmed on the person's record, takes it off
  * the do-not-send list and uses the code up, in one transaction; of two right answers at once, the second
  * finds the code used and is answered as the first. With no code standing, a number confirmed and on no
  * list is answered as confirmed, so a second press does nothing.
@@ -66,7 +67,7 @@ final readonly class PhoneConfirmations
      * @param  PhoneConfirmationCodes  $codes  The codes standing.
      * @param  PhoneCodeFingerprints  $fingerprints  The form a number and a code are kept by.
      * @param  PhoneCodeLimits  $limits  The limits on asking.
-     * @param  RefusedCredentialLimit  $guesses  Counts a wrong answer against the caller's address.
+     * @param  FailureLimit  $failures  Records a wrong answer against the caller's address.
      * @param  DoNotSend  $doNotSend  Whether texts reach the number, and taking it off the list.
      * @param  MessageTransports  $transports  Whether a transport carries texts.
      * @param  Notifier  $notifier  Sends the code.
@@ -84,7 +85,7 @@ final readonly class PhoneConfirmations
         private PhoneConfirmationCodes $codes,
         private PhoneCodeFingerprints $fingerprints,
         private PhoneCodeLimits $limits,
-        private RefusedCredentialLimit $guesses,
+        private FailureLimit $failures,
         private DoNotSend $doNotSend,
         private MessageTransports $transports,
         private Notifier $notifier,
@@ -211,23 +212,15 @@ final readonly class PhoneConfirmations
      * @param  Person  $person  Whose number it is.
      * @param  string  $typed  The code as typed; spaces in it are left out.
      * @param  string  $callerAddress  The address the answer comes from, as the caller-address function gave it.
-     * @return PhoneConfirmationState|Refusal|RefusalResponse The number confirmed; a refusal with code
-     *                                                        `phoneCodeWrong` for a code that is not the
-     *                                                        one texted; `phoneCodeRanOut` where no code
-     *                                                        stands for the number on record and it is not
-     *                                                        confirmed, or this wrong answer was the code's
-     *                                                        last; the answer `overLimit`, with
-     *                                                        `Retry-After`, for an address past its number
-     *                                                        of refused credentials.
+     * @return PhoneConfirmationState|Refusal The number confirmed; a refusal with code `phoneCodeWrong` for a
+     *                                        code that is not the one texted; `phoneCodeRanOut` where no code
+     *                                        stands for the number on record and it is not confirmed, or this
+     *                                        wrong answer was the code's last.
      *
      * @throws \LogicException When a transaction is open.
      */
-    public function answer(Person $person, #[\SensitiveParameter] string $typed, string $callerAddress): PhoneConfirmationState|Refusal|RefusalResponse
+    public function answer(Person $person, #[\SensitiveParameter] string $typed, string $callerAddress): PhoneConfirmationState|Refusal
     {
-        $over = $this->guesses->overLimit($callerAddress);
-        if ($over !== null) {
-            return $over;
-        }
         $now = $this->now();
         $counted = $this->codes->countAnswer($person->id, $now);
         $point = $this->people->phone($person);
@@ -238,10 +231,7 @@ final readonly class PhoneConfirmations
         $digits = (string) preg_replace('/\s+/', '', $typed);
         if ($counted->codeFingerprint === null || ! hash_equals($counted->codeFingerprint, $this->fingerprints->ofCode($counted->publicId, $digits))) {
             $this->log->warning('A wrong phone code was answered', ['personId' => $person->public_id, 'codeId' => $counted->publicId]);
-            $limited = $this->guesses->refusedCredential($callerAddress);
-            if ($limited !== null) {
-                return $limited;
-            }
+            $this->failures->recordRefusedCredential($callerAddress);
 
             return $counted->wrongAnswers >= PhoneConfirmationSettings::MOST_WRONG_ANSWERS
                 ? self::ranOut('That code was answered wrong too many times. Ask for a new code.')

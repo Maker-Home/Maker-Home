@@ -10,7 +10,6 @@ use App\Jobs\Notifications\SendPhoneConfirmationCode;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Notifications\PhoneConfirmations;
-use App\Support\Api\RefusalResponse;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\PhoneConfirmationState;
 use App\Support\Refusal;
@@ -134,7 +133,7 @@ abstract class PhoneConfirmationTestCase extends NotificationChoicesTestCase
      * @param  string  $code  The code typed.
      * @param  string  $address  The address the answer comes from.
      */
-    protected function answer(Person $person, string $code, string $address = self::ADDRESS): PhoneConfirmationState|Refusal|RefusalResponse
+    protected function answer(Person $person, string $code, string $address = self::ADDRESS): PhoneConfirmationState|Refusal
     {
         return $this->app->make(PhoneConfirmations::class)->answer($person, $code, $address);
     }
@@ -152,13 +151,12 @@ abstract class PhoneConfirmationTestCase extends NotificationChoicesTestCase
     /**
      * The code of a refusal, or of an answer that is no refusal, as text.
      *
-     * @param  PhoneConfirmationState|Refusal|RefusalResponse  $answer  The answer.
+     * @param  PhoneConfirmationState|Refusal  $answer  The answer.
      */
-    protected static function outcome(PhoneConfirmationState|Refusal|RefusalResponse $answer): string
+    protected static function outcome(PhoneConfirmationState|Refusal $answer): string
     {
         return match (true) {
             $answer instanceof Refusal => $answer->code->value,
-            $answer instanceof RefusalResponse => $answer->refusal->code->value,
             default => $answer->confirmed ? 'confirmed' : 'asked',
         };
     }

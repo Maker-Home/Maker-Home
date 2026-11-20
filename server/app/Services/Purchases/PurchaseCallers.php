@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Purchases;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\RateLimits\SourceLimiter;
@@ -18,26 +18,25 @@ use Illuminate\Http\Request;
 /**
  * Who calls a purchase's operations (docs/design.md PAY-2, SEC-12): the reauthentication of a purchase's secret, the
  * person calling, and whether the caller is the buyer signed in and buying for themselves. A wrong secret
- * is counted as a refused credential against the caller's address, and answered exactly as a purchase that
- * does not exist.
+ * is written as a refused credential against the caller's address, and answered exactly as a purchase that
+ * does not exist; the rate limit step counts that answer once, as a failure of the operation's class.
  */
 final readonly class PurchaseCallers
 {
     /**
      * @param  Purchases  $purchases  The secret's check.
      * @param  PersonRecords  $people  The person calling.
-     * @param  RefusedCredentialLimit  $refused  Counts a wrong secret.
+     * @param  FailureLimit  $failures  Records a wrong secret.
      */
     public function __construct(
         private Purchases $purchases,
         private PersonRecords $people,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
     ) {}
 
     /**
      * Whether a call holds a purchase's secret: true, or the refusal `notFound`, as for a purchase that does
-     * not exist, once the wrong secret is counted; `overLimit` once the caller's address is past its number
-     * of refused credentials.
+     * not exist, once the wrong secret is recorded.
      *
      * @param  Request  $request  The call.
      * @param  Purchase  $purchase  The purchase its path names.
@@ -48,9 +47,9 @@ final readonly class PurchaseCallers
         if ($this->purchases->holdsSecret($purchase, $secret)) {
             return true;
         }
-        $over = $this->refused->refusedCredential(AddressFacts::of($request)->callerAddress());
+        $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
 
-        return $over === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+        return StandardRefusals::notFound();
     }
 
     /**

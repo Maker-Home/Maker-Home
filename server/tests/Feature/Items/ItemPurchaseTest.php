@@ -26,17 +26,21 @@ use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
 /**
  * An item bought with a card entered (docs/design.md POR-20, PAY-18, PAY-24, SEC-14, SEC-32): a visitor's
  * purchase of an item anyone may take, paid once and monthly, to its end; an item not open to anyone
  * answered as not found; what a caller may send, the repeat, and the limit on the address typed; the
- * receipt of a donation; and the link in a monthly donation's receipt that reads and stops that one
+ * receipt of a donation; an earlier purchase named that does not exist, written as a refused credential
+ * and counted once, as a failure of the class; and the link in a monthly donation's receipt that reads and stops that one
  * donation and nothing else, and works no more once it has ended.
  */
 final class ItemPurchaseTest extends ItemPurchasesTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_visitor_gives_once_and_one_person_one_paid_line_and_one_receipt_are_made_and_nothing_is_held(): void
     {
         $donation = $this->items->donation(once: null, monthly: null);
@@ -245,6 +249,25 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertNull($this->purchase($firstId)->canceled_at);
         $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]]));
         $this->assertNotNull($this->purchase($firstId)->canceled_at, 'The earlier purchase is replaced.');
+    }
+
+    public function test_an_earlier_purchase_named_that_does_not_exist_is_written_once_and_counted_once_as_a_failure(): void
+    {
+        $donation = $this->items->donation(once: 500);
+        $price = $this->priceId($donation, ItemPriceTerm::Once);
+        [$firstId, $firstSecret] = $this->bought($donation, $this->visitor(['itemPriceId' => $price]));
+        $guessed = 'AGuessedSecretOfAnEarlierPurchase';
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->buy($donation, $this->visitor(['itemPriceId' => $price, 'replacementFor' => ['purchaseId' => $this->unknownId()->value, 'secret' => $guessed]])),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->buy($donation, $this->visitor(['itemPriceId' => $price, 'replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]])),
+            201,
+            $guessed,
+            fn (): int => $this->stored(Purchase::class)->count(),
+        );
     }
 
     public function test_the_email_typed_is_counted_and_past_its_number_the_answer_is_over_the_limit(): void

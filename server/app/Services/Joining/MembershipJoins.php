@@ -6,7 +6,7 @@ namespace App\Services\Joining;
 
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonAges;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
@@ -52,7 +52,8 @@ use Psr\Log\LoggerInterface;
  * signs for them. An earlier purchase is let go only by who started it: a caller not signed in who proves
  * its secret, or a buyer signed in, whose own open purchases of the plan go (SEC-13). The email typed is counted as a target,
  * under the one count every mail to a typed address shares, before it is looked at; an address on file is
- * refused `accountExists` and counted against the caller's address as a refused credential.
+ * refused `accountExists` and written as a refused credential against the caller's address, and the rate
+ * limit step counts the refusal once, as a failure of the operation's class.
  */
 final readonly class MembershipJoins
 {
@@ -68,7 +69,7 @@ final readonly class MembershipJoins
      * @param  PersonAges  $ages  Today, as ages count it.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
-     * @param  RefusedCredentialLimit  $refused  Counts an address on file.
+     * @param  FailureLimit  $failures  Records an address on file.
      * @param  SettingsReader  $settings  How long it stays payable.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
@@ -82,7 +83,7 @@ final readonly class MembershipJoins
         private PersonAges $ages,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
-        private RefusedCredentialLimit $refused,
+        private FailureLimit $failures,
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
@@ -243,7 +244,8 @@ final readonly class MembershipJoins
 
     /**
      * Why a visitor may not join; null where they may: under 18, past the count of the email typed, or
-     * with an address on file, which is counted as a refused credential.
+     * with an address on file, which is written as a refused credential against the caller's address; the
+     * rate limit step counts the refusal once, as a failure of the operation's class.
      *
      * @param  VisitorDetails  $visitor  What they typed.
      * @param  string  $callerAddress  The caller's address.
@@ -258,10 +260,10 @@ final readonly class MembershipJoins
             return $over;
         }
         if ($this->type->onFile($visitor->email)) {
-            $past = $this->refused->refusedCredential($callerAddress);
+            $this->failures->recordRefusedCredential($callerAddress);
             $this->log->info('A join was refused: the address is on file');
 
-            return $past === null ? MembershipPurchaseType::accountExists() : StandardRefusals::overLimit();
+            return MembershipPurchaseType::accountExists();
         }
 
         return null;

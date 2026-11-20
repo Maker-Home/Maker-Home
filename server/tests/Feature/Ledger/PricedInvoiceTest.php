@@ -6,7 +6,7 @@ namespace Tests\Feature\Ledger;
 
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -15,6 +15,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\PricingQuotes;
+use App\Services\RateLimits\SourceLimiter;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Refusal;
@@ -35,7 +36,7 @@ final class PricedInvoiceTest extends LedgerTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        foreach ([PriceQuotes::class, DiscountCodes::class, RefusedCredentialLimit::class, PricingFixture::class] as $readsSettings) {
+        foreach ([PriceQuotes::class, DiscountCodes::class, FailureLimit::class, SourceLimiter::class, PricingFixture::class] as $readsSettings) {
             $this->app->forgetInstance($readsSettings);
         }
         $this->pricing = $this->app->make(PricingFixture::class);

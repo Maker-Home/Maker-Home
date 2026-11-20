@@ -166,6 +166,23 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     }
 
     /**
+     * Whether a typed code is a guess, the one rule of every operation that takes a code for what it
+     * records as a refused credential: a code that does not exist, or that the payer may not use on the
+     * day (ended, outside its days, another person's, or used up), judged before the call is priced. A
+     * real code the payer may use that is refused later, for taking nothing off the call or for a last use
+     * another call took meanwhile, is no guess.
+     *
+     * @param  string  $typed  The code as typed, in any case.
+     * @param  ?Person  $payer  Who would pay; null for a payer not on record.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  ?ClaimingOrder  $asking  The order that asks; null for none.
+     */
+    public function isGuess(string $typed, ?Person $payer, string $day, ?ClaimingOrder $asking = null): bool
+    {
+        return ! $this->usable($this->findByCode($typed), $payer, $day, $asking);
+    }
+
+    /**
      * How many times each code is used: its claims that count.
      *
      * @param  list<DiscountCode>  $codes  The codes.

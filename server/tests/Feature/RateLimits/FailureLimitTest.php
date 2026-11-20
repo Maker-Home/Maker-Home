@@ -397,6 +397,27 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->heldOnce(RateLimitClass::PublicReading, '60');
     }
 
+    public function test_a_guess_an_operation_refuses_is_one_bad_credential_event_by_the_64_past_a_rollback_and_counts_nothing(): void
+    {
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1);
+        $prefix = $this->ownIpv6Prefix();
+        $failures = $this->app->make(FailureLimit::class);
+
+        DB::beginTransaction();
+        $failures->recordRefusedCredential($prefix.'::1');
+        DB::rollBack();
+        DB::transaction(static fn (): null => $failures->recordRefusedCredential($prefix.':ffff::2'));
+        $failures->recordRefusedCredential($prefix.'::3');
+
+        $this->assertSame(3, (int) DB::table('security_events')->where('type', SecurityEventType::BadCredential->value)->where('subject', $prefix.'::/64')->sum('count'), 'Each is written once, by its /64, though its transaction rolled back.');
+        // Recording counts no failure: under a number of one, the address's first call goes through, and
+        // only its first failure holds it.
+        $this->withServerVariables(['REMOTE_ADDR' => $prefix.'::4']);
+        $this->succeedOnce(RateLimitClass::PublicReading);
+        $this->failOnce(RateLimitClass::PublicReading);
+        $this->heldOnce(RateLimitClass::PublicReading, '60');
+    }
+
     public function test_what_a_call_costs_the_limiters_store(): void
     {
         LimiterStore::use($this->app, 'database');

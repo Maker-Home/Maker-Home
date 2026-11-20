@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\CalendarFeeds;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\CalendarFeeds\CalendarFeed;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\CalendarFeeds\CalendarFeedCallers;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\CalendarFeeds\RecordingRefusedCredentials;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * A person's private calendar feed (docs/design.md EVT-14, API-23, EVT-26, SEC-10, SEC-12, PRM-14): the
@@ -28,11 +28,13 @@ use Tests\Support\CalendarFeeds\RecordingRefusedCredentials;
  * a registration for that is not canceled or is named on as an instructor, each once, events for members
  * included, by their titles, times and status alone, with no place and no link, in a number of statements
  * that does not grow with them; a new address stops the one before; a wrong or replaced secret, and a
- * secret sent for another person, are answered as a person who does not exist and counted against the
- * caller's address; and nobody else, no key and no personal token makes a person's address.
+ * secret sent for another person, are answered as a person who does not exist, written as a refused
+ * credential against the caller's address and counted once, as a failure of the class; and nobody else, no key and no personal token makes a person's address.
  */
 final class PersonCalendarFeedTest extends CalendarFeedsTestCase
 {
+    use GuessesCountedOnce;
+
     public function test_a_member_makes_their_address_once_and_their_calendar_reads_what_they_are_registered_for_by_titles_times_and_status(): void
     {
         $member = $this->member();
@@ -164,11 +166,8 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->assertSame($few[0], $many[0], 'The statements do not grow with the classes.');
     }
 
-    public function test_a_new_address_stops_the_one_before_and_a_wrong_secret_or_another_persons_is_not_found_and_counted(): void
+    public function test_a_new_address_stops_the_one_before_and_a_wrong_secret_or_another_persons_is_not_found(): void
     {
-        $refused = new RecordingRefusedCredentials;
-        $this->app->instance(RefusedCredentialLimit::class, $refused);
-        $this->app->forgetInstance(CalendarFeedCallers::class);
         $member = $this->member();
         $other = $this->member();
         $first = $this->addressOf($member);
@@ -180,13 +179,20 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->callOperation('GET', $second['path'])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/calendarFeed?secret='.$secret)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed?secret='.$secret)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertCount(3, $refused->refused, 'Each wrong secret is counted against the caller\'s address.');
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed?secret='.$secret)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/calendarFeed')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
         $this->callOperation('GET', $second['path'].'&categoryId='.$this->category->id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['categoryId']]]);
-        $refused->over = true;
-        $this->callOperation('GET', $first['path'])->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertSame(1, $this->stored(CalendarFeed::class)->where('person_id', $member->id)->count(), 'A person has one feed.');
+    }
+
+    public function test_a_wrong_secret_is_written_once_and_counted_once_as_a_failure_of_public_reading(): void
+    {
+        $member = $this->member();
+        $first = $this->addressOf($member);
+        $second = $this->addressOf($member);
+        $address = $this->countGuessesOf(RateLimitClass::PublicReading);
+
+        $this->assertEachGuessCountedOnce($address, fn (): TestResponse => $this->callOperation('GET', $first['path']), [404, 'notFound'], fn (): TestResponse => $this->callOperation('GET', $second['path']), 200, substr($first['path'], (int) strpos($first['path'], 'secret=') + 7));
     }
 
     public function test_nobody_else_no_key_and_no_personal_token_makes_a_persons_address_and_a_recent_reauthentication_is_asked(): void

@@ -5,26 +5,30 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\SignatureRequest;
-use App\Support\RateLimits\RateLimitSettings;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\MemoryLogger;
+use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
  * Signing the waiver through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, SEC-32): the full
  * set, as for a credential that signs a legal agreement. A code signs once, as the person's own signature
  * at the check-in, naming the request and the name as typed, and the hook checks the person in. A repeat
  * of one press signs once, an ended request has its one answer, a newer version and another agreement are
- * refused, a wrong secret is counted as a refused credential, and its id alone reads as nothing. The secret
+ * refused, a wrong secret is written as a refused credential and counted once, as a failure of the
+ * operation's class, and its id alone reads as nothing. The secret
  * is in no log line, hook, job or kept row after the press. A person under 18 is
  * {@see SignatureRequestMinorTest}'s.
  */
 final class SignatureRequestSigningTest extends SignatureRequestsTestCase
 {
+    use GuessesCountedOnce;
+
     /** The tables a secret could reach, beside the log. */
     private const array LEAK_TABLES = ['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'jobs', 'failed_jobs', 'idempotency_keys', 'signature_requests', 'agreement_signatures'];
 
@@ -78,20 +82,43 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
     }
 
-    public function test_a_wrong_secret_is_counted_and_an_id_alone_reads_as_nothing(): void
+    public function test_a_wrong_secret_is_written_once_and_counted_once_and_an_id_alone_reads_as_nothing(): void
     {
-        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
-        $this->travelTo(CarbonImmutable::now()->startOfHour()->addMinutes(10));
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $id = (string) $made->json('id');
 
         $this->read($id, null)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->read($this->unknownId()->value, (string) $made->json('secret'))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->read($id, 'NoSuchSecret0123456789')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->sign($made, ['secret' => 'NoSuchSecret0123456789'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->read($id, 'NoSuchSecret0123456789')->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
+
+        $address = $this->countGuessesOf(RateLimitClass::PublicReading);
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->read($id, 'NoSuchSecret0123456789'),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->read($id, (string) $made->json('secret')),
+            200,
+            'NoSuchSecret0123456789',
+        );
+    }
+
+    public function test_a_wrong_secret_to_sign_is_written_once_and_counted_once_as_a_failure(): void
+    {
+        $at = $this->arrivedWaiting();
+        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
+        $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
+
+        $this->assertEachGuessCountedOnce(
+            $address,
+            fn (): TestResponse => $this->sign($made, ['secret' => 'NoSuchSecret0123456789']),
+            [404, 'notFound'],
+            fn (): TestResponse => $this->sign($made),
+            200,
+            'NoSuchSecret0123456789',
+            fn (): int => $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count(),
+        );
     }
 
     public function test_the_secret_is_in_no_log_line_hook_job_or_kept_row_after_the_press(): void
