@@ -16,8 +16,9 @@ namespace App\Console\Front;
  * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
  * which no other run includes either. The server's suites handed to its container are told the host and
  * the account at the terminal as an artisan command is, since a test runs commands that record them
- * (OPS-31). `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
- * browser tests, stopping at the first failure.
+ * (OPS-31). `go` runs `go vet` and then `go test` over each Go program's folder, on this machine and
+ * never in a container, stopping at the first failure. `e2e` hands over to the browser stage, and `all`
+ * runs PHPUnit, then the Go tests, then the browser tests, stopping at the first failure.
  */
 final readonly class TestCommand
 {
@@ -26,6 +27,12 @@ final readonly class TestCommand
 
     /** The folders with PHPUnit suites, in the order they run. */
     private const array PROJECTS = ['server', 'referenceFrontend'];
+
+    /** The folders of the Go programs, in the order their tests run. */
+    public const array GO_PROGRAMS = ['referenceReader', 'referenceWallDisplay'];
+
+    /** The Go commands run in each Go program's folder, in order. */
+    private const array GO_COMMANDS = [['go', 'vet', './...'], ['go', 'test', './...']];
 
     /**
      * @param  Workplace  $workplace  Where PHPUnit runs.
@@ -55,6 +62,7 @@ final readonly class TestCommand
             'phpunit' => $this->phpunit($rest),
             'sandbox' => $this->runSuites(['--group', 'sandbox', ...$rest], false),
             'stage' => $this->runSuites(['--group', 'stage', ...$rest], false),
+            'go' => $this->go(),
             'e2e' => $this->browser($rest),
             'all' => $this->all(),
             default => $this->usage($command),
@@ -192,7 +200,7 @@ final readonly class TestCommand
     }
 
     /**
-     * PHPUnit without coverage, then the browser tests.
+     * PHPUnit without coverage, then the Go tests, then the browser tests.
      */
     private function all(): int
     {
@@ -202,8 +210,61 @@ final readonly class TestCommand
 
             return $exit;
         }
+        $exit = $this->go();
+        if ($exit !== 0) {
+            $this->terminal->error('The Go tests failed; the browser tests were not run.');
+
+            return $exit;
+        }
 
         return $this->browser([]);
+    }
+
+    /**
+     * `go vet` and then `go test` in each Go program's folder, on this machine, stopping at the first
+     * failure. A folder without a `go.mod` is skipped, and said to be.
+     *
+     * @return int The first failing exit code, or 0.
+     */
+    private function go(): int
+    {
+        if (! $this->goIsInstalled()) {
+            $this->terminal->error('Go is not installed on this machine. Install Go 1.26 or later to run the Go programs\' tests.');
+
+            return ExitCode::Error->value;
+        }
+        foreach (self::GO_PROGRAMS as $program) {
+            if (! is_file($this->workplace->root.'/'.$program.'/go.mod')) {
+                $this->terminal->line("Go: {$program} has no go.mod; skipped.");
+
+                continue;
+            }
+            $this->terminal->line("Go: {$program}");
+            foreach (self::GO_COMMANDS as $command) {
+                $exit = $this->workplace->runHere($command, $program);
+                if ($exit !== 0) {
+                    return $exit;
+                }
+            }
+        }
+
+        return ExitCode::Success->value;
+    }
+
+    /**
+     * Whether a `go` program is on this machine's path: an executable file named `go` in one of the
+     * folders `PATH` lists.
+     */
+    private function goIsInstalled(): bool
+    {
+        foreach (explode(PATH_SEPARATOR, $this->host->variable('PATH') ?? '') as $folder) {
+            $program = $folder.'/go';
+            if ($folder !== '' && is_file($program) && is_executable($program)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -239,7 +300,7 @@ final readonly class TestCommand
             $this->terminal->error("mh test: there is no test command '{$given}'.");
         }
         $this->terminal->line('mh test phpunit [unit|integration] [PHPUnit arguments]');
-        $this->terminal->line('mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
+        $this->terminal->line('mh test go | mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
 
         return $given === null ? ExitCode::Success->value : ExitCode::Error->value;
     }

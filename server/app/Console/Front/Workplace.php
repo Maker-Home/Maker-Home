@@ -216,6 +216,19 @@ final readonly class Workplace
     }
 
     /**
+     * Run a program on this machine, in a folder of the checkout, on the person's terminal, and never in
+     * a container: for the programs that are not PHP, such as Go, which the containers do not have.
+     *
+     * @param  list<string>  $command  The program and its arguments.
+     * @param  string  $folder  The folder it runs in, from the checkout's root.
+     * @return int Its exit code.
+     */
+    public function runHere(array $command, string $folder): int
+    {
+        return $this->processes->run($command, $this->root.'/'.$folder);
+    }
+
+    /**
      * Run a PHP-side program for its output.
      *
      * @param  list<string>  $command  The program and its arguments; `php` first for PHP.

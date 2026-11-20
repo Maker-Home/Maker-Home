@@ -23,8 +23,9 @@ final readonly class Menu
         'test phpunit' => 'Both PHPUnit suites, with a coverage report',
         'test phpunit unit' => 'The unit suite',
         'test phpunit integration' => 'The integration suite, against a database of its own',
+        'test go' => 'The Go programs\' vet and tests, the reader\'s and the wall display\'s',
         'test e2e' => 'The browser tests',
-        'test all' => 'PHPUnit, then the browser tests; stops at the first failure',
+        'test all' => 'PHPUnit, then the Go tests, then the browser tests; stops at the first failure',
         'test sandbox' => 'The tests that call the outside systems\' own test systems; run on purpose only',
         'test stage' => 'The browser stage brought up and taken down for real; run on purpose only',
     ];

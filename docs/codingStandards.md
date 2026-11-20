@@ -528,10 +528,11 @@ The rules for writing the files:
 Through the command line tool, never by calling a runner by hand, because the tool sets the run up and takes it down.
 
 ```
-mh test all                    PHPUnit, then the browser tests. Stops at the first failure
+mh test all                    PHPUnit, then the Go tests, then the browser tests. Stops at the first failure
 mh test phpunit                The server's two PHPUnit suites, then the frontend's own tests, with a coverage report
 mh test phpunit unit           Unit tests only
 mh test phpunit integration    Integration tests only
+mh test go                     The Go programs' vet and tests, the reader's and the wall display's
 mh test e2e                    Every browser test, with an HTML report
 mh test e2e portal             One browser project
 mh test stage                  The test that brings a real browser stage up and takes it down. Left out of the default runs

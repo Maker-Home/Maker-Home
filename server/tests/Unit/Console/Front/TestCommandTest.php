@@ -237,34 +237,99 @@ final class TestCommandTest extends TestCase
         $this->assertStringContainsString('has no browser stage', $terminal->errors());
     }
 
-    public function test_all_runs_phpunit_then_the_browser_tests(): void
+    public function test_all_runs_phpunit_then_the_go_tests_then_the_browser_tests(): void
     {
-        $stage = new class implements BrowserTestRunner
-        {
-            /** @var list<array{0: ?string, 1: list<string>}> */
-            public array $runs = [];
-
-            /**
-             * Record the run.
-             *
-             * @param  ?string  $project  The project.
-             * @param  list<string>  $passThrough  Further arguments.
-             */
-            #[\Override]
-            public function run(?string $project, array $passThrough): int
-            {
-                $this->runs[] = [$project, $passThrough];
-
-                return 0;
-            }
-        };
+        $this->goPrograms('referenceReader', 'referenceWallDisplay');
+        $stage = $this->stage();
         $processes = new RecordingProcessRunner;
-        $test = new TestCommand(new Workplace(new FixedHostFacts(['pdo_pgsql']), $processes, $this->checkout), new FixedHostFacts(['pdo_pgsql']), (new MemoryTerminal)->terminal, $stage);
+        $host = new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]);
+        $test = new TestCommand(new Workplace($host, $processes, $this->checkout), $host, (new MemoryTerminal)->terminal, $stage);
 
         $this->assertSame(0, $test->run(['all']));
         $this->assertSame(0, $test->run(['e2e', 'portal', '--headed']));
         $this->assertSame([[null, []], ['portal', ['--headed']]], $stage->runs);
-        $this->assertSame(['php vendor/bin/phpunit'], $processes->commandLines());
+        $this->assertSame([
+            'php vendor/bin/phpunit',
+            'go vet ./...',
+            'go test ./...',
+            'go vet ./...',
+            'go test ./...',
+        ], $processes->commandLines());
+    }
+
+    public function test_all_stops_before_the_browser_tests_when_the_go_tests_fail(): void
+    {
+        $this->goPrograms('referenceReader', 'referenceWallDisplay');
+        $stage = $this->stage();
+        $processes = new RecordingProcessRunner([0, 0, 1]);
+        $terminal = new MemoryTerminal;
+        $host = new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]);
+        $test = new TestCommand(new Workplace($host, $processes, $this->checkout), $host, $terminal->terminal, $stage);
+
+        $this->assertSame(1, $test->run(['all']));
+        $this->assertSame([], $stage->runs);
+        $this->assertCount(3, $processes->runs());
+        $this->assertStringContainsString('The Go tests failed; the browser tests were not run.', $terminal->errors());
+    }
+
+    public function test_go_vets_then_tests_each_go_program_on_this_machine_in_order(): void
+    {
+        $this->goPrograms('referenceReader', 'referenceWallDisplay');
+        $processes = new RecordingProcessRunner;
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->goCommand($processes, $terminal)->run(['go']));
+        $this->assertSame(['go vet ./...', 'go test ./...', 'go vet ./...', 'go test ./...'], $processes->commandLines());
+        $this->assertSame(
+            [$this->checkout.'/referenceReader', $this->checkout.'/referenceReader', $this->checkout.'/referenceWallDisplay', $this->checkout.'/referenceWallDisplay'],
+            array_column($processes->runs(), 'workingDirectory'),
+        );
+        $this->assertStringContainsString("Go: referenceReader\n", $terminal->output());
+        $this->assertStringContainsString("Go: referenceWallDisplay\n", $terminal->output());
+    }
+
+    public function test_go_stops_at_a_failing_vet_and_at_a_failing_test_with_its_exit_code(): void
+    {
+        $this->goPrograms('referenceReader', 'referenceWallDisplay');
+        $vet = new RecordingProcessRunner([2]);
+        $test = new RecordingProcessRunner([0, 3]);
+
+        $this->assertSame(2, $this->goCommand($vet)->run(['go']));
+        $this->assertSame(['go vet ./...'], $vet->commandLines());
+        $this->assertSame(3, $this->goCommand($test)->run(['go']));
+        $this->assertSame(['go vet ./...', 'go test ./...'], $test->commandLines());
+    }
+
+    public function test_go_without_go_on_the_path_says_so_and_fails(): void
+    {
+        $this->goPrograms('referenceReader', 'referenceWallDisplay');
+        $processes = new RecordingProcessRunner;
+        $terminal = new MemoryTerminal;
+        $host = new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->checkout.'/server']);
+
+        $this->assertSame(1, $this->command($processes, $host, $terminal)->run(['go']));
+        $this->assertSame([], $processes->runs());
+        $this->assertStringContainsString('Go is not installed on this machine. Install Go 1.26 or later to run the Go programs\' tests.', $terminal->errors());
+    }
+
+    public function test_go_skips_a_folder_without_a_go_mod(): void
+    {
+        $this->goPrograms('referenceWallDisplay');
+        $processes = new RecordingProcessRunner;
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->goCommand($processes, $terminal)->run(['go']));
+        $this->assertSame([$this->checkout.'/referenceWallDisplay', $this->checkout.'/referenceWallDisplay'], array_column($processes->runs(), 'workingDirectory'));
+        $this->assertStringContainsString('Go: referenceReader has no go.mod; skipped.', $terminal->output());
+    }
+
+    public function test_the_usage_and_the_help_name_go(): void
+    {
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->command(new RecordingProcessRunner, new FixedHostFacts(['pdo_pgsql']), $terminal)->run([]));
+        $this->assertStringContainsString('mh test go', $terminal->output());
+        $this->assertArrayHasKey('test go', Menu::FRONT_COMMANDS);
     }
 
     public function test_a_word_that_is_not_a_test_command_is_an_error(): void
@@ -297,6 +362,73 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
 
         return $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal);
+    }
+
+    /**
+     * A folder in the pretend checkout holding an executable `go`, as a `PATH` that names it.
+     */
+    private function goOnPath(): string
+    {
+        $folder = $this->checkout.'/bin';
+        if (! is_dir($folder)) {
+            mkdir($folder);
+        }
+        touch($folder.'/go');
+        chmod($folder.'/go', 0700);
+
+        return '/nowhere'.PATH_SEPARATOR.$folder;
+    }
+
+    /**
+     * Each named Go program's folder in the pretend checkout, with its go.mod.
+     *
+     * @param  string  ...$programs  The folders, from the checkout's root.
+     */
+    private function goPrograms(string ...$programs): void
+    {
+        foreach ($programs as $program) {
+            mkdir($this->checkout.'/'.$program);
+            touch($this->checkout.'/'.$program.'/go.mod');
+        }
+    }
+
+    /**
+     * The command over a host that runs the server itself and has `go` on its path.
+     *
+     * @param  RecordingProcessRunner  $processes  The pretend runner.
+     * @param  ?MemoryTerminal  $terminal  Where it writes.
+     */
+    private function goCommand(RecordingProcessRunner $processes, ?MemoryTerminal $terminal = null): TestCommand
+    {
+        return $this->command($processes, new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]), $terminal);
+    }
+
+    /**
+     * A browser stage that records each run and passes.
+     *
+     * @return BrowserTestRunner&object{runs: list<array{0: ?string, 1: list<string>}>}
+     */
+    private function stage(): BrowserTestRunner
+    {
+        return new class implements BrowserTestRunner
+        {
+            /** @var list<array{0: ?string, 1: list<string>}> */
+            public array $runs = [];
+
+            /**
+             * Record the run.
+             *
+             * @param  ?string  $project  The project.
+             * @param  list<string>  $passThrough  Further arguments.
+             */
+            #[\Override]
+            public function run(?string $project, array $passThrough): int
+            {
+                $this->runs[] = [$project, $passThrough];
+
+                return 0;
+            }
+        };
     }
 
     /**
