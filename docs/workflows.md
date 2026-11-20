@@ -57,7 +57,6 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-31 | A broken tool: reported, out of service, back in service | Member, shop steward |
 | W-32 | Putting a new reader into service | Shop steward, system admin |
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
-| W-116 | An admin makes a printed code for a person, and a reader checks it | Admin, system admin, the person |
 | W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
 | W-119 | A wall display shows who is in the building | Everyone who comes in, admin |
 | W-120 | A person signs the waiver at the station (*Next*) | Visitor, member |
@@ -83,7 +82,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
 | W-93 | A nonmember gets in with the code from their confirmation | Nonmember |
-| W-94 | An instructor edits the text about their class | Instructor |
+| W-94 | An instructor edits the description and picture of their course | Instructor |
 | W-45 | Check-in on the day | Instructor, attendees |
 | W-46 | After class: completion and attendance | Instructor |
 | W-95 | An instructor runs a class from their phone | Instructor |
@@ -196,7 +195,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); no certification is required to enter (nobody is marked onboarded, and the list of people waiting says why it is empty); the card is already assigned to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is assigned: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is assigned beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The onboarding tool is built (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo, the card step and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). The tour's class opens a member's steps from its roster, the step asks the age where none is on record, and a member under 18 signs both parts here. The card step is part of onboarding only where the hardware reads cards. Not built yet: an instructor's students, Waiting and the grant by the course, and the course's fields as steps (EVT-1, MEM-22). The orientation given as a video is W-128.
+The onboarding tool is built (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo, the card step and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). The tour's class opens a member's steps from its roster, the step asks the age where none is on record, and a member under 18 signs both parts here. The card step is part of onboarding only where the hardware reads cards. An instructor's students are reached on the server (PRM-5). Not built yet: an instructor's students in the tool, Waiting and the grant by the course, and the course's fields as steps (EVT-1, MEM-22). The orientation given as a video is W-128.
 
 **Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, EVT-1, POR-12, AGR-5, AGR-7, AGR-8, POR-4, CERT-3, CERT-11, CERT-15, ACC-6, ACC-18, PRM-3, PRM-5, PRM-15, NTF-9, QUE-3.
 
@@ -595,7 +594,7 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 2. Power comes on and a session starts.
 3. On a tool set to "on only", it switches off by itself after its set time. On a tool set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
-A tool is a record, and a reader is located at it (W-32). Its sessions are phase 4. Until then a scan at a tool is answered from the person's standing, whether the tool is in service, the certifications, the waiver and the age lines, and opens no session: the reader holds its latch for the time in its own settings (W-116).
+A tool is a record, and a reader is located at it (W-32). Its sessions are phase 4. Until then a scan at a tool is answered from the person's standing, whether the tool is in service, the certifications, the waiver and the age lines, and opens no session: the reader holds its latch for the time in its own settings.
 
 **Goes wrong:** someone else has a session (`inUse`, not built yet); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28).
 **Needs:** ACC-2, ACC-8, ACC-9, CERT-2, ACC-12, AGE-5, AGR-4.
@@ -603,7 +602,7 @@ A tool is a record, and a reader is located at it (W-32). Its sessions are phase
 ### W-28 Refused at a reader
 1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
 
-The reasons answered are those of a person's standing, a code that belongs to nobody (W-116), a class pass, out of service, the certifications, the waiver ("Waiver not signed" / "Sign on your phone") and age ("Not old enough" / "Ages 16 and up", "Birth date needed" / "Ask an admin", "Guardian needed" / "Guardian scans first"). A refusal never names the person (proposed, `design.md` ACC-8). A tool in use, hours and a plugin's rule come with phase 4.
+The reasons answered are those of a person's standing, a code that belongs to nobody, a class pass, out of service, the certifications, the waiver ("Waiver not signed" / "Sign on your phone") and age ("Not old enough" / "Ages 16 and up", "Birth date needed" / "Ask an admin", "Guardian needed" / "Guardian scans first"). A refusal never names the person (proposed, `design.md` ACC-8). A tool in use, hours and a plugin's rule come with phase 4.
 
 **Needs:** ACC-3, ACC-8, AGE-5, AGR-4.
 
@@ -659,29 +658,11 @@ Building a reader is W-89. A reader is moved to another tool or area with Move o
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
 6. The reader shows on the Hardware page as online, with when it was last seen and the version of its software, and the laser's sessions start to appear on its record.
 
-This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access, with a printed code (W-116).
+This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access (`design.md` section 18).
 
 **Ends with:** a laser that runs only for members signed off on it, and a record of who used it and for how long.
 **Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (the steward revokes it, W-70).
 **Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, HW-3, HW-4, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
-
-### W-116 An admin makes a printed code for a person, and a reader checks it
-**Who:** an admin who holds the permission to make printed codes; a system admin, who adds the reader as hardware; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first type of credential built, in the first slice of access, which lets the reference reader ask the real server.
-1. A system admin adds the reader as hardware and sets it up with its code (W-32). The system makes the reader's key, which holds the access check and works only from the building's own network.
-2. The reader reads its key's own state, and so learns before any scan whether it may check. The Hardware page shows when the reader was last seen, and the version of its software.
-3. An admin opens the person and makes a printed code for them, with a label that the admin types and a reauthentication (W-108).
-4. The code is shown once, as text and as a QR image. The admin prints it or hands it over. The server keeps its fingerprint alone.
-5. The person holds the code to the reader. The reader sends what it scanned, in one request.
-6. The one decider answers from the person's standing. Good standing and grace allow. A suspended person is refused. So are a pending and a lapsed membership, and a person with no membership, each with a reason of its own. An admin role lets nobody in yet.
-7. The reader shows the server's two lines. On an allowed answer it switches its latch for the time in its own settings, and no session is opened. In grace the second line says that a payment is overdue.
-8. Each check for a scan is recorded: who asked, the person if known, the type of credential if known, the moment, the answer and the reason. What was scanned is never kept.
-9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
-
-The slice is built (`design.md` section 18). What it builds of each requirement is said in `design.md` section 10, with the choices behind it. Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge and cards are not built by this slice (W-26, W-27, W-112).
-
-**Ends with:** a person allowed or refused by the one decider, from their standing, and a record of the check.
-**Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the reader calls from outside the building's own network (refused, and it alerts, W-32); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and each unknown code is a failure of that key, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
-**Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, API-22, HW-3, HW-4, INT-14, PRM-12, PRM-14, SEC-59, SEC-60, NTF-9, AUD-1.
 
 ### W-117 An admin types what a reader shows while it waits (*Proposed*)
 **Who:** an admin who may manage hardware. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
@@ -725,7 +706,7 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 1. Another system asks "may this person use this tool now?" Its integration key holds the permission to ask, which is a permission of its own.
 2. It makes the same access check a reader makes, saying it is only asking. It gets the same answer and reasons. Nothing is opened and no access record is written: the question shows only in the request log.
 
-Asking with no scan comes with phase 4: the first slice of access does not build it (W-116).
+Asking with no scan comes with phase 4: the first slice of access does not build it (`design.md` section 18).
 
 **Goes wrong:** a reader's key or the card system's key is used to ask (refused: neither ever holds the permission, so a key taken from a reader cannot try codes without a record of each).
 **Needs:** ACC-13, ACC-14, ACC-24, API-7.
@@ -734,7 +715,7 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 
 ### W-34 Setting up a certification, its course and what it unlocks
 1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, what permissions it carries, which only a system admin sets (PRM-3, PRM-7, W-132), whether it requires an ID check (CERT-15), and whether its expiry or revocation takes a person out of the course's Slack channel. Both options start as no.
-2. Create the course that grants it: description, the certifications required first, the prices, materials fee, length and seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one. Choose its roster type, the page its classes' instructors use: Standard roster, where it starts, or Onboarding for the tour (EVT-1).
+2. Create the course that grants it: its description, where what to bring and wear and the materials are written, its picture, the certifications required first, the prices, materials fee, length and seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one. Choose its roster type, the page its classes' instructors use: Standard roster, where it starts, or Onboarding for the tour (EVT-1).
 3. If it expires, name its refresher course.
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation.
 5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved. A tool's and an area's lines are set through the API, and no screen sets them yet (`design.md` AGE-4).
@@ -814,20 +795,20 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 **Ends with:** an instructor who onboards the course's students for as long as the certification counts.
 **Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
 
-A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). Not built yet: the screen of step 1, the roster scope and the editable fields (EVT-1), a certification's permissions reaching the course's students (PRM-5, MEM-22), and the course's page saying that an instructor is no longer certified (CERT-11).
+A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). A course's roster scope and a certification's permissions reaching the course's students are built on the server (EVT-1, PRM-5, MEM-22). Not built yet: the screen of step 1, the roster scope on the course's form, the editable fields (EVT-1), and the course's page saying that an instructor is no longer certified (CERT-11).
 
 **Needs:** EVT-1, PRM-3, PRM-5, PRM-7, PRM-15, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
 
 ## Events and classes
 
 ### W-39 Scheduling a class or an event
-1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text, who can come, the waiver, the prices, the materials fee, the length and the seats are the course's, and are changed on the course. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
+1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text and its picture, who can come, the waiver, the prices, the materials fee, the length and the seats are the course's, and are changed on the course. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
 2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
-3. Give it a picture, which is shown on its page and the calendar and handed to each place it is posted. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
+3. For a general event, give it a picture, which is shown on its page and the calendar and handed to each place it is posted. A class shows its course's picture. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
 5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set a member's price, a nonmember's price and any materials fee, and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
-7. Name the instructor, or instructors. Each must be certified to teach the course (CERT-11). From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
+7. Name the instructor, or instructors. Each must be certified to teach the course (CERT-11). From now on they can see its roster and check people in (W-95). Those on the course's list of instructors edit the course's description and picture (W-94).
 8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
 9. The system warns of a save that would clash with another event in the same area, a draft's as much as a published event's, and names that event and its time. The person scheduling may go on, and the event is then saved as it is. Two events clash only where they name the same area. Two meetings that only touch do not clash, and one clash among the repeats is warned of for them all. It warns if an instructor is already teaching then.
 10. Choose where it is posted: the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. A run of repeats may be prepared as one listing.
@@ -937,7 +918,7 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47).
 4. Once the event has started, the page says that it is too late to cancel and offers no Cancel. An admin who manages events cancels a registration at any time.
 
-Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` EVT-4). The waitlist is built, with its pages for a member (W-43). The credit for a refund that cannot go back is built. The roster and the count as a no-show are not built yet.
+Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` EVT-4). The waitlist is built, with its pages for a member, and the page that the link in its message opens for a person who joined without signing in, where they take or decline an offered seat or leave the list (W-43). The credit for a refund that cannot go back is built. The roster and the count as a no-show are not built yet.
 
 **Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything); the payment for the registration is still going through (the page offers no Cancel meanwhile, and a cancel sent all the same is refused until the payment company has answered); the payment is disputed, or the payment company cannot be reached (the cancel is refused, and nothing is written).
 **Needs:** EVT-7, EVT-6, EVT-21, CERT-5, PAY-10, PAY-32, SEC-32, SEC-36. **Open:** question 27.
@@ -970,15 +951,16 @@ The other way in, the instructor opening the room and the tools, is W-92.
 **Goes wrong:** they arrive before any instructor of the class has badged in (refused at the outside door until one has); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled, or everything paid for it was refunded (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
 **Needs:** EVT-4, EVT-33 to EVT-37, ACC-2, ACC-8, AGR-4, AGE-4, SEC-36.
 
-### W-94 An instructor edits the text about their class
-**Who:** an instructor of the class. **Starts when:** they want to change what people are told about it.
-1. They open the class from their teacher card or their list of classes.
-2. They change the description, what to bring and wear, the materials list or the pictures, preview it, and save.
-3. The change shows on the class's page and goes out to the outside listings. They can choose to tell the people already registered.
-4. For anything else (the price, the seats, the place, the time), they send a request to the events role from the same page.
+### W-94 An instructor edits the description and picture of their course
+**Who:** a person on the course's list of instructors. **Starts when:** they want to change what people are told about the course.
+1. They open Edit the course from their teacher card or from Courses you teach.
+2. They change the description, where what to bring and wear and the materials are written, or the picture, and save.
+3. The change shows on every class of the course and goes out to the outside listings of its published classes.
+4. For anything else (the price, the seats, the place, the time, a class's note), they ask the events role.
 
-**Ends with:** the class described by the person teaching it, with the change recorded under their name.
-**Needs:** EVT-11, EVT-13, PRM-5, AUD-1.
+**Ends with:** the course described by the people teaching it, the change recorded under their name.
+**Goes wrong:** they are not on the course's list (Edit the course is disabled, with why).
+**Needs:** EVT-1, EVT-11, EVT-13, PRM-5, AUD-1.
 
 ### W-45 Check-in on the day
 **Who:** the instructor and the attendees.
@@ -1083,7 +1065,7 @@ Built, on the server and on the screens: every step above. The appeal link in th
 
 **Goes wrong:** the no-show no longer counts, or is past its last day (refused, and the link no longer works); the person appeals a second time (refused: one appeal for each no-show); the answer to the link's send is lost and it is sent again (answered as not signed in, and the portal shows the appeal).
 
-Built: the appeal, the link, the queue's item and the notices, and the pages of the portal, the link and the admin's side. Not built yet: a page from which a guardian reaches a child's past registrations (`design.md` EVT-22).
+Built: the appeal, the link, the queue's item and the notices, and the pages of the portal, the link and the admin's side, with a guardian's page of a child's registrations (`design.md` EVT-22).
 
 **Needs:** EVT-22, EVT-21, QUE-3, SEC-32.
 
@@ -1314,7 +1296,7 @@ This is also how a person brought over whose address is dead or shared is given 
 2. The token is shown once, with the date it ends. They keep it wherever their script runs.
 3. The script calls the published API with it. It does what was chosen and nothing else, never more than the member can do at that call, which can be everything the member may do: reading their own records and the public calendar, acting for them (registering for an event, paying, changing their plan, updating their own details), and, for a person who holds permissions through a role or a certification, what those allow while they have a second factor set up. A script cannot answer a prompt, so the token stands for a reauthentication and for that second factor.
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
-5. The token is listed with the member's sign-in sessions, with its name, what it may do and when it was last used. A system admin is to see it too, among every personal token, on the page that lists the apps and their keys, which is not built yet. It lasts until its end date or until it is revoked, by the member at any time or by an admin who holds the permission (W-115). A change of password does not end it, and neither does signing out everywhere, nor an admin resetting their second factor, changing their sign-in address or ending their sessions. When it has ended they make a new one. What it can do is never changed: a script that needs more has a new token.
+5. The token is listed with the member's sign-in sessions, with its name, what it may do and when it was last used. A system admin sees it too, among every personal token, on the page that lists the apps and their keys. It lasts until its end date or until it is revoked, by the member at any time or by an admin who holds the permission (W-115). A change of password does not end it, and neither does signing out everywhere, nor an admin resetting their second factor, changing their sign-in address or ending their sessions. When it has ended they make a new one. What it can do is never changed: a script that needs more has a new token.
 
 An app that other people use is W-100.
 
