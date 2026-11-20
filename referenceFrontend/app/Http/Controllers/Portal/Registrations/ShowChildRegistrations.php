@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Registrations;
+
+use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\PersonSummary;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\Registration;
+use App\ApiClient\RegistrationList;
+use App\ApiClient\RegistrationNoShow;
+use App\ApiClient\RegistrationRestsOn;
+use App\ApiClient\RegistrationState;
+use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
+use App\Http\Controllers\Public\Events\Guests;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\FormInput;
+use App\Support\Portal\NoShowAppealWords;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
+
+/**
+ * `GET /portal/profile/children/{personId}/registrations`: a guardian's page of their child's
+ * registrations (docs/design.md POR-8, EVT-22), reached from the child's page and from My registrations.
+ * It draws the child's registrations as the server lists them to the guardian (`listPersonEventRegistrations`
+ * with the child's id), a page at a time, with the lines My registrations draws: first those of the page
+ * that have not started, with when they start and how they stand, then the past and canceled ones, each
+ * with how it stands, "Checked in", "Completed", "No-show" or "Excused".
+ *
+ * Under a no-show, Appeal while its last day to appeal has not passed and no appeal of it is on file,
+ * which opens the same modal as My registrations and redraws the page's registrations when it closes
+ * ({@see self::LIST}), or the appeal's status in words once one is on file; on a missed class that is the
+ * warning (the first counted no-show, not yet acknowledged), Acknowledge ({@see AcknowledgeChildNoShow}),
+ * acting in place. Cancel, a new pass and the calendar feed are the child's own on their own page and are
+ * not drawn here.
+ *
+ * The page is offered only for a person the guardian's own record names among their children; anyone else,
+ * the person signed in among them, is answered as not found and the list is not asked. Where the server
+ * refuses the list as not found or for want of a permission (the person is no longer their child, or has turned 18), the
+ * page is answered the same way, with the same words and nothing of the person.
+ */
+final readonly class ShowChildRegistrations
+{
+    /** The part a page of the list, Appeal and Acknowledge redraw: the child's registrations. */
+    public const string LIST = 'childRegistrations';
+
+    /** The page's title where the child is not the guardian's. */
+    private const string REFUSED_TITLE = 'Your child';
+
+    /**
+     * @param  RegistrationsReader  $reader  The child's registrations.
+     * @param  PortalPerson  $person  The guardian, and their children.
+     * @param  PortalAnswers  $answers  The page when the child is not theirs.
+     * @param  RefusalsForPeople  $refusals  A refusal of the list, as the page shows it.
+     * @param  Session  $session  What the last press left.
+     * @param  ClockInterface  $clock  Now, against each start and each last day to appeal.
+     * @param  OrganizationTime  $organization  The time zone every time is shown in.
+     * @param  UrlGenerator  $urls  Each event's page, and the appeal's.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private RegistrationsReader $reader,
+        private PortalPerson $person,
+        private PortalAnswers $answers,
+        private RefusalsForPeople $refusals,
+        private Session $session,
+        private ClockInterface $clock,
+        private OrganizationTime $organization,
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the page of the list in its query.
+     * @param  string  $personId  The child's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId): Response
+    {
+        $child = $this->child($personId);
+        if ($child === null) {
+            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
+        }
+        $list = $this->reader->of($personId, FormInput::query($request, 'cursor'));
+        if ($list instanceof Refusal && in_array($list->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true)) {
+            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
+        }
+
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $zone = $this->organization->zone();
+        $items = $list instanceof RegistrationList ? $list->items : [];
+        $coming = array_values(array_filter($items, static fn (Registration $registration): bool => self::isComing($registration, $now)));
+        $appeals = [];
+        $acknowledge = [];
+        foreach ($items as $registration) {
+            $appeals[$registration->id] = ['offered' => NoShowAppealWords::offered($registration->noShow, $now), 'status' => NoShowAppealWords::status($registration->noShow)];
+            if (self::isWarning($registration->noShow)) {
+                $acknowledge[$registration->id] = $this->urls->route('portal.profile.child.noShowAcknowledgment', ['personId' => $personId, 'eventRegistrationId' => $registration->id]);
+            }
+        }
+
+        return new Response($this->views->make('portal.registrations.child', [
+            'child' => $child,
+            'title' => $child->name.'\'s registrations',
+            'coming' => array_map(fn (Registration $registration): array => $this->comingLine($registration, $zone), $coming),
+            'earlier' => array_values(array_filter($items, static fn (Registration $registration): bool => ! self::isComing($registration, $now))),
+            'nextCursor' => $list instanceof RegistrationList ? $list->nextCursor : null,
+            'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : null,
+            'faults' => FormFaults::fromSession($this->session),
+            'appeals' => $appeals,
+            'appealCarried' => [NoShowAppealForm::FROM => NoShowAppealForm::FROM_CHILD, NoShowAppealForm::PERSON => $personId],
+            'acknowledge' => $acknowledge,
+        ])->render());
+    }
+
+    /**
+     * The child the guardian's own record names by this id; null where it names none.
+     *
+     * @param  string  $personId  The id from the path.
+     */
+    private function child(string $personId): ?PersonSummary
+    {
+        foreach ($this->person->children() as $child) {
+            if ($child->id === $personId) {
+                return $child;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * One registration of what is coming up, as its line says it: its event, when it starts, whether its
+     * payment is going through, how many it brings, and what it rests on and what rests on it.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}
+     */
+    private function comingLine(Registration $registration, \DateTimeZone $zone): array
+    {
+        return [
+            'registrationId' => $registration->id,
+            'title' => $registration->eventTitle,
+            'href' => $this->urls->route('events.event', ['eventId' => $registration->eventId]),
+            'when' => $registration->eventStartsAt?->setTimezone($zone)->format('D j F, g:i a') ?? '',
+            'paying' => $registration->state === RegistrationState::AwaitingPayment,
+            'bringing' => Guests::words($registration->guestCount),
+            'restsOn' => $registration->restsOn,
+            'heldUp' => $registration->heldUp,
+        ];
+    }
+
+    /**
+     * Whether a registration is coming up: it is not canceled and its event has not started, or has no
+     * meeting yet.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  \DateTimeImmutable  $now  Now.
+     */
+    private static function isComing(Registration $registration, \DateTimeImmutable $now): bool
+    {
+        return $registration->state !== RegistrationState::Canceled
+            && ($registration->eventStartsAt === null || $registration->eventStartsAt > $now);
+    }
+
+    /**
+     * Whether a no-show is the warning still to acknowledge (docs/design.md EVT-21): the first that counts,
+     * not excused and not acknowledged, as the server answers it.
+     *
+     * @param  ?RegistrationNoShow  $noShow  The registration's no-show; null where it is none.
+     */
+    private static function isWarning(?RegistrationNoShow $noShow): bool
+    {
+        return $noShow !== null && $noShow->counts === true && $noShow->step === 1 && $noShow->acknowledgedAt === null && $noShow->excusedAt === null;
+    }
+}

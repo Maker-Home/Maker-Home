@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Home\AcknowledgeNoShow;
+use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
+use App\Http\Controllers\Portal\Registrations\RegistrationsReader;
+use App\Http\Controllers\Portal\Registrations\ShowChildRegistrations;
+use App\Http\Middleware\AnswerModal;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
+
+/**
+ * A guardian's page of their child's registrations (docs/design.md POR-8, EVT-22), with the client faked:
+ * drawn from the list the server answers for the child's id, what is coming up and the past and canceled
+ * ones, with no cancel and no new pass; Appeal under the child's no-show, whose modal comes back to the
+ * page and redraws its registrations; Acknowledge on the warning of a missed class, in place; a person who
+ * is not the caller's child (a guardian of another child, the child themselves) answered as not found with
+ * the list not asked, and one the server no longer lets the guardian read answered the same way; and the
+ * ways to the page, from the child's page and from My registrations, drawn only for a guardian.
+ */
+final class ChildRegistrationsTest extends PortalTestCase
+{
+    /** The child's name, as the guardian's record names them. */
+    private const string CHILD = 'Sample Child';
+
+    /** The person stands on no waiting list and has nothing coming up of their own. */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+    }
+
+    public function test_the_page_draws_the_childs_registrations_from_the_list_for_the_childs_id(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'mayCancel' => true, 'passIssuedAt' => A::MOMENT]),
+            self::registration('missed', 'A missed class', self::noShow()),
+            self::registration('dropped', 'A dropped class', ['state' => 'canceled', 'canceledAt' => A::MOMENT]),
+        ], 'nextPage'));
+
+        $response = $this->get('/portal/profile/children/'.$child.'/registrations');
+
+        self::assertPortalPage($response);
+        $html = (string) $response->getContent();
+        $part = InPlace::part($html, ShowChildRegistrations::LIST);
+        $this->assertStringContainsString('<h1 class="page-title">Sample Child&#039;s registrations</h1>', $html);
+        $this->assertStringContainsString('href="http://localhost/portal/profile/children/'.$child.'"', $html);
+        $this->assertMatchesRegularExpression('#Upcoming.*A coming class.*Registered.*Past and canceled.*A missed class.*No-show.*A dropped class.*Canceled.*cursor=nextPage#s', $part);
+        $this->assertSame(1, substr_count($part, '>A coming class</a>'), 'A registration coming up is not listed again under the past.');
+        $this->assertStringNotContainsString('Cancel my registration', $part);
+        $this->assertStringNotContainsString('/cancellation', $part);
+        $this->assertStringNotContainsString('data-testid="newPass', $part);
+        $this->assertSame(RegistrationsReader::PAGE, (int) $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations')[0]['query']['limit']);
+    }
+
+    public function test_appeal_opens_the_modal_on_the_childs_no_show_and_its_send_redraws_the_registrations(): void
+    {
+        $child = $this->signInAsGuardian();
+        $page = '/portal/profile/children/'.$child.'/registrations';
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
+        $part = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowChildRegistrations::LIST);
+        $modal = '/portal/noShows/'.A::id('missed').'/appeal?from=child&amp;personId='.$child;
+        $this->assertStringContainsString('href="http://localhost'.$modal.'" data-mh-modal="" data-mh-target="'.ShowChildRegistrations::LIST.'" data-testid="earlierAppeal">Appeal</a>', $part);
+
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::registration('missed', 'A missed class', self::noShow()));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'A missed class', self::ended())));
+        $this->get(html_entity_decode($modal))->assertOk()->assertSee('href="http://localhost'.$page.'" data-mh-modal-close>Cancel</a>', false)
+            ->assertSee('name="'.NoShowAppealForm::PERSON.'" value="'.$child.'"', false);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
+
+        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'child', 'personId' => $child], [], [], InPlace::fromModal(url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+
+        $this->assertSame(['reason' => 'They were sick.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
+        $this->drawAfresh();
+        $this->signInAsGuardian();
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'status' => 'pending']]))]));
+        $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="earlierAppealStatus">Appeal sent</span>', InPlace::part($html, ShowChildRegistrations::LIST));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html);
+    }
+
+    public function test_acknowledge_on_the_childs_warning_acts_in_place_and_redraws_the_registrations(): void
+    {
+        $child = $this->signInAsGuardian();
+        $page = '/portal/profile/children/'.$child.'/registrations';
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+            self::registration('missed', 'A missed class', self::noShow()),
+            self::registration('again', 'A class missed again', self::noShow(['step' => 2])),
+        ]));
+        $part = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowChildRegistrations::LIST);
+        $action = 'http://localhost'.$page.'/'.A::id('missed').'/noShowAcknowledgment';
+        $this->assertStringContainsString('action="'.$action.'" class="mt-1" data-mh-target="'.ShowChildRegistrations::LIST.'"', $part);
+        $this->assertSame(1, substr_count($part, 'data-testid="earlierAcknowledge"'), 'Only the first missed class is a warning to acknowledge.');
+        $acknowledged = self::registration('missed', 'A missed class', self::noShow(['acknowledgedAt' => A::MOMENT]));
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 200, $acknowledged);
+
+        $this->call('PUT', $action, [], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment'));
+        $this->drawAfresh();
+        $this->signInAsGuardian();
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$acknowledged]));
+        $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-testid="earlierAcknowledge"', InPlace::part($html, ShowChildRegistrations::LIST));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(AcknowledgeNoShow::DONE).'</div>', $html);
+    }
+
+    public function test_a_person_who_is_not_the_callers_child_is_not_found_and_their_list_is_not_asked(): void
+    {
+        $this->signInAsGuardian();
+        $other = A::id('otherChild');
+
+        $page = $this->get('/portal/profile/children/'.$other.'/registrations');
+
+        self::assertPortalPage($page, 404);
+        $page->assertSee('There is no such person among your children.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other.'/eventRegistrations'));
+    }
+
+    public function test_the_child_themselves_is_not_found_on_the_guardians_page_of_their_registrations(): void
+    {
+        $this->signInAsMember(['displayName' => self::CHILD]);
+
+        $page = $this->get('/portal/profile/children/'.$this->personId.'/registrations');
+
+        self::assertPortalPage($page, 404);
+        $page->assertSee('There is no such person among your children.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
+    }
+
+    public function test_a_child_the_server_no_longer_lets_the_guardian_read_is_answered_as_not_found_with_nothing_of_them(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 404, A::refusal('notFound', 'There is no such person.'));
+
+        $page = $this->get('/portal/profile/children/'.$child.'/registrations');
+
+        self::assertPortalPage($page, 404);
+        $page->assertSee('There is no such person among your children.');
+        $page->assertDontSee(self::CHILD);
+    }
+
+    public function test_the_child_page_and_my_registrations_lead_to_the_page_for_a_guardian_and_not_for_a_person_with_no_children(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => self::CHILD]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $link = 'href="http://localhost/portal/profile/children/'.$child.'/registrations"';
+
+        $this->get('/portal/profile/children/'.$child)->assertOk()->assertSee($link.' data-testid="childRegistrations">Registrations</a>', false);
+        $this->get('/portal/registrations')->assertOk()->assertSee('Your children\'s registrations:', false)
+            ->assertSee($link.' data-testid="childRegistrationsLink">'.self::CHILD.'</a>', false);
+
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->get('/portal/registrations')->assertOk()->assertDontSee('data-testid="childrenRegistrations"', false)->assertDontSee('/registrations" data-testid="childRegistrationsLink"', false);
+    }
+
+    public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void
+    {
+        $child = A::id('child');
+        $this->assertControlsDisabledNotLeftOut('/portal/profile/children/'.$child.'/registrations', [], function () use ($child): void {
+            $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [A::personSummary('child', self::CHILD)]]));
+            $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
+        });
+    }
+
+    /**
+     * Sign a member in whose own record names one child.
+     *
+     * @return string The child's id.
+     */
+    private function signInAsGuardian(): string
+    {
+        $guardianOf = ['guardianOf' => [A::personSummary('child', self::CHILD)]];
+        $this->signInAsMember($guardianOf);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, $guardianOf));
+
+        return A::id('child');
+    }
+
+    /**
+     * A moment some time from now, as the API writes one.
+     *
+     * @param  string  $relative  How far from now, as PHP reads it.
+     */
+    private static function at(string $relative): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify($relative)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * When the missed class met: three days ago.
+     */
+    private static function ended(): \DateTimeImmutable
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('-3 days')->setTime(18, 0);
+    }
+
+    /**
+     * The fields of a missed class: a no-show that counts as the warning, whose appeals close in four days,
+     * with no appeal on file.
+     *
+     * @param  array<string, mixed>  $noShow  Fields of its no-show in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function noShow(array $noShow = []): array
+    {
+        return [
+            'attendance' => 'noShow', 'eventStartsAt' => self::ended()->modify('-2 hours')->format('Y-m-d\TH:i:s\Z'),
+            'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
+        ];
+    }
+
+    /**
+     * One of the child's registrations as the server answers it to their guardian.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $title  Its event's title.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function registration(string $word, string $title, array $fields = []): array
+    {
+        return [
+            'id' => A::id($word),
+            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
+            'person' => A::personSummary('child', self::CHILD), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
+            'eventStartsAt' => self::at('-10 days'), 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            ...$fields,
+        ];
+    }
+
+    /**
+     * The appeal as appealNoShow answers it to the guardian.
+     *
+     * @return array<string, mixed>
+     */
+    private static function appeal(): array
+    {
+        return [
+            'id' => A::id('appeal'),
+            'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'person' => A::personSummary('child', self::CHILD),
+            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'A missed class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'status' => 'pending', 'reason' => 'They were sick.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+        ];
+    }
+}

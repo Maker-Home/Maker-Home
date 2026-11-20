@@ -35,7 +35,8 @@ use Psr\Clock\ClockInterface;
  *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
  *   back, from the event's terms, and what the registration rests on and what rests on it.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
- *   canceled ones included, a page at a time.
+ *   canceled ones included, a page at a time; and, the same way, a child's, for their guardian's page of
+ *   them ({@see ShowChildRegistrations}).
  *
  * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
  * from the terms the server states.
@@ -120,9 +121,22 @@ final readonly class RegistrationsReader
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->api->listPersonEventRegistrations($token->personId, cursor: $cursor, limit: self::PAGE);
+        $list = $this->of($token->personId, $cursor);
 
         return $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : $list;
+    }
+
+    /**
+     * A page of every registration of the person named, canceled ones included, as the server lists them
+     * to the person signed in: their own, or their child's, which the server gives a guardian while the
+     * child is under 18. Who may read them is the server's to say; its refusal is answered as it is.
+     *
+     * @param  string  $personId  The person whose registrations are read.
+     * @param  ?string  $cursor  The page's cursor; null for the first.
+     */
+    public function of(string $personId, ?string $cursor): RegistrationList|Refusal
+    {
+        return $this->api->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::PAGE);
     }
 
     /**

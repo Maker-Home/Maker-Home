@@ -11,6 +11,7 @@ use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Public\Events\Guests;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -42,7 +43,8 @@ use Psr\Clock\ClockInterface;
  * new pass ({@see ReissuePass}), in what is coming up or among the past, as the list of every registration
  * answers its `passIssuedAt` (EVT-33); it acts in place as a cancel does, and its row then says the new pass
  * is on its way, or its refusal. Making the calendar's address shows a secret
- * once, so it is a page of its own.
+ * once, so it is a page of its own. For a guardian, a line under the head leads to each child's
+ * registrations ({@see ShowChildRegistrations}), as their own record names their children.
  */
 final readonly class ShowRegistrations
 {
@@ -64,6 +66,7 @@ final readonly class ShowRegistrations
      * @param  WaitlistsReader  $waitlists  The waiting lists the person stands on.
      * @param  ClockInterface  $clock  Now, against each no-show's last day to appeal.
      * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
+     * @param  PortalPerson  $person  The children whose registrations the page leads to.
      */
     public function __construct(
         private RegistrationsReader $reader,
@@ -74,6 +77,7 @@ final readonly class ShowRegistrations
         private WaitlistsReader $waitlists,
         private ClockInterface $clock,
         private AdminFeedback $feedback,
+        private PortalPerson $person,
     ) {}
 
     /**
@@ -138,6 +142,7 @@ final readonly class ShowRegistrations
             'appeals' => $appeals,
             'passKeys' => $passKeys,
             'passSent' => ReissuePass::sentTo($this->feedback),
+            'children' => $this->person->children(),
         ])->render(), $status);
     }
 }

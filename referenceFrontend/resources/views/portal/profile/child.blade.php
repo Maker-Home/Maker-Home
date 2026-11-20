@@ -9,6 +9,8 @@
     to sign, Sign for {child} opens its page in the modal, and signing redraws the card
     (ShowChild::AGREEMENTS). A part already signed offers nothing. After it, the child's certifications
     (portal.profile.certifications), left out where the server does not let the guardian read them.
+    Beside Edit their details, Registrations leads to the page of the child's registrations
+    (portal.registrations.child).
 --}}
 @php
     $edit = route('portal.profile.child.edit', ['personId' => $child->id]);
@@ -17,6 +19,7 @@
     <div id="childHead" data-mh-part>
         <x-page-header :title="$child->displayName" :back="route('portal.profile')" back-label="Your profile">
             <x-slot:actions>
+                <a class="btn btn-outline-primary" href="{{ route('portal.profile.child.registrations', ['personId' => $child->id]) }}" data-testid="childRegistrations">Registrations</a>
                 <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowChild::DETAILS }}" data-testid="editDetails">Edit their details</a>
             </x-slot:actions>
         </x-page-header>

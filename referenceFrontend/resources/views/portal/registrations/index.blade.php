@@ -13,8 +13,9 @@
     others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
     $cancelKeys holds the idempotency key each cancel box carries, its own, by the registration's id. Between the two, where the person stands on a
     waiting list, the part "Waiting lists" (portal.registrations.waitlists). Then the card "Your calendar"
-    (portal.registrations.calendarFeed), with $madeAddress where an address was just made. Under a past
-    no-show's state, Appeal where $appeals offers it, which opens the appeal's form in the modal and redraws
+    (portal.registrations.calendarFeed), with $madeAddress where an address was just made. Under the head,
+    for a guardian, the line "Your children's registrations" with a link to each child's ($children).
+    Each past and canceled one is a row of portal.registrations.earlierRow. Under a past no-show's state, Appeal where $appeals offers it, which opens the appeal's form in the modal and redraws
     the past and canceled ones when it closes (ShowRegistrations::EARLIER), or the appeal's status in words
     once one is on file (EVT-22). On a registration not canceled that the server says has a working class
     pass, Send a new pass (portal.registrations.newPass, EVT-33), with $passKeys and $passSent; the pass
@@ -24,18 +25,20 @@
     canceled ones, the parts ShowRegistrations::CANCELED, and its refusal is drawn at the top of what is
     coming up.
 --}}
-@use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Portal\Registrations\CancelRegistration')
 @use('App\Http\Controllers\Portal\Registrations\RegistrationsReader')
 @use('App\Http\Controllers\Portal\Registrations\ShowRegistrations')
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Portal\AttendanceWords')
 @use('App\Support\Portal\OnItsWayWords')
-@inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.portal :title="ShowRegistrations::TITLE">
     <x-page-header :title="ShowRegistrations::TITLE" />
     @include('admin.shared.done')
+    @if ($children !== [])
+        <p class="mb-3" data-testid="childrenRegistrations">Your children's registrations:
+            @foreach ($children as $child)<a href="{{ route('portal.profile.child.registrations', ['personId' => $child->id]) }}" data-testid="childRegistrationsLink">{{ $child->name }}</a>@if (! $loop->last), @endif @endforeach
+        </p>
+    @endif
 
     <x-card title="Upcoming" id="comingTitle" part="comingList" testid="comingRegistrations" class="mb-3" flush>
         @if (CancelRegistration::refusalOf($faults) !== null)
@@ -97,19 +100,7 @@
         @else
             <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
                 @foreach ($earlier as $registration)
-                    <tr data-testid="earlierRegistration">
-                        <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])</td>
-                        <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
-                        <td>{{ RegistrationsReader::stateWords($registration->state) }}@if (RegistrationsReader::refundOwedWords($registration) !== null)<span class="d-block text-secondary" data-testid="earlierRefundOwed">{{ RegistrationsReader::refundOwedWords($registration) }}</span>@endif @foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach
-                            @if ($appeals[$registration->id]['offered'] ?? false)
-                                <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER }}" data-testid="earlierAppeal">Appeal</a>
-                            @elseif (($appeals[$registration->id]['status'] ?? null) !== null)
-                                <span class="d-block text-secondary" data-testid="earlierAppealStatus">{{ $appeals[$registration->id]['status'] }}</span>
-                            @endif
-                            @include('portal.registrations.newPass', ['registrationId' => $registration->id])
-                        </td>
-                        <td>{{ $moments->show($registration->createdAt) }}</td>
-                    </tr>
+                    @include('portal.registrations.earlierRow', ['appealCarried' => [], 'acknowledge' => []])
                 @endforeach
             </x-table>
         @endif
