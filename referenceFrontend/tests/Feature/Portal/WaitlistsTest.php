@@ -116,7 +116,8 @@ final class WaitlistsTest extends PortalTestCase
     private static function entry(string $word, string $eventWord, string $title, string $state, ?int $position, ?\DateTimeImmutable $offerEnds = null): array
     {
         return array_filter([
-            'id' => A::id($word), 'eventId' => A::id($eventWord), 'eventTitle' => $title, 'quantity' => 1, 'state' => $state,
+            'id' => A::id($word),
+            'etag' => '"r552d9f67c7ca103826d60772145f7678"', 'eventId' => A::id($eventWord), 'eventTitle' => $title, 'quantity' => 1, 'state' => $state,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'position' => $position,
             'offerExpiresAt' => $offerEnds?->format(C::MOMENT), 'offerShared' => $offerEnds === null ? null : false,
             'createdAt' => A::MOMENT, 'endedAt' => $state === 'left' ? A::MOMENT : null,

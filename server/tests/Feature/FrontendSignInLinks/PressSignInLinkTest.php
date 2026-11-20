@@ -9,6 +9,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
+use Tests\ApiTestCase;
 
 /**
  * The operation pressSignInLink (docs/design.md SEC-20, SEC-32, R96): the press signs in the browser that
@@ -29,7 +30,7 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
         $response = $this->press($handle);
 
         $response->assertStatus(200);
-        $this->assertSame(['state' => 'signedIn'], $response->json());
+        $this->assertSame(['state' => 'signedIn'], ApiTestCase::withoutTags($response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertNotSame($handle, $this->handleOf($response), 'A sign-in gives a new handle.');
         $this->assertFalse($this->hasRow($handle), 'The old handle names nothing now.');

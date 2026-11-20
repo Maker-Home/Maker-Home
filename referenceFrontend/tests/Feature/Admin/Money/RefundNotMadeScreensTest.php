@@ -146,7 +146,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $payment = M::payment('failed', ['amount' => M::money(5000), 'paidLines' => [M::paidLine('invoice', 'line', 2500), M::paidLine('invoice', 'other', 2500)]]);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('failed'), 200, $payment);
-        $item = [...self::item('failed', 'refundFailed'), 'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(3500), 'cause' => 'refundFailed',
+        $item = ['etag' => '"r4eb557841f1b43b9baec3023e85f5a26"', ...self::item('failed', 'refundFailed'), 'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(3500), 'cause' => 'refundFailed',
             'lines' => [['lineId' => A::id('line'), 'owed' => M::money(1500)], ['lineId' => A::id('other'), 'owed' => M::money(2000)]]]];
         $this->api->answer('GET', self::ITEMS, 200, A::list([$item]));
         $query = 'lines%5B'.A::id('line').'%5D=1500&amp;lines%5B'.A::id('other').'%5D=2000';
@@ -326,7 +326,8 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     private static function item(string $word, string $cause): array
     {
         return [
-            'id' => A::id($word), 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id($word)],
+            'id' => A::id($word),
+            'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id($word), 'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],

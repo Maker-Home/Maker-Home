@@ -37,7 +37,7 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
      */
     private function purchaseCheckout(string $state): array
     {
-        return [...$this->checkout($state, null, null, true), 'purpose' => 'purchase', 'purchaseId' => A::id('purchase')];
+        return ['etag' => '"r474deacb3ec33a6a1cedc0c0e1e6f4c5"', ...$this->checkout($state, null, null, true), 'purpose' => 'purchase', 'purchaseId' => A::id('purchase')];
     }
 
     public function test_a_purchases_checkout_paid_goes_straight_back_to_the_purchases_page(): void

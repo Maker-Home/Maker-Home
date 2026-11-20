@@ -14,11 +14,13 @@ final readonly class PersonInstructorPay
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  list<Money>  $waiting  The lines that wait for approval, added up for each currency.
      * @param  list<Money>  $due  The approved lines on no payment that stands, added up for each currency: what is owed and not paid yet.
      * @param  list<Money>  $paidInYear  The lines of the payments that stand whose day paid falls in the year, added up for each currency.
      */
     public function __construct(
+        public string $etag,
         public array $waiting,
         public array $due,
         public array $paidInYear,
@@ -34,6 +36,7 @@ final readonly class PersonInstructorPay
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             waiting: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'waiting'))),
             due: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'due'))),
             paidInYear: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'paidInYear'))),
@@ -48,6 +51,7 @@ final readonly class PersonInstructorPay
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['waiting'] = array_map(static fn (Money $item): array => $item->toArray(), $this->waiting);
         $fields['due'] = array_map(static fn (Money $item): array => $item->toArray(), $this->due);
         $fields['paidInYear'] = array_map(static fn (Money $item): array => $item->toArray(), $this->paidInYear);

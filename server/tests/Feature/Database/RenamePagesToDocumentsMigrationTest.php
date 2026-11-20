@@ -9,6 +9,7 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\TestCase;
 use Tests\TestRun;
@@ -71,8 +72,8 @@ final class RenamePagesToDocumentsMigrationTest extends TestCase
                 'pages' => 'documents', 'page_versions' => 'document_versions', 'page_files' => 'document_files', 'page_version_files' => 'document_version_files',
                 'page' => 'document', 'pageVersion' => 'documentVersion', 'pageFile' => 'documentFile', 'pageVersionFile' => 'documentVersionFile',
                 'messages.page.read' => 'messages.document.read', 'messages.page.viewAll' => 'messages.document.viewAll', 'messages.page.manage' => 'messages.document.manage',
-            ], array_slice($named, 0, 11, true));
-            $this->assertSame(['listPages' => 'listDocuments', 'createPage' => 'createDocument', 'removePageFile' => 'removeDocumentFile'], array_intersect_key($named, ['listPages' => true, 'createPage' => true, 'removePageFile' => true]));
+            ], ApiTestCase::withoutTags(array_slice($named, 0, 11, true)));
+            $this->assertSame(['listPages' => 'listDocuments', 'createPage' => 'createDocument', 'removePageFile' => 'removeDocumentFile'], ApiTestCase::withoutTags(array_intersect_key($named, ['listPages' => true, 'createPage' => true, 'removePageFile' => true])));
             $this->assertCount(27, $named, 'Four tables, four types of record, three permissions and sixteen operations.');
             $this->assertEquals($entries, DB::select('SELECT * FROM audit_entries WHERE id <= ? ORDER BY id', [$last]), 'No entry written before differs.');
 
@@ -82,7 +83,7 @@ final class RenamePagesToDocumentsMigrationTest extends TestCase
             $this->assertSame([
                 ['id' => $ids['first'], 'number' => 1, 'title' => 'Shop rules', 'body' => 'Wear glasses.', 'audience_set' => 'goodStanding'],
                 ['id' => $ids['second'], 'number' => 2, 'title' => 'Shop rules', 'body' => 'Wear glasses and boots.', 'audience_set' => 'goodStanding'],
-            ], $versions);
+            ], ApiTestCase::withoutTags($versions));
             $file = $this->row('document_files', 'FileOldShape0000000001');
             $this->assertSame([$ids['file'], $ids['page'], 'plan.png', $ids['stored']], [$file->id, $file->document_id, $file->name, $file->stored_file_id]);
             $held = $this->row('document_version_files', 'HeldOldShape0000000001');

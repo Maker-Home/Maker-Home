@@ -13,6 +13,7 @@ use App\Models\Memberships\MembershipPeriod;
 use App\Support\Memberships\NewMembership;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PrintedCodeFixture;
+use Tests\ApiTestCase;
 
 /**
  * An item of the Leaving queue through the API (docs/design.md MEM-19, QUE-2): it is about the person,
@@ -39,9 +40,9 @@ final class LeavingQueueItemsTest extends QueuesTestCase
         $item = $this->itemsOf(QueueKey::Leaving, $worker['headers'])[$person->public_id] ?? null;
 
         $this->assertNotNull($item, 'The person is an item.');
-        $this->assertSame(['type' => 'person', 'id' => $person->public_id], $item['record']);
+        $this->assertSame(['type' => 'person', 'id' => $person->public_id], ApiTestCase::withoutTags($item['record']));
         $this->assertSame($person->public_id, $item['person']['id'] ?? null);
-        $this->assertSame([['type' => HeldType::PrintedCode->value, 'count' => 2]], $item['held']);
+        $this->assertSame([['type' => HeldType::PrintedCode->value, 'count' => 2]], ApiTestCase::withoutTags($item['held']));
         $other = $this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])[$minor->public_id] ?? null;
         $this->assertNotNull($other);
         $this->assertArrayHasKey('held', $other);

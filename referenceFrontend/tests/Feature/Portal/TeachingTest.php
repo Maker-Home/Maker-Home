@@ -79,7 +79,7 @@ final class TeachingTest extends PortalTestCase
         $event = C::event($word, $title, $starts, [
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => $mayTake, 'restsOn' => [], 'heldUp' => []],
-            'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], $meetings);
         if ($mayTake) {
             $event['registeredCount'] = 8;
@@ -88,7 +88,7 @@ final class TeachingTest extends PortalTestCase
             }
         }
 
-        return [...$event, ...$fields];
+        return ['etag' => '"r2ae9fdeec76eaae25a88f428cc7e582b"', ...$event, ...$fields];
     }
 
     /**
@@ -102,7 +102,8 @@ final class TeachingTest extends PortalTestCase
     private static function registrant(string $word, string $name, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
+            'id' => A::id($word),
+            'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r9e5ea0774cafba493242eb7c0b664d97"', 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
@@ -121,7 +122,8 @@ final class TeachingTest extends PortalTestCase
         $at = CarbonImmutable::now('UTC')->setTime(11, 2)->format(C::MOMENT);
 
         return [
-            'id' => A::id($registrationWord.'C'), 'meetingId' => $meetingId, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'name' => $name],
+            'id' => A::id($registrationWord.'C'),
+            'etag' => '"r733e82b222b85742d03e1ca3e5a16f23"', 'meetingId' => $meetingId, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'etag' => '"r88eeeb9d1ea60f7469142ec66ecaa4b3"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
@@ -218,7 +220,8 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching(false);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([[
-            'id' => A::id('wood'), 'name' => 'Woodshop basics', 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'id' => A::id('wood'),
+            'etag' => '"r8240fc8ef7454fab03d501c4b47eea88"', 'name' => 'Woodshop basics', 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'waiverAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
@@ -349,7 +352,8 @@ final class TeachingTest extends PortalTestCase
     {
         $this->signInTeaching(false);
         $registration = static fn (string $word, string $title, array $fields): array => [
-            'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'id' => A::id($word),
+            'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null, 'createdAt' => A::MOMENT,
             'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null,
             'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, ...$fields,
@@ -434,7 +438,7 @@ final class TeachingTest extends PortalTestCase
             self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
         ], [
             self::checkIn('amy', 'Amy Arrived', $meeting, ['late' => true]),
-            self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+            self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
         ]);
 
         $page = $this->get(self::card())->assertOk();
@@ -490,7 +494,7 @@ final class TeachingTest extends PortalTestCase
                 self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
             ], [
                 self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 3, 'late' => false]),
-                self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+                self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
             ]);
         };
 
@@ -537,7 +541,7 @@ final class TeachingTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'name' => 'Router table']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'earnedCertifications' => $granted]), self::registrant('dan', 'Dan Coming')];
         $checkIns = [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('cat', 'Cat Completed', $meeting)];
@@ -562,7 +566,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'name' => 'Router table'], ['id' => A::id('saw'), 'name' => 'Table saw']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"r98f1733a8e92ec0ace5edbf87a755df0"', 'name' => 'Table saw']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $cat = self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'earnedCertifications' => [$granted[1]]]);
@@ -716,7 +720,7 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
         $script = function (bool $mayTake) use ($meeting): void {
-            $event = $this->tonightWithGuests(['grantedCertifications' => [['id' => A::id('router'), 'name' => 'Router table']]]);
+            $event = $this->tonightWithGuests(['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']]]);
             $event['yours']['mayTakeAttendance'] = $mayTake;
             $this->scriptRoster($event, [
                 self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3]),
@@ -724,7 +728,7 @@ final class TeachingTest extends PortalTestCase
                 self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
             ], [
                 self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2]),
-                self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+                self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
             ]);
         };
         $drawn = static function (\Closure $get) use ($script): array {
@@ -847,7 +851,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'name' => 'Router table']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $done = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'earnedCertifications' => $granted]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $done);

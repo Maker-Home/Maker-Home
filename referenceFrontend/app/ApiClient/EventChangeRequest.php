@@ -15,6 +15,7 @@ final readonly class EventChangeRequest
      * The fields, as the contract names them.
      *
      * @param  string  $id  The request's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  EventChangeRequestEvent  $event  The class it is about.
      * @param  PersonSummary|null  $requestedBy  Who asked; left out to a caller who may not see their name.
      * @param  EventChangeRequestType|string  $type  Move or cancel.
@@ -30,6 +31,7 @@ final readonly class EventChangeRequest
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public EventChangeRequestEvent $event,
         public ?PersonSummary $requestedBy,
         public EventChangeRequestType|string $type,
@@ -55,6 +57,7 @@ final readonly class EventChangeRequest
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             event: EventChangeRequestEvent::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             requestedBy: ($data['requestedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['requestedBy'] ?? null)),
             type: Decode::caseOrValue(EventChangeRequestType::class, Decode::asString(Decode::field($data, 'type'))),
@@ -79,6 +82,7 @@ final readonly class EventChangeRequest
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['event'] = $this->event->toArray();
         $fields['requestedBy'] = $this->requestedBy === null ? null : $this->requestedBy->toArray();
         $fields['type'] = ($this->type instanceof EventChangeRequestType ? $this->type->value : $this->type);

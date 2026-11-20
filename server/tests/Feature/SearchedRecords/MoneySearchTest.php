@@ -31,6 +31,7 @@ use App\Support\Memberships\Money;
 use App\Support\Search\SearchDocument;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -66,7 +67,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
             'title' => ['text' => 'Odette '.ucfirst($surname), 'marks' => []],
             'detail' => ['text' => LedgerAmounts::words(new Money(2000, $currency)).', '.LedgerAmounts::words(new Money(1500, $currency)).' owed, created on '.$raisedOn, 'marks' => []],
             'past' => false,
-        ], $this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]);
+        ], ApiTestCase::withoutTags($this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]));
 
         foreach ($this->app->make(LedgerReader::class)->linesOf($invoice) as $line) {
             $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Raised by mistake.', ActedBy::system()));

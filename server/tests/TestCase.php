@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Services\Audit\MigrationWindow;
+use App\Services\Contract\DeclaredTypes;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RecordTag;
+use App\Support\Contract\OutgoingWebhooks;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
+use Illuminate\Routing\Router;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Support\Database\TableCounts;
@@ -63,6 +68,11 @@ abstract class TestCase extends LaravelTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // A test adds routes of its own, so its version tags read the routes the test has, where a request
+        // reads the map generated from the application's ({@see RecordTag::fromMap()}); the committed map is
+        // held to what the application's routes give.
+        $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromRoutes($app->make(Router::class), $app->make(OperationDeclarations::class), $app->make(DeclaredTypes::class), $app->make(OutgoingWebhooks::class)));
 
         // Each test's application has its own connections; close them with it, or a long run holds one
         // for every test and the server runs out.

@@ -26,6 +26,7 @@ use App\Support\RateLimits\RateLimitTarget;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\NoShows\CountingTargets;
 
 /**
@@ -63,7 +64,7 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
         $sent = $this->sentTo($member);
         $this->assertCount(2, $sent, 'Each call hands it over, under one cause.');
         $this->assertSame($address, $sent[0]['target']->recipient->email);
-        $this->assertSame(['day' => $this->dayOf($block)], $sent[0]['target']->parameters);
+        $this->assertSame(['day' => $this->dayOf($block)], ApiTestCase::withoutTags($sent[0]['target']->parameters));
         $this->assertCount(1, array_unique(array_column($sent, 'origin')), 'One cause on one day, so the notifier sends it once.');
         $this->travelTo(now()->addDay());
         $this->buy($event, $this->nonmember(['email' => $address]));
@@ -153,7 +154,7 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
     private function assertRefused(TestResponse $response): void
     {
         $this->assertSame(422, $response->getStatusCode(), (string) $response->getContent());
-        $this->assertSame(['code' => 'emailRefused', 'message' => self::ADDRESS_WORDS, 'devMessage' => self::ADDRESS_WORDS, 'fields' => ['email' => self::ADDRESS_WORDS]], $response->json('error'));
+        $this->assertSame(['code' => 'emailRefused', 'message' => self::ADDRESS_WORDS, 'devMessage' => self::ADDRESS_WORDS, 'fields' => ['email' => self::ADDRESS_WORDS]], ApiTestCase::withoutTags($response->json('error')));
     }
 
     /**

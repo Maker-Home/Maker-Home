@@ -15,6 +15,7 @@ final readonly class LogEntry
      * The fields, as the contract names them.
      *
      * @param  string  $id  The line's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $at  When it was logged.
      * @param  LogLevel|string  $level  Its level.
      * @param  string  $message  The message.
@@ -23,6 +24,7 @@ final readonly class LogEntry
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public \DateTimeImmutable $at,
         public LogLevel|string $level,
         public string $message,
@@ -41,6 +43,7 @@ final readonly class LogEntry
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             at: Decode::asMoment(Decode::field($data, 'at')),
             level: Decode::caseOrValue(LogLevel::class, Decode::asString(Decode::field($data, 'level'))),
             message: Decode::asString(Decode::field($data, 'message')),
@@ -58,6 +61,7 @@ final readonly class LogEntry
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['at'] = Decode::moment($this->at);
         $fields['level'] = ($this->level instanceof LogLevel ? $this->level->value : $this->level);
         $fields['message'] = $this->message;

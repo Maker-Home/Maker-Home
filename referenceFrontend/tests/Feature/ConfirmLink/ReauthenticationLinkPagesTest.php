@@ -268,7 +268,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
      */
     private function formWaits(string $method = 'POST', string $path = self::FORM_PATH): string
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $this->reauthenticationId, 'action' => 'Create a personal access token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $this->reauthenticationId, 'etag' => '"r9075cd390d65cda2999ac4a37366cba4"', 'action' => 'Create a personal access token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
         $request = Request::create($path, $method, $method === 'GET' ? [] : ['name' => 'Door script']);
         $request->setLaravelSession($this->app->make('session.store'));
         app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'makePersonalToken', ['personId' => $this->personId], $request);

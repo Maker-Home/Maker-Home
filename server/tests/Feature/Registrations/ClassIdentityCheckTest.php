@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
@@ -120,7 +121,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $refused = $this->mark($registration, $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
 
         $this->assertSame('You can\'t mark this person completed until their ID check is on record. An admin records it.', $refused->json('error.message'));
-        $this->assertSame([['id' => $required->public_id, 'name' => $required->name]], $refused->json('error.certifications'));
+        $this->assertSame([['id' => $required->public_id, 'name' => $required->name]], ApiTestCase::withoutTags($refused->json('error.certifications')));
         $this->assertArrayNotHasKey('identityCheck', $this->rowOf($event, $registration, $as));
         $this->assertArrayNotHasKey('asksIdentityCheck', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json());
         [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPersonView]);
@@ -210,7 +211,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->app->make(IdentityChecks::class)->record($people[0], IdentityDocumentType::Passport, ActedBy::person($checker));
         $one = $this->submit($event, $this->live($teacher))->assertStatus(422);
         $this->assertSame('You can\'t submit attendance while a person marked completed has no ID check on record. Clear the mark, or ask an admin to record the check.', $one->json('error.message'));
-        $this->assertSame([['id' => $registrations[1]->public_id, 'person' => ['id' => $people[1]->public_id, 'name' => $people[1]->display_name]]], $one->json('error.registrations'));
+        $this->assertSame([['id' => $registrations[1]->public_id, 'person' => ['id' => $people[1]->public_id, 'name' => $people[1]->display_name]]], ApiTestCase::withoutTags($one->json('error.registrations')));
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at, 'Nothing is submitted.');
         $this->app->make(IdentityChecks::class)->record($people[1], IdentityDocumentType::IdCard, ActedBy::person($checker));
         $this->submit($event, $this->live($teacher))->assertStatus(200);

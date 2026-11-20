@@ -44,7 +44,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}', $read->getContent());
+        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}', $read->getContent());
     }
 
     public function test_a_readers_key_is_answered_its_hardware_whole_with_its_words_byte_for_byte(): void
@@ -58,7 +58,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","type":"reader","credentialTypes":["printedCode","badge","classPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","setUpExpiresAt":null,"lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"pointedAt":null,"key":null,"addedBy":null}}', $read->getContent());
+        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","etag":'.json_encode((string) $read->json('hardware.etag')).',"name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","type":"reader","credentialTypes":["printedCode","badge","classPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","setUpExpiresAt":null,"lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"pointedAt":null,"key":null,"addedBy":null}}', $read->getContent());
         $this->assertNotNull($read->json('hardware.lastSeenAt'), 'The read is a call of the key, and is seen.');
         foreach (['heartbeat', 'saysItIs', 'place'] as $gone) {
             $this->assertArrayNotHasKey($gone, (array) $read->json('hardware'));
@@ -144,8 +144,8 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
-        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
-        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
+        $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
+        $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
         $this->assertSame(['layout', 'values'], array_keys($schemas['components']['schemas']['hardwareScreen']['properties']));
         $content = (string) $read->getContent();
         foreach ([$admin['personId'], $made['id'], 'Another key', $this->address] as $absent) {

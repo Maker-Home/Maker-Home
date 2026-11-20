@@ -224,7 +224,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
      */
     private static function state(string $state, ?string $pausedAt = null, ?string $pauseCause = null): array
     {
-        return ['state' => $state, 'challenge' => null, 'pausedAt' => $pausedAt, 'pauseCause' => $pauseCause];
+        return ['etag' => '"re187e936001be638fbb6ebaa51421617"', 'state' => $state, 'challenge' => null, 'pausedAt' => $pausedAt, 'pauseCause' => $pauseCause];
     }
 
     /**
@@ -235,7 +235,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
      */
     private static function pause(string $reason): array
     {
-        return ['id' => A::id('pause'), 'cause' => 'byHand', 'reason' => $reason, 'pausedAt' => A::MOMENT];
+        return ['id' => A::id('pause'), 'etag' => '"rd91815226012655204f388256e07529f"', 'cause' => 'byHand', 'reason' => $reason, 'pausedAt' => A::MOMENT];
     }
 
     /**
@@ -249,6 +249,6 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
      */
     private static function alert(string $source, ?string $subject, ?array $payer, string $reached): array
     {
-        return ['source' => $source, 'subject' => $subject, 'payer' => $payer, 'starts' => 0, 'attempts' => 7, 'declines' => 6, 'reached' => $reached, 'firstAt' => A::MOMENT, 'lastAt' => A::MOMENT];
+        return ['etag' => '"rb1905f9b336ef856252317f5e03e7833"', 'source' => $source, 'subject' => $subject, 'payer' => $payer, 'starts' => 0, 'attempts' => 7, 'declines' => 6, 'reached' => $reached, 'firstAt' => A::MOMENT, 'lastAt' => A::MOMENT];
     }
 }

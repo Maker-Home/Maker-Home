@@ -10,6 +10,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Providers\SignInServiceProvider;
 use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\PageRequest;
+use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyCall;
 
@@ -597,19 +598,21 @@ TEXT;
                         'checkIn' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'waiverSigners', 'late', 'leftEarly', 'credentialType'],
+                            'required' => ['id', RecordTag::FIELD, 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'waiverSigners', 'late', 'leftEarly', 'credentialType'],
                             'description' => 'For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The check-in\'s id.'],
+                                RecordTag::FIELD => ['type' => 'string', 'description' => RecordTag::DESCRIPTION],
                                 'meetingId' => ['type' => 'string', 'description' => 'The meeting.'],
                                 'eventRegistrationId' => ['type' => 'string', 'description' => 'The registration.'],
                                 'person' => [
                                     'type' => 'object',
                                     'additionalProperties' => false,
-                                    'required' => ['id', 'name'],
+                                    'required' => ['id', RecordTag::FIELD, 'name'],
                                     'description' => 'Who is registered.',
                                     'properties' => [
                                         'id' => ['type' => 'string', 'description' => 'The person\'s id.'],
+                                        RecordTag::FIELD => ['type' => 'string', 'description' => RecordTag::DESCRIPTION],
                                         'name' => ['type' => 'string', 'description' => 'Their name.'],
                                     ],
                                 ],

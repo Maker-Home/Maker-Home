@@ -278,9 +278,10 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $money = C::money(3500);
 
         return [
-            'id' => $this->purchaseId, 'type' => 'eventRegistration', 'state' => 'open',
+            'id' => $this->purchaseId,
+            'etag' => '"r38d35d659da32bb4978e63758cba4437"', 'type' => 'eventRegistration', 'state' => 'open',
             'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
-            'subject' => ['type' => 'event', 'id' => $this->eventId, 'name' => 'Sample class'],
+            'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r1cdc15bfd169b1b177224610c9847d5d"', 'name' => 'Sample class'],
             'quantity' => 1,
             'price' => ['lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],

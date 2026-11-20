@@ -15,11 +15,13 @@ final readonly class ClassSummary
      * The fields, as the contract names them.
      *
      * @param  string  $id  The class's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title.
      * @param  \DateTimeImmutable|null  $startsAt  When its first meeting starts; null for a class with no meeting.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $title,
         public ?\DateTimeImmutable $startsAt,
     ) {}
@@ -35,6 +37,7 @@ final readonly class ClassSummary
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             startsAt: (Decode::field($data, 'startsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startsAt')),
         );
@@ -49,6 +52,7 @@ final readonly class ClassSummary
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['startsAt'] = $this->startsAt === null ? null : Decode::moment($this->startsAt);
 

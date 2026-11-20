@@ -93,7 +93,8 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [[
-            'id' => 'QueueItem000000000000001', 'type' => 'hook.deliver', 'state' => 'failed', 'attempts' => 3, 'nextAttemptAt' => null,
+            'id' => 'QueueItem000000000000001',
+            'etag' => '"r8c4b66faf3727d290d568cb6ec35c0bb"', 'type' => 'hook.deliver', 'state' => 'failed', 'attempts' => 3, 'nextAttemptAt' => null,
             'lastError' => 'The address answered 500.', 'requestId' => 'Request0000000000000000001', 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
         ]], 'nextCursor' => null]);
 
@@ -212,6 +213,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         return [
             'id' => 'Line000000000000000000001',
+            'etag' => '"rb4aaec88fe9aefac1fed8be35907f747"',
             'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
             'level' => 'warning',
             'message' => 'A delivery was retried <b>later</b>',

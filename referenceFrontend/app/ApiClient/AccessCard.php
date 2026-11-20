@@ -15,6 +15,7 @@ final readonly class AccessCard
      * The fields, as the contract names them.
      *
      * @param  string  $id  The card's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  The person it is assigned to.
      * @param  string  $name  What it is listed by.
      * @param  \DateTimeImmutable  $assignedAt  When it was assigned.
@@ -24,6 +25,7 @@ final readonly class AccessCard
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $personId,
         public string $name,
         public \DateTimeImmutable $assignedAt,
@@ -43,6 +45,7 @@ final readonly class AccessCard
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             name: Decode::asString(Decode::field($data, 'name')),
             assignedAt: Decode::asMoment(Decode::field($data, 'assignedAt')),
@@ -61,6 +64,7 @@ final readonly class AccessCard
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['personId'] = $this->personId;
         $fields['name'] = $this->name;
         $fields['assignedAt'] = Decode::moment($this->assignedAt);

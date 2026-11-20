@@ -219,8 +219,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'state' => 'partPaid', 'paid' => M::money(1000), 'owed' => M::money(500), 'tax' => M::money(105),
             'lines' => [M::invoiceLine('line', 1500, ['paid' => M::money(1000), 'owed' => M::money(500), 'state' => 'partPaid', 'adjusted' => M::money(0),
-                'taxes' => [['id' => A::id('tax'), 'name' => 'Sales tax', 'rateMillionths' => 70000, 'amount' => M::money(105)]],
-                'adjustments' => [['id' => A::id('adjust'), 'type' => 'waive', 'amount' => M::money(200), 'reason' => 'Already cracked.', 'createdAt' => A::MOMENT]]])],
+                'taxes' => [['id' => A::id('tax'), 'etag' => '"r12cfac1f7545610d3b46fe9899f155cd"', 'name' => 'Sales tax', 'rateMillionths' => 70000, 'amount' => M::money(105)]],
+                'adjustments' => [['id' => A::id('adjust'), 'etag' => '"r076d36eaab9888adf59c4efd946edf82"', 'type' => 'waive', 'amount' => M::money(200), 'reason' => 'Already cracked.', 'createdAt' => A::MOMENT]]])],
             'payments' => [['paymentId' => A::id('payment'), 'reference' => 'P-PAYMEN', 'method' => 'cash', 'receivedOn' => M::DAY, 'amount' => M::money(1000)]],
         ]));
 
@@ -264,7 +264,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
-            'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'legalName' => 'Former Payer'],
+            'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'etag' => '"rb80302d638b6580683f9357cafd6ee14"', 'legalName' => 'Former Payer'],
         ]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
@@ -276,7 +276,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
-            'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'legalName' => 'Former Payer'], 'state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0),
+            'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'etag' => '"rb80302d638b6580683f9357cafd6ee14"', 'legalName' => 'Former Payer'], 'state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0),
         ]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
@@ -297,7 +297,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_that_did_not_pass_to_a_new_payer_says_nothing_of_it(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'legalName' => 'Sample Payer']]));
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Payer']]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
@@ -309,7 +309,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER, self::ZONE);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
-            'previous' => ['id' => A::id('before'), 'name' => 'I-BEFORE'], 'next' => null,
+            'etag' => '"r5e60bd7bdb58f0dcdacfb596dd0b09fe"',
+            'previous' => ['id' => A::id('before'), 'etag' => '"rda7bc929732e02dc8155fc071769aad8"', 'name' => 'I-BEFORE'], 'next' => null,
             'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
         ]);
         $from = '/admin/invoices?state=open&overdue=no&raisedFrom=2030-01-01&personId='.A::id('payer').'&cursor=pageTwo';
@@ -332,7 +333,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'owed' => M::money(0)]));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['etag' => '"r1e506f3e688e160b702937aaab4cc2ed"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('/admin/invoices?state=open'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }
@@ -507,7 +508,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     private static function savedView(string $word, array $parameters): array
     {
         return [
-            'id' => A::id($word), 'reportKey' => 'invoiceList', 'name' => 'Unpaid and late', 'groupBy' => null, 'parameters' => $parameters,
+            'id' => A::id($word),
+            'etag' => '"r0c3cb848dcc14bf0a8246b7740719a95"', 'reportKey' => 'invoiceList', 'name' => 'Unpaid and late', 'groupBy' => null, 'parameters' => $parameters,
             'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

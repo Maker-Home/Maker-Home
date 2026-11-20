@@ -14,6 +14,7 @@ final readonly class BillerSwitch
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  MembershipSummary  $membership  The membership.
      * @param  PersonSummary  $payer  Who pays for it: the household's payer for a household's membership.
      * @param  MembershipBiller|string  $billedBy  Who bills it now.
@@ -30,6 +31,7 @@ final readonly class BillerSwitch
      * @param  list<BillerSwitchSourcePayment>  $sourcePaymentsSinceSwitch  The payments of its payer an import brought, received on or after the switch day, in the order received; empty while the source bills it.
      */
     public function __construct(
+        public string $etag,
         public MembershipSummary $membership,
         public PersonSummary $payer,
         public MembershipBiller|string $billedBy,
@@ -56,6 +58,7 @@ final readonly class BillerSwitch
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             membership: MembershipSummary::fromArray(Decode::asObject(Decode::field($data, 'membership'))),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             billedBy: Decode::caseOrValue(MembershipBiller::class, Decode::asString(Decode::field($data, 'billedBy'))),
@@ -81,6 +84,7 @@ final readonly class BillerSwitch
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['membership'] = $this->membership->toArray();
         $fields['payer'] = $this->payer->toArray();
         $fields['billedBy'] = ($this->billedBy instanceof MembershipBiller ? $this->billedBy->value : $this->billedBy);

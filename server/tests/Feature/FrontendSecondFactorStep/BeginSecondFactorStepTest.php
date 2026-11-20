@@ -7,6 +7,7 @@ namespace Tests\Feature\FrontendSecondFactorStep;
 use App\Services\SignInPages\Passwords;
 use App\Support\FirstParty\FirstPartyCall;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Beginning the step after the first factor on a first-party frontend (docs/design.md SEC-2, SEC-59,
@@ -25,7 +26,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $begun = $this->begin($handle);
 
         $begun->assertStatus(200);
-        $this->assertSame(['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false], $begun->json());
+        $this->assertSame(['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false], ApiTestCase::withoutTags($begun->json()));
         $this->assertSame('no-store', $begun->headers->get('Cache-Control'), 'The answer is not stored on the way.');
         $this->assertSame($handle, $this->handleOf($begun), 'The browser keeps its handle.');
         $this->assertSame([], $this->sessionsOf($made['person']));
@@ -59,7 +60,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $begun = $this->begin($handle);
 
         $begun->assertStatus(200);
-        $this->assertSame(['state' => 'secondFactorNeeded', 'ways' => ['recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => true], $begun->json());
+        $this->assertSame(['state' => 'secondFactorNeeded', 'ways' => ['recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => true], ApiTestCase::withoutTags($begun->json()));
     }
 
     public function test_with_no_sign_in_waiting_the_step_has_ended(): void
@@ -105,7 +106,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $begun = $this->begin($handle, 'link');
 
         $begun->assertStatus(200);
-        $this->assertSame(['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false], $begun->json());
+        $this->assertSame(['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false], ApiTestCase::withoutTags($begun->json()));
     }
 
     public function test_a_link_whose_person_has_no_second_factor_needs_no_step(): void
@@ -116,7 +117,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $begun = $this->begin($handle, 'link');
 
         $begun->assertStatus(200);
-        $this->assertSame(['state' => 'newPasswordNeeded', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false], $begun->json());
+        $this->assertSame(['state' => 'newPasswordNeeded', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false], ApiTestCase::withoutTags($begun->json()));
     }
 
     public function test_a_link_step_with_no_link_open_has_ended(): void

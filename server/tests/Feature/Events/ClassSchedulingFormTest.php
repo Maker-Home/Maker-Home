@@ -21,6 +21,7 @@ use App\Support\EventGround\CourseFacts;
 use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\SignInPages\RecordingNotifier;
@@ -53,8 +54,8 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
 
         $expected = [$first, $second];
         usort($expected, static fn (CourseFacts $one, CourseFacts $other): int => [$one->name, $one->key] <=> [$other->name, $other->key]);
-        $this->assertSame(array_map(static fn (CourseFacts $course): array => ['id' => $course->id, 'name' => $course->name, 'lengthSeconds' => 10800], $expected), $answer->json('courses'));
-        $this->assertContains(['id' => $shop->id, 'name' => $shop->name], $answer->json('areas'));
+        $this->assertSame(array_map(static fn (CourseFacts $course): array => ['id' => $course->id, 'name' => $course->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($answer->json('courses')));
+        $this->assertContains(['id' => $shop->id, 'name' => $shop->name], ApiTestCase::withoutTags($answer->json('areas')));
         $this->assertNotContains('Old room', array_column((array) $answer->json('areas'), 'name'));
         $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
 

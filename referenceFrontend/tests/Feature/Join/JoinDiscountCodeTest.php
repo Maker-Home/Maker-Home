@@ -33,7 +33,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['etag' => '"reeb9460106e871f8918e7c9169f2a5eb"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
     }
 
     /**

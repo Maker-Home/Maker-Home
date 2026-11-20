@@ -21,6 +21,7 @@ use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * endMembership (docs/design.md MEM-9, MEM-11, MEM-6, section 6.3): whoever may assign a membership
@@ -51,11 +52,11 @@ final class EndMembershipTest extends MembershipsTestCase
         $response->assertJsonPath('id', $membership->public_id)->assertJsonPath('standing', 'ended')
             ->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('paidThrough', $this->fixture->day(-1))->assertJsonPath('endReason', 'Assigned to the wrong person.')
             ->assertJsonPath('assignment.reason', 'Sample assignment.');
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'endMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'endMembership']], ApiTestCase::withoutTags(array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked)));
         $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin->public_id, 'endMembership'], [$entry->actor_person_id, $entry->operation_id]);
         $ended = $this->announced(HookName::MembershipEnded, $membership->public_id);
-        $this->assertSame([['membershipId' => $membership->public_id, 'personId' => $holder->public_id, 'onDay' => $this->fixture->day(0), 'memberThroughAnother' => false]], $ended);
+        $this->assertSame([['membershipId' => $membership->public_id, 'personId' => $holder->public_id, 'onDay' => $this->fixture->day(0), 'memberThroughAnother' => false]], ApiTestCase::withoutTags($ended));
 
         $own = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $asHolder)->assertStatus(200);
         $own->assertJsonPath('standing', 'ended');

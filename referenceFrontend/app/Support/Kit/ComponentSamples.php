@@ -93,13 +93,13 @@ final readonly class ComponentSamples
     {
         $currency = $this->organization->organization()->currency ?? 'USD';
         $at = $this->today();
-        $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, $term, $amount === null ? null : new Money($amount, $currency), true);
+        $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, self::sampleTag($id), $term, $amount === null ? null : new Money($amount, $currency), true);
 
         return [
-            new Item('sampleItemWithPicture1', 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, null, true,
+            new Item('sampleItemWithPicture1', self::sampleTag('sampleItemWithPicture1'), 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, null, true,
                 [$price('sampleItemPriceMonthly', ItemPriceTerm::Monthly, 500), $price('sampleItemPriceYearly1', ItemPriceTerm::Yearly, 5000)],
                 [new ItemPicture('sampleItemPicture00001', StoredFileType::Png, 0, 400, 300)], 40, 39, 0, $at, $at, null),
-            new Item('sampleItemNoPicture001', 'Sample fund', null, true, false, ItemTakenBy::Anyone, 0, null, true,
+            new Item('sampleItemNoPicture001', self::sampleTag('sampleItemNoPicture001'), 'Sample fund', null, true, false, ItemTakenBy::Anyone, 0, null, true,
                 [$price('sampleItemPriceAnyOnce', ItemPriceTerm::Once, null)], [], null, null, null, $at, $at, null),
         ];
     }
@@ -136,5 +136,16 @@ final readonly class ComponentSamples
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Plain, 'A sample evening', $at(8, 14, 0), $at(8, 16, 0), 'Room two', '12 seats left', CalendarSeats::Plenty, 'Free', null, 'Register', true),
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500), 'members '.$this->amount(4000), 'Register', true, lacks: ['Needs a sample certification']),
         ];
+    }
+
+    /**
+     * The version tag of a sample record, made from its id, as every record the API answers carries one: an
+     * HTTP entity-tag, its quotes included.
+     *
+     * @param  string  $id  The record's id.
+     */
+    private static function sampleTag(string $id): string
+    {
+        return '"r'.substr(hash('sha256', $id), 0, 32).'"';
     }
 }

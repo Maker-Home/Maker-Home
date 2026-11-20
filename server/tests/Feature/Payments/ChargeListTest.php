@@ -12,6 +12,7 @@ use App\Support\Payments\PaymentsSettings;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * listCharges through the whole API layer (docs/design.md PAY-16, SEC-10, R129, R637): an admin lists the
@@ -44,7 +45,7 @@ final class ChargeListTest extends PaymentsTestCase
         $this->assertSame([$pending->public_id, $succeeded->public_id], array_column($all, 'id'), 'The newest first.');
         $this->assertSame(['pending', 'succeeded'], array_column($all, 'state'));
         $this->assertSame([false, false], array_column($all, 'stuck'));
-        $this->assertSame(['amount' => 2400, 'currency' => self::CURRENCY], $all[0]['amount']);
+        $this->assertSame(['amount' => 2400, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($all[0]['amount']));
         $this->assertSame($waiting->public_id, $all[0]['payer']['id']);
         $this->assertSame([$succeeded->public_id], array_column($this->ours($this->list('?state=succeeded', $as), [$succeeded, $pending]), 'id'));
         $this->assertSame([$pending->public_id, $succeeded->public_id], array_column($this->ours($this->list('?state=sending,pending,succeeded', $as), [$succeeded, $pending]), 'id'));

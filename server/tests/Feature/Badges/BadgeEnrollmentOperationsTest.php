@@ -42,7 +42,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $response = $this->callOperation('POST', $this->enrollmentsOf($person), ['publicKey' => $key->publicKey()], $member['headers']);
 
         $response->assertStatus(201)->assertJsonPath('name', 'Phone')->assertJsonPath('lastUsedAt', null)->assertJsonPath('revokedAt', null);
-        $this->assertSame(['id', 'name', 'createdAt', 'lastUsedAt', 'revokedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'createdAt', 'lastUsedAt', 'revokedAt'], array_keys((array) $response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString($key->publicKey(), (string) $response->getContent(), 'The answer never holds the key.');
         $stored = $this->stored(BadgeEnrollment::class)->where('public_id', $response->json('id'))->sole();

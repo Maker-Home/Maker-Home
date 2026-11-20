@@ -15,6 +15,7 @@ final readonly class Closure
      * The fields, as the contract names them.
      *
      * @param  string  $id  The closure's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $startsAt  When it starts.
      * @param  \DateTimeImmutable  $endsAt  When it ends.
      * @param  string  $reason  Why.
@@ -30,6 +31,7 @@ final readonly class Closure
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable $endsAt,
         public string $reason,
@@ -55,6 +57,7 @@ final readonly class Closure
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             reason: Decode::asString(Decode::field($data, 'reason')),
@@ -79,6 +82,7 @@ final readonly class Closure
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['startsAt'] = Decode::moment($this->startsAt);
         $fields['endsAt'] = Decode::moment($this->endsAt);
         $fields['reason'] = $this->reason;

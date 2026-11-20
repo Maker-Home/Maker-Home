@@ -252,7 +252,8 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     private function reauthenticationBegunAndRefusedForANewSignIn(): void
     {
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
-            'id' => self::REAUTHENTICATION_ID, 'action' => 'Change a plugin.', 'records' => [], 'ways' => ['authenticatorCode'],
+            'id' => self::REAUTHENTICATION_ID,
+            'etag' => '"r48ffd1a177850d8d87d1ea568419c365"', 'action' => 'Change a plugin.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
         $this->api->answer('POST', self::ANSWERS, 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
@@ -265,6 +266,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('anotherToken', 'anotherRenewal', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"rf14f31df95ff391b68c026fc536107b1"',
             'personId' => 'SomeoneElseEntirely001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,

@@ -74,7 +74,7 @@ final class PersonAccessTabTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards(
             [self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')],
-            [self::accessCard(self::CARD, 'Blue fob', ['assignedBy' => ['id' => self::THIRD, 'name' => 'Door Admin']]), self::accessCard('CardCardCardCardCard02', 'Old card', ['unassignedAt' => self::at('-2 days')])],
+            [self::accessCard(self::CARD, 'Blue fob', ['assignedBy' => ['id' => self::THIRD, 'etag' => '"r26c159807ca8e23a63d13e89470fd545"', 'name' => 'Door Admin']]), self::accessCard('CardCardCardCardCard02', 'Old card', ['unassignedAt' => self::at('-2 days')])],
             [self::phone(self::PHONE, 'Pixel', ['lastUsedAt' => self::at('-1 hour')]), self::phone('PhonePhonePhonePhone02', 'Old phone', ['revokedAt' => self::at('-3 days')])],
         );
 
@@ -272,7 +272,7 @@ final class PersonAccessTabTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingGrant, PermissionKey::CertificationsHoldingRevoke);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([
-            self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'name' => 'Laser refresher'], 'nextClass' => null]),
+            self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextClass' => null]),
             self::certificationHolding('HoldingHoldingHolding2', 'Table saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
         ]));
 
@@ -323,7 +323,7 @@ final class PersonAccessTabTest extends AdminTestCase
      */
     private static function accessCard(string $id, string $name, array $fields = []): array
     {
-        return ['id' => $id, 'personId' => self::OTHER, 'name' => $name, 'assignedAt' => self::at('-30 days'), 'unassignedAt' => null, 'assignedBy' => null, ...$fields];
+        return ['id' => $id, 'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'personId' => self::OTHER, 'name' => $name, 'assignedAt' => self::at('-30 days'), 'unassignedAt' => null, 'assignedBy' => null, ...$fields];
     }
 
     /**
@@ -336,7 +336,7 @@ final class PersonAccessTabTest extends AdminTestCase
      */
     private static function phone(string $id, string $name, array $fields = []): array
     {
-        return ['id' => $id, 'name' => $name, 'createdAt' => self::at('-7 days'), 'lastUsedAt' => null, 'revokedAt' => null, ...$fields];
+        return ['id' => $id, 'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'name' => $name, 'createdAt' => self::at('-7 days'), 'lastUsedAt' => null, 'revokedAt' => null, ...$fields];
     }
 
     /**
@@ -352,9 +352,10 @@ final class PersonAccessTabTest extends AdminTestCase
     private static function certificationHolding(string $id, string $name, string $state, ?array $revocation = null, ?array $refresher = null): array
     {
         return [
-            'id' => $id, 'person' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'certification' => ['id' => 'Cert'.substr($id, 4), 'name' => $name],
+            'id' => $id,
+            'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'person' => ['id' => self::OTHER, 'etag' => '"r3e612094ce338f1d7a59f3db8b6a7924"', 'name' => 'Sample Person'], 'certification' => ['id' => 'Cert'.substr($id, 4), 'etag' => '"rfb3090567b87ead8306685b4becd4fe4"', 'name' => $name],
             'state' => $state, 'validFrom' => self::on('-1 year'), 'validUntil' => self::on('+20 days'), 'renewableFrom' => self::on('-40 days'), 'renewableUntil' => self::on('+110 days'),
-            'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null],
+            'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
         ];
     }

@@ -15,6 +15,7 @@ final readonly class LedgerPayment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The payment's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
      * @param  PersonSummary  $payer  The person who paid, named whole.
      * @param  string|null  $payerLegalName  The payer's legal name as it was when the payment was recorded, which the payment keeps unchanged; for a payment recorded before the name was kept, the name as it is now. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
@@ -39,6 +40,7 @@ final readonly class LedgerPayment
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $reference,
         public PersonSummary $payer,
         public ?string $payerLegalName,
@@ -73,6 +75,7 @@ final readonly class LedgerPayment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             reference: Decode::asString(Decode::field($data, 'reference')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             payerLegalName: ($data['payerLegalName'] ?? null) === null ? null : Decode::asString($data['payerLegalName'] ?? null),
@@ -106,6 +109,7 @@ final readonly class LedgerPayment
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['reference'] = $this->reference;
         $fields['payer'] = $this->payer->toArray();
         $fields['payerLegalName'] = $this->payerLegalName;

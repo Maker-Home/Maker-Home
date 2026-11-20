@@ -23,6 +23,7 @@ use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * Sending a blast (docs/design.md MSG-4, MSG-5, MSG-9, D102, D206): who it reaches and who it never reaches,
@@ -209,12 +210,12 @@ final class BlastSendTest extends BlastsTestCase
         $this->assertSame(1, $this->tick()->started);
         $this->assertSame(0, $this->tick()->reached, 'A recipient reached once is not reached again.');
         $jobs = DB::table('jobs')->where('id', '>', $before)->orderBy('id')->pluck('payload')->all();
-        $this->assertSame(['run' => 1, 'again' => 1], $this->work($blast), 'What the transport cannot take now is tried again.');
-        $this->assertSame(['run' => 1, 'again' => 0], $this->work($blast));
+        $this->assertSame(['run' => 1, 'again' => 1], ApiTestCase::withoutTags($this->work($blast)), 'What the transport cannot take now is tried again.');
+        $this->assertSame(['run' => 1, 'again' => 0], ApiTestCase::withoutTags($this->work($blast)));
         foreach ($jobs as $payload) {
             DB::table('jobs')->insert(['queue' => 'default', 'payload' => $payload, 'attempts' => 0, 'reserved_at' => null, 'available_at' => now()->getTimestamp(), 'created_at' => now()->getTimestamp()]);
         }
-        $this->assertSame(['run' => 2, 'again' => 0], $this->work($blast), 'Both jobs run again, as after a worker that died.');
+        $this->assertSame(['run' => 2, 'again' => 0], ApiTestCase::withoutTags($this->work($blast)), 'Both jobs run again, as after a worker that died.');
         $this->assertSame(1, $this->tick()->finished);
 
         $this->assertSame([['email', $first->address], ['email', $second->address]], $this->carried(), 'Each address is handed its email once.');
@@ -286,7 +287,7 @@ final class BlastSendTest extends BlastsTestCase
         $this->travelTo(now()->addDay()->setTime(9, 0));
         $this->tick();
         $this->travelTo(now()->setTime(21, 0));
-        $this->assertSame(['run' => 0, 'again' => 1], $this->work($blast), 'A text that meets the end of the hours waits for them.');
+        $this->assertSame(['run' => 0, 'again' => 1], ApiTestCase::withoutTags($this->work($blast)), 'A text that meets the end of the hours waits for them.');
         $this->assertNotContains(['text', $number], $this->carried());
         $this->work($blast, lastTry: true);
 

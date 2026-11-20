@@ -14,6 +14,7 @@ final readonly class CheckInTablet
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $hardwareId  The tablet's id, as the hardware's.
      * @param  string  $name  What it is called.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere. Left out for a caller who may not see hardware.
@@ -22,6 +23,7 @@ final readonly class CheckInTablet
      * @param  bool  $available  Whether it is idle, reaching no class now, so it can be pointed here. Derived.
      */
     public function __construct(
+        public string $etag,
         public string $hardwareId,
         public string $name,
         public ?HardwareLocation $location,
@@ -40,6 +42,7 @@ final readonly class CheckInTablet
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             hardwareId: Decode::asString(Decode::field($data, 'hardwareId')),
             name: Decode::asString(Decode::field($data, 'name')),
             location: ($data['location'] ?? null) === null ? null : HardwareLocation::fromArray(Decode::asObject($data['location'] ?? null)),
@@ -57,6 +60,7 @@ final readonly class CheckInTablet
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['hardwareId'] = $this->hardwareId;
         $fields['name'] = $this->name;
         $fields['location'] = $this->location === null ? null : $this->location->toArray();

@@ -233,6 +233,6 @@ final class AccessCardAssigningTest extends AdminTestCase
      */
     private static function accessCard(string $id, string $name, array $fields = []): array
     {
-        return ['id' => $id, 'personId' => self::OTHER, 'name' => $name, 'assignedAt' => self::at('-30 days'), 'unassignedAt' => null, 'assignedBy' => null, ...$fields];
+        return ['id' => $id, 'etag' => '"r1866dbd6f0db1d4563888e01a07b595d"', 'personId' => self::OTHER, 'name' => $name, 'assignedAt' => self::at('-30 days'), 'unassignedAt' => null, 'assignedBy' => null, ...$fields];
     }
 }

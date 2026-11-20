@@ -56,7 +56,7 @@ final class ListJoinTest extends TestCase
      */
     private static function publicList(string $word, string $name, string $description = ''): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'description' => $description, 'takesSignUps' => true];
+        return ['id' => A::id($word), 'etag' => '"rb380a751d29ad467b2be4b3f8e1004fe"', 'name' => $name, 'description' => $description, 'takesSignUps' => true];
     }
 
     /** Two lists open to the public. */

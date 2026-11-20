@@ -190,7 +190,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
@@ -261,7 +261,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true, 'assignment' => ['reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME]]));
         $this->api->answer('PUT', $path.'/end', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('PUT', $path.'/end', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('-1 day')]));
         $entered = ['reason' => 'The second of two.', 'endsOn' => ''];
@@ -320,7 +320,7 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, [
             'householdId' => 'HouseHouseHouseHouse01',
-            'person' => ['id' => self::THIRD, 'name' => 'The Payer'],
+            'person' => ['id' => self::THIRD, 'etag' => '"rf730ce3625a76b4dc6b9a97cf43db276"', 'name' => 'The Payer'],
             'endsOn' => self::on('-1 day'),
             'inChargeElsewhere' => true,
             'lastBroughtAt' => self::at('-6 hours'),
@@ -341,7 +341,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 503, self::refusal('unavailable', 'The system cannot answer just now.'));
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
@@ -564,7 +564,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['standing' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]));
         $this->api->answer('DELETE', $path.'/renewalHold', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Resume renewal.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Resume renewal.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
 
@@ -602,7 +602,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('PUT', $path.'/cancellation', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'action' => 'Cancel membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"rda1812c5de940cdd6beae5f6f7055b64"', 'action' => 'Cancel membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
         $this->api->answer('PUT', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
 
@@ -659,8 +659,8 @@ final class MembershipsTest extends AdminTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/plans/'.self::PLAN, $plans, function (): void {
             $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN));
         });
-        $change = ['id' => 'ChangeChangeChange0001', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => self::PLAN, 'name' => 'Sample plan'],
-            'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),
+        $change = ['id' => 'ChangeChangeChange0001', 'etag' => '"radd1e9c427741cae62753bdbc3371954"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => self::PLAN, 'etag' => '"r38098c168531f31e44ed792be83ebceb"', 'name' => 'Sample plan'],
+            'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r61775fbb8b451e079998629624a69335"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),
             'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
         foreach ([['pendingPlanChange' => $change], ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')], ['renewalHoldReasons' => ['termRefunded']]] as $fields) {
             $this->assertControlsDisabledNotLeftOut('/admin/memberships/'.self::MEMBERSHIP, [PermissionKey::MembersMembershipView], function () use ($fields): void {

@@ -16,6 +16,7 @@ use App\Support\ActedBy;
 use App\Support\PrintedCodes\PrintedCodeText;
 use Database\Fixtures\AccessBenchFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\TableText;
 
 /**
@@ -86,7 +87,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $member = $this->states->inGoodStanding('Sample Made Member');
         $made = $this->makeCode($member, $admin['headers']);
         $texts[] = $made['code'];
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($made['code'], $reader)->json());
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($this->check($made['code'], $reader)->json()));
         $this->callOperation('DELETE', $this->codesPath($member).'/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
         $this->assertSame(self::UNKNOWN, $this->check($made['code'], $reader)->assertStatus(200)->json(), 'Revoked, it is nobody\'s.');
 
@@ -96,7 +97,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $texts[] = $mergedCode;
         $this->assertSame('Sample Merged Member', $this->check($mergedCode, $reader)->json('line1'));
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Kept Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($mergedCode, $reader)->json(), 'It answers for the person kept.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Kept Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($this->check($mergedCode, $reader)->json()), 'It answers for the person kept.');
 
         $suspended = $this->states->inGoodStanding('Sample Suspended Member');
         $suspendedCode = $this->makeCode($suspended, $admin['headers'])['code'];
@@ -105,7 +106,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', ActedBy::person($admin['person']))));
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $reader)->json());
         $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, ActedBy::person($admin['person']))));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $reader)->json(), 'Allowed again once reinstated.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($this->check($suspendedCode, $reader)->json()), 'Allowed again once reinstated.');
 
         /** @var list<string> $tables */
         $tables = DB::table('information_schema.tables')->where('table_schema', DB::raw('current_schema()'))->where('table_type', 'BASE TABLE')->orderBy('table_name')->pluck('table_name')->all();
@@ -132,9 +133,9 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->travel(1)->days();
 
         $this->assertSame($signatures, DB::table('agreement_signatures')->count(), 'A second load signs nothing again.');
-        $this->assertSame(['allowed' => false, 'reason' => 'guardianRequired', 'line1' => 'Guardian needed', 'line2' => 'Guardian scans first', 'sessionId' => '', 'seconds' => 0], $this->check(AccessBenchFixture::UNDER_16, $headers)->json());
+        $this->assertSame(['allowed' => false, 'reason' => 'guardianRequired', 'line1' => 'Guardian needed', 'line2' => 'Guardian scans first', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($this->check(AccessBenchFixture::UNDER_16, $headers)->json()));
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::GOOD_STANDING], $this->check(AccessBenchFixture::GOOD_STANDING, $headers)->json(), 'The guardian scans.');
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Gemma Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check(AccessBenchFixture::UNDER_16, $headers)->json());
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Gemma Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($this->check(AccessBenchFixture::UNDER_16, $headers)->json()));
     }
 
     public function test_a_key_reads_its_own_state_and_its_words_and_shows_what_it_last_said_of_itself(): void
@@ -146,7 +147,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT]);
 
         $read->assertStatus(200);
-        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
+        $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
         $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.check.start'])->assertJsonPath('hardware.name', 'Sample reader')
             ->assertJsonPath('hardware.type', 'reader')->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.setUpExpiresAt', null)->assertJsonPath('hardware.demonstration', null);
         $this->assertStringContainsString(self::BENCH_SCREEN, (string) $read->getContent(), 'The bench reader, with its sample words.');
@@ -156,7 +157,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
         $plain = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader', 'permissions' => ['access.check.start']], $admin['headers'])->assertStatus(201);
         $plainKey = ['MH-Integration-Key' => (string) $plain->json('key')];
-        $this->assertSame(self::NO_HARDWARE, $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->getContent(), 'A key that stands for no hardware.');
+        $this->assertSame(json_decode(self::NO_HARDWARE, true), self::withoutTags($this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->json()), 'A key that stands for no hardware.');
         $reader = $this->setUpReader($admin['headers']);
         $this->assertStringContainsString(self::NO_SCREEN, (string) $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $reader['headers'])->assertStatus(200)->getContent());
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), headers: $admin['headers'])->assertSuccessful();

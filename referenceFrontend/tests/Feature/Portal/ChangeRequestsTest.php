@@ -58,8 +58,9 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, [
-            'courses' => [['id' => A::id('course'), 'name' => 'Sample course', 'lengthSeconds' => $lengthSeconds]],
-            'areas' => [['id' => A::id('area'), 'name' => 'Area one'], ['id' => A::id('lab'), 'name' => 'Laser lab']],
+            'etag' => '"rc60e249a364dcc90e9d02eb069ec61d6"',
+            'courses' => [['id' => A::id('course'), 'etag' => '"rbb18ece5cb4c19ccbefc1e8fefff6774"', 'name' => 'Sample course', 'lengthSeconds' => $lengthSeconds]],
+            'areas' => [['id' => A::id('area'), 'etag' => '"r785b68806ef49f750e8c1839ef77edb1"', 'name' => 'Area one'], ['id' => A::id('lab'), 'etag' => '"rff21b36a6875f899f9c4e91ebacffa69"', 'name' => 'Laser lab']],
         ]);
     }
 
@@ -76,10 +77,10 @@ final class ChangeRequestsTest extends PortalTestCase
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'noShow' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
-            'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], 2);
 
-        return $pending === null ? $event : [...$event, 'pendingChangeRequest' => ['id' => A::id(self::REQUEST_WORD), 'type' => $pending]];
+        return $pending === null ? $event : ['etag' => '"r1cc878822e854e957a3b0033ccab65a1"', ...$event, 'pendingChangeRequest' => ['id' => A::id(self::REQUEST_WORD), 'etag' => '"r3d9a2d6b43147bd8596e277cdd01a721"', 'type' => $pending]];
     }
 
     /**
@@ -92,7 +93,8 @@ final class ChangeRequestsTest extends PortalTestCase
     private function request(string $type, array $fields = []): array
     {
         return [
-            'id' => A::id(self::REQUEST_WORD), 'event' => ['id' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics'], 'requestedBy' => A::personSummary('signedIn', 'Sample Member'),
+            'id' => A::id(self::REQUEST_WORD),
+            'etag' => '"r3d9a2d6b43147bd8596e277cdd01a721"', 'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'title' => 'Woodshop basics'], 'requestedBy' => A::personSummary('signedIn', 'Sample Member'),
             'type' => $type, 'reason' => 'The saw is out for repair.', 'state' => 'pending', 'automatic' => false, 'createdAt' => $this->now->subDays(2)->format(C::MOMENT), ...$fields,
         ];
     }
@@ -130,7 +132,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $meetings = [];
         foreach ([1, 8] as $index => $days) {
-            $meetings[$index] = ['id' => A::id(self::CLASS_WORD.'m'.$index), 'date' => $this->now->addDays($days)->format('Y-m-d'), 'startTime' => '18:00', 'endTime' => '20:00'];
+            $meetings[$index] = ['id' => A::id(self::CLASS_WORD.'m'.$index), 'etag' => '"r82bc53ab66d76f4b53a96af96ea005ee"', 'date' => $this->now->addDays($days)->format('Y-m-d'), 'startTime' => '18:00', 'endTime' => '20:00'];
         }
 
         return ['idempotencyKey' => str_repeat('d', 32), 'type' => 'move', 'meetings' => $meetings, 'areaId' => A::id('area'), 'reason' => 'The saw is out for repair.', ...$fields];

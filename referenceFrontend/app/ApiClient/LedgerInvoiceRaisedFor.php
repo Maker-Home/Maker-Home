@@ -15,10 +15,12 @@ final readonly class LedgerInvoiceRaisedFor
      * The fields, as the contract names them.
      *
      * @param  string  $id  The person the invoice was raised for.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $legalName  Their legal name as it was when the invoice was made, which the invoice keeps unchanged; for an invoice made before the name was kept, their legal name as it is now.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $legalName,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class LedgerInvoiceRaisedFor
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             legalName: Decode::asString(Decode::field($data, 'legalName')),
         );
     }
@@ -46,6 +49,7 @@ final readonly class LedgerInvoiceRaisedFor
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['legalName'] = $this->legalName;
 
         return $fields;

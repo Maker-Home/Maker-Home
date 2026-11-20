@@ -25,9 +25,9 @@ final class PlaceRequirementsTest extends TestCase
     public function test_a_places_own_requirements_are_told_apart_from_those_from_above(): void
     {
         $place = self::place(HardwareLocationType::Area, [
-            new PlaceRequirement(new CertificationSummary('CertCertCertCertCert01', 'Shop safety'), false, null),
-            new PlaceRequirement(new CertificationSummary('CertCertCertCertCert02', 'Orientation'), true, new AreaSummary('AreaAreaAreaAreaArea01', 'Main building')),
-            new PlaceRequirement(new CertificationSummary('CertCertCertCertCert03', 'Table saw'), true, null),
+            new PlaceRequirement(new CertificationSummary('CertCertCertCertCert01', '"r3a53782f1b0be6fe406493f9d6502dfb"', 'Shop safety'), false, null),
+            new PlaceRequirement(new CertificationSummary('CertCertCertCertCert02', '"r633d5f697bae12f57d9099cb32ac7cf3"', 'Orientation'), true, new AreaSummary('AreaAreaAreaAreaArea01', '"rb12ac554bc0f052fa7b01408f4980e33"', 'Main building')),
+            new PlaceRequirement(new CertificationSummary('CertCertCertCertCert03', '"rf3e23095ba37d993158ad368980d3d55"', 'Table saw'), true, null),
         ]);
 
         $this->assertSame(['CertCertCertCertCert01' => false, 'CertCertCertCertCert03' => true], PlaceRequirements::own($place));

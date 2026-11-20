@@ -140,7 +140,7 @@ final class MemberRegisterTest extends PortalTestCase
         $checkoutId = A::id('checkout');
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::PURCHASE_SECRET]);
         $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
@@ -207,7 +207,7 @@ final class MemberRegisterTest extends PortalTestCase
         $checkoutId = A::id('checkout');
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::PURCHASE_SECRET]);
         $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
@@ -334,7 +334,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_registered_the_panel_says_so_with_when_and_where_and_offers_cancel_behind_a_box_that_says_what_is_given_back(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => self::yours(false, registered: 'confirmed'),
             'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -356,8 +356,8 @@ final class MemberRegisterTest extends PortalTestCase
         $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptEvent(['yours' => [...self::yours(false, registered: 'confirmed'),
-            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            'heldUp' => [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]]]]);
+            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r0877ef60acc003bde9ba468885d471ef"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"rdd6ab0988ab034cb41f3ac3b9732d062"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            'heldUp' => [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]]]]);
 
         $side = $this->side();
 
@@ -373,7 +373,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_after_the_full_refund_ends_the_box_says_the_share_given_back(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -386,6 +386,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->eventId = A::id('event');
         $starts = CarbonImmutable::now('UTC')->addHours(5)->startOfMinute();
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), [
+            'etag' => '"rd179f575e9f51f6048f133b37c608865"',
             'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null],
@@ -400,7 +401,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_after_the_full_refund_ends_with_nothing_given_back_the_cancel_stays_and_the_box_says_nothing_is_given_back(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -413,7 +414,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_server_says_the_person_may_cancel_no_more_the_panel_says_it_is_too_late_and_offers_no_cancel(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 50, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -679,8 +680,9 @@ final class MemberRegisterTest extends PortalTestCase
         $money = C::money(16000);
 
         return [
-            'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
-            'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
+            'id' => $purchaseId,
+            'etag' => '"r7abd1fadc1687d4cf424b9d6a06b2f43"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
+            'subject' => ['type' => 'event', 'id' => $eventId, 'etag' => '"rf68072d3ba6105728aa76d299a87f10d"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'classSeat', 'forId' => $eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
@@ -699,7 +701,8 @@ final class MemberRegisterTest extends PortalTestCase
         $hosts = ['script' => [], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []];
 
         return ['checkout' => [
-            'id' => $checkoutId, 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $purchaseId, 'pluginId' => A::id('plugin'),
+            'id' => $checkoutId,
+            'etag' => '"r6ddddb4ef6231aed03b3b59f2a9685d7"', 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(16000), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
             'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null],
         ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
@@ -722,7 +725,8 @@ final class MemberRegisterTest extends PortalTestCase
     private static function savedMethod(array $fields = []): array
     {
         return [
-            'id' => A::id('method'), 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'type' => 'card',
+            'id' => A::id('method'),
+            'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false, ...$fields,
         ];
@@ -765,7 +769,8 @@ final class MemberRegisterTest extends PortalTestCase
     private static function registration(string $state): array
     {
         return [
-            'id' => A::id('registration'), 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
+            'id' => A::id('registration'),
+            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,

@@ -12,6 +12,7 @@ use App\Support\Audit\PendingEntry;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 
 /**
  * The database change that removes the no-show fee and an invoice's mark that it blocks new registrations
@@ -108,7 +109,7 @@ final class RemoveNoShowFeeMigrationTest extends LedgerTestCase
 
             $this->migrate($window);
 
-            $this->assertSame([...(array) $stored['line_type_tax_classes'], 'line_type' => 'fee'], (array) DB::table('line_type_tax_classes')->where('public_id', $rows['line_type_tax_classes'])->sole(), 'The row is the fee\'s now, in the same class.');
+            $this->assertSame([...(array) $stored['line_type_tax_classes'], 'line_type' => 'fee'], ApiTestCase::withoutTags((array) DB::table('line_type_tax_classes')->where('public_id', $rows['line_type_tax_classes'])->sole()), 'The row is the fee\'s now, in the same class.');
             $this->assertSame(AuditAction::Updated, $this->entries()[$rows['line_type_tax_classes']] ?? null);
         } finally {
             DB::rollBack();

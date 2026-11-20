@@ -309,7 +309,7 @@ final class QueueSettingsTest extends AdminTestCase
      */
     private static function queue(array $roleIds, string $mode, array $places, string $key = 'securityEvents'): array
     {
-        return ['key' => $key, 'count' => 0, 'oldestSince' => null, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
+        return ['key' => $key, 'etag' => '"r786e5442713de84194eb5106e2c2ca3e"', 'count' => 0, 'oldestSince' => null, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
     }
 
     /**
@@ -323,7 +323,8 @@ final class QueueSettingsTest extends AdminTestCase
     private static function transport(string $id, string $name, array $abilities): array
     {
         return PluginAnswers::withSettings([
-            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
+            'id' => $id,
+            'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
             'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ]);
     }
@@ -339,6 +340,6 @@ final class QueueSettingsTest extends AdminTestCase
     {
         $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
 
-        return ['id' => $id, 'name' => $name, 'levels' => $levels, 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+        return ['id' => $id, 'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'levels' => $levels, 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
     }
 }

@@ -28,9 +28,9 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     private static function tote(array $fields = []): array
     {
         return S::item('tote', 'Storage tote', ['includedUnits' => [
-            ['id' => A::id('rowOne'), 'type' => 'plan', 'units' => 2, 'plan' => ['id' => A::id('supporting'), 'name' => 'Supporting']],
-            ['id' => A::id('rowTwo'), 'type' => 'plan', 'units' => 1, 'plan' => ['id' => A::id('founding'), 'name' => 'Founding']],
-            ['id' => A::id('rowThree'), 'type' => 'role', 'units' => 3, 'role' => ['id' => A::id('steward'), 'name' => 'Shop steward']],
+            ['id' => A::id('rowOne'), 'etag' => '"r561b6a52c9da82f672577fe8e1f95539"', 'type' => 'plan', 'units' => 2, 'plan' => ['id' => A::id('supporting'), 'etag' => '"r4cc2fcf8fe4da4870ae42cb774fc79f8"', 'name' => 'Supporting']],
+            ['id' => A::id('rowTwo'), 'etag' => '"r81df253ec811eefd968425f1192897fc"', 'type' => 'plan', 'units' => 1, 'plan' => ['id' => A::id('founding'), 'etag' => '"rab593d91a5c7fe05d5c7aefd7bdc79ee"', 'name' => 'Founding']],
+            ['id' => A::id('rowThree'), 'etag' => '"rd35cfa7d39818b6ef4f1561f195a92c9"', 'type' => 'role', 'units' => 3, 'role' => ['id' => A::id('steward'), 'etag' => '"r024d3edbb66e0250e4c47d053ba9bd75"', 'name' => 'Shop steward']],
         ], ...$fields]);
     }
 
@@ -176,7 +176,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['money.item.manage']);
         $toteId = A::id('tote');
-        $certificationRow = ['id' => A::id('rowFour'), 'type' => 'certification', 'units' => 1, 'certification' => ['id' => A::id('laser'), 'name' => 'Laser cutter']];
+        $certificationRow = ['id' => A::id('rowFour'), 'etag' => '"r4059eec918a338a9c6eb75e0d33b051f"', 'type' => 'certification', 'units' => 1, 'certification' => ['id' => A::id('laser'), 'etag' => '"rc31f6d7a5417ec8a4e7008ed3e507227"', 'name' => 'Laser cutter']];
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => [...self::tote()['includedUnits'], $certificationRow]]));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => []]));
 

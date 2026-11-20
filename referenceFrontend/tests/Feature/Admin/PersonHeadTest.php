@@ -30,7 +30,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
         $paidThrough = self::on('+20 days');
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'displayName' => 'Head Person', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
+            'displayName' => 'Head Person', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"rce40f2688104db14c5761fb6d3bfb607"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
             'balance' => self::balance(4000, 1500),
         ]));
 
@@ -56,7 +56,7 @@ final class PersonHeadTest extends AdminTestCase
     public function test_billing_is_drawn_disabled_for_a_caller_who_may_not_see_money_and_a_plan_not_paid_for_shows_no_day(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $person = self::person(self::OTHER, ['plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => null]);
+        $person = self::person(self::OTHER, ['plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"rce40f2688104db14c5761fb6d3bfb607"', 'name' => 'Sample plan'], 'paidThrough' => null]);
         unset($person['contactPoints']);
         $this->api->answer('GET', self::PERSON, 200, $person);
 
@@ -85,11 +85,11 @@ final class PersonHeadTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'suspended' => true, 'standing' => 'suspended',
-            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'name' => 'Sample Admin']],
+            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'etag' => '"re16533db0b17b797e135cd59308dab44"', 'name' => 'Sample Admin']],
         ]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'suspended' => true, 'standing' => 'suspended',
-            'suspension' => ['reason' => 'Left the door propped open', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'name' => 'Sample Admin']],
+            'suspension' => ['reason' => 'Left the door propped open', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'etag' => '"re16533db0b17b797e135cd59308dab44"', 'name' => 'Sample Admin']],
         ]));
 
         $named = $this->get(self::PAGE)->assertOk();

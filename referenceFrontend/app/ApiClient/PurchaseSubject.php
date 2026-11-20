@@ -16,11 +16,13 @@ final readonly class PurchaseSubject
      *
      * @param  PurchaseSubjectType|string  $type  An event, a plan or an item.
      * @param  string  $id  The event's, the plan's or the item's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The event's title, or the plan's or the item's name.
      */
     public function __construct(
         public PurchaseSubjectType|string $type,
         public string $id,
+        public string $etag,
         public string $name,
     ) {}
 
@@ -36,6 +38,7 @@ final readonly class PurchaseSubject
         return new self(
             type: Decode::caseOrValue(PurchaseSubjectType::class, Decode::asString(Decode::field($data, 'type'))),
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
         );
     }
@@ -50,6 +53,7 @@ final readonly class PurchaseSubject
         $fields = [];
         $fields['type'] = ($this->type instanceof PurchaseSubjectType ? $this->type->value : $this->type);
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
 
         return $fields;

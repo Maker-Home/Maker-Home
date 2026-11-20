@@ -31,6 +31,7 @@ use Plugins\WildApricot\Tests\RecordedPause;
 use Plugins\WildApricot\Tests\SteppingClock;
 use Plugins\WildApricot\Tests\WildApricotImportSourceTest;
 use Plugins\WildApricot\WildApricotImportSource;
+use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Imports\RecordedImportSource;
 use Tests\Support\Imports\RecordedSources;
@@ -109,7 +110,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
 
         $writes = $account->writes();
         $this->assertCount(1, $writes, 'The job wrote the account.');
-        $this->assertSame(['Id' => self::MEMBER, 'MembershipEnabled' => false], $writes[0]->data());
+        $this->assertSame(['Id' => self::MEMBER, 'MembershipEnabled' => false], ApiTestCase::withoutTags($writes[0]->data()));
         $this->assertInstanceOf(RollWritten::class, $this->guarded()->writeMembership(RollWrite::notInForce((string) self::MEMBER, null), $person->public_id), 'A direct call reaches it too.');
         foreach (self::LEAK_TABLES as $index => $table) {
             $rows = (string) json_encode(DB::table($table)->where('id', '>', $before[$index])->get());

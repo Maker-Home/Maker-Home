@@ -8,6 +8,7 @@ use App\Models\Documents\Document;
 use App\Models\Memberships\Plan;
 use Database\Fixtures\JoiningScreensFixture;
 use Database\Fixtures\MembershipFixture;
+use Tests\ApiTestCase;
 
 /**
  * The fixture the browser specs of joining online build with (docs/codingStandards.md, Tests): its plan
@@ -39,9 +40,9 @@ final class JoiningScreensFixtureTest extends JoiningTestCase
 
         $person = $fixture->personWithSignIn(self::PASSWORD);
 
-        $this->assertSame(['standing' => null], $fixture->standingOf($person['address']));
-        $this->assertSame(['standing' => null], $fixture->standingOf('nobody-'.bin2hex(random_bytes(4)).'@example.org'));
+        $this->assertSame(['standing' => null], ApiTestCase::withoutTags($fixture->standingOf($person['address'])));
+        $this->assertSame(['standing' => null], ApiTestCase::withoutTags($fixture->standingOf('nobody-'.bin2hex(random_bytes(4)).'@example.org')));
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $person['person']);
-        $this->assertSame(['standing' => 'good'], $fixture->standingOf($person['address']));
+        $this->assertSame(['standing' => 'good'], ApiTestCase::withoutTags($fixture->standingOf($person['address'])));
     }
 }

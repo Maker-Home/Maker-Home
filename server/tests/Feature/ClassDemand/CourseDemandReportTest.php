@@ -12,6 +12,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
+use Tests\ApiTestCase;
 
 /**
  * The report of the demand for each course over a span of days (docs/design.md REP-10, REP-1, REP-2):
@@ -61,7 +62,7 @@ final class CourseDemandReportTest extends ClassDemandTestCase
             'waitingAtStart' => 2,
             'offersRanOut' => 1,
             'requests' => 2,
-        ], array_diff_key($row, ['course' => true]));
+        ], ApiTestCase::withoutTags(array_diff_key($row, ['course' => true])));
     }
 
     public function test_it_is_in_the_catalogue_for_a_caller_who_reads_every_event(): void

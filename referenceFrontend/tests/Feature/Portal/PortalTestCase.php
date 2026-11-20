@@ -45,7 +45,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->fallback('GET', $person.'/account', 200, ['personId' => $this->personId, 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+        $this->api->fallback('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"r00aec2b22318e0f181af59192a0f8655"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->fallback('GET', $person.'/invoices', 200, A::list([]));
         $this->api->fallback('GET', $person.'/payments', 200, A::list([]));
@@ -135,6 +135,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     {
         return [
             'id' => $id,
+            'etag' => '"r477a2f1ff840283b724a591f1c027bd8"',
             'displayName' => 'Sample Member',
             'legalName' => 'Sample Member',
             'email' => 'member@example.org',
@@ -171,8 +172,9 @@ abstract class PortalTestCase extends AdminScreenTestCase
     {
         return [
             'id' => A::id('membership'.$standing),
+            'etag' => '"reba6aaf4785a460f805ab19dca53982f"',
             'person' => A::personSummary('signedIn', 'Sample Member'),
-            'plan' => ['id' => A::id('plan'), 'name' => $planName],
+            'plan' => ['id' => A::id('plan'), 'etag' => '"red5adb497f18db9c794c378e8785a6cd"', 'name' => $planName],
             'householdId' => null,
             'startedOn' => self::day('-10 days'),
             'paidThrough' => self::day('+20 days'),

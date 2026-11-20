@@ -44,11 +44,12 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     private static function request(array $fields = []): array
     {
         return [
-            'id' => self::REQUEST, 'event' => ['id' => self::EVENT, 'title' => 'Safety class one'], 'requestedBy' => A::personSummary('teacher', 'Sample Teacher'), 'type' => 'move',
+            'id' => self::REQUEST,
+            'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'event' => ['id' => self::EVENT, 'etag' => '"r0e7dc872175c59391a0255649a8b2db6"', 'title' => 'Safety class one'], 'requestedBy' => A::personSummary('teacher', 'Sample Teacher'), 'type' => 'move',
             'move' => ['meetings' => [
                 ['meetingId' => self::MEETING, 'startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours')],
                 ['startsAt' => self::at(self::NEW_START), 'endsAt' => self::at(self::NEW_START.' +2 hours')],
-            ], 'area' => ['id' => 'AreaAreaAreaAreaArea02', 'name' => 'Laser lab']],
+            ], 'area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r4584f0b3e38e54543788ccca422be4f5"', 'name' => 'Laser lab']],
             'reason' => 'The wood shop is closed that day.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'), ...$fields,
         ];
     }
@@ -110,7 +111,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     public function test_a_declined_request_says_by_whom_and_when_with_the_admins_words_and_offers_nothing(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->scriptPage(self::request(['state' => 'declined', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-2 hours'), 'declineReason' => 'The lab is booked all week.']));
+        $this->scriptPage(self::request(['etag' => '"rb35d491c03b89d481b0ff1019ebb77ad"', 'state' => 'declined', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-2 hours'), 'declineReason' => 'The lab is booked all week.']));
 
         $page = $this->get(self::page())->assertOk();
 
@@ -202,7 +203,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     public function test_the_events_page_says_a_request_waits_and_leads_to_it(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published'], ['pendingChangeRequest' => ['id' => self::REQUEST, 'type' => 'cancel']]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published'], ['pendingChangeRequest' => ['id' => self::REQUEST, 'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'type' => 'cancel']]));
 
         $page = $this->get('/admin/events/'.self::EVENT);
 

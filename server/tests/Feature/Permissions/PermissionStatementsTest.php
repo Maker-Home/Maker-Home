@@ -12,6 +12,7 @@ use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * What the permission function costs a caller who holds no certification that carries a permission
@@ -55,7 +56,7 @@ final class PermissionStatementsTest extends CertificationSourcesTestCase
             $counts[$name] = $this->statementsOf(fn (): mixed => $this->app->make(PermissionFunction::class)->forOperation($caller, $permission));
         }
 
-        $this->assertSame(['member' => 4, 'certified' => 4, 'admin' => 13, 'key' => 7, 'narrowed' => 0], $counts, 'The counts the function ran before a certification could carry a permission.');
+        $this->assertSame(['member' => 4, 'certified' => 4, 'admin' => 13, 'key' => 7, 'narrowed' => 0], ApiTestCase::withoutTags($counts), 'The counts the function ran before a certification could carry a permission.');
     }
 
     /**

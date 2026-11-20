@@ -21,6 +21,7 @@ use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
@@ -62,9 +63,9 @@ final class ListPresencesTest extends AreasTestCase
             $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'), $caller);
             $mine = $this->itemOf($answer, $person, $headers);
             $this->assertNotNull($mine, $caller);
-            $this->assertSame(['name', 'area', 'lastCheckAt'], array_slice(array_keys($mine), 0, 3), $caller);
+            $this->assertSame(['etag', 'name', 'area', 'lastCheckAt'], array_slice(array_keys($mine), 0, 4), $caller);
             $this->assertSame(AccessWords::shortName($person->display_name), $mine['name'], $caller);
-            $this->assertSame(['id' => $building, 'name' => $this->stored(AreaRecord::class)->where('public_id', $building)->value('name')], $mine['area'], $caller);
+            $this->assertSame(['id' => $building, 'name' => $this->stored(AreaRecord::class)->where('public_id', $building)->value('name')], ApiTestCase::withoutTags($mine['area']), $caller);
         }
     }
 
@@ -103,7 +104,7 @@ final class ListPresencesTest extends AreasTestCase
         $this->assertNotNull($notSeen);
         $this->assertArrayNotHasKey('personId', $notSeen, 'Without it, the field is left out.');
         $this->assertNotNull($onScreen);
-        $this->assertSame(['name', 'area', 'lastCheckAt'], array_keys($onScreen), 'A screen is given nothing more.');
+        $this->assertSame(['etag', 'name', 'area', 'lastCheckAt'], array_keys($onScreen), 'A screen is given nothing more.');
     }
 
     public function test_the_filter_keeps_one_area_at_the_top_and_refuses_any_other(): void
@@ -146,7 +147,7 @@ final class ListPresencesTest extends AreasTestCase
 
         $auditor = $this->admin([Area::System->value => Level::Manage]);
         $read = $this->callOperation('GET', '/api/v1/auditEntries?operationId=listPresences', headers: $auditor['headers'])->assertStatus(200);
-        $this->assertContains(['type' => 'buildingRoster', 'id' => null, 'name' => 'buildingRoster'], array_map(static fn (array $item): array => $item['record'], $read->json('items')), 'The trail reads the entry.');
+        $this->assertContains(['type' => 'buildingRoster', 'id' => null, 'name' => 'buildingRoster'], ApiTestCase::withoutTags(array_map(static fn (array $item): array => $item['record'], $read->json('items'))), 'The trail reads the entry.');
     }
 
     /**

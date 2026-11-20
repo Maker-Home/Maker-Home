@@ -15,6 +15,7 @@ final readonly class Document
      * The fields, as the contract names them.
      *
      * @param  string  $id  The document's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, at the version it stands at.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeImmutable  $changedAt  When that version was made.
@@ -30,6 +31,7 @@ final readonly class Document
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $title,
         public int $version,
         public \DateTimeImmutable $changedAt,
@@ -55,6 +57,7 @@ final readonly class Document
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             version: Decode::asInt(Decode::field($data, 'version')),
             changedAt: Decode::asMoment(Decode::field($data, 'changedAt')),
@@ -79,6 +82,7 @@ final readonly class Document
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['version'] = $this->version;
         $fields['changedAt'] = Decode::moment($this->changedAt);

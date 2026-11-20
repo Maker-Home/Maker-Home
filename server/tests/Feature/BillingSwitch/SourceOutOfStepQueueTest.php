@@ -40,6 +40,7 @@ use App\Support\Refusal;
 use App\Support\Seams\WaitingSeams;
 use Database\Fixtures\PrintedCodeFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
@@ -242,9 +243,9 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
         $item = $this->itemIn(QueueKey::SourceOutOfStep, $payer->public_id, $as);
         $leaving = $this->itemIn(QueueKey::Leaving, $payer->public_id, $as);
 
-        $this->assertSame(['type' => 'person', 'id' => $payer->public_id], $item['record']);
+        $this->assertSame(['type' => 'person', 'id' => $payer->public_id], ApiTestCase::withoutTags($item['record']));
         $this->assertSame($payer->public_id, $item['person']['id'] ?? null);
-        $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1), 'lastWrite' => null], $item['sourceRoll']);
+        $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1), 'lastWrite' => null], ApiTestCase::withoutTags($item['sourceRoll']));
         $this->assertArrayHasKey('sourceRoll', $leaving);
         $this->assertNull($leaving['sourceRoll'], 'An item of another queue answers none.');
     }

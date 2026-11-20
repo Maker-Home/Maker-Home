@@ -27,6 +27,7 @@ use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
@@ -80,9 +81,9 @@ final class MessageActivityTest extends MembershipsTestCase
         $response->assertStatus(200);
         $this->assertSame([$ofBlast->public_id, $test->public_id, $notice->public_id], $response->json('items.*.recordId'));
         $this->assertSame(['sent', 'sent', 'sent'], $response->json('items.*.what'));
-        $this->assertSame(['channel' => 'text', 'status' => 'sent', 'blastId' => $blast->public_id], $response->json('items.0.facts'));
-        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'delivered', 'test' => 'true'], $response->json('items.1.facts'));
-        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'sent'], $response->json('items.2.facts'));
+        $this->assertSame(['channel' => 'text', 'status' => 'sent', 'blastId' => $blast->public_id], ApiTestCase::withoutTags($response->json('items.0.facts')));
+        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'delivered', 'test' => 'true'], ApiTestCase::withoutTags($response->json('items.1.facts')));
+        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'sent'], ApiTestCase::withoutTags($response->json('items.2.facts')));
         $this->assertStringNotContainsString(self::ADDRESS, (string) $response->getContent(), 'No line carries the address.');
         $this->assertStringNotContainsString(self::PARAMETER, (string) $response->getContent(), 'No line carries a parameter.');
     }

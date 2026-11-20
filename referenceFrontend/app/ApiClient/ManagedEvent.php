@@ -14,6 +14,7 @@ final readonly class ManagedEvent
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CalendarEvent  $event  The event as the calendar answers it.
      * @param  EventState|string  $state  Where it stands, worked out from its moments.
      * @param  bool  $private  Whether it is a private use of an area, canceled or not.
@@ -32,6 +33,7 @@ final readonly class ManagedEvent
      * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone.
      */
     public function __construct(
+        public string $etag,
         public CalendarEvent $event,
         public EventState|string $state,
         public bool $private,
@@ -60,6 +62,7 @@ final readonly class ManagedEvent
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             event: CalendarEvent::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             state: Decode::caseOrValue(EventState::class, Decode::asString(Decode::field($data, 'state'))),
             private: Decode::asBool(Decode::field($data, 'private')),
@@ -87,6 +90,7 @@ final readonly class ManagedEvent
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['event'] = $this->event->toArray();
         $fields['state'] = ($this->state instanceof EventState ? $this->state->value : $this->state);
         $fields['private'] = $this->private;

@@ -15,6 +15,7 @@ final readonly class PluginSetting
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PluginSettingType|string  $type  Its type: what a value sent for it must be.
      * @param  string  $description  What it is, as the manifest describes it, for the screen.
      * @param  bool  $secret  Whether it is a secret.
@@ -24,6 +25,7 @@ final readonly class PluginSetting
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public PluginSettingType|string $type,
         public string $description,
         public bool $secret,
@@ -43,6 +45,7 @@ final readonly class PluginSetting
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(PluginSettingType::class, Decode::asString(Decode::field($data, 'type'))),
             description: Decode::asString(Decode::field($data, 'description')),
             secret: Decode::asBool(Decode::field($data, 'secret')),
@@ -61,6 +64,7 @@ final readonly class PluginSetting
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof PluginSettingType ? $this->type->value : $this->type);
         $fields['description'] = $this->description;
         $fields['secret'] = $this->secret;

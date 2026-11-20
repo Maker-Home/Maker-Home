@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\LimiterStore;
@@ -450,7 +451,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $lines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Scan refused at a check-in'));
         $this->assertCount(1, $lines);
         $this->assertSame('warning', $lines[0]['level']);
-        $this->assertSame(['eventId' => $event->public_id, 'code' => 'credentialNotAccepted', 'reason' => 'credentialUnknown'], $lines[0]['context']);
+        $this->assertSame(['eventId' => $event->public_id, 'code' => 'credentialNotAccepted', 'reason' => 'credentialUnknown'], ApiTestCase::withoutTags($lines[0]['context']));
     }
 
     public function test_one_way_is_sent_never_both_and_never_neither(): void

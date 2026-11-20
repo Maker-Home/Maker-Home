@@ -58,6 +58,7 @@ final class CalendarPagesTest extends PortalTestCase
             C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),
             C::dropIn('canceled', 'Canceled night', self::at(5), ['cancellation' => ['canceledAt' => self::at(-1)->format(C::MOMENT), 'reason' => 'A sample reason.']]),
             C::event('fair', 'Fair elsewhere', self::at(6, 10), [
+                'etag' => '"rf65557562dfa356ca26777567666264c"',
                 'type' => 'generalEvent',
                 'course' => null,
                 'registration' => 'elsewhere',

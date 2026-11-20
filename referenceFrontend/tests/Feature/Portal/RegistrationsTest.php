@@ -84,8 +84,8 @@ final class RegistrationsTest extends PortalTestCase
         $missed = ['attendance' => 'noShow', 'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null]];
         $excused = ['attendance' => 'noShow', 'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => A::MOMENT]];
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            [...self::registration('missed', 'A missed class', 'confirmed'), ...$missed],
-            [...self::registration('excused', 'An excused class', 'confirmed'), ...$excused],
+            ['etag' => '"r0109446caffa2071075fc9786f22b66f"', ...self::registration('missed', 'A missed class', 'confirmed'), ...$missed],
+            ['etag' => '"rdebb1fbb775d35def7ca7a85750469e6"', ...self::registration('excused', 'An excused class', 'confirmed'), ...$excused],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -99,8 +99,8 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptComing();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            [...self::registration('owed', 'A canceled class', 'canceled'), 'refundOwed' => C::money(2500)],
-            [...self::registration('refunded', 'A refunded class', 'canceled'), 'refundOwed' => null],
+            ['etag' => '"rc584fa4a88d348491a7bd1be6a112d9a"', ...self::registration('owed', 'A canceled class', 'canceled'), 'refundOwed' => C::money(2500)],
+            ['etag' => '"r78b0dc52b2069d1c373f549498f38ef6"', ...self::registration('refunded', 'A refunded class', 'canceled'), 'refundOwed' => null],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -129,8 +129,8 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptComing();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            [...self::registration('coming', 'Coming class', 'confirmed'), 'guestCount' => 2],
-            [...self::registration('old', 'An old class', 'confirmed'), 'guestCount' => 1],
+            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'guestCount' => 2],
+            ['etag' => '"rae6b78d1e9ed09de8e1eafb7f0d96f52"', ...self::registration('old', 'An old class', 'confirmed'), 'guestCount' => 1],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -246,7 +246,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptComing(restsOn: [self::restingOn()], heldUp: [self::later('router', 'Router Table', 10)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            [...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'heldUp' => [self::later('router', 'Router Table', 10)]],
+            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'heldUp' => [self::later('router', 'Router Table', 10)]],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -268,7 +268,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptComing(heldUp: [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            [...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
+            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -284,7 +284,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, [...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10)]]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10)]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
@@ -300,7 +300,8 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $id = A::id('coming');
         $refusal = A::refusal('registrationsRestOnThis', 'Later registrations rest on this one.');
-        $refusal['error']['heldUp'] = [self::later('router', 'Router Table', 10)];
+        // A refusal names a later registration as a summary, without the tag the registration's read gives it.
+        $refusal['error']['heldUp'] = [array_diff_key(self::later('router', 'Router Table', 10), ['etag' => true])];
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, $refusal);
         $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
         $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
@@ -377,7 +378,8 @@ final class RegistrationsTest extends PortalTestCase
     private static function registration(string $word, string $title, string $state): array
     {
         return [
-            'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
+            'id' => A::id($word),
+            'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
@@ -393,8 +395,8 @@ final class RegistrationsTest extends PortalTestCase
     private static function restingOn(): array
     {
         return [
-            'certification' => ['id' => A::id('woodShopSafety'), 'name' => 'Wood Shop Safety'],
-            'registration' => ['id' => A::id('earlier'), 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => self::ymd(5)],
+            'certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r4799a3e19ffa5fcbbd4c8f13adafecf6"', 'name' => 'Wood Shop Safety'],
+            'registration' => ['id' => A::id('earlier'), 'etag' => '"rb01ada44420390bdab609df2a81be015"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => self::ymd(5)],
         ];
     }
 
@@ -408,7 +410,7 @@ final class RegistrationsTest extends PortalTestCase
      */
     private static function later(string $word, string $title, int $days): array
     {
-        return ['id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'startsOn' => self::ymd($days)];
+        return ['id' => A::id($word), 'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'startsOn' => self::ymd($days)];
     }
 
     /**

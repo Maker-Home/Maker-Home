@@ -15,6 +15,7 @@ final readonly class ReportRun
      * The fields, as the contract names them.
      *
      * @param  string  $id  Its id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reportKey  The report.
      * @param  ReportRunState|string  $state  How far it has come.
      * @param  string  $from  Its first day; for a report of one day, its day.
@@ -29,6 +30,7 @@ final readonly class ReportRun
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $reportKey,
         public ReportRunState|string $state,
         public string $from,
@@ -53,6 +55,7 @@ final readonly class ReportRun
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             reportKey: Decode::asString(Decode::field($data, 'reportKey')),
             state: Decode::caseOrValue(ReportRunState::class, Decode::asString(Decode::field($data, 'state'))),
             from: Decode::asString(Decode::field($data, 'from')),
@@ -76,6 +79,7 @@ final readonly class ReportRun
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['reportKey'] = $this->reportKey;
         $fields['state'] = ($this->state instanceof ReportRunState ? $this->state->value : $this->state);
         $fields['from'] = $this->from;

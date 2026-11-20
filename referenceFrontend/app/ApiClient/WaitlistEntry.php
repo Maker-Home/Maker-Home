@@ -15,6 +15,7 @@ final readonly class WaitlistEntry
      * The fields, as the contract names them.
      *
      * @param  string  $id  The place's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $eventId  The event.
      * @param  string  $eventTitle  The event's title.
      * @param  int  $quantity  The seats wanted, 1 to 9.
@@ -30,6 +31,7 @@ final readonly class WaitlistEntry
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $eventId,
         public string $eventTitle,
         public int $quantity,
@@ -55,6 +57,7 @@ final readonly class WaitlistEntry
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
             quantity: Decode::asInt(Decode::field($data, 'quantity')),
@@ -79,6 +82,7 @@ final readonly class WaitlistEntry
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['eventId'] = $this->eventId;
         $fields['eventTitle'] = $this->eventTitle;
         $fields['quantity'] = $this->quantity;

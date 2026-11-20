@@ -15,6 +15,7 @@ final readonly class CalendarMeeting
      * The fields, as the contract names them.
      *
      * @param  string  $id  The meeting's id, kept when its time moves.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $startsAt  Its start.
      * @param  \DateTimeImmutable  $endsAt  Its end, later than its start.
      * @param  string  $day  The day it starts on in the organization's time zone, `Y-m-d`.
@@ -24,6 +25,7 @@ final readonly class CalendarMeeting
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable $endsAt,
         public string $day,
@@ -43,6 +45,7 @@ final readonly class CalendarMeeting
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             day: Decode::asString(Decode::field($data, 'day')),
@@ -61,6 +64,7 @@ final readonly class CalendarMeeting
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['startsAt'] = Decode::moment($this->startsAt);
         $fields['endsAt'] = Decode::moment($this->endsAt);
         $fields['day'] = $this->day;

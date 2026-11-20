@@ -20,6 +20,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\ChatAccountTie;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -44,8 +45,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
             ->assertJsonPath('email', $this->emailOf($person))->assertJsonPath('suspended', false)->assertJsonPath('postalAddress.country', 'US')
             ->assertJsonPath('emergencyContact.relationship', 'Friend');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], (array) $response->json('contactPoints'));
-        $this->assertContains(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], (array) $response->json('contactPoints'));
+        $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
+        $this->assertContains(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
         $entry = DB::table('audit_entries')->where('record_type', 'chatAccount')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'tieChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
@@ -66,7 +67,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $other = $this->callOperation('PUT', $path, ['account' => 'U0004SAMPLE'], $as)->assertStatus(200);
 
-        $this->assertSame([['pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'account' => 'U0003SAMPLE']], $other->json('untiedChatAccounts'));
+        $this->assertSame([['pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'account' => 'U0003SAMPLE']], ApiTestCase::withoutTags($other->json('untiedChatAccounts')));
         $this->callOperation('PUT', $path, ['account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
         [, $stranger] = $this->signedIn([Permission::MessagesChatAccountTie]);
         $this->callOperation('PUT', $path, ['account' => 'U0005SAMPLE'], $stranger)->assertStatus(404);
@@ -259,7 +260,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
             $listed[$item['pluginId']] = $item;
         }
         $this->assertArrayNotHasKey($email->id->value, $listed, 'A transport that carries no chat is not listed.');
-        $this->assertSame(['pluginId' => $chat->id->value, 'name' => $chat->name(), 'state' => 'inUse', 'takesTies' => true, 'findsAccounts' => true], $listed[$chat->id->value]);
+        $this->assertSame(['pluginId' => $chat->id->value, 'name' => $chat->name(), 'state' => 'inUse', 'takesTies' => true, 'findsAccounts' => true], ApiTestCase::withoutTags($listed[$chat->id->value]));
         $this->assertSame(['closing', false, false], [$listed[$closing->id->value]['state'], $listed[$closing->id->value]['takesTies'], $listed[$closing->id->value]['findsAccounts']]);
         $this->assertArrayNotHasKey('settings', $listed[$chat->id->value], 'Nothing of a transport\'s settings is told.');
         $this->callOperation('GET', '/api/v1/chatTransports', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

@@ -47,6 +47,7 @@ use App\Support\Secrets\Keyring;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
 use Tests\Support\Integrations\FakePaymentCompany;
@@ -340,7 +341,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(Refusal::class, $outcome);
         $this->assertSame(RefusalCode::Unavailable, $outcome->code);
         $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['action', 'summary'])->map(static fn (object $row): array => (array) $row)->all();
-        $this->assertSame([['action' => 'paymentInterface.selfTest', 'summary' => PaymentPluginWords::HELD_BACK]], $faults, 'A payment company\'s own words never reach the fault record unheld, from its own test either.');
+        $this->assertSame([['action' => 'paymentInterface.selfTest', 'summary' => PaymentPluginWords::HELD_BACK]], ApiTestCase::withoutTags($faults), 'A payment company\'s own words never reach the fault record unheld, from its own test either.');
     }
 
     public function test_a_history_only_plugin_refunds_and_reads_and_is_refused_every_other_call_that_acts(): void

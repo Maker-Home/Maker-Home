@@ -17,6 +17,7 @@ use App\Services\Registrations\SignatureRequests;
 use App\Support\Access\AccessWords;
 use App\Support\Api\Caller;
 use Database\Fixtures\FrontendFixture;
+use Tests\ApiTestCase;
 
 /**
  * What a check-in tablet's key reaches (docs/design.md HW-11, HW-2, EVT-9, EVT-35, AGR-5, PRM-12), the clock
@@ -39,7 +40,7 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $as = $this->asHardware($tablet);
 
         $found = $this->search($at['event'], $this->tailOf($at['people'][0]), $as)->assertStatus(200);
-        $this->assertSame([['registrationId' => $byName->public_id, 'name' => AccessWords::shortName($at['people'][0]->display_name)]], $found->json('items'), 'The match holds its id and the name shortened, and nothing else.');
+        $this->assertSame([['registrationId' => $byName->public_id, 'name' => AccessWords::shortName($at['people'][0]->display_name)]], ApiTestCase::withoutTags($found->json('items')), 'The match holds its id and the name shortened, and nothing else.');
         $arrived = $this->checkIn($at['event'], $byName, $this->meetings($at['event'])[0], $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
         $pass = $this->app->make(ClassPasses::class)->issue($byPass)->text();
         $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $pass, 'meetingId' => $at['meetingId']], $this->asHardware($tablet))

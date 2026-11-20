@@ -43,7 +43,7 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
         $this->assertSame(['eventId', 'title', 'meetings', 'checkIn'], array_keys($pointed));
         $this->assertSame($mine['event']->public_id, $pointed['eventId']);
         $this->assertSame([$meeting->public_id], array_column((array) $pointed['meetings'], 'id'), 'The meetings are its own class\'s alone.');
-        $this->assertSame(['id', 'startsAt', 'endsAt', 'day'], array_keys((array) $pointed['meetings'][0]), 'A meeting carries no count.');
+        $this->assertSame(['id', 'etag', 'startsAt', 'endsAt', 'day'], array_keys((array) $pointed['meetings'][0]), 'A meeting carries no count.');
         $this->assertSame($meeting->public_id, $pointed['checkIn']['meetingId']);
         $this->assertSame($meeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)->getTimestamp(), strtotime((string) $pointed['checkIn']['opensAt']));
         $this->assertSame($closes->getTimestamp(), strtotime((string) $pointed['checkIn']['closesAt']));

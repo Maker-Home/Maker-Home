@@ -469,7 +469,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
      */
     private static function notification(array $overrides = []): array
     {
-        return [...[
+        return ['etag' => '"r819709b7a4088ef1a743ef8693c266b9"', ...[
             'key' => self::KEY,
             'hook' => 'membership.lapsed',
             'audience' => 'person',
@@ -506,6 +506,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     {
         return PluginAnswers::withSettings([
             'id' => 'ChatPluginId0000000001',
+            'etag' => '"rbbe50cdd49c5c4c46666e0e3aa5e3dcb"',
             'name' => 'Sample chat',
             'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',

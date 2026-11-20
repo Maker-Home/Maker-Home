@@ -11,6 +11,7 @@ use App\Services\AccessCards\AccessCards;
 use App\Services\Hooks\OutboxHookAnnouncer;
 use App\Support\AccessCards\AccessCardNumber;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\TableText;
 
 /**
@@ -110,7 +111,7 @@ final class AccessCardSecretsTest extends AccessCardsTestCase
         $this->assertNotSame($numbers->digest($one), $numbers->digest($this->number('0004213378')));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $numbers->digest($one));
         $this->assertNotSame($numbers->encrypt($one), $numbers->encrypt($one));
-        $this->assertSame(['text' => '(hidden)'], $one->__debugInfo());
+        $this->assertSame(['text' => '(hidden)'], ApiTestCase::withoutTags($one->__debugInfo()));
         $this->expectException(\LogicException::class);
         serialize($one);
     }

@@ -18,7 +18,7 @@ final class EventWordsTest extends TestCase
     public function test_a_class_names_its_course_and_a_series_its_meetings_and_never_calls_a_series_a_course(): void
     {
         $meeting = Answers::calendarEvent()['meetings'][0];
-        $series = CalendarEvent::fromArray(Answers::calendarEvent(['meetings' => [$meeting, [...$meeting, 'id' => 'SecondSecondSecondSe01']]]));
+        $series = CalendarEvent::fromArray(Answers::calendarEvent(['meetings' => [$meeting, [...$meeting, 'id' => 'SecondSecondSecondSe01', 'etag' => '"r5272cac9b3f8b936d819830bb4c1ab85"']]]));
         $general = CalendarEvent::fromArray(Answers::calendarEvent(['type' => 'generalEvent', 'course' => null]));
 
         $this->assertSame('A class of Sample course, a series of 2 meetings', EventWords::type($series));
@@ -27,7 +27,7 @@ final class EventWordsTest extends TestCase
 
     public function test_a_place_is_its_areas_name_online_or_its_own_words(): void
     {
-        $this->assertSame('Area one', EventWords::place(CalendarPlace::fromArray(['type' => 'area', 'area' => ['id' => 'AreaAreaAreaAreaArea01', 'name' => 'Area one'], 'address' => null, 'words' => null])));
+        $this->assertSame('Area one', EventWords::place(CalendarPlace::fromArray(['type' => 'area', 'area' => ['id' => 'AreaAreaAreaAreaArea01', 'etag' => '"r7fe6c41685e6648445e5bf051f1ced16"', 'name' => 'Area one'], 'address' => null, 'words' => null])));
         $this->assertSame('Online', EventWords::place(CalendarPlace::fromArray(['type' => 'online', 'area' => null, 'address' => null, 'words' => null])));
         $this->assertSame('The fair grounds', EventWords::place(CalendarPlace::fromArray(['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The fair grounds'])));
         $this->assertSame('No location yet', EventWords::place(null));

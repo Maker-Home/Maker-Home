@@ -18,6 +18,7 @@ use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The operations on memberships (docs/design.md MEM-6, MEM-11, PRM-15, SEC-10, ADM-1): assignMembership
@@ -29,13 +30,13 @@ use Illuminate\Support\Facades\DB;
 final class MembershipOperationsTest extends MembershipsTestCase
 {
     /** The fields of a membership as a caller who is not an admin is given it, in their order. */
-    private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'pendingPlanChange', 'createdAt', 'updatedAt'];
+    private const array FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'pendingPlanChange', 'createdAt', 'updatedAt'];
 
     /** The fields of a membership as its payer is given it: the people on the plan and its invitations among them (MEM-2). */
-    private const array PAYER_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
+    private const array PAYER_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
 
     /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
-    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'assignment', 'endReason', 'graceExtension', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
+    private const array ADMIN_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'assignment', 'endReason', 'graceExtension', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_sponsored_membership_and_it_is_good_from_today(): void
     {
@@ -61,7 +62,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
             ->assertJsonPath('assignment.reason', 'A scholarship for the term.')
             ->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonPath('inChargeElsewhere', false)
             ->assertJsonPath('householdId', null)->assertJsonPath('canceledAt', null);
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], ApiTestCase::withoutTags(array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked)));
         $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', (string) $response->json('id'))->sole();
         $this->assertSame([$admin->public_id, 'assignMembership'], [$entry->actor_person_id, $entry->operation_id]);
     }
@@ -184,7 +185,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         }
         $asAdminRead = $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200);
         $asAdminRead->assertJsonPath('assignedWithoutCharge', true);
-        $this->assertSame(['reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], $asAdminRead->json('assignment'));
+        $this->assertSame(['reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], ApiTestCase::withoutTags($asAdminRead->json('assignment')));
         $asAdminRead->assertJsonPath('endReason', null);
 
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);

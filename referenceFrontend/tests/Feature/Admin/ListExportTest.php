@@ -28,12 +28,13 @@ final class ListExportTest extends AdminScreenTestCase
     {
         return [
             'key' => 'invoiceList',
+            'etag' => '"r204f15f549ffbd080e458a0f91e27015"',
             'name' => 'Invoices',
             'description' => 'Every invoice, with what is owed.',
             'numbers' => [],
             'parameters' => [['name' => 'state', 'description' => 'Only the invoices with this status now.', 'choices' => ['open', 'partPaid'], 'required' => false, 'filters' => 'money', 'requiredPermissions' => ['money.account.view']]],
             'sorts' => [],
-            'columns' => [['key' => 'invoice', 'title' => 'Invoice', 'type' => 'text', 'visibility' => 'money', 'totaled' => false]],
+            'columns' => [['key' => 'invoice', 'etag' => '"r791f1ac303290f68314561898b438085"', 'title' => 'Invoice', 'type' => 'text', 'visibility' => 'money', 'totaled' => false]],
             'period' => 'day',
             'comparesPeriods' => false,
             'permission' => 'money.invoice.list',
@@ -55,7 +56,7 @@ final class ListExportTest extends AdminScreenTestCase
     {
         $day = self::today();
 
-        return [...[
+        return ['etag' => '"rcdefe77cb563c4734ddca0fe986b2c2b"', ...[
             'id' => A::id($word),
             'reportKey' => 'invoiceList',
             'state' => 'done',

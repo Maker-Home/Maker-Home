@@ -16,6 +16,7 @@ use Database\Fixtures\LedgerFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The database change that keeps the payer's legal name on an invoice and a payment
@@ -61,7 +62,7 @@ final class PayerLegalNameMigrationTest extends LedgerTestCase
             $this->assertSame([
                 'invoices' => [...$before['invoices'], 'payer_legal_name' => null],
                 'payments' => [...$before['payments'], 'payer_legal_name' => null],
-            ], $this->rows($invoice->id, $payment->id), 'No row written before is changed.');
+            ], ApiTestCase::withoutTags($this->rows($invoice->id, $payment->id)), 'No row written before is changed.');
             $this->assertSame($entries, $this->heldEntries(), 'The migration writes no entry.');
             $this->assertInstanceOf(Person::class, $records->correctLegalName($payer->refresh(), 'Present Name', null, null));
             $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $as)->assertStatus(200)->assertJsonPath('raisedFor.legalName', 'Present Name');

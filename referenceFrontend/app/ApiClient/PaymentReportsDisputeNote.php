@@ -15,6 +15,7 @@ final readonly class PaymentReportsDisputeNote
      * The fields, as the contract names them.
      *
      * @param  string  $id  The note's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $words  The note.
      * @param  \DateTimeImmutable  $writtenAt  When it was written.
      * @param  string|null  $writtenByPersonId  The admin who wrote it; null where an integration key did.
@@ -22,6 +23,7 @@ final readonly class PaymentReportsDisputeNote
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $words,
         public \DateTimeImmutable $writtenAt,
         public ?string $writtenByPersonId,
@@ -39,6 +41,7 @@ final readonly class PaymentReportsDisputeNote
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             words: Decode::asString(Decode::field($data, 'words')),
             writtenAt: Decode::asMoment(Decode::field($data, 'writtenAt')),
             writtenByPersonId: (Decode::field($data, 'writtenByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'writtenByPersonId')),
@@ -55,6 +58,7 @@ final readonly class PaymentReportsDisputeNote
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['words'] = $this->words;
         $fields['writtenAt'] = Decode::moment($this->writtenAt);
         $fields['writtenByPersonId'] = $this->writtenByPersonId;

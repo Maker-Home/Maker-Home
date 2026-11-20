@@ -12,6 +12,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -69,7 +70,7 @@ final class PluginStoreSecretsTest extends IntegrationsTestCase
         });
         $row = DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->where('key', 'sent')->first();
 
-        $this->assertEquals(['first' => 1, 'last' => 2], $store->get('sent'));
+        $this->assertEquals(['first' => 1, 'last' => 2], ApiTestCase::withoutTags($store->get('sent')));
         $this->assertNull($store->get('gone'));
         $this->assertSame('a-secret-kept-outside', $store->getSecret('kept'));
         $this->assertNotNull($row);

@@ -14,6 +14,7 @@ final readonly class RateLimitHit
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $rateLimitClass  A key of the rate limit class catalogue.
      * @param  CountedBy|string  $countedBy  What the limit counts.
      * @param  string  $subject  What is limited: an address (an IPv6 one as its /64), or the id of the person, token or key, or a few words naming the target.
@@ -21,6 +22,7 @@ final readonly class RateLimitHit
      * @param  int  $waitSeconds  The seconds until it may call again, from 0.
      */
     public function __construct(
+        public string $etag,
         public string $rateLimitClass,
         public CountedBy|string $countedBy,
         public string $subject,
@@ -38,6 +40,7 @@ final readonly class RateLimitHit
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             rateLimitClass: Decode::asString(Decode::field($data, 'rateLimitClass')),
             countedBy: Decode::caseOrValue(CountedBy::class, Decode::asString(Decode::field($data, 'countedBy'))),
             subject: Decode::asString(Decode::field($data, 'subject')),
@@ -54,6 +57,7 @@ final readonly class RateLimitHit
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['rateLimitClass'] = $this->rateLimitClass;
         $fields['countedBy'] = ($this->countedBy instanceof CountedBy ? $this->countedBy->value : $this->countedBy);
         $fields['subject'] = $this->subject;

@@ -15,6 +15,7 @@ final readonly class IntegrationKey
      * The fields, as the contract names them.
      *
      * @param  string  $id  The key's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $publicId  The short public id that is part of the key, so that a key can be named in a list or a log without being shown.
      * @param  string  $name  What it is called.
      * @param  list<string>  $permissions  What it was given.
@@ -38,6 +39,7 @@ final readonly class IntegrationKey
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $publicId,
         public string $name,
         public array $permissions,
@@ -71,6 +73,7 @@ final readonly class IntegrationKey
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             publicId: Decode::asString(Decode::field($data, 'publicId')),
             name: Decode::asString(Decode::field($data, 'name')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
@@ -103,6 +106,7 @@ final readonly class IntegrationKey
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['publicId'] = $this->publicId;
         $fields['name'] = $this->name;
         $fields['permissions'] = $this->permissions;

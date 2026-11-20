@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
+use Tests\ApiTestCase;
 
 /**
  * The events part's search source (docs/design.md ADM-13, D212, EVT-2), through the whole API layer and
@@ -59,7 +60,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertStringContainsString($area->name, (string) $whole->json('items.0.detail.text'), 'A member is shown the place.');
         $this->assertSame([$event->public_id], array_column((array) $short->json('items'), 'id'));
         $this->assertStringNotContainsString($area->name, (string) $short->json('items.0.detail.text'), 'The short form gives no place.');
-        $this->assertSame(['text' => "Social {$title}", 'marks' => [['start' => 7, 'length' => mb_strlen($title)]]], $short->json('items.0.title'));
+        $this->assertSame(['text' => "Social {$title}", 'marks' => [['start' => 7, 'length' => mb_strlen($title)]]], ApiTestCase::withoutTags($short->json('items.0.title')));
         $this->assertFindsNothing($about, $nonmember, SearchGroup::Events);
         $this->assertFindsNothing('soldering bench', $nonmember, SearchGroup::Events);
     }

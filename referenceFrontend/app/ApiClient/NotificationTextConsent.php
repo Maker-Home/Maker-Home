@@ -14,6 +14,7 @@ final readonly class NotificationTextConsent
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $wording  The wording shown before a person agrees, as it stands now.
      * @param  string  $wordingVersion  The version of that wording, which agreeing names.
      * @param  bool  $consented  Whether they hold a consent that is not withdrawn.
@@ -24,6 +25,7 @@ final readonly class NotificationTextConsent
      * @param  bool  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number.
      */
     public function __construct(
+        public string $etag,
         public string $wording,
         public string $wordingVersion,
         public bool $consented,
@@ -44,6 +46,7 @@ final readonly class NotificationTextConsent
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             wording: Decode::asString(Decode::field($data, 'wording')),
             wordingVersion: Decode::asString(Decode::field($data, 'wordingVersion')),
             consented: Decode::asBool(Decode::field($data, 'consented')),
@@ -63,6 +66,7 @@ final readonly class NotificationTextConsent
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['wording'] = $this->wording;
         $fields['wordingVersion'] = $this->wordingVersion;
         $fields['consented'] = $this->consented;

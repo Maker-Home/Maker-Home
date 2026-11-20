@@ -226,7 +226,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $made = $this->pressFor($person, $as)->assertStatus(201);
         $public = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('event', null)->assertJsonPath('stillToSign', ['person']);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
         $this->answered($this->read((string) $made->json('id'), 'wrong'.$made->json('secret')), 404, 'a wrong secret');
         $this->answered($this->read((string) $made->json('id'), null), 404, 'no secret from anyone');
 
@@ -302,7 +302,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=signatureRequests', headers: $as)->assertStatus(200);
         $this->assertSame([$second->json('id'), $first->json('id')], array_column((array) $read->json('included.signatureRequests.items'), 'id'), 'Newest first, and never a class\'s.');
-        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/signatureRequests', headers: $as)->json('items'), $read->json('included.signatureRequests.items'), 'The include is the list\'s first page.');
+        $this->assertSame(self::withoutTags($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/signatureRequests', headers: $as)->json('items')), self::withoutTags($read->json('included.signatureRequests.items')), 'The include is the list\'s first page.');
         $this->assertStringNotContainsString((string) $first->json('secret'), (string) $read->getContent());
 
         [, $member] = $this->signedIn([Permission::MembersPersonView]);

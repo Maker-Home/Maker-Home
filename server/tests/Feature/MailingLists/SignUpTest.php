@@ -20,6 +20,7 @@ use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Signing up to a mailing list from the public page (docs/design.md MSG-3, SEC-14, SEC-16, SEC-32): the
@@ -47,7 +48,7 @@ final class SignUpTest extends MailingListsTestCase
         }
 
         $this->assertCount(1, array_unique($answers), 'Every address is answered alike.');
-        $this->assertSame(['mailingListId' => $list->public_id], $this->askToJoin($list->public_id, $this->lists->newAddress())->json());
+        $this->assertSame(['mailingListId' => $list->public_id], ApiTestCase::withoutTags($this->askToJoin($list->public_id, $this->lists->newAddress())->json()));
         $this->assertSame($before, DB::table('list_subscriptions')->count(), 'Asking adds nobody.');
         $this->assertSame(0, DB::table('list_subscription_requests')->where('mailing_list_id', $list->id)->count(), 'The call itself reads and writes nothing of the address.');
     }

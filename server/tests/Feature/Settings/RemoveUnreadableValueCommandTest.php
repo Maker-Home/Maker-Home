@@ -26,6 +26,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
@@ -126,7 +127,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $this->assertStringContainsString('sampleOperation', $output, 'The confirm names the operation the answer answered.');
         $this->assertSame(0, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->count());
         $this->assertTrue($log->has('info', 'A kept answer no key decrypts was removed'));
-        $this->assertSame(['keptAnswer' => $row, 'operationId' => 'sampleOperation', 'forPersonId' => $admin->public_id], $log->entries()[0]['context']);
+        $this->assertSame(['keptAnswer' => $row, 'operationId' => 'sampleOperation', 'forPersonId' => $admin->public_id], ApiTestCase::withoutTags($log->entries()[0]['context']));
         $this->assertSame(1, $unknownExit);
         $this->assertStringContainsString('The store is keptApartValue or keptAnswer', $unknown);
     }

@@ -32,8 +32,8 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', self::ITEMS, 200, self::page([
-            self::item(['takenBy' => ['id' => self::THIRD, 'name' => 'Third Person'], 'takenAt' => self::at('-2 hours'), 'notes' => [
-                ['id' => 'NoteNoteNoteNoteNote01', 'by' => ['id' => self::THIRD, 'name' => 'Third Person'], 'at' => self::at('-1 hour'), 'text' => 'Called the <b>family</b>.'],
+            self::item(['takenBy' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'takenAt' => self::at('-2 hours'), 'notes' => [
+                ['id' => 'NoteNoteNoteNoteNote01', 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'at' => self::at('-1 hour'), 'text' => 'Called the <b>family</b>.'],
             ]]),
         ], 'nextItems'));
 
@@ -56,7 +56,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding();
         $this->api->answer('GET', self::ITEMS, 200, self::page([
             self::item(['notes' => [
-                ['id' => 'NoteNoteNoteNoteNote01', 'by' => null, 'at' => self::at('-1 hour'), 'text' => 'Left a message.'],
+                ['id' => 'NoteNoteNoteNoteNote01', 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => null, 'at' => self::at('-1 hour'), 'text' => 'Left a message.'],
             ]]),
         ]));
 
@@ -93,7 +93,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
 
         $this->get('/admin/queues/guardianMissing')->assertSee('Take it')->assertDontSee('Let it go');
         $this->get('/admin/queues/guardianMissing')->assertSee('Let it go')->assertSee('Keep it</button>', false)->assertSee('data-testid="takeLapses"', false)->assertDontSee('Take it</button>', false);
@@ -102,8 +102,8 @@ final class QueuesTest extends AdminTestCase
     public function test_the_taker_renews_a_take_by_taking_the_item_again(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')]));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
 
         $page = $this->get('/admin/queues/guardianMissing')->assertOk();
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take')->assertSessionHas('admin.done');
@@ -115,7 +115,7 @@ final class QueuesTest extends AdminTestCase
     public function test_taking_an_item_puts_the_person_as_its_taker_and_says_so(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('-2 hours')]));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')]));
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['taken' => 'no'])
@@ -188,9 +188,9 @@ final class QueuesTest extends AdminTestCase
     public function test_take_it_in_place_redraws_the_items_as_they_were_filtered_with_the_notice_and_a_refusal_in_the_items(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')]));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
         $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')])]));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')])]));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
         $page = 'http://localhost/admin/queues/guardianMissing?taken=no';
 
@@ -212,7 +212,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::SystemLogView, PermissionKey::SystemJobView, PermissionKey::SystemWebhookDeliveryView);
         $faults = '/api/v1/queues/systemFaults/items';
-        $about = static fn (string $type, string $id): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id], 'person' => null]);
+        $about = static fn (string $type, string $id): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null]);
         $this->api->answer('GET', $faults, 200, self::page([
             $about('integrationKey', 'KeyKeyKeyKeyKeyKeyKey01'),
             $about('logEntry', 'LineLineLineLineLine01'),
@@ -238,7 +238,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues/systemFaults/items', 200, self::page([
-            self::item(['id' => 'PaymentPaymentPaymen01', 'queueKey' => 'systemFaults', 'record' => ['type' => 'heldPayment', 'id' => 'PaymentPaymentPaymen01'], 'person' => null]),
+            self::item(['id' => 'PaymentPaymentPaymen01', 'queueKey' => 'systemFaults', 'record' => ['type' => 'heldPayment', 'id' => 'PaymentPaymentPaymen01', 'etag' => '"rfb0cf004d73155e871a80230cb1444bf"'], 'person' => null]),
         ]));
 
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
@@ -253,20 +253,22 @@ final class QueuesTest extends AdminTestCase
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/queues/certificationNotEarned/items', 200, self::page([
-            self::item(['queueKey' => 'certificationNotEarned', 'record' => ['type' => 'registration', 'id' => $registrationId]]),
+            self::item(['queueKey' => 'certificationNotEarned', 'record' => ['type' => 'registration', 'id' => $registrationId, 'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"']]),
         ]));
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
-            'id' => $registrationId, 'eventId' => $eventId, 'eventTitle' => 'Router Table', 'person' => ['id' => self::OTHER, 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'id' => $registrationId,
+            'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"', 'eventId' => $eventId, 'eventTitle' => 'Router Table', 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null,
             'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'),
             'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ]);
-        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId,
-            'requiredCertifications' => [['id' => 'CertificationSafety0001', 'name' => 'Wood Shop Safety'], ['id' => 'CertificationOrient0001', 'name' => 'Shop Orientation']]]);
+        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
+            'requiredCertifications' => [['id' => 'CertificationSafety0001', 'etag' => '"r65ca81ffbbfc5efa381df51914e0bc25"', 'name' => 'Wood Shop Safety'], ['id' => 'CertificationOrient0001', 'etag' => '"rdb64bd3e1ba26d985cfcd7637726ef59"', 'name' => 'Shop Orientation']]]);
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER.'/certificationHoldings', 200, A::list([[
-            'id' => 'HoldingHoldingHolding01', 'person' => ['id' => self::OTHER, 'name' => 'Young Person'], 'certification' => ['id' => 'CertificationOrient0001', 'name' => 'Shop Orientation'],
+            'id' => 'HoldingHoldingHolding01',
+            'etag' => '"r28705c4dbee13fa0e1b739d107992c29"', 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'certification' => ['id' => 'CertificationOrient0001', 'etag' => '"rdb64bd3e1ba26d985cfcd7637726ef59"', 'name' => 'Shop Orientation'],
             'state' => 'current', 'validFrom' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'lastGrant' => ['id' => 'GrantGrantGrantGrant01', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'sourceEvent' => null],
+            'lastGrant' => ['id' => 'GrantGrantGrantGrant01', 'etag' => '"r9f0fefd2feda74b8ee20d05dac5b4528"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'sourceEvent' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 year'),
         ]]));
 
@@ -285,13 +287,14 @@ final class QueuesTest extends AdminTestCase
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/queues/instructorRequests/items', 200, self::page([
-            self::item(['queueKey' => 'instructorRequests', 'record' => ['type' => 'eventChangeRequest', 'id' => $requestId], 'person' => ['id' => self::OTHER, 'name' => 'Sample Teacher']]),
+            self::item(['queueKey' => 'instructorRequests', 'record' => ['type' => 'eventChangeRequest', 'id' => $requestId, 'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher']]),
         ]));
         $this->api->answer('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
-            'id' => $requestId, 'event' => ['id' => $eventId, 'title' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'name' => 'Sample Teacher'], 'type' => 'cancel',
+            'id' => $requestId,
+            'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'title' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher'], 'type' => 'cancel',
             'reason' => 'Too few registered.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'),
         ]);
-        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId]);
+        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"']);
 
         $page = $this->get('/admin/queues/instructorRequests')->assertOk();
 
@@ -307,10 +310,10 @@ final class QueuesTest extends AdminTestCase
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->subDays(4)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/queues/attendanceDue/items', 200, self::page([
-            self::item(['queueKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $eventId], 'person' => null]),
+            self::item(['queueKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"'], 'person' => null]),
         ]));
-        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId,
-            'instructors' => [['id' => self::OTHER, 'name' => 'Sample Teacher', 'hasPhoto' => false]]]);
+        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
+            'instructors' => [['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher', 'hasPhoto' => false]]]);
 
         $page = $this->get('/admin/queues/attendanceDue')->assertOk();
 
@@ -323,7 +326,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);
         $faults = '/api/v1/queues/systemFaults/items';
-        $about = static fn (string $type, string $id, array $fields): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id], 'person' => null, ...$fields]);
+        $about = static fn (string $type, string $id, array $fields): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, ...$fields]);
         $this->api->answer('GET', $faults, 200, self::page([
             $about('pluginFault', 'FaultFaultFaultFault01', ['pluginId' => 'PluginTestTestTestTes01']),
             $about('logEntry', 'LineLineLineLineLine01', ['staleBackup' => true]),
@@ -342,7 +345,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemRateLimitView);
         $events = '/api/v1/queues/securityEvents/items';
-        $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => $id], 'person' => null, 'securityEvent' => $facts]);
+        $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, 'securityEvent' => $facts]);
         $this->api->answer('GET', $events, 200, self::page([
             $event('EventEventEventEvent01', ['type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'count' => 14, 'subject' => '192.0.2.10']),
             $event('EventEventEventEvent02', ['type' => 'wrongPassword', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 1, 'subject' => null]),
@@ -362,7 +365,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([
-            self::item(['id' => 'EventEventEventEvent01', 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => 'EventEventEventEvent01'], 'person' => null,
+            self::item(['id' => 'EventEventEventEvent01', 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => 'EventEventEventEvent01', 'etag' => '"r5e016d2b1e04cc76999d6001786662e4"'], 'person' => null,
                 'securityEvent' => ['type' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 20, 'subject' => null]]),
         ]));
 
@@ -376,7 +379,8 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemRateLimitView);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
-            'id' => 'EventEventEventEvent01', 'type' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
+            'id' => 'EventEventEventEvent01',
+            'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
             'subject' => 'address:5f0c1e2d3b4a', 'count' => 31, 'firstCountedAt' => self::at('-2 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ]);
 
@@ -390,7 +394,8 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemRateLimitView, PermissionKey::SystemAddressBlock);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
-            'id' => 'EventEventEventEvent01', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
+            'id' => 'EventEventEventEvent01',
+            'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
             'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ]);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent02', 404, self::refusal('notFound', 'There is no such security event.'));
@@ -408,7 +413,8 @@ final class QueuesTest extends AdminTestCase
     public function test_a_security_event_draws_the_blocked_addresses_disabled_for_a_person_who_may_not_block(): void
     {
         $event = [
-            'id' => 'EventEventEventEvent01', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
+            'id' => 'EventEventEventEvent01',
+            'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
             'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ];
         $this->holding(PermissionKey::SystemRateLimitView);
@@ -554,7 +560,7 @@ final class QueuesTest extends AdminTestCase
      */
     private static function queue(string $key, array $fields = []): array
     {
-        return ['key' => $key, 'count' => 0, 'oldestSince' => null, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
+        return ['key' => $key, 'etag' => '"raa5b854da4298aa921fdaa22d874d7a7"', 'count' => 0, 'oldestSince' => null, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
     }
 
     /**
@@ -566,7 +572,7 @@ final class QueuesTest extends AdminTestCase
      */
     private static function role(string $id, string $name): array
     {
-        return ['id' => $id, 'name' => $name, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+        return ['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => $name, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
     }
 
     /**
@@ -579,7 +585,8 @@ final class QueuesTest extends AdminTestCase
     private static function transport(string $id, string $name): array
     {
         return PluginAnswers::withSettings([
-            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
+            'id' => $id,
+            'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
             'abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ]);
     }
@@ -594,9 +601,10 @@ final class QueuesTest extends AdminTestCase
     {
         return [
             'id' => self::ITEM,
+            'etag' => '"rbdbebf6107209840179ef679fe4c8dc6"',
             'queueKey' => 'guardianMissing',
-            'record' => ['type' => 'person', 'id' => self::OTHER],
-            'person' => ['id' => self::OTHER, 'name' => 'Young Person'],
+            'record' => ['type' => 'person', 'id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"'],
+            'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'],
             'since' => self::at('-1 day'),
             'takenBy' => null,
             'takenAt' => null,

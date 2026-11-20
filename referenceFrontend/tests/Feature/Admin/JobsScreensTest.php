@@ -517,6 +517,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         return [
             'id' => $id,
+            'etag' => '"r25b0a50ee24f34712d69ad0e0b1f7185"',
             'job' => $job,
             'builtIn' => $builtIn,
             'schedule' => $schedule,
@@ -537,6 +538,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     private static function schedulableJob(string $job = 'integrationKeys.announceQuietKeys'): array
     {
         return [
+            'etag' => '"r033e35adcc2db6dbf91d2947270c4313"',
             'job' => $job,
             'description' => 'Announces each quiet key once.',
             'parameters' => [
@@ -558,6 +560,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         return [
             'id' => $id,
+            'etag' => '"r25b0a50ee24f34712d69ad0e0b1f7185"',
             'type' => 'hook.deliver',
             'state' => $state,
             'attempts' => 3,
@@ -577,6 +580,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         return [
             'id' => 'Run00000000000000000001',
+            'etag' => '"r463d4b44f0b4775dd8d68683251eca80"',
             'job' => 'scheduling.purgeRuns',
             'scheduledJobId' => null,
             'state' => 'failed',

@@ -172,10 +172,11 @@ final class PersonRegistrationsTabTest extends AdminTestCase
      */
     private static function registration(string $id, string $title, array $fields = []): array
     {
-        $person = ['id' => self::OTHER, 'name' => 'Sample Person'];
+        $person = ['id' => self::OTHER, 'etag' => '"r446e9351cdf2460d16339703b0a8097b"', 'name' => 'Sample Person'];
 
         return [
-            'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => $title, 'eventStartsAt' => self::at('+7 days'), 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKeyId' => null,
+            'id' => $id,
+            'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'eventId' => self::EVENT, 'eventTitle' => $title, 'eventStartsAt' => self::at('+7 days'), 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => self::at('-7 days'), 'confirmedAt' => self::at('-7 days'), 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'mayCancelUntil' => self::at('+7 days'), 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
@@ -191,7 +192,8 @@ final class PersonRegistrationsTabTest extends AdminTestCase
     private static function noShow(): array
     {
         return [
-            'registration' => ['id' => 'RegRegRegRegRegRegReg9', 'eventId' => self::EVENT, 'eventTitle' => 'Wood shop', 'endsOn' => self::on('-10 days')],
+            'etag' => '"r61613610e43cd7f80badec4c5e3376b2"',
+            'registration' => ['id' => 'RegRegRegRegRegRegReg9', 'etag' => '"re47f09635c75f3888a7aa9ea5fd5f09b"', 'eventId' => self::EVENT, 'eventTitle' => 'Wood shop', 'endsOn' => self::on('-10 days')],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null],
             'noShowExcuse' => null, 'block' => null,
         ];

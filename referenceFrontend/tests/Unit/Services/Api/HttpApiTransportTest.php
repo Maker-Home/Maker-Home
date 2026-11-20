@@ -63,7 +63,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_call_carries_the_key_the_token_the_persons_address_and_the_request_id(): void
     {
-        $this->http->fake(['https://api.example/api/v1/health' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['https://api.example/api/v1/health' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $answer = $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')->send('GET', '/api/v1/health', [], null, []);
 
@@ -79,7 +79,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_with_nobody_signed_in_the_key_goes_alone(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->transport(new FakeAccessTokens, '198.51.100.7')->send('GET', '/api/v1/health', [], null, []);
 
@@ -115,7 +115,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_unix_socket_is_never_stated_as_the_persons_address(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->transport(new FakeAccessTokens, 'unix:')->send('GET', '/api/v1/health', [], null, []);
 
@@ -160,7 +160,7 @@ final class HttpApiTransportTest extends TestCase
     {
         $this->http->fake([
             'https://api.example/*' => Factory::response('', 302, ['Location' => 'https://elsewhere.example/api/v1/health']),
-            'https://elsewhere.example/*' => Factory::response(['status' => 'ok', 'checks' => []]),
+            'https://elsewhere.example/*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]),
         ]);
 
         $answer = (new ApiClient($this->transport(new FakeAccessTokens('token'), '198.51.100.7')))->readHealth();
@@ -201,7 +201,7 @@ final class HttpApiTransportTest extends TestCase
     public function test_a_token_the_api_did_not_take_is_renewed_and_the_call_made_once_more_with_the_new_one(): void
     {
         $this->http->fake(static fn (SentRequest $sent): PromiseInterface => $sent->header('Authorization') === ['Bearer newToken']
-            ? Factory::response(['status' => 'ok', 'checks' => []])
+            ? Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])
             : Factory::response(self::noCredential(), 401));
         $tokens = new FakeAccessTokens('staleToken', 'newToken');
 
@@ -243,7 +243,7 @@ final class HttpApiTransportTest extends TestCase
         $this->http->fake(static function (SentRequest $sent, array $options) use (&$waits): PromiseInterface {
             $waits[] = $options['timeout'] ?? null;
 
-            return Factory::response(['status' => 'ok', 'checks' => []]);
+            return Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]);
         });
         $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
 
@@ -257,7 +257,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_past_the_requests_deadline_no_call_is_made_and_it_is_answered_as_unavailable(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
         $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
         $this->deadline->start();
         $this->clock->advance(self::DEADLINE_SECONDS);
@@ -437,7 +437,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_successful_answer_is_read_by_the_client(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->assertInstanceOf(Health::class, (new ApiClient($this->transport(new FakeAccessTokens, '198.51.100.7')))->readHealth());
     }
@@ -462,7 +462,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_call_that_is_not_first_party_carries_none_of_the_three_and_keeps_no_handle_its_answer_gives(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
         $this->handle->arrived(self::HANDLE);
 
         $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')->send('GET', '/api/v1/health', [], null, []);
@@ -578,7 +578,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_first_party_call_with_a_token_carries_both(): void
     {
-        $this->http->fake(['*' => Factory::response(['id' => 'proof1'])]);
+        $this->http->fake(['*' => Factory::response(['id' => 'proof1', 'etag' => '"rd75d58757c6bd2ad2f18cb1df78578a1"'])]);
         $this->handle->arrived(self::HANDLE);
 
         $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
@@ -602,7 +602,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_call_for_the_hardware_carries_its_key_beside_the_frontends_with_the_browsers_address_and_no_token(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')->withHardwareKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
 
@@ -632,7 +632,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_call_for_the_hardware_is_made_where_the_persons_sign_in_ended_and_no_operations_header_replaces_the_key(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)
             ->send('GET', '/api/v1/health', [], null, ['MH-Hardware-Key' => 'anotherValue']);
@@ -644,7 +644,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_call_with_no_hardware_key_carries_no_hardware_header_and_other_tokens_keep_the_hardwares_key(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7')->send('GET', '/api/v1/health', [], null, []);
         $this->transport(new FakeAccessTokens, '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)->withTokens(new FakeAccessTokens('otherToken'))->send('GET', '/api/v1/health', [], null, []);
@@ -656,7 +656,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_a_quiet_read_for_the_hardware_carries_its_key_and_its_mark_and_never_the_held_token(): void
     {
-        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
         $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7']);
         $request->headers->set('MH-Read-Again', 'presenceStatus');
         $request->setRouteResolver(static fn (): Route => (new Route('GET', '/', []))->middleware(RequireSignIn::ALIAS));

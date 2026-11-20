@@ -27,7 +27,8 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
     private function scriptPerson(): void
     {
         $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, [
-            'id' => self::PERSON, 'displayName' => 'Sam Sample', 'legalName' => 'Samira Sample-Legal', 'inChargeElsewhere' => false,
+            'id' => self::PERSON,
+            'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"', 'displayName' => 'Sam Sample', 'legalName' => 'Samira Sample-Legal', 'inChargeElsewhere' => false,
             'email' => 'sam@example.org', 'phone' => null, 'postalAddress' => null, 'emergencyContact' => null, 'contactPoints' => [],
         ]);
     }
@@ -55,7 +56,7 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonCorrect->value]);
         $this->scriptPerson();
-        $this->api->answer('PUT', '/api/v1/people/'.self::PERSON.'/legalName', 200, ['id' => self::PERSON, 'displayName' => 'Sam Sample', 'legalName' => 'Samira New-Legal']);
+        $this->api->answer('PUT', '/api/v1/people/'.self::PERSON.'/legalName', 200, ['id' => self::PERSON, 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"', 'displayName' => 'Sam Sample', 'legalName' => 'Samira New-Legal']);
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
         $this->post('/admin/people/'.self::PERSON.'/details', ['legalName' => 'Samira New-Legal', 'drawn' => ['legalName' => 'Samira Sample-Legal']])

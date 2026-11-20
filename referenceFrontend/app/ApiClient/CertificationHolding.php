@@ -15,6 +15,7 @@ final readonly class CertificationHolding
      * The fields, as the contract names them.
      *
      * @param  string  $id  The holding's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $person  Who holds it.
      * @param  CertificationSummary  $certification  What they hold.
      * @param  CertificationState|string  $state  Where it stands today, in the organization's time zone.
@@ -32,6 +33,7 @@ final readonly class CertificationHolding
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $person,
         public CertificationSummary $certification,
         public CertificationState|string $state,
@@ -59,6 +61,7 @@ final readonly class CertificationHolding
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             certification: CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
             state: Decode::caseOrValue(CertificationState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -85,6 +88,7 @@ final readonly class CertificationHolding
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['certification'] = $this->certification->toArray();
         $fields['state'] = ($this->state instanceof CertificationState ? $this->state->value : $this->state);

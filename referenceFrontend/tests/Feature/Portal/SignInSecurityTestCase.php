@@ -41,6 +41,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
     protected function scriptSecurity(array $fields = []): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, [
+            'etag' => '"rdcb09780d1ed90449836c53313315430"',
             'signInAddress' => 'member@example.org',
             'hasPassword' => true,
             'minPasswordLength' => 12,
@@ -73,6 +74,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
     {
         return [
             'id' => $id,
+            'etag' => '"r32feec7510a7b42b1f6047fcf4a5fd31"',
             'action' => 'Change your password.',
             'records' => [],
             'ways' => $ways,

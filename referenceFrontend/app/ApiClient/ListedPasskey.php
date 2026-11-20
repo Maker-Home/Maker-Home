@@ -15,6 +15,7 @@ final readonly class ListedPasskey
      * The fields, as the contract names them.
      *
      * @param  string  $id  The passkey's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the person calls it.
      * @param  string  $origin  The address it was made at and is checked for, as an origin.
      * @param  bool  $worksHere  Whether it belongs to the address of the frontend that asks, and so is offered and accepted there.
@@ -23,6 +24,7 @@ final readonly class ListedPasskey
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public string $origin,
         public bool $worksHere,
@@ -41,6 +43,7 @@ final readonly class ListedPasskey
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             origin: Decode::asString(Decode::field($data, 'origin')),
             worksHere: Decode::asBool(Decode::field($data, 'worksHere')),
@@ -58,6 +61,7 @@ final readonly class ListedPasskey
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['origin'] = $this->origin;
         $fields['worksHere'] = $this->worksHere;

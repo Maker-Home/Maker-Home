@@ -34,6 +34,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -71,7 +72,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame(1200, $row['owed']['amount']);
         $this->assertSame($this->ledgerRows->day(0), $row['dueOn']);
         $this->assertNotSame('', $row['words']);
-        $this->assertSame(['type' => 'message', 'on' => $this->ledgerRows->day(0)], $row['nextStep'], 'Never charged, it is not retried, and its first message is due at once.');
+        $this->assertSame(['type' => 'message', 'on' => $this->ledgerRows->day(0)], ApiTestCase::withoutTags($row['nextStep']), 'Never charged, it is not retried, and its first message is due at once.');
         $this->assertArrayHasKey('linkOpenedAt', $row);
         $this->assertNull($row['lastContactAt']);
         $this->assertNull($row['hold']);
@@ -422,14 +423,14 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $case = $this->openCase($invoice, $charge);
         $read = fn (): mixed => $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $this->signedIn(self::ADMIN)[1])->assertStatus(200)->json('nextStep');
 
-        $this->assertSame(['type' => 'message', 'on' => $this->ledgerRows->day(0)], $read(), 'The first message is due at once.');
+        $this->assertSame(['type' => 'message', 'on' => $this->ledgerRows->day(0)], ApiTestCase::withoutTags($read()), 'The first message is due at once.');
         $this->runSteps();
-        $this->assertSame(['type' => 'retry', 'on' => $this->ledgerRows->day(3)], $read(), 'On one day a retry comes before a message.');
+        $this->assertSame(['type' => 'retry', 'on' => $this->ledgerRows->day(3)], ApiTestCase::withoutTags($read()), 'On one day a retry comes before a message.');
         $this->travel(7)->days();
         $this->runRetries();
         $this->runSteps();
         $this->runSteps();
-        $this->assertSame(['type' => 'contact', 'on' => $this->ledgerRows->day(0)], $read(), 'Its day for a contact has come.');
+        $this->assertSame(['type' => 'contact', 'on' => $this->ledgerRows->day(0)], ApiTestCase::withoutTags($read()), 'Its day for a contact has come.');
         $this->callOperation('POST', '/api/v1/recoveryCases/'.$case->public_id.'/notes', ['words' => 'Spoke to them.', 'contact' => true], $this->signedIn(self::ADMIN)[1])->assertStatus(201);
         $this->assertNull($read(), 'A logged contact answers it, and nothing else is to come.');
     }

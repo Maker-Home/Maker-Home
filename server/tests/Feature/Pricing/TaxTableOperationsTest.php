@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Pricing\TaxClass;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The operations on the tax table (docs/design.md PAY-65 to PAY-67, PAY-72): readTaxTable under the
@@ -24,13 +25,13 @@ final class TaxTableOperationsTest extends PricingTestCase
 
         $response = $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->assertStatus(200);
 
-        $this->assertSame(['classes', 'lineTypes'], array_keys((array) $response->json()));
+        $this->assertSame(['etag', 'classes', 'lineTypes'], array_keys((array) $response->json()));
         $types = array_column((array) $response->json('lineTypes'), 'taxClassKey', 'lineType');
         $this->assertSame(array_map(static fn (InvoiceLineType $type): string => $type->value, InvoiceLineType::cases()), array_keys($types));
         $read = collect((array) $response->json('classes'))->firstWhere('key', $class->key);
         $this->assertIsArray($read);
         $this->assertSame([true, 'A sample accountant.'], [$read['taxed'], $read['advisedBy']]);
-        $this->assertSame([['name' => 'County', 'rateMillionths' => 15000, 'startsOn' => $this->fixture->day(0)], ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(0)]], $read['taxes']);
+        $this->assertSame([['name' => 'County', 'rateMillionths' => 15000, 'startsOn' => $this->fixture->day(0)], ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(0)]], ApiTestCase::withoutTags($read['taxes']));
         $this->callOperation('GET', '/api/v1/taxTable?type=fee', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 
@@ -164,7 +165,7 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->assertSame([60000, 65000], DB::table('taxes')->where('tax_class_id', $class->id)->orderBy('id')->pluck('rate_millionths')->all());
         $read = collect((array) $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->json('classes'))->firstWhere('key', $class->key);
         $this->assertIsArray($read);
-        $this->assertSame([['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(2)]], $read['taxes']);
+        $this->assertSame([['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(2)]], ApiTestCase::withoutTags($read['taxes']));
         $entry = DB::table('audit_entries')->where('record_type', 'tax')->where('action', 'created')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$treasurer->public_id, 'addTaxRate'], [$entry->actor_person_id, $entry->operation_id]);

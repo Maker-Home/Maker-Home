@@ -15,6 +15,7 @@ final readonly class InstructorPayment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The payment's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  EarningInstructor  $instructor  Whom it was paid to.
      * @param  LedgerOutsideMethod|string  $method  How it was paid.
      * @param  string|null  $reference  The check's number or the transfer's reference; null for cash given none.
@@ -29,6 +30,7 @@ final readonly class InstructorPayment
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public EarningInstructor $instructor,
         public LedgerOutsideMethod|string $method,
         public ?string $reference,
@@ -53,6 +55,7 @@ final readonly class InstructorPayment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             instructor: EarningInstructor::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
             method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
             reference: (Decode::field($data, 'reference')) === null ? null : Decode::asString(Decode::field($data, 'reference')),
@@ -76,6 +79,7 @@ final readonly class InstructorPayment
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['instructor'] = $this->instructor->toArray();
         $fields['method'] = ($this->method instanceof LedgerOutsideMethod ? $this->method->value : $this->method);
         $fields['reference'] = $this->reference;

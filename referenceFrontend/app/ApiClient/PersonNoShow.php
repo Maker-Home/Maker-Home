@@ -14,12 +14,14 @@ final readonly class PersonNoShow
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  RegistrationBlockRegistration  $registration  The registration, its class and the day the class ended.
      * @param  RegistrationNoShow  $noShow  Where it stands on the ladder now: whether it counts, its step, and when it was acknowledged and excused.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it, and who did; null where it is not excused.
      * @param  PersonNoShowBlock|null  $block  The block it called for; null where it called for none.
      */
     public function __construct(
+        public string $etag,
         public RegistrationBlockRegistration $registration,
         public RegistrationNoShow $noShow,
         public ?NoShowExcuse $noShowExcuse,
@@ -36,6 +38,7 @@ final readonly class PersonNoShow
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             noShow: RegistrationNoShow::fromArray(Decode::asObject(Decode::field($data, 'noShow'))),
             noShowExcuse: (Decode::field($data, 'noShowExcuse')) === null ? null : NoShowExcuse::fromArray(Decode::asObject(Decode::field($data, 'noShowExcuse'))),
@@ -51,6 +54,7 @@ final readonly class PersonNoShow
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['registration'] = $this->registration->toArray();
         $fields['noShow'] = $this->noShow->toArray();
         $fields['noShowExcuse'] = $this->noShowExcuse === null ? null : $this->noShowExcuse->toArray();

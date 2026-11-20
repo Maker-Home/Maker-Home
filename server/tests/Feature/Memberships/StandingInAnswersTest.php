@@ -17,6 +17,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A person's own standing and a household's plan in the people part's answers (docs/design.md MEM-6,
@@ -133,10 +134,10 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $items = array_column((array) $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items'), null, 'id');
         $covered = (array) $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->display_name), headers: $as)->assertStatus(200)->json('items.0');
 
-        $this->assertSame($plan($own), $items[$member->public_id]['plan']);
+        $this->assertSame($plan($own), self::withoutTags($items[$member->public_id]['plan']));
         $this->assertSame($this->fixture->day(20), $items[$member->public_id]['paidThrough']);
         $this->assertSame([null, null], [$items[$none->public_id]['plan'], $items[$none->public_id]['paidThrough']], 'A person no membership covers has neither.');
-        $this->assertSame([$adult->public_id, $plan($family), $this->fixture->day(20)], [$covered['id'] ?? null, $covered['plan'] ?? null, $covered['paidThrough'] ?? null], 'A person their household\'s membership covers carries its plan and day.');
+        $this->assertSame([$adult->public_id, $plan($family), $this->fixture->day(20)], self::withoutTags([$covered['id'] ?? null, $covered['plan'] ?? null, $covered['paidThrough'] ?? null]), 'A person their household\'s membership covers carries its plan and day.');
         $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('plan', $plan($own))->assertJsonPath('paidThrough', $this->fixture->day(20));
@@ -184,8 +185,8 @@ final class StandingInAnswersTest extends MembershipsTestCase
 
         foreach (['the payer' => $asPayer, 'a person under 18 on it' => $asMinor] as $who => $as) {
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-            $this->assertSame(['id', 'payer', 'people', 'plan'], array_keys((array) $read->json()), $who);
-            $this->assertSame(['id' => $plan->public_id, 'name' => $plan->name], $read->json('plan'), $who);
+            $this->assertSame(['id', 'etag', 'payer', 'people', 'plan'], array_keys((array) $read->json()), $who);
+            $this->assertSame(['id' => $plan->public_id, 'name' => $plan->name], ApiTestCase::withoutTags($read->json('plan')), $who);
         }
         $missing = $this->callOperation('GET', '/api/v1/households/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
         $this->assertSame($missing->getContent(), $this->callOperation('GET', $path, headers: $asStranger)->assertStatus(404)->getContent());

@@ -14,6 +14,7 @@ use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonListSight;
 use App\Support\People\DetailsChange;
 use App\Support\PublicId;
+use Tests\ApiTestCase;
 use Tests\Support\Search\ContactDetailsHidden;
 
 /**
@@ -34,7 +35,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         foreach ($people as $person) {
             $words = (string) $person->display_name;
             $this->assertSame([$person->public_id], $this->foundIn($words, $admin, SearchGroup::People), 'The copy holds the very words.');
-            $this->assertSame(['items' => []], $this->search($words, $member)->assertStatus(200)->json(), "A member finds nobody by {$words}.");
+            $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search($words, $member)->assertStatus(200)->json()), "A member finds nobody by {$words}.");
             $this->assertFindsNothing($words, $member, SearchGroup::People);
         }
     }
@@ -54,7 +55,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertSame('Suspended', $byId[$suspended->public_id]['detail']['text'] ?? null);
         $this->assertStringEndsWith(' · In good standing', (string) ($byId[$holder->public_id]['detail']['text'] ?? ''));
         $this->assertStringStartsWith('Sample Plan ', (string) ($byId[$holder->public_id]['detail']['text'] ?? ''));
-        $this->assertSame(['text' => "Marlow {$word}", 'marks' => [['start' => 7, 'length' => mb_strlen($word)]]], $byId[$holder->public_id]['title']);
+        $this->assertSame(['text' => "Marlow {$word}", 'marks' => [['start' => 7, 'length' => mb_strlen($word)]]], ApiTestCase::withoutTags($byId[$holder->public_id]['title']));
     }
 
     public function test_an_admin_finds_a_person_by_either_name_and_the_line_gives_the_legal_name_in_brackets_where_it_differs(): void

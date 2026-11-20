@@ -38,6 +38,7 @@ use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldReach;
 
@@ -86,9 +87,9 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertSame(['allowed', 'allowed'], $response->json('items.*.what'));
         [$atAreaLine, $atToolLine] = (array) $response->json('items');
         $this->assertSame($this->recordIdsOf($member), [$atAreaLine['recordId'], $atToolLine['recordId']], 'Newest first.');
-        $this->assertSame(['credentialType' => 'printedCode', 'areaId' => $areaId, 'area' => $this->areaName($areaId)], $atAreaLine['facts']);
+        $this->assertSame(['credentialType' => 'printedCode', 'areaId' => $areaId, 'area' => $this->areaName($areaId)], ApiTestCase::withoutTags($atAreaLine['facts']));
         $this->assertSame([$areaId, $this->keyOf($atAreaLine['recordId'])], [$atAreaLine['place'], $atAreaLine['byKey']]);
-        $this->assertSame(['credentialType' => 'printedCode', 'toolId' => $toolId, 'tool' => $this->toolName($toolId)], $atToolLine['facts']);
+        $this->assertSame(['credentialType' => 'printedCode', 'toolId' => $toolId, 'tool' => $this->toolName($toolId)], ApiTestCase::withoutTags($atToolLine['facts']));
         $this->assertSame([null, $this->keyOf($atToolLine['recordId'])], [$atToolLine['place'], $atToolLine['byKey']]);
         $this->assertNotSame($atAreaLine['byKey'], $atToolLine['byKey']);
         $this->assertStringNotContainsString($code, (string) $response->getContent(), 'Nothing scanned is in a line.');
@@ -114,7 +115,7 @@ final class ScanActivityTest extends AreasTestCase
 
         $this->assertCount(2, $items, 'The record\'s own permission is held for every record.');
         foreach ($items as $item) {
-            $this->assertSame(['credentialType' => 'printedCode'], $item['facts']);
+            $this->assertSame(['credentialType' => 'printedCode'], ApiTestCase::withoutTags($item['facts']));
             $this->assertNull($item['place']);
             $this->assertNotNull($item['byKey']);
         }

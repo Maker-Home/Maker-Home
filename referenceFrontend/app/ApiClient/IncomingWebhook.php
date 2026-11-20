@@ -15,6 +15,7 @@ final readonly class IncomingWebhook
      * The fields, as the contract names them.
      *
      * @param  string  $id  The call's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The plugin it was made to.
      * @param  \DateTimeImmutable  $receivedAt  When it arrived.
      * @param  IncomingWebhookState|string  $state  Where its processing stands; a call that was not proven is refused.
@@ -28,6 +29,7 @@ final readonly class IncomingWebhook
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $pluginId,
         public \DateTimeImmutable $receivedAt,
         public IncomingWebhookState|string $state,
@@ -51,6 +53,7 @@ final readonly class IncomingWebhook
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             receivedAt: Decode::asMoment(Decode::field($data, 'receivedAt')),
             state: Decode::caseOrValue(IncomingWebhookState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -73,6 +76,7 @@ final readonly class IncomingWebhook
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
         $fields['receivedAt'] = Decode::moment($this->receivedAt);
         $fields['state'] = ($this->state instanceof IncomingWebhookState ? $this->state->value : $this->state);

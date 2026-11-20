@@ -66,6 +66,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
+            'etag' => '"r7d77bbebc33d2ad3825caff18ab96386"',
             'words' => 'Left a message on their phone.',
             'contact' => false,
             'writtenAt' => A::MOMENT,
@@ -261,7 +262,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->travelTo(new \DateTimeImmutable('2030-01-20T12:00:00Z'));
         $this->signInHolding(self::WORKS);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['included' => [
-            'messages' => A::list([['id' => A::id('message'), 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'blast' => null]], 'olderMessages'),
+            'messages' => A::list([['id' => A::id('message'), 'etag' => '"r357401682fbb5ff88dd5dcd9c00cf19c"', 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'blast' => null]], 'olderMessages'),
             'notes' => A::list([
                 self::note('contact', ['words' => "Spoke on the phone.\n<b>Pays Friday</b>", 'contact' => true]),
                 self::note('plain'),

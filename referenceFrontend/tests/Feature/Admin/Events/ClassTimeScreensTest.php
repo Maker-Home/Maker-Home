@@ -48,7 +48,8 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
     private static function entry(string $word, string $name, array $fields = []): array
     {
         return [
-            'eventId' => self::EVENT, 'meetingId' => self::MEETING, 'instructor' => ['id' => A::id($word), 'name' => $name],
+            'etag' => '"rcafbb6725ce70cc3aad5706ac492ec4f"',
+            'eventId' => self::EVENT, 'meetingId' => self::MEETING, 'instructor' => ['id' => A::id($word), 'etag' => '"r22f4753e8beaba2bdf6a564e63cbd7dd"', 'name' => $name],
             'scheduledStartsAt' => self::after('+0 minutes'), 'scheduledEndsAt' => self::after('+2 hours'),
             'startedAt' => null, 'stoppedAt' => null, 'correction' => null, ...$fields,
         ];
@@ -98,7 +99,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
     {
         return self::entry('cara', 'Cara Corrected', [
             'startedAt' => self::after('+4 minutes +30 seconds'), 'stoppedAt' => self::after('+2 hours +10 minutes +15 seconds'),
-            'correction' => ['reason' => 'Started on time; the button was pressed late.', 'correctedAt' => self::at('-1 hour'), 'correctedBy' => ['id' => A::id('treasurer'), 'name' => 'Terry Treasurer']],
+            'correction' => ['reason' => 'Started on time; the button was pressed late.', 'correctedAt' => self::at('-1 hour'), 'correctedBy' => ['id' => A::id('treasurer'), 'etag' => '"r885f775009e9e85f967e92fd940e1d00"', 'name' => 'Terry Treasurer']],
         ]);
     }
 

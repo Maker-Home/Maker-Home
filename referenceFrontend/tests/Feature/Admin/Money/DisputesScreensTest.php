@@ -50,7 +50,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute', [
-            'notes' => [['id' => A::id('note'), 'words' => 'Sent the signed waiver.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => A::id('treasurer')]],
+            'notes' => [['id' => A::id('note'), 'etag' => '"rafd1b7bd9e2f934757488b7ad1bd2f9d"', 'words' => 'Sent the signed waiver.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => A::id('treasurer')]],
         ]));
 
         $page = $this->get('/admin/disputes/'.A::id('dispute'));
@@ -103,7 +103,8 @@ final class DisputesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/queues/disputes/items', 200, A::list([[
-            'id' => A::id('item'), 'queueKey' => 'disputes', 'record' => ['type' => 'dispute', 'id' => A::id('dispute')],
+            'id' => A::id('item'),
+            'etag' => '"r384d1267d8feff85097c3da79fedbac8"', 'queueKey' => 'disputes', 'record' => ['type' => 'dispute', 'id' => A::id('dispute'), 'etag' => '"r90a6ea6c6ad550140a1707e3e5f5930f"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null,
         ]]));

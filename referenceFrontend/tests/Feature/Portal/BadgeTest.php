@@ -266,6 +266,6 @@ final class BadgeTest extends PortalTestCase
      */
     private static function enrollment(string $word, string $name, ?string $revokedAt = null): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => $revokedAt];
+        return ['id' => A::id($word), 'etag' => '"r5b96583804e4469fd3c2c2436d836e97"', 'name' => $name, 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => $revokedAt];
     }
 }

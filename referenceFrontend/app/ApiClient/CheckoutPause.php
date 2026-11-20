@@ -15,12 +15,14 @@ final readonly class CheckoutPause
      * The fields, as the contract names them.
      *
      * @param  string  $id  The pause's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CheckoutGuardPauseCause|string  $cause  What made it.
      * @param  string  $reason  Why, in the words of the admin who paused, or of the guard.
      * @param  \DateTimeImmutable  $pausedAt  When it began.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public CheckoutGuardPauseCause|string $cause,
         public string $reason,
         public \DateTimeImmutable $pausedAt,
@@ -37,6 +39,7 @@ final readonly class CheckoutPause
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             cause: Decode::caseOrValue(CheckoutGuardPauseCause::class, Decode::asString(Decode::field($data, 'cause'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             pausedAt: Decode::asMoment(Decode::field($data, 'pausedAt')),
@@ -52,6 +55,7 @@ final readonly class CheckoutPause
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['cause'] = ($this->cause instanceof CheckoutGuardPauseCause ? $this->cause->value : $this->cause);
         $fields['reason'] = $this->reason;
         $fields['pausedAt'] = Decode::moment($this->pausedAt);

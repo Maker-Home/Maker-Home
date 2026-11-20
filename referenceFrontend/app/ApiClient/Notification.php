@@ -15,6 +15,7 @@ final readonly class Notification
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key in the catalogue.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  HookName|string|null  $hook  The hook that triggers it; null where what triggers it is not a hook.
      * @param  Audience|string  $audience  Who is told.
      * @param  list<string>  $roleIds  The roles told, where the audience is a role (NTF-5).
@@ -27,6 +28,7 @@ final readonly class Notification
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public HookName|string|null $hook,
         public Audience|string $audience,
         public array $roleIds,
@@ -49,6 +51,7 @@ final readonly class Notification
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             hook: (Decode::field($data, 'hook')) === null ? null : Decode::caseOrValue(HookName::class, Decode::asString(Decode::field($data, 'hook'))),
             audience: Decode::caseOrValue(Audience::class, Decode::asString(Decode::field($data, 'audience'))),
             roleIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'roleIds'))),
@@ -70,6 +73,7 @@ final readonly class Notification
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['hook'] = $this->hook === null ? null : ($this->hook instanceof HookName ? $this->hook->value : $this->hook);
         $fields['audience'] = ($this->audience instanceof Audience ? $this->audience->value : $this->audience);
         $fields['roleIds'] = $this->roleIds;

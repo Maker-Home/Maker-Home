@@ -101,7 +101,7 @@ final class PipelineTest extends ApiTestCase
         $response = $this->callOperation('GET', $this->samplePath(), headers: $this->as('memberToken'));
 
         $response->assertStatus(200);
-        $this->assertSame(['id' => $this->sample->id->value, 'name' => 'Sample Person'], $response->json());
+        $this->assertSame(['id' => $this->sample->id->value, 'name' => 'Sample Person'], ApiTestCase::withoutTags($response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
@@ -378,7 +378,7 @@ final class PipelineTest extends ApiTestCase
 
     public function test_a_public_operation_answers_nobody_and_still_marks_its_answer_no_store(): void
     {
-        $this->callOperation('GET', '/api/v1/sampleStatus')->assertStatus(200)->assertExactJson(['up' => true]);
+        $this->assertEquals(['up' => true], self::withoutTags($this->callOperation('GET', '/api/v1/sampleStatus')->assertStatus(200)->json()));
     }
 
     public function test_an_unknown_path_and_an_unexpected_failure_leave_in_the_envelope(): void

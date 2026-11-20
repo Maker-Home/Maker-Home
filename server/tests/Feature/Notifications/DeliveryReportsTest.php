@@ -11,6 +11,7 @@ use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\People\NotWorkingReason;
 use App\Services\Notifications\DeliveryReportService;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * What a transport's bounce or complaint does (docs/design.md MSG-6, NTF-6): the message is marked and
@@ -41,7 +42,7 @@ final class DeliveryReportsTest extends NotificationsTestCase
         $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor(strtoupper($email)));
         $bounced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::MessageBounced));
         $this->assertCount(1, $bounced, 'Taken twice, it is announced once.');
-        $this->assertSame(['messageId' => $message->public_id, 'personId' => $person->public_id, 'notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'permanent' => true], $bounced[0][1]);
+        $this->assertSame(['messageId' => $message->public_id, 'personId' => $person->public_id, 'notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'permanent' => true], ApiTestCase::withoutTags($bounced[0][1]));
         $this->assertSame(1, DB::table('do_not_send_addresses')->whereRaw('lower(address) = lower(?)', [$email])->count());
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));

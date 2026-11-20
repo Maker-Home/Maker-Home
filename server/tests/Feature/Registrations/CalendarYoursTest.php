@@ -19,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
@@ -168,11 +169,11 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $read = fn (Event $of): array => (array) $this->callOperation('GET', '/api/v1/events/'.$of->public_id, headers: $as)->assertStatus(200)->json('yours');
 
         $before = $read($event);
-        $this->assertSame([true, null, ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], [$before['mayRegister'], $before['missing'], $before['toSign']], 'Not signed holds nothing back, and the waiver is named to sign.');
+        $this->assertSame([true, null, ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags([$before['mayRegister'], $before['missing'], $before['toSign']]), 'Not signed holds nothing back, and the waiver is named to sign.');
         $this->register($unsigned, $event, $as)->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();
         $after = $read($event);
-        $this->assertSame(['confirmed', ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], [$after['registrationState'], $after['toSign']], 'Paid and registered, the waiver is still to sign.');
+        $this->assertSame(['confirmed', ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags([$after['registrationState'], $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
         $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.');
         $this->assertSame(2, $read($event)['toSign']['versionNumber'], 'The version named is the one in effect now.');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $other->public_id));
@@ -211,7 +212,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
 
         $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         [, $again] = $this->signedIn(person: $person);
-        $this->assertSame(['documentId' => $this->waiver->public_id, 'versionNumber' => 2], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign'));
+        $this->assertSame(['documentId' => $this->waiver->public_id, 'versionNumber' => 2], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign')));
     }
 
     public function test_an_event_that_asks_no_waiver_names_none_to_sign(): void

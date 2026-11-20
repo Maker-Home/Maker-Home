@@ -50,7 +50,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
      */
     private static function place(string $id, string $name, bool $class, bool $general): array
     {
-        return ['id' => $id, 'name' => $name, 'defaults' => ['class' => $class, 'generalEvent' => $general]];
+        return ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name, 'defaults' => ['class' => $class, 'generalEvent' => $general]];
     }
 
     /**
@@ -76,7 +76,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
      */
     private static function listing(string $id, string $name, string $status, array $fields = []): array
     {
-        return ['publisher' => ['id' => $id, 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'address' => null, 'postedAt' => null,
+        return ['publisher' => ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'address' => null, 'postedAt' => null,
             'postedByIntegrationKeyId' => null, 'failure' => null, 'prepared' => null, ...$fields];
     }
 
@@ -344,10 +344,11 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', '/api/v1/queues/listingsToPost/items', 200, A::list([[
-            'id' => A::id('item'), 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing')], 'person' => null,
+            'id' => A::id('item'),
+            'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,
             'since' => self::at('-1 hour'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'sourceRoll' => null,
-            'eventListing' => ['eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'publisher' => ['id' => self::CALENDAR, 'name' => 'Sample calendar'], 'due' => 'change'],
+            'eventListing' => ['eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
         ]]));
 
         $page = $this->get('/admin/queues/listingsToPost')->assertOk();

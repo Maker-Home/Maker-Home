@@ -86,7 +86,7 @@ final class OnboardingPersonTest extends PortalTestCase
      */
     private static function waiver(bool $current, array $signatures = []): array
     {
-        return ['personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
+        return ['etag' => '"r80b4926942b543b4471644835d655e77"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
     /**
@@ -98,7 +98,7 @@ final class OnboardingPersonTest extends PortalTestCase
      */
     private static function signature(string $place, string $at): array
     {
-        return ['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => $place,
+        return ['id' => A::id('signature'), 'etag' => '"ra47d1f63cc4feafa665d1e5698daccad"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => $place,
             'nameAsSigned' => 'Samuel Sample', 'signedAt' => $at, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
@@ -109,7 +109,7 @@ final class OnboardingPersonTest extends PortalTestCase
      */
     private function orientationCertification(): array
     {
-        return ['id' => A::id('orientation'), 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+        return ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => true, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
@@ -122,9 +122,9 @@ final class OnboardingPersonTest extends PortalTestCase
      */
     private function orientationHolding(string $at): array
     {
-        return ['id' => A::id('holding'), 'person' => ['id' => self::NEW_MEMBER, 'name' => 'Sam'], 'certification' => ['id' => A::id('orientation'), 'name' => 'Orientation'],
+        return ['id' => A::id('holding'), 'etag' => '"r18594a2453ebcf6c640a9d7ecf64e2dd"', 'person' => ['id' => self::NEW_MEMBER, 'etag' => '"ra58df5f375f992e4183e78b009807856"', 'name' => 'Sam'], 'certification' => ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation'],
             'state' => 'current', 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'lastGrant' => ['id' => A::id('grant'), 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
+            'lastGrant' => ['id' => A::id('grant'), 'etag' => '"r77ab5ad916ab8d9763ebb47b4416ad10"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => $at, 'updatedAt' => $at];
     }
 
@@ -173,7 +173,7 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_the_page_reads_the_person_once_with_what_the_steps_need_and_draws_both_names_the_photo_and_the_standing_and_nothing_else(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin']]]));
+        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin']]]));
 
         $page = $this->get(self::PAGE);
         self::assertPortalPage($page);
@@ -215,7 +215,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $earlier = $this->now->modify('-3 days')->format('Y-m-d\TH:i:s\Z');
         $this->scriptPage(self::newMember(
             [self::waiver(true, [self::signature('onboarding', $this->today('09:58')), self::signature('paper', $earlier)])],
-            [['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense', 'checkedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'checkedAt' => $earlier]],
+            [['id' => A::id('check'), 'etag' => '"r328760fd25306d446c5f8f4b93899a08"', 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense', 'checkedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'checkedAt' => $earlier]],
             [$this->orientationHolding($this->today('10:06'))],
             ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => null]],
         ));
@@ -362,7 +362,7 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_record_paper_signature_offers_the_agreements_not_signed_and_sends_the_current_version_from_the_modal(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PERSON, 200, self::newMember([[...self::waiver(false), 'signers' => ['person', 'guardian'], 'stillToSign' => ['person', 'guardian']], self::waiver(true) + ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'title' => 'House rules']], fields: ['guardians' => [['id' => A::id('guardian'), 'name' => 'Sample Guardian']]]));
+        $this->api->answer('GET', self::PERSON, 200, self::newMember([['etag' => '"rf2f5c58c16a22a0ebab682888a3c5e4f"', ...self::waiver(false), 'signers' => ['person', 'guardian'], 'stillToSign' => ['person', 'guardian']], self::waiver(true) + ['etag' => '"re8ab68494cd9362d0dc99048ae650746"', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'title' => 'House rules']], fields: ['guardians' => [['id' => A::id('guardian'), 'etag' => '"rfbd111a4d1a8b773e1353b1b565f30d0"', 'name' => 'Sample Guardian']]]));
 
         $form = $this->get(self::PAGE.'/paperSignatures/new');
         self::assertPortalPage($form);
@@ -400,7 +400,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $guardian = A::id('guardian');
-        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [[...self::signature('paper', $this->today('11:00')), 'guardianPersonId' => $guardian, 'signer' => 'guardian']]]);
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [['etag' => '"r90027818d7ee242f60bcce7ae5b76bea"', ...self::signature('paper', $this->today('11:00')), 'guardianPersonId' => $guardian, 'signer' => 'guardian']]]);
 
         $this->post(self::PAGE.'/paperSignatures', ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versions' => ['waiverxxxxxxxxxxxxxxxx' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'minor' => '1', 'nameAsSigned' => '',
             'guardianPersonId' => $guardian, 'guardianNameAsSigned' => 'Sample Guardian', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.self::PAGE);
@@ -430,7 +430,7 @@ final class OnboardingPersonTest extends PortalTestCase
         self::assertPortalPage($form);
         $form->assertSeeInOrder(['Check ID', 'Legal name', 'value="Samuel Sample"', 'Check that the ID shows this name. Correct it if it does not. After you save, only an admin can change it.', 'Document type', 'Driving license'], false);
 
-        $check = ['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'passport', 'checkedBy' => ['id' => $this->personId, 'name' => 'Sample Member'], 'checkedAt' => $this->today('11:30')];
+        $check = ['id' => A::id('check'), 'etag' => '"r328760fd25306d446c5f8f4b93899a08"', 'personId' => self::NEW_MEMBER, 'documentType' => 'passport', 'checkedBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member'], 'checkedAt' => $this->today('11:30')];
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, $check);
         $sent = ['documentType' => 'passport', 'legalName' => 'Samuel Q. Sample', 'drawn' => ['legalName' => 'Samuel Sample'], 'idempotencyKey' => str_repeat('c', 32)];
         $this->call('POST', self::PAGE.'/identityChecks', $sent, [], [], InPlace::fromModal(self::PAGE))
@@ -453,7 +453,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $earlier = $this->now->modify('-3 days');
-        $this->api->answer('GET', self::PERSON, 200, self::newMember(checks: [['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'idCard', 'checkedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'checkedAt' => $earlier->format('Y-m-d\TH:i:s\Z')]], fields: ['legalNameLocked' => true]));
+        $this->api->answer('GET', self::PERSON, 200, self::newMember(checks: [['id' => A::id('check'), 'etag' => '"r328760fd25306d446c5f8f4b93899a08"', 'personId' => self::NEW_MEMBER, 'documentType' => 'idCard', 'checkedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'checkedAt' => $earlier->format('Y-m-d\TH:i:s\Z')]], fields: ['legalNameLocked' => true]));
 
         $this->get(self::PAGE.'/identityChecks/new')->assertOk()
             ->assertSee('value="Samuel Sample"  autocomplete="off"', false)
@@ -476,7 +476,7 @@ final class OnboardingPersonTest extends PortalTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/orientationPhoto')[0]['body']);
-        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'name' => 'Sample Member']]]));
+        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member']]]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::HEAD_AND_STEPS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
         $this->assertStringContainsString('data-testid="onboardingPicture"', $parts[ShowOnboardingPerson::HEAD]);

@@ -22,6 +22,7 @@ use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * A renewal and a take charge only the total their caller was shown (docs/design.md EVT-40, PAY-16,
@@ -127,7 +128,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $once = $this->items->term($this->items->donation(once: null, monthly: 300), ItemPriceTerm::Once);
         $path = '/api/v1/people/'.$giver->public_id.'/itemTakes';
         $body = $this->shownTake($giver->public_id, ['itemPriceId' => $once->public_id, 'amount' => 1234], $as);
-        $this->assertSame(['amount' => 1234, 'currency' => 'USD'], $body['expectedTotal']);
+        $this->assertSame(['amount' => 1234, 'currency' => 'USD'], ApiTestCase::withoutTags($body['expectedTotal']));
 
         $this->callOperation('POST', $path, [...$body, 'amount' => 1300], $as)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 1300);
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $giver->id)->count(), 'Nothing is raised.');

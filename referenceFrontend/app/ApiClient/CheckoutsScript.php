@@ -14,11 +14,13 @@ final readonly class CheckoutsScript
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $text  The script's text.
      * @param  string  $integrity  Its integrity value: `sha384-` and its digest in base 64.
      * @param  CheckoutsHosts  $hosts  The hosts a page that runs it must allow.
      */
     public function __construct(
+        public string $etag,
         public string $text,
         public string $integrity,
         public CheckoutsHosts $hosts,
@@ -34,6 +36,7 @@ final readonly class CheckoutsScript
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             text: Decode::asString(Decode::field($data, 'text')),
             integrity: Decode::asString(Decode::field($data, 'integrity')),
             hosts: CheckoutsHosts::fromArray(Decode::asObject(Decode::field($data, 'hosts'))),
@@ -48,6 +51,7 @@ final readonly class CheckoutsScript
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['text'] = $this->text;
         $fields['integrity'] = $this->integrity;
         $fields['hosts'] = $this->hosts->toArray();

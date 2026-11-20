@@ -27,6 +27,7 @@ use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Database\Eloquent\Model;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\ApiTestCase;
 use Tests\Support\Permissions\FixedKeyPermissions;
 use Tests\Support\Permissions\FixedScopeSubjects;
 use Tests\Support\Permissions\ForAudience;
@@ -142,7 +143,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertSame([
             ['permission' => Permission::MembersDirectorySearch->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-        ], $items, 'A member in grace may search the directory and see the tools, with no role.');
+        ], ApiTestCase::withoutTags($items), 'A member in grace may search the directory and see the tools, with no role.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
     }
 

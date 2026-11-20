@@ -38,6 +38,7 @@ use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\SourceRollWriteFacts;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
@@ -227,7 +228,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $listed->assertStatus(200);
         $this->assertAnswersAsDeclared($listed);
         $mine = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $person->public_id));
-        $this->assertSame(['outcome' => 'wouldWrite', 'wanted' => 'inForce', 'paidThrough' => MembershipTermDays::after($today, 10), 'detail' => null], array_diff_key($mine[0]['sourceRoll']['lastWrite'] ?? [], ['at' => true]), 'The queue\'s page is given it.');
+        $this->assertSame(['outcome' => 'wouldWrite', 'wanted' => 'inForce', 'paidThrough' => MembershipTermDays::after($today, 10), 'detail' => null], ApiTestCase::withoutTags(array_diff_key($mine[0]['sourceRoll']['lastWrite'] ?? [], ['at' => true])), 'The queue\'s page is given it.');
     }
 
     public function test_a_person_linked_to_two_records_at_the_source_is_left_and_nothing_is_written(): void

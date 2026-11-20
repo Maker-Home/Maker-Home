@@ -9,14 +9,18 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Contract\AnswerSchemaCheck;
+use App\Support\Api\EntityTagHeader;
 use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Testing\LoggedExceptionCollection;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Tests\Support\Api\AnswerTestResponse;
 
 /**
  * The base of every test of an operation (docs/codingStandards.md, Tests): it calls the operation as a
@@ -27,7 +31,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * operation declares (200 with a body, 204 without, unless it declares another) and a body that is a
  * JSON object, but for a stored file, which is its bytes. A refusal is exactly the one envelope, with a code from the catalogue that the operation
  * can answer and the status that code's type gives. A failure is the same envelope with its own code.
- * Each answer is also checked against the schema the contract gives its operation.
+ * Each answer is also checked against the schema the contract gives its operation, and an answer whose
+ * body is one record carries that record's tag as `ETag`. A test that compares an answer whole compares it
+ * through {@see self::withoutTags()}, since a record's tag is made from all of it.
  */
 abstract class ApiTestCase extends TestCase
 {
@@ -97,6 +103,9 @@ abstract class ApiTestCase extends TestCase
         if ($route instanceof Route && $declaration !== null) {
             $this->assertSame([], $this->app->make(AnswerSchemaCheck::class)->problems($route, $status, $content), 'The answer is what its operation declares in the contract.');
         }
+        $decoded = str_starts_with($content, '{') ? json_decode($content, false) : null;
+        $tag = $decoded instanceof \stdClass ? ($decoded->{RecordTag::FIELD} ?? null) : null;
+        $this->assertSame(is_string($tag) ? $tag : null, $response->headers->get(EntityTagHeader::HEADER), 'An answer whose body is one record carries its tag as ETag, and no other answer carries one.');
 
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
@@ -153,5 +162,54 @@ abstract class ApiTestCase extends TestCase
         if ($declaration !== null) {
             $this->assertContains($code, $declaration->answerableRefusals(), "The operation {$declaration->operationId} can answer {$code->value}.");
         }
+    }
+
+    /**
+     * Laravel's test response of a call, whose assertions of an answer compare it without its tags where
+     * the test expects none ({@see AnswerTestResponse}).
+     *
+     * @param  Response  $response  The response; its parent declares no type.
+     * @param  ?Request  $request  The request it answered; its parent declares no type.
+     * @return AnswerTestResponse<Response>
+     */
+    #[\Override]
+    protected function createTestResponse(mixed $response, mixed $request): AnswerTestResponse
+    {
+        $made = AnswerTestResponse::fromBaseResponse($response, $request);
+        $made->withExceptions($this->app->bound(LoggedExceptionCollection::class) ? $this->app->make(LoggedExceptionCollection::class) : new LoggedExceptionCollection);
+
+        return $made;
+    }
+
+    /**
+     * An answer, or a part of one, without the version tag of any record in it, at every depth: what a
+     * test compares whole, since the tag is made from the whole record (docs/design.md API-26).
+     *
+     * @param  array<mixed>|\stdClass|scalar|null  $answer  The answer as `json()` or `json_decode()` gives it, or a value in it.
+     * @return mixed The same, without any `etag`.
+     */
+    public static function withoutTags(mixed $answer): mixed
+    {
+        if ($answer instanceof \stdClass) {
+            $without = new \stdClass;
+            foreach (get_object_vars($answer) as $name => $value) {
+                if ($name !== RecordTag::FIELD) {
+                    $without->{$name} = self::withoutTags($value);
+                }
+            }
+
+            return $without;
+        }
+        if (! is_array($answer)) {
+            return $answer;
+        }
+        $without = [];
+        foreach ($answer as $name => $value) {
+            if ($name !== RecordTag::FIELD) {
+                $without[$name] = self::withoutTags($value);
+            }
+        }
+
+        return $without;
     }
 }

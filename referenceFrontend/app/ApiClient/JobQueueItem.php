@@ -15,6 +15,7 @@ final readonly class JobQueueItem
      * The fields, as the contract names them.
      *
      * @param  string  $id  The item's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $type  What the work is, such as delivering a hook or sending a message.
      * @param  JobQueueItemState|string  $state  Where it stands.
      * @param  int  $attempts  The attempts it has had.
@@ -25,6 +26,7 @@ final readonly class JobQueueItem
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $type,
         public JobQueueItemState|string $state,
         public int $attempts,
@@ -45,6 +47,7 @@ final readonly class JobQueueItem
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::asString(Decode::field($data, 'type')),
             state: Decode::caseOrValue(JobQueueItemState::class, Decode::asString(Decode::field($data, 'state'))),
             attempts: Decode::asInt(Decode::field($data, 'attempts')),
@@ -64,6 +67,7 @@ final readonly class JobQueueItem
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = $this->type;
         $fields['state'] = ($this->state instanceof JobQueueItemState ? $this->state->value : $this->state);
         $fields['attempts'] = $this->attempts;

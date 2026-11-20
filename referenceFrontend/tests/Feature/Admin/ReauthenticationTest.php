@@ -480,7 +480,7 @@ final class ReauthenticationTest extends AdminTestCase
      */
     private static function begun(array $ways = ['authenticatorCode', 'recoveryCode'], bool $passwordInUse = false, ?array $passkeyOptions = null, bool $elsewhere = false, string $expiresIn = '+10 minutes'): array
     {
-        return ['id' => self::REAUTHENTICATION, 'action' => self::WORDS, 'records' => [], 'ways' => $ways, 'passwordInUse' => $passwordInUse, 'passkeyOptions' => $passkeyOptions, 'elsewhere' => $elsewhere, 'expiresAt' => self::at($expiresIn)];
+        return ['id' => self::REAUTHENTICATION, 'etag' => '"r1a966d7ddb75827aa2aafa80944089e2"', 'action' => self::WORDS, 'records' => [], 'ways' => $ways, 'passwordInUse' => $passwordInUse, 'passkeyOptions' => $passkeyOptions, 'elsewhere' => $elsewhere, 'expiresAt' => self::at($expiresIn)];
     }
 
     /**

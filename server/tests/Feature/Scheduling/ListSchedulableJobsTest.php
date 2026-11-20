@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
+use Tests\ApiTestCase;
 
 /**
  * The operation listSchedulableJobs (docs/design.md OPS-12, D134): only the jobs that declare themselves
@@ -27,7 +28,7 @@ final class ListSchedulableJobsTest extends JobsTestCase
         $this->assertSame([
             ['name' => 'migration', 'type' => 'string', 'required' => true],
             ['name' => 'everyStepAgain', 'type' => 'boolean', 'required' => false],
-        ], $byKey['database.deferredSteps']['parameters']);
+        ], ApiTestCase::withoutTags($byKey['database.deferredSteps']['parameters']));
         $this->assertSame([], $byKey['scheduling.purgeRuns']['parameters']);
         $this->assertSame(['name', 'count', 'flag'], array_column($byKey['testing.recordThing']['parameters'], 'name'));
         $this->assertArrayNotHasKey('App\Jobs\RateLimits\PurgeSecurityEvents', $byKey);

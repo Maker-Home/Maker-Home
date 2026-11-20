@@ -10,6 +10,7 @@ use App\Services\SignInPages\SignInAddressUndos;
 use App\Support\SignInPages\SignInPagesSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The operation readSignInSecurity (docs/design.md SEC-20, MEM-21, R99, R241): a person signed in through
@@ -35,7 +36,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
             'minPasswordLength' => 11,
             'suggestedPasswordLength' => Passwords::SUGGESTED_LENGTH,
             'signInAddressChangeWaitsUntil' => null,
-        ], $response->json());
+        ], ApiTestCase::withoutTags($response->json()));
         $this->assertStringStartsWith('signin-', (string) $response->json('signInAddress'));
     }
 

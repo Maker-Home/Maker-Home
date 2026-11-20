@@ -14,9 +14,11 @@ final readonly class Health
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  HealthStatus|string  $status  Whether the server can do its work.
      */
     public function __construct(
+        public string $etag,
         public HealthStatus|string $status,
     ) {}
 
@@ -30,6 +32,7 @@ final readonly class Health
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             status: Decode::caseOrValue(HealthStatus::class, Decode::asString(Decode::field($data, 'status'))),
         );
     }
@@ -42,6 +45,7 @@ final readonly class Health
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['status'] = ($this->status instanceof HealthStatus ? $this->status->value : $this->status);
 
         return $fields;

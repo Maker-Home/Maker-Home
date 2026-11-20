@@ -15,11 +15,13 @@ final readonly class QueueSummary
      * The fields, as the contract names them.
      *
      * @param  QueueKey|string  $key  Its key.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  int  $count  How many of its items the caller is given now: an item about a person the caller may not see is not counted.
      * @param  \DateTimeImmutable|null  $oldestSince  When the fact of the oldest item the caller is given began. Null while the queue holds none for them.
      */
     public function __construct(
         public QueueKey|string $key,
+        public string $etag,
         public int $count,
         public ?\DateTimeImmutable $oldestSince,
     ) {}
@@ -35,6 +37,7 @@ final readonly class QueueSummary
     {
         return new self(
             key: Decode::caseOrValue(QueueKey::class, Decode::asString(Decode::field($data, 'key'))),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             count: Decode::asInt(Decode::field($data, 'count')),
             oldestSince: (Decode::field($data, 'oldestSince')) === null ? null : Decode::asMoment(Decode::field($data, 'oldestSince')),
         );
@@ -49,6 +52,7 @@ final readonly class QueueSummary
     {
         $fields = [];
         $fields['key'] = ($this->key instanceof QueueKey ? $this->key->value : $this->key);
+        $fields['etag'] = $this->etag;
         $fields['count'] = $this->count;
         $fields['oldestSince'] = $this->oldestSince === null ? null : Decode::moment($this->oldestSince);
 

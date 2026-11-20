@@ -31,6 +31,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * What a void gives back and what a refund then may take (docs/design.md PAY-5, PAY-10, PAY-13, PAY-69,
@@ -187,7 +188,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $rows = $this->stored(RefundLine::class)->where('invoice_line_id', $line->id)->get();
         $this->assertSame(
             ['tax' => 700, 'price' => 10000],
-            ['tax' => (int) $rows->whereNotNull('invoice_line_tax_id')->sum('amount'), 'price' => (int) $rows->whereNull('invoice_line_tax_id')->sum('amount')],
+            ApiTestCase::withoutTags(['tax' => (int) $rows->whereNotNull('invoice_line_tax_id')->sum('amount'), 'price' => (int) $rows->whereNull('invoice_line_tax_id')->sum('amount')]),
             'The tax of 3567 of 10700 is 233; of 7134, 467, so 234 more; of all 10700, 700, so 233 more.',
         );
     }

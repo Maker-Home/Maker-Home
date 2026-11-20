@@ -83,7 +83,8 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->signedInToManage();
         $this->scriptPage([], ['seats' => ['limit' => 10, 'left' => 7, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('first').'/cancellation', 200, ['registration' => [
-            'id' => A::id('first'), 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'id' => A::id('first'),
+            'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => true,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => null, 'refundOrderId' => null]);
@@ -121,7 +122,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     public function test_remove_of_an_instructor_redraws_the_instructors_with_their_pay_and_use_the_courses_redraws_the_pay(): void
     {
         $this->signedInToManage();
-        $this->scriptPage([], ['instructors' => [['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
+        $this->scriptPage([], ['instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'hasPhoto' => false]]]);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/payArrangement', 200, [...self::pay(), 'fromCourse' => true]);
 
@@ -254,8 +255,8 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$managed], $event));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
-            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('first'), 'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('second'), 'etag' => '"r0039dee42dad7f96e563c40455e6ab5d"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([self::hold('open')]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
@@ -282,8 +283,9 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $money = C::money(0);
 
         return [
-            'id' => A::id('held'), 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
-            'subject' => ['type' => 'event', 'id' => self::EVENT, 'name' => 'Sample class'], 'quantity' => 2,
+            'id' => A::id('held'),
+            'etag' => '"r43e03c01c81df7e18a060cae72370dee"', 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
+            'subject' => ['type' => 'event', 'id' => self::EVENT, 'etag' => '"r092605de33db1011e92f29bf1f9c0d47"', 'name' => 'Sample class'], 'quantity' => 2,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null,

@@ -575,7 +575,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function piece(string $word, string $name, string $state = 'online'): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['printedCode', 'badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpExpiresAt' => null,
+            'id' => A::id($word),
+            'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['printedCode', 'badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpExpiresAt' => null,
             'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'key' => null, 'addedBy' => null,
         ];
@@ -608,7 +609,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private function choices(): void
     {
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser cutter', ['id' => A::id('wood'), 'name' => 'Wood shop'])]));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser cutter', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([
             PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'),
             PlaceScreensTest::area('main', 'Main building'),

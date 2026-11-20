@@ -14,11 +14,13 @@ final readonly class MailingListAddressSubscriptions
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $address  The address, in lower case.
      * @param  bool  $unsubscribedFromEveryList  Whether its last act was to leave every list.
      * @param  list<MailingListOption>  $lists  The lists that concern it, the first made first.
      */
     public function __construct(
+        public string $etag,
         public string $address,
         public bool $unsubscribedFromEveryList,
         public array $lists,
@@ -34,6 +36,7 @@ final readonly class MailingListAddressSubscriptions
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             address: Decode::asString(Decode::field($data, 'address')),
             unsubscribedFromEveryList: Decode::asBool(Decode::field($data, 'unsubscribedFromEveryList')),
             lists: array_map(static fn (mixed $item): MailingListOption => MailingListOption::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'lists'))),
@@ -48,6 +51,7 @@ final readonly class MailingListAddressSubscriptions
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['address'] = $this->address;
         $fields['unsubscribedFromEveryList'] = $this->unsubscribedFromEveryList;
         $fields['lists'] = array_map(static fn (MailingListOption $item): array => $item->toArray(), $this->lists);

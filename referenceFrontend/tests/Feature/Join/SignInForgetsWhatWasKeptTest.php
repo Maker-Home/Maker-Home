@@ -21,9 +21,9 @@ final class SignInForgetsWhatWasKeptTest extends TestCase
     public function test_signing_in_forgets_the_seats_joinings_and_checkouts_the_browser_kept(): void
     {
         $session = $this->app->make(Session::class);
-        $session->put(HeldPurchases::SESSION, ['eventxxxxxxxxxxxxxxxxx' => ['id' => 'visitorsPurchase']]);
-        $session->put(PurchaseSessions::SESSION, ['joiningxxxxxxxxxxxxxxx' => ['id' => 'joiningxxxxxxxxxxxxxxx']]);
-        $session->put(CheckoutSessions::SESSION, ['checkoutxxxxxxxxxxxxxx' => ['id' => 'checkoutxxxxxxxxxxxxxx']]);
+        $session->put(HeldPurchases::SESSION, ['eventxxxxxxxxxxxxxxxxx' => ['id' => 'visitorsPurchase', 'etag' => '"reec309ce815cb0044bd1077ba4e97f39"']]);
+        $session->put(PurchaseSessions::SESSION, ['joiningxxxxxxxxxxxxxxx' => ['id' => 'joiningxxxxxxxxxxxxxxx', 'etag' => '"r6c43ff9a1ec827c03f6af46ca9ada4de"']]);
+        $session->put(CheckoutSessions::SESSION, ['checkoutxxxxxxxxxxxxxx' => ['id' => 'checkoutxxxxxxxxxxxxxx', 'etag' => '"r68b29a36984737d54c8e2496ce04f6ee"']]);
         $session->put('portal.somethingElse', 'kept');
 
         $this->app->make(SessionSignInStore::class)->signIn(new TokenGrant('access', 'refresh', time() + 600));

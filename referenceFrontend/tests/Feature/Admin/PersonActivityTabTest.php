@@ -345,7 +345,7 @@ final class PersonActivityTabTest extends AdminTestCase
      */
     private static function line(string $type, string $what, array $facts, ?string $place = null, ?string $byKey = null, string $recordId = 'RecordRecordRecordRec1'): array
     {
-        return ['type' => $type, 'what' => $what, 'at' => self::at('-1 hour'), 'recordId' => $recordId, 'facts' => $facts === [] ? new \stdClass : $facts, 'place' => $place, 'byKey' => $byKey];
+        return ['etag' => '"r196366b4453b5d482d579b039966fe32"', 'type' => $type, 'what' => $what, 'at' => self::at('-1 hour'), 'recordId' => $recordId, 'facts' => $facts === [] ? new \stdClass : $facts, 'place' => $place, 'byKey' => $byKey];
     }
 
     /**

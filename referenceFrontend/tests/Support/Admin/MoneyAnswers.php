@@ -36,7 +36,7 @@ final class MoneyAnswers
      */
     public static function payment(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r12e29e6413d02199a6be39789d12ee38"', ...[
             'id' => A::id($word),
             'reference' => 'P-'.strtoupper(substr($word, 0, 6)),
             'payer' => A::personSummary('payer', 'Sample Payer'),
@@ -89,6 +89,7 @@ final class MoneyAnswers
     {
         return [
             'id' => A::id($word),
+            'etag' => '"r248942adc6428ee3d481fc69c6c0596d"',
             'amount' => self::money($cents),
             'reason' => 'A sample reason.',
             'createdAt' => A::MOMENT,
@@ -107,7 +108,7 @@ final class MoneyAnswers
      */
     public static function refundOrder(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"rf8fad77fb6aa89f2452e0fe2feca1a81"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'paymentId' => A::id('payment'),
@@ -139,7 +140,7 @@ final class MoneyAnswers
      */
     public static function charge(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r3309f909cafd5e208f46893f329624c4"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'state' => 'succeeded',
@@ -167,7 +168,7 @@ final class MoneyAnswers
      */
     public static function invoice(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r602bd1deaec9159cc116cad912a090ff"', ...[
             'id' => A::id($word),
             'reference' => 'I-'.strtoupper(substr($word, 0, 6)),
             'payer' => A::personSummary('payer', 'Sample Payer'),
@@ -199,7 +200,7 @@ final class MoneyAnswers
      */
     public static function invoiceLine(string $word, int $cents, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r9f8b495f7006f32e242a8f212d5b35fc"', ...[
             'id' => A::id($word),
             'type' => 'fee',
             'forId' => A::id('payer'),
@@ -228,7 +229,7 @@ final class MoneyAnswers
      */
     public static function dispute(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"rbc7458af17dce55814d62537dad070df"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'chargeId' => A::id('charge'),
@@ -249,7 +250,7 @@ final class MoneyAnswers
      */
     public static function payoutOrder(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r3637555f49b2a95908afd16cae6b314d"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'amount' => self::money(2000),
@@ -273,6 +274,7 @@ final class MoneyAnswers
     {
         return [
             'personId' => A::id('payer'),
+            'etag' => '"r90be13b80c63c6b283443c8aa267c3d1"',
             'billingDay' => null,
             'nextCharge' => null,
             'owed' => self::money(1500),

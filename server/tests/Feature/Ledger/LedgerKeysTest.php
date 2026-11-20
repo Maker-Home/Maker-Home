@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
@@ -66,7 +67,7 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
 
             $items = (array) $this->callOperation('GET', $list, headers: $this->withKey($key['key']))->assertStatus(200)->json('items');
 
-            $this->assertSame([[$id, ['id' => $payer->public_id, 'name' => 'Pulled Payer']]], array_map(static fn (array $item): array => [$item['id'], $item['payer']], $items), $list);
+            $this->assertSame([[$id, ['id' => $payer->public_id, 'name' => 'Pulled Payer']]], ApiTestCase::withoutTags(array_map(static fn (array $item): array => [$item['id'], $item['payer']], $items)), $list);
             $this->assertSame($before + 1, $this->exports($key['id']), "{$list}: the pull is recorded as an export naming the key.");
         }
     }

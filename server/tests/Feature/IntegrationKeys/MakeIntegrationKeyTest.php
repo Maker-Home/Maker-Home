@@ -20,6 +20,7 @@ use App\Support\IntegrationKeys\KeyText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -51,11 +52,11 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertStringStartsWith(KeyText::PREFIX.$shortId.'_', $key);
         $this->assertSame([
             'Door program', ['system.integrationKey.view', 'system.job.view'], null, ['id' => $admin['personId'], 'name' => $admin['person']->display_name], null, 3600, false, null,
-        ], [
+        ], ApiTestCase::withoutTags([
             $response->json('integrationKey.name'), $response->json('integrationKey.permissions'), $response->json('integrationKey.expiresAt'),
             $response->json('integrationKey.madeBy'), $response->json('integrationKey.lastUsedAt'),
             $response->json('integrationKey.heartbeatIntervalSeconds'), $response->json('integrationKey.quiet'), $response->json('integrationKey.revokedAt'),
-        ]);
+        ]));
         $secret = substr($key, strlen(KeyText::PREFIX) + KeyText::SHORT_ID_LENGTH + 1);
         $this->assertSame(hash('sha256', $secret), DB::table('integration_keys')->where('public_id', $id)->value('secret_hash'), 'The record keeps the SHA-256 of the secret.');
         $this->assertSame(1, $this->entries($id, 'created'));

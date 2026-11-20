@@ -19,6 +19,7 @@ use App\Support\Search\SearchHit;
 use App\Support\Search\SearchSources;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Feature\Search\SearchTestCase;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Search\PeopleTestSource;
@@ -236,7 +237,7 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
     protected function assertFindsNothing(SearchGroup $group, string $words, array $caller, string $why): void
     {
         $this->assertSame([], $this->linesOf($group, $words, $caller), $why);
-        $this->assertSame(['items' => [], 'nextCursor' => null], $this->lines($group, $words, $caller)->assertStatus(200)->json(), $why);
+        $this->assertSame(['items' => [], 'nextCursor' => null], ApiTestCase::withoutTags($this->lines($group, $words, $caller)->assertStatus(200)->json()), $why);
     }
 
     /**

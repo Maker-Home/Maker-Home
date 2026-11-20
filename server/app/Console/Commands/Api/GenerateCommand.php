@@ -7,6 +7,9 @@ namespace App\Console\Commands\Api;
 use App\Services\Contract\ClientGenerator;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
+use App\Services\Contract\DeclaredTypes;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RecordTag;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Console\Attributes\Description;
@@ -17,8 +20,10 @@ use Illuminate\Routing\Router;
 /**
  * `mh api generate`: write the API contract, `api/openapi.json`, from the code's routes, form requests and
  * resource classes, and then the reference frontend's client, `referenceFrontend/app/ApiClient`, from
- * that contract (docs/design.md API-1, R45). Both are committed, and neither is edited by hand: a change
- * is made in the code and the command is run again. The same code always writes the same bytes, so a
+ * that contract (docs/design.md API-1, R45), and the map of the records the reads answer,
+ * `server/bootstrap/recordAnswers.php`, which the version tags read so that no request reads the routes
+ * ({@see RecordTag}). All are committed, and none is edited by hand: a change is made in the code and the
+ * command is run again. The same code always writes the same bytes, so a
  * second run changes nothing.
  *
  * Nothing is written unless both the contract and the client were built: each thing the code does not
@@ -42,8 +47,10 @@ final class GenerateCommand extends Command
      * @param  ClientGenerator  $client  Writes the reference frontend's client.
      * @param  ContractFiles  $files  Where the files are.
      * @param  ContractFrame  $frame  What is not an operation.
+     * @param  OperationDeclarations  $declarations  Says which route is an operation, for the map of the records the reads answer.
+     * @param  DeclaredTypes  $types  Reads the item of a page a list's controller declares, for that map.
      */
-    public function handle(Router $router, ContractGenerator $generator, ClientGenerator $client, ContractFiles $files, ContractFrame $frame): int
+    public function handle(Router $router, ContractGenerator $generator, ClientGenerator $client, ContractFiles $files, ContractFrame $frame, OperationDeclarations $declarations, DeclaredTypes $types): int
     {
         try {
             $contract = ContractFiles::encode($generator->generate($router->getRoutes()->getRoutes(), $frame));
@@ -59,7 +66,7 @@ final class GenerateCommand extends Command
         if (! is_dir($folder) && ! mkdir($folder, 0o775, true) && ! is_dir($folder)) {
             return $this->nothingWritten('The client cannot be written, and nothing was:', ["The folder {$folder} cannot be created."]);
         }
-        $writes = [$files->contractPath() => $contract];
+        $writes = [$files->contractPath() => $contract, $files->recordAnswersPath() => RecordTag::encodeAnswers(RecordTag::answersOf($router->getRoutes()->getRoutes(), $declarations, $types))];
         foreach ($clientFiles as $name => $text) {
             $writes[$folder.'/'.$name] = $text;
         }
@@ -83,7 +90,7 @@ final class GenerateCommand extends Command
             }
         }
         $written = count($clientFiles);
-        $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient.");
+        $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient, and server/bootstrap/recordAnswers.php.");
 
         return self::SUCCESS;
     }

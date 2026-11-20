@@ -15,6 +15,7 @@ final readonly class BadgeEnrollment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The enrollment's id, which the phone's codes name.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the phone is listed by.
      * @param  \DateTimeImmutable  $createdAt  When it was enrolled.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When a code of it was last accepted at a reader; null where none was.
@@ -22,6 +23,7 @@ final readonly class BadgeEnrollment
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $lastUsedAt,
@@ -39,6 +41,7 @@ final readonly class BadgeEnrollment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
@@ -55,6 +58,7 @@ final readonly class BadgeEnrollment
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);

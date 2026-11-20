@@ -26,6 +26,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\SecondFactorPages\FlowsTestCase;
 
 /**
@@ -87,7 +88,7 @@ final class ReauthenticatingTest extends FlowsTestCase
 
         $this->assertInstanceOf(Refusal::class, $refused->answer);
         $this->assertSame(RefusalCode::Malformed, $refused->answer->code);
-        $this->assertSame(['password' => 'That is not your password.'], $refused->answer->fields);
+        $this->assertSame(['password' => 'That is not your password.'], ApiTestCase::withoutTags($refused->answer->fields));
         $this->assertTrue($refused->back);
         $this->assertNull($this->reauthenticationNow($reauthentication)->given_at);
         $this->assertSame($before, $this->cookie, 'The browser session keeps its id.');

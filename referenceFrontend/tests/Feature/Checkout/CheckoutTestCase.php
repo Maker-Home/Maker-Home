@@ -86,6 +86,7 @@ abstract class CheckoutTestCase extends PortalTestCase
     {
         return [
             'id' => $this->checkoutId,
+            'etag' => '"rcb3d8e754d48411b19d2768d70f3330b"',
             'state' => $state,
             'purpose' => $amount === 0 ? 'savedMethod' : 'invoices',
             'purchaseId' => null,
@@ -142,7 +143,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected static function script(array $hosts = []): array
     {
-        return ['text' => 'window.mhCheckoutPlugin = { mount: function () {}, submit: function () { return Promise.resolve({}); } };', 'integrity' => 'sha384-sampleIntegrityValueOfTheScript', 'hosts' => $hosts === [] ? self::hosts() : $hosts];
+        return ['etag' => '"r617bb36ea909600bfa06954beada2a95"', 'text' => 'window.mhCheckoutPlugin = { mount: function () {}, submit: function () { return Promise.resolve({}); } };', 'integrity' => 'sha384-sampleIntegrityValueOfTheScript', 'hosts' => $hosts === [] ? self::hosts() : $hosts];
     }
 
     /**
@@ -154,7 +155,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected function plugins(string $presents = 'fields', bool $savesMethod = true): array
     {
-        return ['items' => [['id' => $this->pluginId, 'name' => 'Sample payments', 'presents' => $presents, 'savesMethod' => $savesMethod]]];
+        return ['items' => [['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => $presents, 'savesMethod' => $savesMethod]]];
     }
 
     /**

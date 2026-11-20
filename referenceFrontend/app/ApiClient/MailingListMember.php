@@ -14,10 +14,12 @@ final readonly class MailingListMember
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $address  The email address, in lower case.
      * @param  PersonSummary|null  $person  The person a computed list gave it for; null for a subscription, which is kept by its address alone. A member whose name the caller may not see is left out of the list.
      */
     public function __construct(
+        public string $etag,
         public string $address,
         public ?PersonSummary $person,
     ) {}
@@ -32,6 +34,7 @@ final readonly class MailingListMember
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             address: Decode::asString(Decode::field($data, 'address')),
             person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
         );
@@ -45,6 +48,7 @@ final readonly class MailingListMember
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['address'] = $this->address;
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
 

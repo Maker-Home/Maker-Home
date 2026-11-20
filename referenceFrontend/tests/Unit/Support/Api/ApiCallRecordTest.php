@@ -57,7 +57,7 @@ final class ApiCallRecordTest extends TestCase
 
     public function test_the_recorder_names_the_operation_by_the_client_s_method_and_passes_the_answer_on(): void
     {
-        $api = (new ScriptedApi)->always('GET', '/api/v1/health', 200, ['status' => 'ok']);
+        $api = (new ScriptedApi)->always('GET', '/api/v1/health', 200, ['etag' => '"r9ab175cb13a173166d69aa370b9b7681"', 'status' => 'ok']);
         $log = new ApiCallLog;
         $recorder = new RecordingApiTransport($api, $log);
 

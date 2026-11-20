@@ -86,6 +86,7 @@ final class CurrentPersonPermissionsTest extends TestCase
     private static function token(array $held): string
     {
         return (string) json_encode([
+            'etag' => '"r6e9ed0d5d237c0a643ce0e44884cc0c2"',
             'personId' => self::PERSON_ID,
             'personName' => 'Sample Person',
             'signInAddress' => 'sample.person@example.org',

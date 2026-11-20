@@ -37,7 +37,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function report(string $key, string $permission, ReportPeriodType $period = ReportPeriodType::Day): Report
     {
-        return new Report($key, $key, '', [], [], [], [], $period, false, $permission, false, false, VisibilityClass::Name, null);
+        return new Report($key, '"r2e6d117375bdbc19954844e34609af38"', $key, '', [], [], [], [], $period, false, $permission, false, false, VisibilityClass::Name, null);
     }
 
     /**
@@ -48,7 +48,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function reportRun(string $from, string $to): ReportRun
     {
-        return new ReportRun('run', 'report', 'done', $from, $to, true, 'standing', ['standing' => 'lapsed'], null, new \DateTimeImmutable, null, null);
+        return new ReportRun('run', '"r1e4c22be1169d783be162d1b4f5c3bf6"', 'report', 'done', $from, $to, true, 'standing', ['standing' => 'lapsed'], null, new \DateTimeImmutable, null, null);
     }
 
     public function test_a_cell_is_written_as_its_columns_type_writes_it(): void
@@ -105,7 +105,7 @@ final class ReportWordsTest extends TestCase
         $this->assertSame(['', 'first', 'last', true, 'standing'], [$ofPeriod->on, $ofPeriod->from, $ofPeriod->to, $ofPeriod->comparePrevious, $ofPeriod->groupBy]);
         $this->assertSame(['groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed']], $ofPeriod->query());
 
-        $view = new SavedView('view', 'report', 'Mine', null, ['plan' => 'basic'], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
+        $view = new SavedView('view', '"r7dba091d765de58a3bac1a3d55bc5e64"', 'report', 'Mine', null, ['plan' => 'basic'], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
         $this->assertSame(['parameters' => ['plan' => 'basic']], ReportChoices::ofView($view)->query());
 
         $ofQuery = ReportChoices::ofQuery(Request::create('/', 'GET', ['groupBy' => 'plan', 'parameters' => ['standing' => 'lapsed', 'blank' => '']]));
@@ -115,7 +115,7 @@ final class ReportWordsTest extends TestCase
 
     public function test_a_view_is_found_by_its_id_among_the_views_of_its_report(): void
     {
-        $view = new SavedView('mine', 'report', 'Mine', null, [], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
+        $view = new SavedView('mine', '"rf9ed25456fcc673d6076a61dd0902ca7"', 'report', 'Mine', null, [], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
 
         $this->assertSame($view, ReportViews::find([$view], 'mine'));
         $this->assertNull(ReportViews::find([$view], 'another'));

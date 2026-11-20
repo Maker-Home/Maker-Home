@@ -67,7 +67,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
      */
     private function entry(string $word, string $state, string $itemWord = 'pallet', string $itemName = 'Pallet space'): array
     {
-        return ['id' => A::id($word), 'item' => ['id' => A::id($itemWord), 'name' => $itemName, 'donation' => false], 'person' => ['id' => $this->personId, 'name' => 'Sample Member'],
+        return ['id' => A::id($word), 'etag' => '"r4a3558f214e1f51799acbee9fe9cac7a"', 'item' => ['id' => A::id($itemWord), 'etag' => '"r0a566229894cd1e4573b2a7edef154be"', 'name' => $itemName, 'donation' => false], 'person' => ['id' => $this->personId, 'etag' => '"rfa1cc82027be072ce23be7f740469488"', 'name' => 'Sample Member'],
             'state' => $state, 'position' => $state === 'waiting' ? 3 : null, 'offerExpiresAt' => $state === 'offered' ? self::EXPIRES : null,
             'createdAt' => A::MOMENT, 'endedAt' => in_array($state, ['waiting', 'offered'], true) ? null : A::MOMENT, 'recurringItemId' => null, 'offersMissed' => 0];
     }
@@ -91,7 +91,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => A::id('method'), 'etag' => '"r0b09454a144ca7bad34748e48e91ef47"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 

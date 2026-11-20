@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
@@ -49,7 +50,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         $byLink = $this->write(new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, $this->ids->next()->value, scope: 'payLink', connectionAddress: '192.0.2.1', signInSessionId: $this->ids->next()->value));
         $byKey = $this->write(new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $this->ids->next()->value, connectionAddress: '192.0.2.1'));
 
-        $this->assertSame(['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], $this->credentialOf($byToken, $as));
+        $this->assertSame(['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], ApiTestCase::withoutTags($this->credentialOf($byToken, $as)));
         $this->assertNull($this->credentialOf($byBrowser, $as)['personalToken']);
         $this->assertNull($this->credentialOf($byLink, $as)['personalToken']);
         $this->assertNull($this->credentialOf($byKey, $as)['personalToken']);
@@ -79,7 +80,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         $owner = (new Person)->newQuery()->whereKey($token->person_id)->sole();
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): null => $this->app->make(PersonalTokenService::class)->revoke($owner, $token, $owner->publicId()));
 
-        $this->assertSame(['id' => $token->public_id, 'name' => 'Old script'], $this->credentialOf($thing, $as)['personalToken']);
+        $this->assertSame(['id' => $token->public_id, 'name' => 'Old script'], ApiTestCase::withoutTags($this->credentialOf($thing, $as)['personalToken']));
         $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $as)->assertStatus(200)->json('items'));
     }
 

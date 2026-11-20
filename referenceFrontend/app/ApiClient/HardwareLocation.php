@@ -16,11 +16,13 @@ final readonly class HardwareLocation
      *
      * @param  HardwareLocationType|string  $type  What type of thing it is located at.
      * @param  string  $id  The id of that tool or area.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name.
      */
     public function __construct(
         public HardwareLocationType|string $type,
         public string $id,
+        public string $etag,
         public string $name,
     ) {}
 
@@ -36,6 +38,7 @@ final readonly class HardwareLocation
         return new self(
             type: Decode::caseOrValue(HardwareLocationType::class, Decode::asString(Decode::field($data, 'type'))),
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
         );
     }
@@ -50,6 +53,7 @@ final readonly class HardwareLocation
         $fields = [];
         $fields['type'] = ($this->type instanceof HardwareLocationType ? $this->type->value : $this->type);
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
 
         return $fields;

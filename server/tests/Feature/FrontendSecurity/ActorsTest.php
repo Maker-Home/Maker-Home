@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecurity;
 
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Who the audit trail says changed a password through the frontend (docs/design.md AUD-1, API-13): the
@@ -33,7 +34,7 @@ final class ActorsTest extends FrontendSecurityTestCase
             'address_vouched_by' => 'frontendKey',
             'vouching_integration_key_id' => $this->frontend->key->public_id,
             'sign_in_session_id' => $browser['session']->public_id,
-        ], [
+        ], ApiTestCase::withoutTags([
             'actor_type' => $entry->actor_type,
             'actor_person_id' => $entry->actor_person_id,
             'actor_integration_key_id' => $entry->actor_integration_key_id,
@@ -42,6 +43,6 @@ final class ActorsTest extends FrontendSecurityTestCase
             'address_vouched_by' => $entry->address_vouched_by,
             'vouching_integration_key_id' => $entry->vouching_integration_key_id,
             'sign_in_session_id' => $entry->sign_in_session_id,
-        ]);
+        ]));
     }
 }

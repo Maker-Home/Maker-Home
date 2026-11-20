@@ -32,6 +32,7 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\ApiTestCase;
 
 /**
  * Whether each person on the roster of a class holds every certification required to enter (docs/design.md
@@ -53,7 +54,7 @@ final class RosterHoldsToEnterTest extends AttendanceTestCase
         [, $as] = $this->signedIn([...self::ROSTER, Permission::CertificationsHoldingView]);
 
         $this->alone($required, function () use ($event, $required, $people, $as): void {
-            $this->assertSame(['holder' => true, 'lacking' => false, 'expired' => false, 'revoked' => false], $this->read($event, $people, $as));
+            $this->assertSame(['holder' => true, 'lacking' => false, 'expired' => false, 'revoked' => false], ApiTestCase::withoutTags($this->read($event, $people, $as)));
             $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($people['lacking'], $required, $this->app->make(MembershipDays::class)->today()));
             $this->assertTrue($this->read($event, $people, $as)['lacking'], 'True once it is granted.');
         });
@@ -85,8 +86,8 @@ final class RosterHoldsToEnterTest extends AttendanceTestCase
         [, $rosterToken] = $this->signedInWithPersonalToken(self::ROSTER, $this->withFactor());
 
         $this->alone($required, function () use ($event, $people, $holdingsToken, $rosterToken): void {
-            $this->assertSame(['holder' => true, 'lacking' => false, 'expired' => false, 'revoked' => false], $this->read($event, $people, $holdingsToken), 'The token of a person who holds it.');
-            $this->assertSame(['holder' => null, 'lacking' => null, 'expired' => null, 'revoked' => null], $this->read($event, $people, $rosterToken), 'The token of a person who does not.');
+            $this->assertSame(['holder' => true, 'lacking' => false, 'expired' => false, 'revoked' => false], ApiTestCase::withoutTags($this->read($event, $people, $holdingsToken)), 'The token of a person who holds it.');
+            $this->assertSame(['holder' => null, 'lacking' => null, 'expired' => null, 'revoked' => null], ApiTestCase::withoutTags($this->read($event, $people, $rosterToken)), 'The token of a person who does not.');
         });
     }
 

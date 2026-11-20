@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendReauthentication;
 
+use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -36,7 +37,7 @@ final class WrongAnswerWordsTest extends FrontendReauthenticationTestCase
             $refused = $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => $way, 'answer' => $answer]);
 
             $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-            $this->assertSame(['answer' => $words[$way]], (array) $refused->json('error.fields'), $way);
+            $this->assertSame(['answer' => $words[$way]], ApiTestCase::withoutTags((array) $refused->json('error.fields')), $way);
         }
         $this->assertNull($this->reauthentication($reauthenticationId)->given_at);
     }

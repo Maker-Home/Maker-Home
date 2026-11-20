@@ -15,6 +15,7 @@ final readonly class WebhookDelivery
      * The fields, as the contract names them.
      *
      * @param  string  $id  The delivery's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $webhookSubscriptionId  The subscription it was made for.
      * @param  string  $hookId  The hook's id.
      * @param  HookName|string  $hookName  The hook.
@@ -27,6 +28,7 @@ final readonly class WebhookDelivery
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $webhookSubscriptionId,
         public string $hookId,
         public HookName|string $hookName,
@@ -49,6 +51,7 @@ final readonly class WebhookDelivery
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             webhookSubscriptionId: Decode::asString(Decode::field($data, 'webhookSubscriptionId')),
             hookId: Decode::asString(Decode::field($data, 'hookId')),
             hookName: Decode::caseOrValue(HookName::class, Decode::asString(Decode::field($data, 'hookName'))),
@@ -70,6 +73,7 @@ final readonly class WebhookDelivery
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['webhookSubscriptionId'] = $this->webhookSubscriptionId;
         $fields['hookId'] = $this->hookId;
         $fields['hookName'] = ($this->hookName instanceof HookName ? $this->hookName->value : $this->hookName);

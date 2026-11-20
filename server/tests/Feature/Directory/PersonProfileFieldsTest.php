@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileFieldValue;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A person's values of the fields the organization defines, set by their operation and read as fields of
@@ -31,7 +32,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding');
         $this->assertSame(['fieldKey', 'name', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
-        $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], (array) DB::table('audit_entries')->where('record_type', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole());
+        $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], ApiTestCase::withoutTags((array) DB::table('audit_entries')->where('record_type', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole()));
 
         $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $as)->assertStatus(200)->assertJsonPath('profileFields', [])->assertJsonPath('nameFields.0.value', 'they');
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->whereKey($value->id)->count());

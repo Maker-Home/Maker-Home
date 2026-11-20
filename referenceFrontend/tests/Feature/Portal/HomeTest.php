@@ -85,7 +85,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_whose_membership_is_in_force_is_told_its_standing_from_their_record_alone(): void
     {
-        $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipAnswer('good')]);
 
         $response = $this->get('/portal')->assertOk();
 
@@ -95,7 +95,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_whose_memberships_have_all_ended_is_told_it_has_ended_and_not_that_they_have_none(): void
     {
-        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
+        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
 
         $response = $this->get('/portal')->assertOk();
 
@@ -120,7 +120,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_whose_memberships_all_ended_is_offered_to_join_again_as_themselves(): void
     {
-        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
+        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
 
         $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Join again</a>', false)
             ->assertDontSee('data-testid="standingManage"', false);
@@ -441,7 +441,8 @@ final class HomeTest extends PortalTestCase
     private static function missedRegistration(): array
     {
         return [
-            'id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
+            'id' => A::id('missed'),
+            'etag' => '"r0789592fd6ea03f5e5a51a78924d078d"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],

@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\FakeActorContext;
 
@@ -118,9 +119,9 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $names = [$lathe['name'], $shop['name']];
         sort($names);
         $this->assertSame($names, array_keys($rows), 'A place with only a refused entry, or none in the period, is not a row.');
-        $this->assertSame(['cardEntries' => 2, 'entries' => 4, 'cardShare' => 50], $rows[$lathe['name']], 'A badge and a printed code are entries; a refused check is not.');
-        $this->assertSame(['cardEntries' => 1, 'entries' => 1, 'cardShare' => 100], $rows[$shop['name']], 'The period\'s first day is counted whole.');
-        $this->assertSame([['column' => 'cardEntries', 'value' => 3, 'currency' => null], ['column' => 'entries', 'value' => 5, 'currency' => null]], $response->json('result.totals'), 'The totals head it, an entry at no place left out.');
+        $this->assertSame(['cardEntries' => 2, 'entries' => 4, 'cardShare' => 50], ApiTestCase::withoutTags($rows[$lathe['name']]), 'A badge and a printed code are entries; a refused check is not.');
+        $this->assertSame(['cardEntries' => 1, 'entries' => 1, 'cardShare' => 100], ApiTestCase::withoutTags($rows[$shop['name']]), 'The period\'s first day is counted whole.');
+        $this->assertSame([['column' => 'cardEntries', 'value' => 3, 'currency' => null], ['column' => 'entries', 'value' => 5, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')), 'The totals head it, an entry at no place left out.');
     }
 
     public function test_members_without_the_badge_lists_each_member_with_no_badge_entry_and_their_last_card_entry(): void
@@ -146,8 +147,8 @@ final class AccessCardUseReportsTest extends AreasTestCase
 
         $this->assertAnswersAsDeclared($response);
         $rows = $this->rowsByPerson($response);
-        $this->assertSame(['displayName' => $cardOnly->display_name, 'lastCardEntry' => $this->day(-2)], $rows[$cardOnly->public_id] ?? null, 'A refused check is no entry, by card or by badge.');
-        $this->assertSame(['displayName' => $neverCame->display_name, 'lastCardEntry' => null], $rows[$neverCame->public_id] ?? null, 'A member with no entry at all is listed, with none.');
+        $this->assertSame(['displayName' => $cardOnly->display_name, 'lastCardEntry' => $this->day(-2)], ApiTestCase::withoutTags($rows[$cardOnly->public_id] ?? null), 'A refused check is no entry, by card or by badge.');
+        $this->assertSame(['displayName' => $neverCame->display_name, 'lastCardEntry' => null], ApiTestCase::withoutTags($rows[$neverCame->public_id] ?? null), 'A member with no entry at all is listed, with none.');
         $this->assertArrayHasKey($this->publicIdOf($inGrace), $rows, 'A member in grace is listed.');
         $this->assertArrayNotHasKey($badgeOnce->public_id, $rows, 'One entry by badge is enough.');
         foreach (['lapsed' => $this->publicIdOf($lapsed), 'nonmember' => $nonmember->public_id, 'suspended' => $suspended->public_id] as $what => $id) {
@@ -245,7 +246,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
             $this->entry($person, AccessCredentialType::Badge, $place, CarbonImmutable::now()->subDays(100), allowed: false);
         }
 
-        $this->assertSame(['a day' => 1, 'a year' => 1, 'a year, thirty people' => 1], [...$use, 'a year, thirty people' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0))], 'One statement, whatever the period or the places.');
+        $this->assertSame(['a day' => 1, 'a year' => 1, 'a year, thirty people' => 1], ApiTestCase::withoutTags([...$use, 'a year, thirty people' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0))]), 'One statement, whatever the period or the places.');
         $this->assertSame($without['today'], $without['a year ago'], 'A past day reads as today does.');
         // People other tests left are read too, a batch at a time, so the twenty-seven may begin one more batch.
         $this->assertLessThanOrEqual($without['today'] + self::ONE_BATCH, $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)), 'At most one more batch, and not one read for each person.');

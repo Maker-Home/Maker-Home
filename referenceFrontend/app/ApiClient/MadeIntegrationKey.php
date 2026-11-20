@@ -16,10 +16,12 @@ final readonly class MadeIntegrationKey
      *
      * @param  IntegrationKey  $integrationKey  The key.
      * @param  string  $key  The key. At least 128 random bits, behind a fixed prefix and the public id. Shown this once and never again.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      */
     public function __construct(
         public IntegrationKey $integrationKey,
         public string $key,
+        public string $etag,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class MadeIntegrationKey
         return new self(
             integrationKey: IntegrationKey::fromArray(Decode::asObject(Decode::field($data, 'integrationKey'))),
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class MadeIntegrationKey
         $fields = [];
         $fields['integrationKey'] = $this->integrationKey->toArray();
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
 
         return $fields;
     }

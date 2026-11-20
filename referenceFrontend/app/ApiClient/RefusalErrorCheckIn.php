@@ -15,6 +15,7 @@ final readonly class RefusalErrorCheckIn
      * The fields, as the contract names them.
      *
      * @param  string  $id  The check-in's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $meetingId  The meeting.
      * @param  string  $eventRegistrationId  The registration.
      * @param  RefusalErrorCheckInPerson  $person  Who is registered.
@@ -31,6 +32,7 @@ final readonly class RefusalErrorCheckIn
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $meetingId,
         public string $eventRegistrationId,
         public RefusalErrorCheckInPerson $person,
@@ -57,6 +59,7 @@ final readonly class RefusalErrorCheckIn
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             meetingId: Decode::asString(Decode::field($data, 'meetingId')),
             eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
             person: RefusalErrorCheckInPerson::fromArray(Decode::asObject(Decode::field($data, 'person'))),
@@ -82,6 +85,7 @@ final readonly class RefusalErrorCheckIn
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['meetingId'] = $this->meetingId;
         $fields['eventRegistrationId'] = $this->eventRegistrationId;
         $fields['person'] = $this->person->toArray();

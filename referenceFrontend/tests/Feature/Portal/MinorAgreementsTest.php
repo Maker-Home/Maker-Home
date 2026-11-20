@@ -58,8 +58,8 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([
-            [...self::standing($child, ['guardian'], [self::signature($child, 'person', 'Sample Child')]), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver'],
-            [...self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')]), 'documentId' => 'toolRulesxxxxxxxxxxxxx', 'title' => 'Tool rules'],
+            ['etag' => '"r4bd67484c23826179ae580982a4ca1ba"', ...self::standing($child, ['guardian'], [self::signature($child, 'person', 'Sample Child')]), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver'],
+            ['etag' => '"r2b58050d71205e284cd77a75f721c693"', ...self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')]), 'documentId' => 'toolRulesxxxxxxxxxxxxx', 'title' => 'Tool rules'],
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::AGREEMENTS);
@@ -160,8 +160,8 @@ final class MinorAgreementsTest extends PortalTestCase
     private function signInAsGuardian(): string
     {
         $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"rdac4dff242f35a5c52dcad9ddceaf8d9"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"rdac4dff242f35a5c52dcad9ddceaf8d9"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
 
@@ -187,7 +187,7 @@ final class MinorAgreementsTest extends PortalTestCase
      */
     private static function standing(string $personId, array $stillToSign, array $signatures): array
     {
-        return ['personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $stillToSign === [],
+        return ['etag' => '"r0e16ebd961c9fee4cdb43a4e0bed1fc8"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $stillToSign === [],
             'signers' => ['person', 'guardian'], 'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
@@ -201,7 +201,7 @@ final class MinorAgreementsTest extends PortalTestCase
      */
     private static function signature(string $personId, string $signer, string $name): array
     {
-        return ['id' => A::id('signature'.$signer), 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
+        return ['id' => A::id('signature'.$signer), 'etag' => '"r6007df54b16d83892912fc906d89158e"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
             'signer' => $signer, 'place' => 'portal', 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'counts' => true, 'hasScan' => false];
     }
 }

@@ -83,7 +83,8 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
-            'id' => self::REAUTHENTICATION, 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
+            'id' => self::REAUTHENTICATION,
+            'etag' => '"r6395393e688c3408835d7aea380ff8ac"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers', 204);
@@ -100,10 +101,12 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
 
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [
+            'etag' => '"r25df69435d161f30ef04a98dc15bfcae"',
             'signInAddress' => self::ADDRESS, 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null,
         ]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
-            'id' => self::PASSWORD_REAUTHENTICATION, 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],
+            'id' => self::PASSWORD_REAUTHENTICATION,
+            'etag' => '"r8564bdd2f43a2fa1920271c74d54a438"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::PASSWORD_REAUTHENTICATION.'/answers', 204);
@@ -130,6 +133,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
     private function signedInAdmin(): void
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"r53af3ae56ea0b195982e1d245a374665"',
             'personId' => self::ME, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [PermissionKey::MembersPersonSuspend->value, PermissionKey::MembersPersonView->value], 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+10 minutes'), 'signInSessionId' => 'SessionSessionSession01',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,

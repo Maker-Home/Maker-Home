@@ -31,6 +31,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\FailingRandomSource;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
@@ -347,7 +348,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->assertSame([
             ['type' => 'newAddress', 'address' => '198.51.100.81', 'day' => null, 'at' => $start->copy()->addDays(9)->addHours(2)->format('Y-m-d\TH:i:s\Z')],
             ['type' => 'unusualVolume', 'address' => null, 'day' => $start->copy()->addDays(8)->format('Y-m-d'), 'at' => $start->copy()->addDays(9)->addMinutes(5)->format('Y-m-d\TH:i:s\Z')],
-        ], $answer->json('unusualUses'));
+        ], ApiTestCase::withoutTags($answer->json('unusualUses')));
         $listed = $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');
         $byId = array_column($listed, 'unusualUses', 'id');
         $this->assertCount(2, $byId[$key->public_id]);

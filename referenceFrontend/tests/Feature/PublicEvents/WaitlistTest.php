@@ -128,7 +128,7 @@ final class WaitlistTest extends PortalTestCase
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterNonmember');
         $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/events/'.$this->eventId.'/waitlistEntries"', 'name="email"', 'name="emailConfirmation"', '>'.WaitlistWords::JOIN.'</button>']);
         $this->assertStringNotContainsString('name="name"', $side, 'Nothing is asked but the address.');
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
 
         $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertRedirect('http://localhost'.$this->path());
 
@@ -207,7 +207,7 @@ final class WaitlistTest extends PortalTestCase
         $this->scriptEvent(self::full(), null);
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::NONMEMBER_WAITLIST.'" data-testid="eventJoinWaitlist"', (string) $this->get($this->path())->getContent());
         $this->api->forgetAnswers();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
 
         $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('f', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'], [], [], InPlace::pressed(ShowEvent::NONMEMBER_WAITLIST, url($this->path())))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
@@ -308,7 +308,8 @@ final class WaitlistTest extends PortalTestCase
     private function entry(string $state, ?int $position, ?\DateTimeImmutable $offerEnds = null): array
     {
         return array_filter([
-            'id' => $this->entryId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => $state,
+            'id' => $this->entryId,
+            'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => $state,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'position' => $position,
             'offerExpiresAt' => $offerEnds?->format(C::MOMENT), 'offerShared' => $offerEnds === null ? null : false,
             'createdAt' => A::MOMENT, 'endedAt' => $state === 'left' ? A::MOMENT : null,
@@ -328,8 +329,9 @@ final class WaitlistTest extends PortalTestCase
         $money = C::money(0);
 
         return [
-            'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
-            'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
+            'id' => $purchaseId,
+            'etag' => '"r5213841f9ad68bc88d263a44d46729a8"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
+            'subject' => ['type' => 'event', 'id' => $eventId, 'etag' => '"r92d8cab2517863f087cc8f98c48aef8b"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,

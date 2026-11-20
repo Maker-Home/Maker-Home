@@ -23,6 +23,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchDocument;
+use Tests\ApiTestCase;
 
 /**
  * Searching documents (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2), through the whole API layer and the
@@ -48,8 +49,8 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->assertEqualsCanonicalizing([$public->public_id, $forRole->public_id, $retired->public_id], array_column($lines, 'id'));
         $byId = array_column($lines, null, 'id');
         $this->assertSame([false, false, true], [$byId[$public->public_id]['past'], $byId[$forRole->public_id]['past'], $byId[$retired->public_id]['past']]);
-        $this->assertSame(['text' => 'Shop keys', 'marks' => []], $byId[$forRole->public_id]['title'], 'Found by its text, its title shown.');
-        $this->assertSame(['text' => 'Opening hours '.$word, 'marks' => [['start' => 14, 'length' => strlen($word)]]], $byId[$public->public_id]['title']);
+        $this->assertSame(['text' => 'Shop keys', 'marks' => []], ApiTestCase::withoutTags($byId[$forRole->public_id]['title']), 'Found by its text, its title shown.');
+        $this->assertSame(['text' => 'Opening hours '.$word, 'marks' => [['start' => 14, 'length' => strlen($word)]]], ApiTestCase::withoutTags($byId[$public->public_id]['title']));
     }
 
     public function test_anyone_else_signed_in_finds_the_documents_for_everyone_and_for_a_set_they_are_in_and_nothing_else_whatever_the_copy_says(): void

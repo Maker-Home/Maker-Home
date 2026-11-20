@@ -116,7 +116,7 @@ final class HomeCardsTest extends PortalTestCase
     {
         return [
             'never a member' => [['standing' => null, 'plan' => null, 'paidThrough' => null], [], 'Become a member'],
-            'ended' => [['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], [], 'Join again'],
+            'ended' => [['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rbfa94dbf5ba8ed746824c2ba9838fbe0"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], [], 'Join again'],
             'lapsed' => [[], [self::membershipAnswer('lapsed')], 'Join again'],
             'canceled' => [[], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')], 'Keep membership'],
         ];
@@ -276,7 +276,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
         $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
         $page = '/portal/agreements/codeOfConductxxxxxxxxx/versions/1';
-        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
@@ -380,11 +380,11 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_person_with_a_role_sees_the_admin_card_counting_the_queues_that_hold_something(): void
     {
         $this->signInWithRole([
-            ['key' => 'guardianMissing', 'count' => 2, 'oldestSince' => null],
-            ['key' => 'unreachable', 'count' => 0, 'oldestSince' => null],
-            ['key' => 'goneQuiet', 'count' => 9, 'oldestSince' => null],
-            ['key' => 'systemFaults', 'count' => 2, 'oldestSince' => null],
-            ['key' => 'securityEvents', 'count' => 1, 'oldestSince' => null],
+            ['key' => 'guardianMissing', 'etag' => '"r677561726469616e4d697373696e6771"', 'count' => 2, 'oldestSince' => null],
+            ['key' => 'unreachable', 'etag' => '"r756e726561636861626c657175657565"', 'count' => 0, 'oldestSince' => null],
+            ['key' => 'goneQuiet', 'etag' => '"r676f6e65517569657471756575655375"', 'count' => 9, 'oldestSince' => null],
+            ['key' => 'systemFaults', 'etag' => '"r73797374656d4661756c747371756575"', 'count' => 2, 'oldestSince' => null],
+            ['key' => 'securityEvents', 'etag' => '"r73656375726974794576656e74737175"', 'count' => 1, 'oldestSince' => null],
         ]);
 
         $response = $this->get('/portal');
@@ -397,14 +397,14 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_one_queue_that_holds_something_is_one_thing(): void
     {
-        $this->signInWithRole([['key' => 'guardianMissing', 'count' => 5, 'oldestSince' => null], ['key' => 'goneQuiet', 'count' => 0, 'oldestSince' => null]]);
+        $this->signInWithRole([['key' => 'guardianMissing', 'etag' => '"r677561726469616e4d697373696e6771"', 'count' => 5, 'oldestSince' => null], ['key' => 'goneQuiet', 'etag' => '"r676f6e65517569657471756575655375"', 'count' => 0, 'oldestSince' => null]]);
 
         $this->get('/portal')->assertOk()->assertSee('1 thing needs attention');
     }
 
     public function test_a_person_with_a_role_and_nothing_in_their_queues_is_told_nothing_needs_attention(): void
     {
-        $this->signInWithRole([['key' => 'guardianMissing', 'count' => 0, 'oldestSince' => null]]);
+        $this->signInWithRole([['key' => 'guardianMissing', 'etag' => '"r677561726469616e4d697373696e6771"', 'count' => 0, 'oldestSince' => null]]);
 
         $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Nothing needs attention'], false);
     }
@@ -428,7 +428,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_queue_this_frontend_does_not_know_is_counted(): void
     {
         $this->signInWithRole([]);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'count' => 4, 'oldestSince' => null]]));
+        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'etag' => '"r646a610aa8c49789a0fed43ecfe731ba"', 'count' => 4, 'oldestSince' => null]]));
 
         $this->get('/portal')->assertOk()->assertSee('1 thing needs attention');
     }
@@ -479,6 +479,6 @@ final class HomeCardsTest extends PortalTestCase
      */
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => []];
+        return ['etag' => '"r3b448abb5751fa9bc23af81edfe89c49"', 'personId' => A::id('signedIn'), 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => []];
     }
 }

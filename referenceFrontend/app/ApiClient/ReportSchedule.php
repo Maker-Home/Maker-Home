@@ -15,6 +15,7 @@ final readonly class ReportSchedule
      * The fields, as the contract names them.
      *
      * @param  string  $id  Its id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reportKey  The report it sends.
      * @param  string|null  $savedViewId  The saved view whose parameters and group it was made with, copied then, so a later change or removal of the view changes nothing it sends; null for the report with no parameters.
      * @param  string|null  $sort  The order of its report's list it sends, copied from the view; null for the list's own.
@@ -28,6 +29,7 @@ final readonly class ReportSchedule
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $reportKey,
         public ?string $savedViewId,
         public ?string $sort,
@@ -51,6 +53,7 @@ final readonly class ReportSchedule
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             reportKey: Decode::asString(Decode::field($data, 'reportKey')),
             savedViewId: (Decode::field($data, 'savedViewId')) === null ? null : Decode::asString(Decode::field($data, 'savedViewId')),
             sort: (Decode::field($data, 'sort')) === null ? null : Decode::asString(Decode::field($data, 'sort')),
@@ -73,6 +76,7 @@ final readonly class ReportSchedule
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['reportKey'] = $this->reportKey;
         $fields['savedViewId'] = $this->savedViewId;
         $fields['sort'] = $this->sort;

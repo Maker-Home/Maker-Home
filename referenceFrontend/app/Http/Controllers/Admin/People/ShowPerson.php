@@ -340,8 +340,9 @@ final readonly class ShowPerson
         }
         $people = [];
         foreach ($flashed as $summary) {
-            if (is_array($summary) && is_string($summary['id'] ?? null) && is_string($summary['name'] ?? null)) {
-                $people[] = new PersonSummary($summary['id'], $summary['name']);
+            // One kept before the API gave each record its version tag has none, and is not drawn.
+            if (is_array($summary) && is_string($summary['id'] ?? null) && is_string($summary['etag'] ?? null) && is_string($summary['name'] ?? null)) {
+                $people[] = new PersonSummary($summary['id'], $summary['etag'], $summary['name']);
             }
         }
 

@@ -45,7 +45,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
         $page->assertDontSee('/passes"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
             $this->scriptPage();
-            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r7891c37ecae50b56d02402d1089c57ec"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
     }
 
@@ -100,7 +100,8 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
     private function scriptPage(): void
     {
         $row = static fn (string $word, string $name, string $state, bool $pass): array => [
-            'id' => A::id($word), 'person' => A::personSummary($word.'Person', $name), 'state' => $state, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'],
+            'id' => A::id($word),
+            'etag' => '"re22ef82f8e4f2597493e9ec338468d7c"', 'person' => A::personSummary($word.'Person', $name), 'state' => $state, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'],
             'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => $pass ? A::MOMENT : null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
@@ -121,7 +122,8 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
     private static function registration(): array
     {
         return [
-            'id' => A::id('first'), 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('firstPerson', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'id' => A::id('first'),
+            'etag' => '"rfdfb6b529b2b34853814aed70cd6ddf1"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('firstPerson', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => A::MOMENT, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];

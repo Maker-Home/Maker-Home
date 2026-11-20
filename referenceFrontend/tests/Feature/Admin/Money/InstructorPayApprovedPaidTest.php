@@ -42,8 +42,9 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'instructor' => ['id' => A::id('instructor'), 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'title' => 'Laser cutter basics'],
+            'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
+            'instructor' => ['id' => A::id('instructor'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Instructor'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'title' => 'Laser cutter basics'],
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
@@ -71,7 +72,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
      */
     private static function due(string $word, string $name, int $amount, array $lines): array
     {
-        return ['instructor' => ['id' => A::id($word), 'name' => $name], 'amount' => ['amount' => $amount, 'currency' => 'USD'], 'payable' => $amount > 0, 'earnings' => $lines];
+        return ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'instructor' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => $name], 'amount' => ['amount' => $amount, 'currency' => 'USD'], 'payable' => $amount > 0, 'earnings' => $lines];
     }
 
     /**
@@ -85,13 +86,14 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'instructor' => ['id' => A::id('instructor'), 'name' => 'Sample Instructor'],
+            'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
+            'instructor' => ['id' => A::id('instructor'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Instructor'],
             'method' => 'check',
             'reference' => '1042',
             'paidOn' => '2030-01-15',
             'note' => 'Handed over at the shop.',
             'amount' => ['amount' => 7500, 'currency' => 'USD'],
-            'earnings' => [self::line('pay', ['status' => 'paid', 'payment' => ['id' => A::id($word), 'paidOn' => '2030-01-15']])],
+            'earnings' => [self::line('pay', ['status' => 'paid', 'payment' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'paidOn' => '2030-01-15']])],
             'recordedAt' => A::MOMENT,
             'recordedBy' => A::personSummary('treasurer', 'Sample Treasurer'),
             'recordedByIntegrationKeyId' => null,
@@ -114,7 +116,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::DUE, 200, ['items' => [
-            self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'title' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]),
+            self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'title' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]),
         ]]);
 
         $page = $this->get('/admin/instructorPay/approved');
@@ -146,7 +148,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_record_payment_lists_the_lines_ticked_sends_them_and_the_card_leaves_the_tab(): void
     {
         $this->signInHolding(self::TREASURER);
-        $owed = self::due('instructor', 'Sample Instructor', 10000, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'title' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']]), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'title' => 'Lathe safety'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]);
+        $owed = self::due('instructor', 'Sample Instructor', 10000, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'title' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']]), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'title' => 'Lathe safety'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]);
         $this->api->answer('GET', self::DUE, 200, ['items' => [$owed]]);
         $this->api->answer('GET', self::DUE, 200, ['items' => []]);
         $form = self::form(['pay', 'lathe']);
@@ -210,7 +212,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_each_refusal_of_record_payment_is_drawn_in_its_form_in_the_servers_words(int $status, array $refusal, array $owedAfter, ?string $where): void
     {
         $this->signInHolding(self::TREASURER);
-        $line = static fn (string $word): array => self::line($word, ['event' => ['id' => A::id($word), 'title' => 'Class '.$word], 'amount' => ['amount' => 2500, 'currency' => 'USD']]);
+        $line = static fn (string $word): array => self::line($word, ['event' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'title' => 'Class '.$word], 'amount' => ['amount' => 2500, 'currency' => 'USD']]);
         $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, array_map($line, $owedAfter))]]);
         $this->api->answer('POST', self::PAYMENTS, $status, $refusal);
         $form = self::form(['pay', 'weld', 'lathe']);
@@ -237,7 +239,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_a_fault_of_a_line_still_owed_is_drawn_beside_that_line(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'title' => 'Lathe safety']])])]]);
+        $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'title' => 'Lathe safety']])])]]);
         $this->api->answer('POST', self::PAYMENTS, 409, A::refusal('earningNotPayable', 'Some of these lines cannot be paid.', ['earningIds.2' => 'This line is for another instructor.']));
         $form = self::form(['pay', 'weld', 'lathe']);
 
@@ -278,7 +280,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::PAYMENTS, 200, A::list([
             self::payment('paid'),
-            self::payment('cash', ['instructor' => ['id' => A::id('second'), 'name' => 'Second Instructor'], 'method' => 'cash', 'reference' => null, 'paidOn' => '2030-01-10', 'amount' => ['amount' => 4000, 'currency' => 'USD']]),
+            self::payment('cash', ['instructor' => ['id' => A::id('second'), 'etag' => '"re4690f72c6f7bdf87ed75f585d1195e0"', 'name' => 'Second Instructor'], 'method' => 'cash', 'reference' => null, 'paidOn' => '2030-01-10', 'amount' => ['amount' => 4000, 'currency' => 'USD']]),
         ], 'nextPayments'));
         $this->api->answer('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
 
@@ -417,7 +419,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $item = static fn (string $word, string $status): array => [
-            'id' => A::id('item'.$word), 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word)],
+            'id' => A::id('item'.$word),
+            'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['eventId' => A::id('laser'), 'eventTitle' => 'Laser cutter basics', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status, 'questioned' => false],

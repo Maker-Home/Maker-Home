@@ -12,6 +12,7 @@ use App\Support\CheckoutGuard\CheckoutGuardSettings;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 
 /**
@@ -27,7 +28,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     {
         $response = $this->callOperation('GET', '/api/v1/checkoutState');
 
-        $response->assertStatus(200)->assertExactJson(['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->assertEquals(['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null], self::withoutTags($response->assertStatus(200)->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
@@ -51,8 +52,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->challengeAfterTwoDeclines();
         TestChallengePlugin::$refusing = true;
 
-        $this->callOperation('GET', '/api/v1/checkoutState')->assertStatus(200)
-            ->assertExactJson(['state' => 'paused', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->assertEquals(['state' => 'paused', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null], self::withoutTags($this->callOperation('GET', '/api/v1/checkoutState')->assertStatus(200)->json()));
     }
 
     public function test_an_undeclared_input_field_is_refused_by_each_operation(): void
@@ -77,7 +77,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
 
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'cause', 'reason', 'pausedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'cause', 'reason', 'pausedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('cause', 'byHand')->assertJsonPath('reason', 'Declines from many addresses at once.');
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $id)->first();
@@ -203,7 +203,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertCount(1, $seen, 'A payer\'s declines are on no public form, so only the payer is listed.');
         $this->assertSame('payer', $seen[0]['source']);
         $this->assertNull($seen[0]['subject']);
-        $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], $seen[0]['payer']);
+        $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($seen[0]['payer']));
         $this->assertSame(5, $seen[0]['declines']);
         $this->assertCount(1, $unseen);
         $this->assertNull($unseen[0]['payer'], 'Not named to a caller who may not see the person.');

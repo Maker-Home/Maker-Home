@@ -15,6 +15,7 @@ final readonly class Registrant
      * The fields, as the contract names them.
      *
      * @param  string  $id  The registration's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  AttendeeSummary  $person  Who is registered.
      * @param  RegistrationState|string  $state  Where it stands.
      * @param  bool|null  $waiverCurrent  Whether they are current in the waiver now; null for an event that asks none.
@@ -39,6 +40,7 @@ final readonly class Registrant
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public AttendeeSummary $person,
         public RegistrationState|string $state,
         public ?bool $waiverCurrent,
@@ -73,6 +75,7 @@ final readonly class Registrant
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: AttendeeSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             state: Decode::caseOrValue(RegistrationState::class, Decode::asString(Decode::field($data, 'state'))),
             waiverCurrent: (Decode::field($data, 'waiverCurrent')) === null ? null : Decode::asBool(Decode::field($data, 'waiverCurrent')),
@@ -106,6 +109,7 @@ final readonly class Registrant
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['state'] = ($this->state instanceof RegistrationState ? $this->state->value : $this->state);
         $fields['waiverCurrent'] = $this->waiverCurrent;

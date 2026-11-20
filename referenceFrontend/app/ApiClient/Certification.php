@@ -15,6 +15,7 @@ final readonly class Certification
      * The fields, as the contract names them.
      *
      * @param  string  $id  The certification's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  string  $description  What it is, as plain text, up to 2000 characters; empty for none.
      * @param  AreaSummary|null  $area  The area it is managed from, whose steward defines, grants and revokes it; null for none, which makes it the organization's as a whole. It says nothing of what the certification opens.
@@ -37,6 +38,7 @@ final readonly class Certification
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public string $description,
         public ?AreaSummary $area,
@@ -69,6 +71,7 @@ final readonly class Certification
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
             area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
@@ -100,6 +103,7 @@ final readonly class Certification
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
         $fields['area'] = $this->area === null ? null : $this->area->toArray();

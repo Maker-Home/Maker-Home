@@ -40,6 +40,7 @@ use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Api\HidingPermissionAnswer;
 use Tests\Support\FirstParty\MarkedFrontends;
@@ -257,7 +258,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $named = $this->callOperation('GET', '/api/v1'.$path, headers: $naming)->assertStatus(200);
 
             $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $path);
-            $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], $named->json('payer'), "{$path} names the payer whole.");
+            $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], ApiTestCase::withoutTags($named->json('payer')), "{$path} names the payer whole.");
         }
         // The balance comes with the person's record, which a caller who may not name the person is not given.
         $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $as);

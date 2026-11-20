@@ -19,6 +19,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * What the screens of mailing lists need of the sets of people (docs/design.md MSG-3, API-25): each set's
@@ -45,7 +46,7 @@ final class MailingListSetsTest extends MailingListsTestCase
         $this->assertSame([
             'goodStanding' => null, 'goodStandingOrGrace' => null, 'onPlan' => 'plan', 'roleHolders' => 'role',
             'certificationHolders' => 'certification', 'eventRegistrants' => 'event', 'instructors' => null, 'completedCourse' => 'course',
-        ], array_column($sets, 'recordType', 'set'));
+        ], ApiTestCase::withoutTags(array_column($sets, 'recordType', 'set')));
         $this->assertSame(['the holders of one certification', 'the people registered for one event', 'instructors', 'the people who completed one course'], array_slice(array_column($sets, 'words'), 4));
     }
 

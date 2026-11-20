@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecondFactorStep;
 
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Who the audit trail says signed a browser in at the step (docs/design.md AUD-1, AUD-4, API-13, 4.2 of
@@ -33,7 +34,7 @@ final class ActorsTest extends FrontendSecondFactorStepTestCase
             'stated_address' => '203.0.113.40',
             'address_vouched_by' => 'frontendKey',
             'vouching_integration_key_id' => $this->frontend->key->public_id,
-        ], [
+        ], ApiTestCase::withoutTags([
             'actor_type' => $entry->actor_type,
             'actor_person_id' => $entry->actor_person_id,
             'credential_type' => $entry->credential_type,
@@ -42,6 +43,6 @@ final class ActorsTest extends FrontendSecondFactorStepTestCase
             'stated_address' => $entry->stated_address,
             'address_vouched_by' => $entry->address_vouched_by,
             'vouching_integration_key_id' => $entry->vouching_integration_key_id,
-        ]);
+        ]));
     }
 }

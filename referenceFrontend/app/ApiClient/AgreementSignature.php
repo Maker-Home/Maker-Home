@@ -15,6 +15,7 @@ final readonly class AgreementSignature
      * The fields, as the contract names them.
      *
      * @param  string  $id  The signature's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  Whom it is for.
      * @param  string  $documentId  The document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The number of the version signed.
@@ -29,6 +30,7 @@ final readonly class AgreementSignature
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $personId,
         public string $documentId,
         public int $versionNumber,
@@ -53,6 +55,7 @@ final readonly class AgreementSignature
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
@@ -76,6 +79,7 @@ final readonly class AgreementSignature
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['personId'] = $this->personId;
         $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;

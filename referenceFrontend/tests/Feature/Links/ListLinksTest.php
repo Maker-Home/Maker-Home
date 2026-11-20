@@ -71,7 +71,7 @@ final class ListLinksTest extends AdminScreenTestCase
      */
     private static function addressLists(): array
     {
-        return ['address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
+        return ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
             MailingListsTest::option('news', 'Sample news', true),
             MailingListsTest::option('classes', 'Sample classes', false),
         ]];
@@ -177,12 +177,12 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_leaving_every_list_is_one_press(): void
     {
         $this->holdToken($this->addressId, 'manageSubscriptions');
-        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, ['address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
+        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
 
         $this->put('/lists/addresses/'.$this->addressId, ['leaveAll' => '1'])->assertRedirect('/lists/addresses/'.$this->addressId);
 
         $this->assertSame(['subscribed' => [], 'unsubscribedFromEveryList' => true], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['body']);
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
+        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
         $this->get('/lists/addresses/'.$this->addressId)->assertSeeText('someone@example.org left every list.');
     }
 
@@ -194,7 +194,7 @@ final class ListLinksTest extends AdminScreenTestCase
 
         $this->call('PUT', '/lists/addresses/'.$this->addressId, ['lists' => [A::id('news'), A::id('classes')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/lists/addresses/'.$this->addressId);
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
+        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
             MailingListsTest::option('news', 'Sample news', true),
             MailingListsTest::option('classes', 'Sample classes', true),
         ]]);

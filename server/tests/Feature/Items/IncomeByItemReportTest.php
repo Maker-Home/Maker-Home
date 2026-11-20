@@ -28,6 +28,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Income by item (docs/design.md SVC-7, REP-1, REP-4, D310), each figure worked out by hand: the price of
@@ -79,7 +80,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
 
         $this->assertSame(self::sorted([[$item->name, 'USD', 6000, 0, 6000], [$once->name, 'USD', 2500, 0, 2500]]), $this->rowsOf($day, $day, [$once, $item]), 'The price before tax of each, and no row for the fee of no item.');
         $totals = $this->report()->moneyTotals($this->periodQuery($day, $day));
-        $this->assertSame(['received' => [8500], 'refunded' => [0], 'net' => [8500]], array_map(self::amounts(...), $totals), 'Neither the taxes (595), the fee of no item (1000) nor the credit the payment left (700).');
+        $this->assertSame(['received' => [8500], 'refunded' => [0], 'net' => [8500]], ApiTestCase::withoutTags(array_map(self::amounts(...), $totals)), 'Neither the taxes (595), the fee of no item (1000) nor the credit the payment left (700).');
     }
 
     public function test_each_currency_is_a_row_and_a_total_of_its_own(): void

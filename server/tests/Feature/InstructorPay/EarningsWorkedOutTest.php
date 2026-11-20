@@ -40,6 +40,7 @@ use Database\Fixtures\RegistrationFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\InstructorPay\FailingClassEnding;
 
@@ -75,7 +76,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertSame('pay', $line['type']);
         $this->assertSame('waiting', $line['status']);
         $this->assertNull($line['corrects']);
-        $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], $line['facts']['terms']);
+        $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['facts']['terms']));
         $this->assertSame([1, 7200, 7200, 0, 70], [$line['facts']['meetings'], $line['facts']['scheduledSeconds'], $line['facts']['taughtSeconds'], $line['facts']['headCount'], $line['facts']['percent']]);
         $this->assertSame($event->public_id, $line['event']['id']);
         $this->assertStringStartsWith('Safety class one', $line['event']['title']);

@@ -9,6 +9,7 @@ use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\MigrationWindow;
 use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The database change that takes out the purchases' own notice of a purchase not given
@@ -52,7 +53,7 @@ final class PurchaseNotGivenNoticeMigrationTest extends PurchasesTestCase
                 'notificationPreference' => [$old['preference']],
                 'notificationSharedPlace' => [$old['place']],
                 'notificationWording' => [$old['wording']],
-            ], $deleted, 'Each record the notice left is deleted through the audit trail, as the system\'s doing.');
+            ], ApiTestCase::withoutTags($deleted), 'Each record the notice left is deleted through the audit trail, as the system\'s doing.');
             $this->assertSame(1, DB::table('notification_wordings')->where('public_id', $old['otherWording'])->count(), 'Another notice\'s wording stays.');
             $this->assertSame(0, DB::table('jobs')->where('id', $old['job'])->count(), 'The job that would have sent it goes.');
             $this->assertSame(1, DB::table('jobs')->where('id', $old['otherJob'])->count(), 'Another job stays.');

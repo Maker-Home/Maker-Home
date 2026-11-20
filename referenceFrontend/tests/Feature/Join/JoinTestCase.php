@@ -46,7 +46,7 @@ abstract class JoinTestCase extends CheckoutTestCase
     {
         $day = $from === null ? null : \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now())->modify($from)->format('Y-m-d');
 
-        return ['id' => A::id('liabilityWaiver'), 'title' => 'Liability waiver', 'version' => 1, 'changedAt' => A::MOMENT, 'audience' => null, 'inMenu' => false,
+        return ['id' => A::id('liabilityWaiver'), 'etag' => '"ra6043a896fc333c7d68849e4d5ebec9a"', 'title' => 'Liability waiver', 'version' => 1, 'changedAt' => A::MOMENT, 'audience' => null, 'inMenu' => false,
             'signing' => ['holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'yours' => ['mayChange' => false]];
     }
 
@@ -58,7 +58,7 @@ abstract class JoinTestCase extends CheckoutTestCase
      */
     protected function plan(array $fields = []): array
     {
-        return ['id' => $this->planId, 'name' => 'Sample monthly plan', 'price' => ['amount' => 5000, 'currency' => 'USD'], 'term' => 'monthly',
+        return ['id' => $this->planId, 'etag' => '"r64955fbe0c09dd7e3c193e68608ed7dd"', 'name' => 'Sample monthly plan', 'price' => ['amount' => 5000, 'currency' => 'USD'], 'term' => 'monthly',
             'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
     }
@@ -91,10 +91,11 @@ abstract class JoinTestCase extends CheckoutTestCase
 
         return [
             'id' => $this->purchaseId,
+            'etag' => '"r91c94ef85ae2bafd0fe66e3d74f7ffcc"',
             'type' => 'membership',
             'state' => $state,
             'expiresAt' => A::MOMENT,
-            'subject' => ['type' => 'plan', 'id' => $this->planId, 'name' => 'Sample monthly plan'],
+            'subject' => ['type' => 'plan', 'id' => $this->planId, 'etag' => '"r64955fbe0c09dd7e3c193e68608ed7dd"', 'name' => 'Sample monthly plan'],
             'quantity' => 1,
             'price' => ['lines' => [['type' => 'membershipTerm', 'forId' => $this->planId, 'words' => 'Sample monthly plan, first month', 'listPrice' => $money($total),
                 'adjustments' => [], 'beforeTax' => $money($total), 'taxes' => [], 'total' => $money($total)]], 'beforeTax' => $money($total), 'tax' => $money(0), 'total' => $money($total)],
@@ -102,7 +103,7 @@ abstract class JoinTestCase extends CheckoutTestCase
             'savesMethod' => true,
             'agreements' => $agreements,
             'checkoutId' => null,
-            'made' => $state === 'completed' ? [['type' => 'membership', 'id' => A::id('membership')]] : [],
+            'made' => $state === 'completed' ? [['type' => 'membership', 'id' => A::id('membership'), 'etag' => '"r24a29514181486d87cbae40681e62590"']] : [],
             'unfulfilledReason' => $state === 'unfulfilled' ? 'The plan was withdrawn while the payment went through.' : null,
             'refund' => null,
             'createdAt' => A::MOMENT,

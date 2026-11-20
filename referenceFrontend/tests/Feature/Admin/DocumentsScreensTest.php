@@ -40,7 +40,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function document(array $fields = []): array
     {
-        return ['id' => A::id('page'), 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
+        return ['id' => A::id('page'), 'etag' => '"rfc7b2ede966456b3d0dbb0385a735411"', 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
             'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'yours' => ['mayChange' => true], 'audienceInUse' => true,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
@@ -70,7 +70,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $title, ?array $audience, array $fields = []): array
     {
-        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'yours' => ['mayChange' => true], ...$fields];
     }
 
@@ -83,7 +83,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function plan(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'name' => $name, 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
@@ -98,7 +98,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     private static function certification(string $word, string $name, ?string $retiredAt = null): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'id' => A::id($word),
+            'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
@@ -113,7 +114,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks',
+        return ['etag' => '"r9572fed0021ead92f75d748c8cbc6d01"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks',
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 

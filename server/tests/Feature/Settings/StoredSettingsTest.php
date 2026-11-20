@@ -20,6 +20,7 @@ use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingView;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
@@ -85,7 +86,7 @@ final class StoredSettingsTest extends TestCase
         $this->assertStringStartsWith('tok-', (string) $reader->structured($setting->name)['token']);
         $entry = DB::table('audit_entries')->where('record_type', 'setting')->where('record_public_id', $row->public_id)->first();
         $this->assertNotNull($entry);
-        $this->assertContains(['field' => 'encryptedValue', 'auditClass' => 'secret'], json_decode((string) $entry->changes, true, 8, JSON_THROW_ON_ERROR));
+        $this->assertContains(['field' => 'encryptedValue', 'auditClass' => 'secret'], ApiTestCase::withoutTags(json_decode((string) $entry->changes, true, 8, JSON_THROW_ON_ERROR)));
     }
 
     public function test_a_value_is_checked_against_its_type_before_it_is_stored(): void
@@ -95,7 +96,7 @@ final class StoredSettingsTest extends TestCase
         $refused = DB::transaction(fn (): SettingView|Refusal => $this->store->set($setting, 'yes'));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(['value' => 'This setting is true or false.'], $refused->fields);
+        $this->assertSame(['value' => 'This setting is true or false.'], ApiTestCase::withoutTags($refused->fields));
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
 

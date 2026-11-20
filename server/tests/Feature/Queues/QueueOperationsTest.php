@@ -8,6 +8,7 @@ use App\Enums\Catalogue\QueueKey;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The operations listQueues, readQueue and changeQueue (docs/design.md QUE-1, QUE-3, QUE-4, D155): a
@@ -34,7 +35,7 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame('no-store', $firstSees->headers->get('Cache-Control'));
         $this->assertSame(['guardianMissing', 'goneQuiet'], array_column((array) $firstSees->json('items'), 'key'));
         $this->assertGreaterThanOrEqual(1, $firstSees->json('items.0.count'));
-        $this->assertSame(['key', 'count', 'oldestSince'], array_keys((array) $firstSees->json('items.0')), 'A worker\'s list carries neither the queue\'s roles nor where it posts.');
+        $this->assertSame(['key', 'etag', 'count', 'oldestSince'], array_keys((array) $firstSees->json('items.0')), 'A worker\'s list carries neither the queue\'s roles nor where it posts.');
         $this->assertSame(['goneQuiet'], array_column((array) $secondSees->json('items'), 'key'));
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items', headers: $second['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
@@ -117,12 +118,12 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->assertSame($changed->json(), $read->json());
         $this->assertSame([$worker['role']->public_id], $read->json('roleIds'));
-        $this->assertSame(['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]], $read->json('posting'));
+        $this->assertSame(['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]], ApiTestCase::withoutTags($read->json('posting')));
         $this->assertGreaterThan($before, DB::table('audit_entries')->whereIn('record_table', ['queues', 'queue_roles', 'queue_shared_places'])->count());
 
         $afterRoles = $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers']);
         $this->assertSame([$worker['role']->public_id], $afterRoles->json('roleIds'), 'What is not sent is left as it was.');
-        $this->assertSame(['mode' => 'none', 'sharedPlaces' => []], $afterRoles->json('posting'));
+        $this->assertSame(['mode' => 'none', 'sharedPlaces' => []], ApiTestCase::withoutTags($afterRoles->json('posting')));
     }
 
     public function test_a_change_naming_a_role_or_a_transport_that_is_not_there_is_refused_and_changes_nothing(): void

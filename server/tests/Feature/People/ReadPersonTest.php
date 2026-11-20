@@ -14,6 +14,7 @@ use App\Services\Notifications\DoNotSendList;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * readPerson (docs/design.md SEC-10, PRM-15, ADM-2): one operation for every caller, whose answer carries
@@ -29,7 +30,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 {
     /** The fields of every class a person sees of themselves: all but what admins record. */
     private const array OWN_FIELDS = [
-        'id', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
+        'id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
         'inChargeElsewhere', 'importedAt', 'hasPhoto', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'orientationPhoto', 'householdId', 'suspended', 'standing',
         'plan', 'paidThrough', 'registrationBlockedUntil', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance',
     ];
@@ -43,8 +44,8 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame(self::OWN_FIELDS, array_keys((array) $response->json()));
         $this->assertSame([$person->display_name, $person->legal_name], [$response->json('displayName'), $response->json('legalName')]);
         $this->assertSame($person->date_of_birth, $response->json('dateOfBirth'));
-        $this->assertSame(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], $response->json('contactPoints.0'));
-        $this->assertSame(['name' => $person->emergency_contact_name, 'phone' => $person->emergency_contact_phone, 'relationship' => 'Friend'], $response->json('emergencyContact'));
+        $this->assertSame(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags($response->json('contactPoints.0')));
+        $this->assertSame(['name' => $person->emergency_contact_name, 'phone' => $person->emergency_contact_phone, 'relationship' => 'Friend'], ApiTestCase::withoutTags($response->json('emergencyContact')));
         $this->assertNull($response->json('signInAddress'));
         $this->assertFalse($response->json('suspended'));
         $this->assertNull($response->json('standing'), 'No membership covers them, so they stand nowhere.');
@@ -93,9 +94,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $byPayer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
         $byAdult = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
 
-        $this->assertSame(['id', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byPayer->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byPayer->json()));
         $this->assertSame($household->public_id, $byPayer->json('householdId'));
-        $this->assertSame(['id', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byAdult->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byAdult->json()));
     }
 
     public function test_a_guardian_reads_their_child_s_profile_and_stops_on_the_child_s_eighteenth_birthday(): void
@@ -107,8 +108,8 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 
         $this->travelTo($birthday->subDay());
         $child = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['id', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'hasPhoto', 'nameFields', 'profileFields', 'mayBeTexted'], array_keys((array) $child->json()));
-        $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]], $child->json('guardians'));
+        $this->assertSame(['id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'hasPhoto', 'nameFields', 'profileFields', 'mayBeTexted'], array_keys((array) $child->json()));
+        $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]], ApiTestCase::withoutTags($child->json('guardians')));
 
         $this->travelTo($birthday);
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

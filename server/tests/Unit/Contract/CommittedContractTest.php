@@ -7,14 +7,19 @@ namespace Tests\Unit\Contract;
 use App\Enums\WorkingTable;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
+use App\Services\Contract\DeclaredTypes;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RecordTag;
 use App\Support\Contract\ContractFrame;
+use App\Support\Contract\OutgoingWebhooks;
 use Illuminate\Routing\Router;
 use Tests\TestCase;
 
 /**
  * The committed contract is what the code generates, byte for byte (docs/design.md API-1, D153, D171): a
  * change to an operation that was not written into `api/openapi.json`, an operation whose route is gone,
- * or a word edited by hand fails it. Its words are written for a caller, so none names a table the server
+ * or a word edited by hand fails it. So is the map of the records the reads answer, which the version tags
+ * read in place of the routes (API-26). Its words are written for a caller, so none names a table the server
  * keeps its working state in (D169, API-9).
  */
 final class CommittedContractTest extends TestCase
@@ -25,6 +30,25 @@ final class CommittedContractTest extends TestCase
         $generated = ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame));
 
         $this->assertSame($generated, file_get_contents($files->contractPath()), 'mh api generate writes api/openapi.json and the client again.');
+    }
+
+    public function test_the_committed_map_of_the_records_the_reads_answer_is_what_the_code_generates(): void
+    {
+        $answers = RecordTag::answersOf($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
+
+        $this->assertSame(RecordTag::encodeAnswers($answers), file_get_contents($this->app->make(ContractFiles::class)->recordAnswersPath()), 'mh api generate writes server/bootstrap/recordAnswers.php again.');
+    }
+
+    public function test_a_request_places_every_tag_from_the_committed_map_as_the_routes_place_it(): void
+    {
+        $answers = RecordTag::answersOf($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
+        $fromMap = RecordTag::fromMap($this->app->make(ContractFiles::class)->recordAnswersPath(), $this->app->make(OutgoingWebhooks::class));
+        $fromRoutes = $this->app->make(RecordTag::class);
+
+        $this->assertNotSame([], $answers);
+        foreach (array_keys($answers) as $class) {
+            $this->assertSame($fromRoutes->place($class), $fromMap->place($class), $class);
+        }
     }
 
     public function test_no_words_of_the_committed_contract_name_a_working_table(): void

@@ -8,6 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\Items\ItemUnit;
 use App\Services\Items\ItemUnits;
 use App\Support\Refusal;
+use Tests\ApiTestCase;
 
 /**
  * The units of extra items (docs/design.md SVC-1, SVC-2, SVC-12): a unit's number is its own within its
@@ -39,7 +40,7 @@ final class ItemUnitsTest extends ItemsTestCase
         $this->assertInstanceOf(ItemUnit::class, $units->retire($retired));
 
         $this->assertSame([$kept->id], array_map(static fn (ItemUnit $unit): int => $unit->id, $units->free($item)));
-        $this->assertSame(['units' => 1, 'free' => 1], $units->countsOf([$item])[$item->id]);
+        $this->assertSame(['units' => 1, 'free' => 1], ApiTestCase::withoutTags($units->countsOf([$item])[$item->id]));
         $again = $units->add($item, 'R-1', 'The same rack');
         $this->assertInstanceOf(ItemUnit::class, $again, 'The number of a retired unit may be given to another.');
         $this->assertTrue($this->stored(ItemUnit::class)->whereKey($retired->id)->firstOrFail()->isRetired(), 'A retired unit is kept.');
@@ -56,7 +57,7 @@ final class ItemUnitsTest extends ItemsTestCase
         $this->occupancy->hold($first);
 
         $this->assertSame([$second->id], array_map(static fn (ItemUnit $unit): int => $unit->id, $units->free($item)));
-        $this->assertSame(['units' => 2, 'free' => 1], $units->countsOf([$item])[$item->id]);
+        $this->assertSame(['units' => 2, 'free' => 1], ApiTestCase::withoutTags($units->countsOf([$item])[$item->id]));
         $plain = $this->items->item(numbered: false);
         $this->assertNull($units->countsOf([$plain])[$plain->id], 'A service with no numbered units has no count.');
     }

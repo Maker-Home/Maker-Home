@@ -15,12 +15,14 @@ final readonly class ItemPrice
      * The fields, as the contract names them.
      *
      * @param  string  $id  The price's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ItemPriceTerm|string  $term  How it is paid: once, monthly or yearly.
      * @param  Money|null  $price  The amount of one term, before any discount and before tax; null where the giver chooses the amount, which only a donation's price may.
      * @param  bool  $offered  Whether the item may be taken at it now; a price taken off is kept, since a recurring item may name it.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public ItemPriceTerm|string $term,
         public ?Money $price,
         public bool $offered,
@@ -37,6 +39,7 @@ final readonly class ItemPrice
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             term: Decode::caseOrValue(ItemPriceTerm::class, Decode::asString(Decode::field($data, 'term'))),
             price: (Decode::field($data, 'price')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'price'))),
             offered: Decode::asBool(Decode::field($data, 'offered')),
@@ -52,6 +55,7 @@ final readonly class ItemPrice
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['term'] = ($this->term instanceof ItemPriceTerm ? $this->term->value : $this->term);
         $fields['price'] = $this->price === null ? null : $this->price->toArray();
         $fields['offered'] = $this->offered;

@@ -15,6 +15,7 @@ final readonly class ClassRequest
      * The fields, as the contract names them.
      *
      * @param  string  $id  The request's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary|null  $person  Who asked; left out to a caller who may not see their name.
      * @param  CourseSummary|null  $course  The course asked for; null for a suggestion not yet put under a course.
      * @param  ClassSuggestion|null  $suggestion  The class suggested, as the person typed it; null for an ask for a course.
@@ -27,6 +28,7 @@ final readonly class ClassRequest
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public ?PersonSummary $person,
         public ?CourseSummary $course,
         public ?ClassSuggestion $suggestion,
@@ -49,6 +51,7 @@ final readonly class ClassRequest
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: ($data['person'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['person'] ?? null)),
             course: (Decode::field($data, 'course')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             suggestion: (Decode::field($data, 'suggestion')) === null ? null : ClassSuggestion::fromArray(Decode::asObject(Decode::field($data, 'suggestion'))),
@@ -70,6 +73,7 @@ final readonly class ClassRequest
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
         $fields['course'] = $this->course === null ? null : $this->course->toArray();
         $fields['suggestion'] = $this->suggestion === null ? null : $this->suggestion->toArray();

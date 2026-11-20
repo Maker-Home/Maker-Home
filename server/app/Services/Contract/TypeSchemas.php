@@ -13,6 +13,7 @@ use App\Support\Api\AnswerWriter;
 use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
+use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ServedDocument;
 use App\Support\Api\Visibility;
@@ -72,6 +73,7 @@ final readonly class TypeSchemas
      * @param  RecordIncludes  $includes  Every read's includes, for a record's schema of them.
      * @param  Router  $router  The application's routes, where a list include's operation is found.
      * @param  OperationDeclarations  $declarations  Says which route is which operation.
+     * @param  RecordTag  $tags  Says which record carries a version tag, and where.
      */
     public function __construct(
         private DeclaredTypes $types,
@@ -79,6 +81,7 @@ final readonly class TypeSchemas
         private RecordIncludes $includes,
         private Router $router,
         private OperationDeclarations $declarations,
+        private RecordTag $tags,
     ) {}
 
     /**
@@ -455,6 +458,7 @@ final readonly class TypeSchemas
         if ($problems !== []) {
             throw new ContractError($problems);
         }
+        [$properties, $required] = $this->withTag($class->getName(), $properties, $required);
         $schema = ['type' => 'object', 'additionalProperties' => false];
         if ($isPerson) {
             $schema['x-personRecord'] = true;
@@ -467,11 +471,93 @@ final readonly class TypeSchemas
             $schema['description'] = $description;
         }
         foreach ($class->getAttributes(Example::class) as $example) {
-            $schema['examples'] = [$example->newInstance()->value];
+            $schema['examples'] = [$this->exampleWithTags($class, $example->newInstance()->value)];
         }
         $schema['properties'] = $properties === [] ? new \stdClass : $properties;
 
         return $schema;
+    }
+
+    /**
+     * A record's fields and required fields with its version tag, `etag`, where the answer writer writes
+     * it ({@see RecordTag}): required, right after `id` or the key, or first; unchanged for a class that
+     * carries none.
+     *
+     * @param  class-string  $class  The resource class.
+     * @param  array<string, array<string, mixed>>  $properties  Its fields' schemas, in order.
+     * @param  list<string>  $required  Its required fields, in order.
+     * @return array{0: array<string, array<string, mixed>>, 1: list<string>}
+     */
+    private function withTag(string $class, array $properties, array $required): array
+    {
+        $after = $this->tags->place($class);
+        if ($after === null) {
+            return [$properties, $required];
+        }
+        $tag = ['type' => 'string', 'description' => RecordTag::DESCRIPTION];
+        $placedProperties = $after === '' || ! isset($properties[$after]) ? [RecordTag::FIELD => $tag] : [];
+        foreach ($properties as $name => $schema) {
+            $placedProperties[$name] = $schema;
+            if ($name === $after) {
+                $placedProperties[RecordTag::FIELD] = $tag;
+            }
+        }
+        $placedRequired = $after === '' || ! in_array($after, $required, true) ? [RecordTag::FIELD] : [];
+        foreach ($required as $name) {
+            $placedRequired[] = $name;
+            if ($name === $after) {
+                $placedRequired[] = RecordTag::FIELD;
+            }
+        }
+
+        return [$placedProperties, $placedRequired];
+    }
+
+    /**
+     * A record's example with the version tag of each record in it, where the answer writer writes it: the
+     * tag an answer of exactly those fields would carry ({@see RecordTag}), so an example is a body its
+     * schema takes, and a resource's example declares its fields alone.
+     *
+     * @param  \ReflectionClass<covariant object>  $class  The resource class.
+     * @param  array<array-key, mixed>  $example  Its example, or a nested record's.
+     * @return array<array-key, mixed>
+     */
+    private function exampleWithTags(\ReflectionClass $class, array $example): array
+    {
+        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            $name = $property->getName();
+            if ($property->isStatic() || ! is_array($example[$name] ?? null)) {
+                continue;
+            }
+            $type = $property->getType();
+            if ($type instanceof \ReflectionNamedType && ! $type->isBuiltin() && class_exists($type->getName()) && ! is_a($type->getName(), \UnitEnum::class, true)) {
+                $example[$name] = $this->exampleWithTags(new \ReflectionClass($type->getName()), $example[$name]);
+
+                continue;
+            }
+            $doc = $this->types->property($property);
+            $constructor = $class->getConstructor();
+            if ($doc === null && $constructor !== null && $property->isPromoted()) {
+                $doc = $this->types->parameter($constructor, $name);
+            }
+            $item = null;
+            foreach ($doc === null ? [] : $this->parse($doc['type'], $property->getDeclaringClass(), $class->getName().'::$'.$name) as $alternative) {
+                $last = $alternative->arguments === [] ? [] : $alternative->arguments[array_key_last($alternative->arguments)];
+                foreach (in_array($alternative->name, ['list', 'array'], true) ? $last : [] as $one) {
+                    $item = ! $one->isKeyword() && class_exists($one->name) && ! is_a($one->name, \UnitEnum::class, true) && ! is_a($one->name, \DateTimeInterface::class, true) && $one->name !== PublicId::class ? $one->name : $item;
+                }
+            }
+            if ($item !== null) {
+                $nested = new \ReflectionClass($item);
+                $example[$name] = array_map(fn (mixed $one): mixed => is_array($one) ? $this->exampleWithTags($nested, $one) : $one, $example[$name]);
+            }
+        }
+        if (! $this->tags->carries($class->getName())) {
+            return $example;
+        }
+
+        /** @var array<string, mixed> $example */
+        return $this->tags->placed($class->getName(), $example, $this->tags->tag($example, false));
     }
 
     /**

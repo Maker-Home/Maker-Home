@@ -15,6 +15,7 @@ final readonly class RecoveryCaseDetail
      * The fields, as the contract names them.
      *
      * @param  string  $id  The case's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $payer  Who pays for the thing.
      * @param  InvoiceLineType|string  $type  The type of the thing's lines.
      * @param  string  $forId  The thing: the membership, the holding, the donation.
@@ -41,6 +42,7 @@ final readonly class RecoveryCaseDetail
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $payer,
         public InvoiceLineType|string $type,
         public string $forId,
@@ -78,6 +80,7 @@ final readonly class RecoveryCaseDetail
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
@@ -114,6 +117,7 @@ final readonly class RecoveryCaseDetail
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['payer'] = $this->payer->toArray();
         $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;

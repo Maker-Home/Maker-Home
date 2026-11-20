@@ -15,6 +15,7 @@ final readonly class LedgerInvoiceLine
      * The fields, as the contract names them.
      *
      * @param  string  $id  The line's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  InvoiceLineType|string  $type  What type of line it is.
      * @param  string  $forId  The public id of what it is for: the membership, the holding, the donation, or the payer for a fee raised by hand.
      * @param  string  $words  What it says.
@@ -33,6 +34,7 @@ final readonly class LedgerInvoiceLine
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public InvoiceLineType|string $type,
         public string $forId,
         public string $words,
@@ -61,6 +63,7 @@ final readonly class LedgerInvoiceLine
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
             words: Decode::asString(Decode::field($data, 'words')),
@@ -88,6 +91,7 @@ final readonly class LedgerInvoiceLine
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;
         $fields['words'] = $this->words;

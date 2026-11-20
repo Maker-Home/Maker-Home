@@ -34,6 +34,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
@@ -68,7 +69,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertCount(1, $mine, 'A held renewal is listed on its day.');
         $this->assertSame(
             [$heldOn, ['id' => $payer->public_id, 'name' => $payer->display_name], 0, ['legacySubscription'], 2500],
-            [$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount'], $mine[0]['things'][0]['renewalHoldReasons'], $mine[0]['things'][0]['listPrice']['amount']],
+            ApiTestCase::withoutTags([$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount'], $mine[0]['things'][0]['renewalHoldReasons'], $mine[0]['things'][0]['listPrice']['amount']]),
         );
         $invoiced = $this->renewalsOf($items, $byInvoice->public_id);
         $this->assertCount(1, $invoiced);
@@ -88,7 +89,7 @@ final class BillingReadsTest extends BillingTestCase
         $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$heldOn.'&until='.$heldOn, headers: $as)->assertStatus(200)->json('items');
         $this->assertIsArray($rows);
         $named = array_values(array_filter($rows, static fn (array $one): bool => ($one['payer']['id'] ?? null) === $payer->public_id));
-        $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'leftOut', null], [$named[0]['payer'], $named[0]['outcome'], $named[0]['invoiceId']]);
+        $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'leftOut', null], ApiTestCase::withoutTags([$named[0]['payer'], $named[0]['outcome'], $named[0]['invoiceId']]));
         $this->assertArrayNotHasKey('payerPersonId', $named[0]);
     }
 

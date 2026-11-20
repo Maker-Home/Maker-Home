@@ -15,6 +15,7 @@ final readonly class BegunReauthentication
      * The fields, as the contract names them.
      *
      * @param  string  $id  The reauthentication's id, the same while the reauthentication waits however often it is begun again.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $action  What is about to be done, as one sentence in the server's own words.
      * @param  list<string>  $records  The records it is for, each in its part's words or by its id; empty for an action on no one record.
      * @param  list<AuthenticationWay|string>  $ways  The ways the person may give it, in the order a dialog offers them; none when they have no way here, and then `elsewhere` says why.
@@ -25,6 +26,7 @@ final readonly class BegunReauthentication
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $action,
         public array $records,
         public array $ways,
@@ -45,6 +47,7 @@ final readonly class BegunReauthentication
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             action: Decode::asString(Decode::field($data, 'action')),
             records: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'records'))),
             ways: array_map(static fn (mixed $item): AuthenticationWay|string => Decode::caseOrValue(AuthenticationWay::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'ways'))),
@@ -64,6 +67,7 @@ final readonly class BegunReauthentication
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['action'] = $this->action;
         $fields['records'] = $this->records;
         $fields['ways'] = array_map(static fn (AuthenticationWay|string $item): string => ($item instanceof AuthenticationWay ? $item->value : $item), $this->ways);

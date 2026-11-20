@@ -15,6 +15,7 @@ use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\ImportType;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
+use Tests\ApiTestCase;
 
 /**
  * The conformance suite of the `importSourceInterface` contract (docs/design.md INT-5): a source's own test extends
@@ -148,7 +149,7 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         $on = $writer->writeMembership(RollWrite::inForce($held['id'], null, $day));
         $this->assertInstanceOf(RollWritten::class, $on);
         $this->assertSame([$held['id'], true], [$on->sourcePersonId, $on->changed]);
-        $this->assertSame(['inForce' => true, 'paidThrough' => $day], $this->rollShows($held['id']));
+        $this->assertSame(['inForce' => true, 'paidThrough' => $day], ApiTestCase::withoutTags($this->rollShows($held['id'])));
         $sent = $this->writesSent();
 
         $again = $writer->writeMembership(RollWrite::inForce($held['id'], null, $day));

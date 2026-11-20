@@ -280,7 +280,7 @@ final class SecondFactorsTest extends PortalTestCase
      */
     private function scriptFactors(array $apps, array $passkeys, int $unused, bool $setUpDue = false): void
     {
-        $this->api->answer('GET', $this->path('secondFactors'), 200, ['authenticators' => $apps, 'passkeys' => $passkeys, 'unusedRecoveryCodes' => $unused, 'setUpDue' => $setUpDue]);
+        $this->api->answer('GET', $this->path('secondFactors'), 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => $apps, 'passkeys' => $passkeys, 'unusedRecoveryCodes' => $unused, 'setUpDue' => $setUpDue]);
     }
 
     /**
@@ -292,7 +292,7 @@ final class SecondFactorsTest extends PortalTestCase
      */
     private static function app(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'createdAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'createdAt' => A::MOMENT];
     }
 
     /**
@@ -304,7 +304,7 @@ final class SecondFactorsTest extends PortalTestCase
      */
     private static function passkey(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'origin' => 'https://frontend.mh.test', 'worksHere' => true, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
+        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'origin' => 'https://frontend.mh.test', 'worksHere' => true, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
     }
 
     /**

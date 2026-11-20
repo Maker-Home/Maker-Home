@@ -9,6 +9,7 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\TestCase;
 use Tests\TestRun;
@@ -79,8 +80,8 @@ final class SplitAPersonsNameMigrationTest extends TestCase
             $this->assertSame('-displayName', DB::table('report_runs')->where('id', $ids['run'])->value('sort'));
             $this->assertSame('name', DB::table('saved_views')->where('id', $ids['otherView'])->value('sort'), 'Another report\'s order keeps its name.');
             $result = json_decode((string) DB::table('report_runs')->where('id', $ids['run'])->value('result'), true);
-            $this->assertEquals(['email' => null, 'displayName' => 'Sample Kept Person', 'legalName' => 'Sample Kept Person'], $result['rows'][0]['c'], 'A kept row\'s name is both names.');
-            $this->assertEquals(['email' => 'x@example.org', 'displayName' => 'Sample Merged Person', 'legalName' => 'Sample Merged Person'], $result['previous'][0]['c'], 'So is a row of the period before.');
+            $this->assertEquals(['email' => null, 'displayName' => 'Sample Kept Person', 'legalName' => 'Sample Kept Person'], ApiTestCase::withoutTags($result['rows'][0]['c']), 'A kept row\'s name is both names.');
+            $this->assertEquals(['email' => 'x@example.org', 'displayName' => 'Sample Merged Person', 'legalName' => 'Sample Merged Person'], ApiTestCase::withoutTags($result['previous'][0]['c']), 'So is a row of the period before.');
             $this->assertSame('PersonOldShape00000001', $result['rows'][0]['p']);
             $this->assertSame(['displayName', 'legalName', 'email'], json_decode((string) DB::table('hook_outbox')->where('id', $ids['waiting'])->value('changed_fields'), true));
             $this->assertSame(['name'], json_decode((string) DB::table('hook_outbox')->where('id', $ids['fannedOut'])->value('changed_fields'), true), 'A hook already fanned out keeps what it was written with.');
@@ -94,7 +95,7 @@ final class SplitAPersonsNameMigrationTest extends TestCase
             foreach (json_decode((string) $entry->changes, true) as $change) {
                 $named[$change['before']] = $change['after'];
             }
-            $this->assertSame(['people.name' => 'people.display_name', 'name' => 'displayName', 'changePersonName' => 'setPersonLegalName', '-name' => '-displayName'], array_intersect_key($named, ['people.name' => true, 'name' => true, 'changePersonName' => true, '-name' => true]));
+            $this->assertSame(['people.name' => 'people.display_name', 'name' => 'displayName', 'changePersonName' => 'setPersonLegalName', '-name' => '-displayName'], ApiTestCase::withoutTags(array_intersect_key($named, ['people.name' => true, 'name' => true, 'changePersonName' => true, '-name' => true])));
             $this->assertEquals($entries, DB::select('SELECT * FROM audit_entries WHERE id <= ? ORDER BY id', [$last]), 'No entry written before differs.');
 
             $before = DB::select('SELECT id, display_name, legal_name, updated_at FROM people ORDER BY id');

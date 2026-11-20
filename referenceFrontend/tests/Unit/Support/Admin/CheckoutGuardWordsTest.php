@@ -45,14 +45,14 @@ final class CheckoutGuardWordsTest extends TestCase
     {
         $at = new \DateTimeImmutable('@0');
         foreach (CheckoutGuardPauseCause::cases() as $cause) {
-            $this->assertStringEndsWith('.', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Paused, null, $at, $cause)));
+            $this->assertStringEndsWith('.', CheckoutGuardWords::why(new CheckoutState('"r02d3b1f497cc913d80db04179b08c130"', CheckoutGuardState::Paused, null, $at, $cause)));
         }
-        $this->assertSame('An admin paused it.', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Paused, null, $at, CheckoutGuardPauseCause::ByHand)));
-        $this->assertStringContainsString('no challenge could be shown', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Paused, null, $at, CheckoutGuardPauseCause::NoChallenge)));
-        $this->assertSame('Held by rules.', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Paused, null, $at, 'heldByRules')));
-        $this->assertSame('Payments on the public pages are taken as usual.', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Open, null, null, null)));
-        $this->assertStringContainsString('asks a challenge first', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Challenged, null, null, null)));
-        $this->assertSame('A challenge is needed and none can be shown just now.', CheckoutGuardWords::why(new CheckoutState(CheckoutGuardState::Paused, null, null, null)));
+        $this->assertSame('An admin paused it.', CheckoutGuardWords::why(new CheckoutState('"r02d3b1f497cc913d80db04179b08c130"', CheckoutGuardState::Paused, null, $at, CheckoutGuardPauseCause::ByHand)));
+        $this->assertStringContainsString('no challenge could be shown', CheckoutGuardWords::why(new CheckoutState('"r02d3b1f497cc913d80db04179b08c130"', CheckoutGuardState::Paused, null, $at, CheckoutGuardPauseCause::NoChallenge)));
+        $this->assertSame('Held by rules.', CheckoutGuardWords::why(new CheckoutState('"r02d3b1f497cc913d80db04179b08c130"', CheckoutGuardState::Paused, null, $at, 'heldByRules')));
+        $this->assertSame('Payments on the public pages are taken as usual.', CheckoutGuardWords::why(new CheckoutState('"rfc93e080eea8d52c7cfa2d7d79c66602"', CheckoutGuardState::Open, null, null, null)));
+        $this->assertStringContainsString('asks a challenge first', CheckoutGuardWords::why(new CheckoutState('"r94383180e52ca7dc368c31cb6814de3d"', CheckoutGuardState::Challenged, null, null, null)));
+        $this->assertSame('A challenge is needed and none can be shown just now.', CheckoutGuardWords::why(new CheckoutState('"r02d3b1f497cc913d80db04179b08c130"', CheckoutGuardState::Paused, null, null, null)));
     }
 
     public function test_only_an_email_address_and_a_payment_method_are_kept_as_fingerprints_alone(): void
@@ -71,6 +71,6 @@ final class CheckoutGuardWordsTest extends TestCase
     {
         $at = new \DateTimeImmutable('@0');
 
-        return new CheckoutAlert($source, null, null, 0, 1, 1, CheckoutGuardReach::OwnNumber, $at, $at);
+        return new CheckoutAlert('"r1098884cfe16d47b984f895a7e8b4d88"', $source, null, null, 0, 1, 1, CheckoutGuardReach::OwnNumber, $at, $at);
     }
 }

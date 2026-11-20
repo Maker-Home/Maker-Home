@@ -15,6 +15,7 @@ final readonly class DirectoryListing
      * The fields, as the contract names them.
      *
      * @param  string  $personId  The person.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  bool  $listed  Whether they chose to be in the directory.
      * @param  bool  $showPhoto  Whether their photo shows.
      * @param  bool  $showCertifications  Whether their certifications show.
@@ -24,6 +25,7 @@ final readonly class DirectoryListing
      */
     public function __construct(
         public string $personId,
+        public string $etag,
         public bool $listed,
         public bool $showPhoto,
         public bool $showCertifications,
@@ -43,6 +45,7 @@ final readonly class DirectoryListing
     {
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             listed: Decode::asBool(Decode::field($data, 'listed')),
             showPhoto: Decode::asBool(Decode::field($data, 'showPhoto')),
             showCertifications: Decode::asBool(Decode::field($data, 'showCertifications')),
@@ -61,6 +64,7 @@ final readonly class DirectoryListing
     {
         $fields = [];
         $fields['personId'] = $this->personId;
+        $fields['etag'] = $this->etag;
         $fields['listed'] = $this->listed;
         $fields['showPhoto'] = $this->showPhoto;
         $fields['showCertifications'] = $this->showCertifications;

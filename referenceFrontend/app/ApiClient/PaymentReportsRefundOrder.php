@@ -15,6 +15,7 @@ final readonly class PaymentReportsRefundOrder
      * The fields, as the contract names them.
      *
      * @param  string  $id  The order's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $payer  The person the money goes back to, named whole.
      * @param  string  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
@@ -38,6 +39,7 @@ final readonly class PaymentReportsRefundOrder
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $payer,
         public string $paymentId,
         public Money $amount,
@@ -71,6 +73,7 @@ final readonly class PaymentReportsRefundOrder
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             paymentId: Decode::asString(Decode::field($data, 'paymentId')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -103,6 +106,7 @@ final readonly class PaymentReportsRefundOrder
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['payer'] = $this->payer->toArray();
         $fields['paymentId'] = $this->paymentId;
         $fields['amount'] = $this->amount->toArray();

@@ -103,7 +103,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'The answer is marked not to be stored.');
         $this->assertSame([$newest->recordId->value, $scan->recordId->value, $message->recordId->value, $payment->recordId->value, $oldest->recordId->value], $response->json('items.*.recordId'));
         $this->assertSame(['message', 'scan', 'message', 'payment', 'payment'], $response->json('items.*.type'));
-        $this->assertSame(['type', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
+        $this->assertSame(['etag', 'type', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
         $response->assertJsonPath('items.2.what', 'alsoHappened')->assertJsonPath('items.2.facts', ['channel' => 'email'])->assertJsonPath('items.2.place', null)->assertJsonPath('items.2.byKey', null);
         $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnReauthentication', []);
         $again = $this->callOperation('GET', $this->activityOf($person), headers: $as);

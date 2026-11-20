@@ -10,6 +10,7 @@ use App\Support\PublicIdGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 use Tests\TestCase;
 
 /**
@@ -80,17 +81,17 @@ final class ClassRulesOnCourseMigrationTest extends TestCase
 
             $course = static fn (string $key): array => (array) DB::table('courses')->where('id', $made[$key])->first(['audience', 'waiver_asked']);
             $categories = static fn (string $key): array => DB::table('course_category_links')->where('course_id', $made[$key])->orderBy('id')->pluck('event_category_id')->map(static fn (mixed $id): int => (int) $id)->all();
-            $this->assertSame(['audience' => 'members', 'waiver_asked' => true], $course('withClasses'), 'From the latest class.');
+            $this->assertSame(['audience' => 'members', 'waiver_asked' => true], ApiTestCase::withoutTags($course('withClasses')), 'From the latest class.');
             $this->assertSame([$marked[902] ?? 0, $marked[903] ?? 0], $categories('withClasses'));
-            $this->assertSame(['audience' => 'members', 'waiver_asked' => true], $course('noClassNoNonmember'));
+            $this->assertSame(['audience' => 'members', 'waiver_asked' => true], ApiTestCase::withoutTags($course('noClassNoNonmember')));
             $this->assertSame([], $categories('noClassNoNonmember'));
-            $this->assertSame(['audience' => 'everyone', 'waiver_asked' => true], $course('noClassNonmember'));
-            $this->assertSame(['audience' => 'members', 'waiver_asked' => false], $course('privateLatest'), 'A private class gives no audience; the prices do.');
+            $this->assertSame(['audience' => 'everyone', 'waiver_asked' => true], ApiTestCase::withoutTags($course('noClassNonmember')));
+            $this->assertSame(['audience' => 'members', 'waiver_asked' => false], ApiTestCase::withoutTags($course('privateLatest')), 'A private class gives no audience; the prices do.');
             $this->assertSame([$marked[904] ?? 0], $categories('privateLatest'));
 
             $event = static fn (string $key): array => (array) DB::table('events')->where('id', $made[$key])->first(['title', 'description', 'audience', 'waiver_asked', 'private']);
             foreach (['olderClass', 'latestClass', 'privateClass'] as $class) {
-                $this->assertSame(['title' => null, 'description' => null, 'audience' => null, 'waiver_asked' => null, 'private' => $class === 'privateClass'], $event($class), $class);
+                $this->assertSame(['title' => null, 'description' => null, 'audience' => null, 'waiver_asked' => null, 'private' => $class === 'privateClass'], ApiTestCase::withoutTags($event($class)), $class);
                 $this->assertSame(0, DB::table('event_category_links')->where('event_id', $made[$class])->count(), $class);
                 $this->assertSame(0, DB::table('event_age_lines')->where('event_id', $made[$class])->count(), $class);
             }

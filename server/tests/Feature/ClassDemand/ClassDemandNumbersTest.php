@@ -15,6 +15,7 @@ use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * The numbers of a course's demand (docs/design.md EVT-20, EVT-18, REP-10, CERT-8, P6), each worked out
@@ -78,8 +79,8 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
 
         $demand = $this->demandOf($course);
 
-        $this->assertSame(['monday' => 2, 'tuesday' => 1, 'wednesday' => 1, 'thursday' => 1, 'friday' => 3, 'saturday' => 1, 'sunday' => 1], $demand['weekdays']);
-        $this->assertSame(['morning' => 2, 'afternoon' => 1, 'evening' => 3], $demand['timesOfDay']);
+        $this->assertSame(['monday' => 2, 'tuesday' => 1, 'wednesday' => 1, 'thursday' => 1, 'friday' => 3, 'saturday' => 1, 'sunday' => 1], ApiTestCase::withoutTags($demand['weekdays']));
+        $this->assertSame(['morning' => 2, 'afternoon' => 1, 'evening' => 3], ApiTestCase::withoutTags($demand['timesOfDay']));
     }
 
     public function test_it_needs_a_teacher_at_the_threshold_with_no_class_coming(): void

@@ -91,9 +91,9 @@ final class CalendarTest extends EventsTestCase
         foreach ([[], $lapsed, $nobody, $this->key()] as $visitor) {
             $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
-            $this->assertSame(['id', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));
             $this->assertSame([$social->title, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
-            $this->assertSame(['id', 'startsAt', 'endsAt', 'day'], array_keys($listed[0]['meetings'][0]));
+            $this->assertSame(['id', 'etag', 'startsAt', 'endsAt', 'day'], array_keys($listed[0]['meetings'][0]));
             $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
             $this->assertSame([], $this->listed($days, $visitor), 'Its category is not seen, so a filter by category leaves it out.');
             foreach (['&free=true', '&type=generalEvent', '&registration=none'] as $unseen) {
@@ -101,7 +101,7 @@ final class CalendarTest extends EventsTestCase
             }
 
             $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $visitor)->assertStatus(200);
-            $this->assertSame(['id', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom'], array_keys((array) $read->json()));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom'], array_keys((array) $read->json()));
             $this->assertSame('This is for members.', $read->json('forWhom'));
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -120,7 +120,7 @@ final class CalendarTest extends EventsTestCase
         $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
 
         $read->assertJsonPath('whole', false)->assertJsonPath('cancellation.reason', 'The room is flooded.');
-        $this->assertSame(['id', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom'], array_keys((array) $read->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom'], array_keys((array) $read->json()));
     }
 
     public function test_a_draft_and_a_private_event_are_on_no_list_and_not_found_by_their_ids_for_anyone(): void

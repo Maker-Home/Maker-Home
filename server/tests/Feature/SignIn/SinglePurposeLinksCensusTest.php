@@ -20,6 +20,7 @@ use App\Support\SignIn\LinkSubjects;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
@@ -60,7 +61,7 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
             }
         }
         ksort($nullable);
-        $this->assertSame(['address' => true, 'person_id' => true], $nullable);
+        $this->assertSame(['address' => true, 'person_id' => true], ApiTestCase::withoutTags($nullable));
         $checks = collect(DB::select("SELECT conname FROM pg_constraint WHERE conname IN ('sign_in_sessions_person_or_address', 'single_purpose_links_person_or_address')"))->pluck('conname')->sort()->values()->all();
         $this->assertSame(['sign_in_sessions_person_or_address', 'single_purpose_links_person_or_address'], $checks);
     }

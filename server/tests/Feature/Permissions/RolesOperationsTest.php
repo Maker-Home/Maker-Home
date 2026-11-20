@@ -13,6 +13,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * The operations on the catalogue and the roles (docs/design.md PRM-1, PRM-3, PRM-7, PRM-8):
@@ -43,7 +44,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertNull($cursor, 'The last page names no next.');
         $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), array_column($items, 'key'));
         $this->assertSame(['key' => 'system.globalAdmin', 'area' => 'system', 'level' => 'apart', 'relationships' => [], 'relationshipsUnder18' => [], 'readsPersonalData' => false],
-            array_diff_key((array) $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)], ['meaning' => true]));
+            ApiTestCase::withoutTags(array_diff_key((array) $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)], ['meaning' => true])));
         $this->assertSame('The global admin permission. Give, change or end a person\'s role, and create, change or delete a role and what it may do.',
             $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)]['meaning'], 'The meaning uses the word the button says.');
         $this->assertSame(['own', 'payer', 'householdAdult', 'guardian'], $items[1]['relationships']);
@@ -85,7 +86,7 @@ final class RolesOperationsTest extends PermissionsTestCase
 
         $mine = array_values(array_filter($items, static fn (array $item): bool => $item['person']['id'] === $holder->public_id));
         $this->assertCount(1, $mine);
-        $this->assertSame(['id' => $holder->public_id, 'name' => $holder->display_name], $mine[0]['person']);
+        $this->assertSame(['id' => $holder->public_id, 'name' => $holder->display_name], ApiTestCase::withoutTags($mine[0]['person']));
         $this->assertSame([$viewing->public_id, $editing->public_id], array_column($mine[0]['roles'], 'id'));
         $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
@@ -106,7 +107,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $found = array_values(array_filter($all, static fn (array $item): bool => $item['id'] === $role->public_id));
 
         $this->assertCount(1, $found);
-        $this->assertSame([...self::NO_LEVELS, 'events' => 'edit'], $found[0]['levels']);
+        $this->assertSame([...self::NO_LEVELS, 'events' => 'edit'], ApiTestCase::withoutTags($found[0]['levels']));
         $this->assertSame(['members.person.suspend'], $found[0]['permissionsApart']);
         $page = $this->callOperation('GET', '/api/v1/roles?limit=1', headers: $as)->assertStatus(200);
         $this->assertCount(1, (array) $page->json('items'));
@@ -121,7 +122,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $response = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers', 'levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => ['members.person.suspend', 'members.person.suspend']], $as);
 
         $response->assertStatus(201)->assertJsonPath('name', 'Helpers')->assertJsonPath('levels.events', 'view')->assertJsonPath('permissionsApart', ['members.person.suspend']);
-        $this->assertSame(['id', 'name', 'levels', 'permissionsApart', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'levels', 'permissionsApart', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $entry = DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);

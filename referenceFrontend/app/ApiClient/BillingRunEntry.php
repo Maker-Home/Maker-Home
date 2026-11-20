@@ -14,6 +14,7 @@ final readonly class BillingRunEntry
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  PersonSummary|null  $payer  The payer, named whole; null where the caller may not be given that person.
      * @param  BillingRunOutcome|string  $outcome  What the schedule did.
@@ -23,6 +24,7 @@ final readonly class BillingRunEntry
      * @param  string  $words  Why, in words for an admin.
      */
     public function __construct(
+        public string $etag,
         public string $onDay,
         public ?PersonSummary $payer,
         public BillingRunOutcome|string $outcome,
@@ -42,6 +44,7 @@ final readonly class BillingRunEntry
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             onDay: Decode::asString(Decode::field($data, 'onDay')),
             payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             outcome: Decode::caseOrValue(BillingRunOutcome::class, Decode::asString(Decode::field($data, 'outcome'))),
@@ -60,6 +63,7 @@ final readonly class BillingRunEntry
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['onDay'] = $this->onDay;
         $fields['payer'] = $this->payer === null ? null : $this->payer->toArray();
         $fields['outcome'] = ($this->outcome instanceof BillingRunOutcome ? $this->outcome->value : $this->outcome);

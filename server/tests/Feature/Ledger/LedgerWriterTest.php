@@ -45,6 +45,7 @@ use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -102,7 +103,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->assertSame(970, $reader->view($invoice)->owed());
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Given back.', [new RefundPart($taxed, 107)])));
         $this->assertSame(970, $reader->view($invoice)->owed(), 'A refund leaves what is owed where it was.');
-        $this->assertSame(['refunded' => 107, 'charged' => 1070], ['refunded' => $reader->figures([$taxed->id])[$taxed->id]->refunded, 'charged' => $reader->figures([$taxed->id])[$taxed->id]->charged()]);
+        $this->assertSame(['refunded' => 107, 'charged' => 1070], ApiTestCase::withoutTags(['refunded' => $reader->figures([$taxed->id])[$taxed->id]->refunded, 'charged' => $reader->figures([$taxed->id])[$taxed->id]->charged()]));
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(150), 'Goodwill.'));
         $this->assertSame(150, $this->ledger()->spendCredit($invoice));
         $this->assertSame(820, $reader->view($invoice)->owed());
@@ -116,7 +117,7 @@ final class LedgerWriterTest extends LedgerTestCase
             - (int) DB::table('payment_allocations')->whereIn('invoice_line_id', $this->stored(InvoiceLine::class)->select('id')->whereIn('invoice_id', [$invoice->id, $second->id]))->sum('amount');
         $balance = $reader->balance($payer);
         $this->assertSame(820, $sum);
-        $this->assertSame(['owed' => 820, 'overdue' => 0, 'inCredit' => 50], ['owed' => $balance->owed->amount, 'overdue' => $balance->overdue->amount, 'inCredit' => $balance->inCredit->amount], 'What is paid beyond the second invoice is credit; it is paid, so nothing is overdue.');
+        $this->assertSame(['owed' => 820, 'overdue' => 0, 'inCredit' => 50], ApiTestCase::withoutTags(['owed' => $balance->owed->amount, 'overdue' => $balance->overdue->amount, 'inCredit' => $balance->inCredit->amount]), 'What is paid beyond the second invoice is credit; it is paid, so nothing is overdue.');
         $this->assertSame(LedgerInvoiceState::Paid, $reader->view($second)->state());
         $this->assertFalse($reader->view($second)->overdue());
     }
@@ -402,7 +403,7 @@ final class LedgerWriterTest extends LedgerTestCase
             $figures = $reader->figures([$line->id])[$line->id];
             $this->assertSame(
                 ['state' => $state, 'owed' => 0, 'handled' => $handled, 'inCredit' => $inCredit],
-                ['state' => $figures->state(), 'owed' => $figures->owed(), 'handled' => count($handler->paid) - $ran, 'inCredit' => $reader->balance($this->payerOf($invoice))->inCredit->amount],
+                ApiTestCase::withoutTags(['state' => $figures->state(), 'owed' => $figures->owed(), 'handled' => count($handler->paid) - $ran, 'inCredit' => $reader->balance($this->payerOf($invoice))->inCredit->amount]),
                 $order,
             );
         }

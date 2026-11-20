@@ -27,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
@@ -172,7 +173,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         [$building, $shop] = $this->chain($admin['headers'], 2);
         $id = $this->certification($admin['headers']);
-        $this->assertSame(['tools' => [], 'areas' => []], $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->json('requiredBy'), 'Nothing requires it yet.');
+        $this->assertSame(['tools' => [], 'areas' => []], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->json('requiredBy')), 'Nothing requires it yet.');
         $suffix = $this->ids->next()->value;
         $tools = [];
         foreach ([['B saw '.$suffix, $shop], ['A lathe '.$suffix, $shop], ['Door tool '.$suffix, $building], ['Loose tool '.$suffix, null], ['Old tool '.$suffix, $shop]] as [$name, $areaId]) {

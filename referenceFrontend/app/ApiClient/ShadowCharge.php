@@ -15,6 +15,7 @@ final readonly class ShadowCharge
      * The fields, as the contract names them.
      *
      * @param  string|null  $id  The shadow charge; null for a renewal invoice nothing here expected.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $onDay  The day the term fell due here, `Y-m-d`; for a renewal invoice nothing here expected, the day the source raised it.
      * @param  PersonSummary  $payer  Who pays.
      * @param  string|null  $membershipId  The membership; null for a renewal invoice nothing here expected, which names none.
@@ -24,6 +25,7 @@ final readonly class ShadowCharge
      */
     public function __construct(
         public ?string $id,
+        public string $etag,
         public string $onDay,
         public PersonSummary $payer,
         public ?string $membershipId,
@@ -43,6 +45,7 @@ final readonly class ShadowCharge
     {
         return new self(
             id: (Decode::field($data, 'id')) === null ? null : Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             onDay: Decode::asString(Decode::field($data, 'onDay')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             membershipId: (Decode::field($data, 'membershipId')) === null ? null : Decode::asString(Decode::field($data, 'membershipId')),
@@ -61,6 +64,7 @@ final readonly class ShadowCharge
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['onDay'] = $this->onDay;
         $fields['payer'] = $this->payer->toArray();
         $fields['membershipId'] = $this->membershipId;

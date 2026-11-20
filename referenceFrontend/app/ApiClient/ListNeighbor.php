@@ -15,10 +15,12 @@ final readonly class ListNeighbor
      * The fields, as the contract names them.
      *
      * @param  string  $id  The record's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, an event's title or an invoice's short reference.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class ListNeighbor
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
         );
     }
@@ -46,6 +49,7 @@ final readonly class ListNeighbor
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
 
         return $fields;

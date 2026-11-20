@@ -31,7 +31,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
-        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
+        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['etag' => '"r445ce4a572a9be669bc2395f20415663"', 'person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -182,7 +182,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         foreach ([[], ['type' => 'generalEvent', 'course' => null]] as $event) {
             $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function () use ($event): void {
                 $this->scriptEvent([self::named('avery', 'Avery Example')], $event);
-                $this->api->fallback('GET', self::COURSE_LIST, 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+                $this->api->fallback('GET', self::COURSE_LIST, 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
                 foreach (['registrations', 'purchases', 'waitlistEntries'] as $list) {
                     $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/'.$list, 200, A::list([]));
                 }
@@ -210,6 +210,6 @@ final class InstructorsScreensTest extends EventsScreenTestCase
      */
     private static function named(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'hasPhoto' => false];
+        return ['id' => A::id($word), 'etag' => '"r363688254b4f664cf5d99ce2caf9489d"', 'name' => $name, 'hasPhoto' => false];
     }
 }

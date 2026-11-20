@@ -20,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -69,7 +70,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
     {
         $begun = $this->probe('GET', 'signIn');
 
-        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => null], $begun);
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => null], ApiTestCase::withoutTags($begun));
     }
 
     public function test_a_sign_in_in_progress_is_offered_the_ways_its_person_has_and_no_passkey_challenge_without_one(): void
@@ -79,8 +80,8 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $begun = $this->probe('GET', 'signIn');
 
-        $this->assertSame(['offer' => true, 'ways' => ['authenticatorCode', 'recoveryCode'], 'options' => false], $begun);
-        $this->assertSame(['kept' => false], $this->probe('GET', 'signIn/ceremony'));
+        $this->assertSame(['offer' => true, 'ways' => ['authenticatorCode', 'recoveryCode'], 'options' => false], ApiTestCase::withoutTags($begun));
+        $this->assertSame(['kept' => false], ApiTestCase::withoutTags($this->probe('GET', 'signIn/ceremony')));
     }
 
     public function test_an_offer_with_a_passkey_keeps_its_challenge_for_the_answer_of_that_step_alone(): void
@@ -93,9 +94,9 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $this->assertTrue($begun['offer']);
         $this->assertContains('passkeyOrSecurityKey', $begun['ways']);
         $this->assertTrue($begun['options']);
-        $this->assertSame(['kept' => false], $this->probe('GET', 'link/ceremony'), 'The challenge is kept under its own step.');
-        $this->assertSame(['kept' => true], $this->probe('GET', 'signIn/ceremony'));
-        $this->assertSame(['kept' => false], $this->probe('GET', 'signIn/ceremony'), 'It is taken once.');
+        $this->assertSame(['kept' => false], ApiTestCase::withoutTags($this->probe('GET', 'link/ceremony')), 'The challenge is kept under its own step.');
+        $this->assertSame(['kept' => true], ApiTestCase::withoutTags($this->probe('GET', 'signIn/ceremony')));
+        $this->assertSame(['kept' => false], ApiTestCase::withoutTags($this->probe('GET', 'signIn/ceremony')), 'It is taken once.');
     }
 
     public function test_a_sign_in_in_progress_that_waited_too_long_is_ended_with_its_line_and_taken_out(): void
@@ -106,7 +107,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $answered = $this->probe('POST', 'signIn/authenticatorCode', ['answer' => $this->nextCode($made['secret'])]);
 
-        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => 'That sign-in has expired. Sign in again.'], $answered);
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => 'That sign-in has expired. Sign in again.'], ApiTestCase::withoutTags($answered));
         $this->assertFalse($this->inProgressKept(), 'The sign-in in progress is taken out.');
         $this->assertSame([], $this->sessionsOf($made['person']));
     }
@@ -135,7 +136,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $answered = $this->probe('POST', 'signIn/authenticatorCode', ['answer' => $this->nextCode($made['secret'])]);
 
-        $this->assertSame(['offer' => false, 'state' => 'signedIn', 'address' => '/signIn/security', 'code' => null, 'fields' => [], 'wrong' => false, 'notice' => null], $answered);
+        $this->assertSame(['offer' => false, 'state' => 'signedIn', 'address' => '/signIn/security', 'code' => null, 'fields' => [], 'wrong' => false, 'notice' => null], ApiTestCase::withoutTags($answered));
         $this->assertNotSame($before, $this->cookie, 'The sign-in gives the browser a new session id.');
         $sessions = $this->sessionsOf($made['person']);
         $this->assertCount(1, $sessions);
@@ -212,7 +213,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $begun = $this->probe('GET', 'link');
 
-        $this->assertSame(['offer' => false, 'state' => 'newPasswordNeeded', 'address' => '/signIn/newPassword', 'code' => null, 'fields' => [], 'wrong' => false, 'notice' => null], $begun);
+        $this->assertSame(['offer' => false, 'state' => 'newPasswordNeeded', 'address' => '/signIn/newPassword', 'code' => null, 'fields' => [], 'wrong' => false, 'notice' => null], ApiTestCase::withoutTags($begun));
     }
 
     public function test_a_link_step_offers_the_ways_then_keeps_a_right_answer_for_the_link_and_a_second_press_checks_nothing(): void
@@ -221,7 +222,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
-        $this->assertSame(['offer' => true, 'ways' => ['authenticatorCode', 'recoveryCode'], 'options' => false], $this->probe('GET', 'link'));
+        $this->assertSame(['offer' => true, 'ways' => ['authenticatorCode', 'recoveryCode'], 'options' => false], ApiTestCase::withoutTags($this->probe('GET', 'link')));
 
         $wrong = $this->probe('POST', 'link/authenticatorCode', ['answer' => $this->wrongCode($made['secret'])]);
         $right = $this->probe('POST', 'link/authenticatorCode', ['answer' => $this->nextCode($made['secret'])]);
@@ -243,7 +244,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $begun = $this->probe('GET', 'signIn');
 
-        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], $begun);
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], ApiTestCase::withoutTags($begun));
         $this->assertFalse($this->inProgressKept(), 'The sign-in in progress is taken out.');
         $this->assertSame([], $this->sessionsOf($person));
     }
@@ -258,7 +259,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $begun = $this->probe('GET', 'link');
         $page = $this->browse('GET', '/signIn/secondFactor/link');
 
-        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], $begun);
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], ApiTestCase::withoutTags($begun));
         $this->assertSame('/signIn', $this->pathOf($page), 'The step\'s page sends the browser to sign in, not round to the new password.');
         $this->assertNotNull($this->app->make(SignInLinks::class)->opened(self::secretOf($issued->address)), 'The link is left unused and still works.');
     }

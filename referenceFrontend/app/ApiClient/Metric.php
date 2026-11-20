@@ -15,6 +15,7 @@ final readonly class Metric
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key, lowerCamelCase.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What a person calls it.
      * @param  string  $definition  What is counted.
      * @param  MetricUnit|string  $unit  How `value` is read.
@@ -28,6 +29,7 @@ final readonly class Metric
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public string $name,
         public string $definition,
         public MetricUnit|string $unit,
@@ -51,6 +53,7 @@ final readonly class Metric
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             definition: Decode::asString(Decode::field($data, 'definition')),
             unit: Decode::caseOrValue(MetricUnit::class, Decode::asString(Decode::field($data, 'unit'))),
@@ -73,6 +76,7 @@ final readonly class Metric
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['definition'] = $this->definition;
         $fields['unit'] = ($this->unit instanceof MetricUnit ? $this->unit->value : $this->unit);

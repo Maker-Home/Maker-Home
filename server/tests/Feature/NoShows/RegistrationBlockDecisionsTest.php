@@ -16,6 +16,7 @@ use App\Services\NoShows\RegistrationBlockNotices;
 use App\Support\NoShows\NoShowSettings;
 use App\Support\Queues\QueueDeclarations;
 use Carbon\CarbonImmutable;
+use Tests\ApiTestCase;
 
 /**
  * Deciding a block from registering, and excusing a no-show (docs/design.md EVT-21): an approval runs for
@@ -49,7 +50,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->assertTrue($stored->ends_at?->equalTo($this->dayStartAfter(30)));
         $this->assertSame('00:00', $this->app->make(EventDays::class)->local($stored->ends_at)->format('H:i'));
         $sent = $this->noticesOfBlock(RegistrationBlockNotices::BLOCKED, $block);
-        $this->assertSame([[$person->id, ['day' => $this->app->make(EventDays::class)->local($stored->ends_at)->format('l j F')]]], $sent);
+        $this->assertSame([[$person->id, ['day' => $this->app->make(EventDays::class)->local($stored->ends_at)->format('l j F')]]], ApiTestCase::withoutTags($sent));
         $this->assertSame(1, $this->hooksOfBlock('registrationBlock.approved', $block));
         $this->assertNull($this->stored(Registration::class)->whereKey($held->id)->sole()->canceled_at, 'What they hold stays theirs.');
     }
@@ -122,7 +123,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
 
         $this->assertSame(['ended', $admin->public_id, 'Spoke with them; it will not happen again.', self::iso(CarbonImmutable::now())], [$ended->json('status'), $ended->json('endedBy.id'), $ended->json('endReason'), $ended->json('endsAt')]);
         $this->assertNotNull($this->fresh($block)->end_announced_at);
-        $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::ENDED_EARLY]]], $this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block));
+        $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::ENDED_EARLY]]], ApiTestCase::withoutTags($this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block)));
         $this->assertSame(1, $this->hooksOfBlock('registrationBlock.ended', $block));
         $this->assertSame(0, $this->app->make(RegistrationBlockEndAnnouncements::class)->announce(), 'Ended early is announced already.');
 
@@ -203,7 +204,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->app->call([new AnnounceRegistrationBlocksEnded, 'handle']);
         $this->workNoShows();
 
-        $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::RAN_OUT]]], $this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block));
+        $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::RAN_OUT]]], ApiTestCase::withoutTags($this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block)));
         $this->assertSame(1, $this->hooksOfBlock('registrationBlock.ended', $block));
         $this->assertNotNull($this->fresh($block)->end_announced_at);
         $this->assertSame('ended', $this->read($block, $this->reader())->json('status'));

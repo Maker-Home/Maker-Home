@@ -13,6 +13,7 @@ use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
+use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 
 /**
@@ -42,7 +43,7 @@ final class SuspensionAnswerTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($this->suspension(), $this->caller);
 
-        $this->assertEquals((object) ['id' => $this->suspender->value, 'name' => 'Sample Admin'], $fields['suspendedBy'] ?? null);
+        $this->assertEquals((object) ['id' => $this->suspender->value, 'name' => 'Sample Admin'], ApiTestCase::withoutTags($fields['suspendedBy'] ?? null));
         $this->assertSame('Left the door propped open.', $fields['reason'] ?? null);
     }
 

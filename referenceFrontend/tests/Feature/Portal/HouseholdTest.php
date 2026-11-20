@@ -30,7 +30,7 @@ final class HouseholdTest extends PortalTestCase
             $people[] = A::personSummary($word, $name);
         }
 
-        return ['id' => A::id('household'), 'payer' => A::personSummary($payerWord, $names[$payerWord]), 'people' => $people, 'plan' => ['id' => A::id('plan'), 'name' => 'Sample family']];
+        return ['id' => A::id('household'), 'etag' => '"r73651e81d63a918667d2bffdbc5b9de0"', 'payer' => A::personSummary($payerWord, $names[$payerWord]), 'people' => $people, 'plan' => ['id' => A::id('plan'), 'etag' => '"r36ace873438b343dbb86363f1660b795"', 'name' => 'Sample family']];
     }
 
     /**
@@ -60,7 +60,7 @@ final class HouseholdTest extends PortalTestCase
      */
     private function scriptAccount(string $payerWord): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.A::id($payerWord).'/account', 200, ['personId' => A::id($payerWord), 'billingDay' => null,
+        $this->api->answer('GET', '/api/v1/people/'.A::id($payerWord).'/account', 200, ['personId' => A::id($payerWord), 'etag' => '"rc304d99deb5c1410e55ddf60e6ab1013"', 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+13 days'), 'lines' => [], 'tax' => S::money(0), 'total' => S::money(9000)],
             'owed' => S::money(4500), 'overdue' => S::money(4500), 'inCredit' => S::money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
     }
@@ -77,7 +77,8 @@ final class HouseholdTest extends PortalTestCase
     private static function registration(string $word, string $title, string $state, ?string $starts): array
     {
         return [
-            'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
+            'id' => A::id($word),
+            'etag' => '"ra6357daa83dd498b2db5baaf6abb2a9d"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('child', 'Sample Child'), 'registeredBy' => A::personSummary('payer', 'Sample Payer'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => S::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
@@ -166,11 +167,11 @@ final class HouseholdTest extends PortalTestCase
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
         $child = A::id('child');
-        $this->api->answer('GET', '/api/v1/people/'.$child, 200, ['id' => $child, 'displayName' => 'Sample Child', 'householdId' => A::id('household'), 'suspended' => false,
-            'standing' => 'good', 'plan' => ['id' => A::id('plan'), 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
+        $this->api->answer('GET', '/api/v1/people/'.$child, 200, ['id' => $child, 'etag' => '"r161540b270c3afcae0d32a29346d0524"', 'displayName' => 'Sample Child', 'householdId' => A::id('household'), 'suspended' => false,
+            'standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"r36ace873438b343dbb86363f1660b795"', 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
         $this->api->answer('GET', '/api/v1/people/'.$child.'/recurringItems', 200, A::list([
             S::holding('tote', 'child', 'Sample Child'),
-            S::holding('oldTote', 'child', 'Sample Child', ['item' => ['id' => A::id('locker'), 'name' => 'Old locker', 'donation' => false], 'state' => 'ended']),
+            S::holding('oldTote', 'child', 'Sample Child', ['item' => ['id' => A::id('locker'), 'etag' => '"r265c392cf895eb9fe25d91ad25adfc9d"', 'name' => 'Old locker', 'donation' => false], 'state' => 'ended']),
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('past', 'Sample past class', 'confirmed', '-3 days'),
@@ -222,7 +223,7 @@ final class HouseholdTest extends PortalTestCase
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
         $adult = A::id('adult');
-        $this->api->answer('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'displayName' => 'Sample Adult', 'standing' => null, 'plan' => null, 'paidThrough' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'etag' => '"r67d5ffe5fff9e6a2457579759a31976f"', 'displayName' => 'Sample Adult', 'standing' => null, 'plan' => null, 'paidThrough' => null]);
         $this->api->answer('GET', '/api/v1/people/'.$adult.'/recurringItems', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
         $this->api->answer('GET', '/api/v1/people/'.$adult.'/eventRegistrations', 200, A::list([]));
 

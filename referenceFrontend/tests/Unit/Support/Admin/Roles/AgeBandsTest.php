@@ -36,8 +36,8 @@ final class AgeBandsTest extends TestCase
 
     public function test_only_permissions_a_relationship_under_18_gives_are_listed_with_those_relationships(): void
     {
-        $viewed = new Permission('members.person.view', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian, 'aRelationshipFromANewerServer'], [Relationship::Guardian], true, 'Read a record.');
-        $own = new Permission('members.signIn.own', Area::Members, CatalogueLevel::View, [Relationship::Own], [], false, 'One\'s own sign-in.');
+        $viewed = new Permission('members.person.view', '"r360748a1e51b31ab6b0f173e73432f31"', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian, 'aRelationshipFromANewerServer'], [Relationship::Guardian], true, 'Read a record.');
+        $own = new Permission('members.signIn.own', '"r7fcca4874660dd0ffdccb327d2a77189"', Area::Members, CatalogueLevel::View, [Relationship::Own], [], false, 'One\'s own sign-in.');
 
         $byAge = AgeBands::of([0, 18], [$viewed, $own])->byAge;
 
@@ -48,8 +48,8 @@ final class AgeBandsTest extends TestCase
 
     public function test_which_relationships_end_at_18_is_read_from_the_catalogue_and_never_worked_out_here(): void
     {
-        $guardianForLife = new Permission('members.contact.view', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian], [], true, 'Read contact points.');
-        $newer = new Permission('events.registration.view', Area::Events, CatalogueLevel::View, [Relationship::Own, 'aNewerRelationship'], ['aNewerRelationship'], true, 'Read registrations.');
+        $guardianForLife = new Permission('members.contact.view', '"r74c0f23686a7b1ac30a80c8cd91f707a"', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian], [], true, 'Read contact points.');
+        $newer = new Permission('events.registration.view', '"rd90bf9e3cbc6f8e71839e46641865353"', Area::Events, CatalogueLevel::View, [Relationship::Own, 'aNewerRelationship'], ['aNewerRelationship'], true, 'Read registrations.');
 
         $byAge = AgeBands::of([0, 18], [$guardianForLife, $newer])->byAge;
 

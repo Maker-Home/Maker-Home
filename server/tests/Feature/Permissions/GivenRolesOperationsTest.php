@@ -45,7 +45,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             ->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('lastUsedAt', null)
             ->assertJsonPath('limit', null);
-        $this->assertSame(['id', 'person', 'role', 'givenByPersonId', 'givenByIntegrationKeyId', 'givenAt', 'endsAt', 'lastUsedAt', 'limit'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'person', 'role', 'givenByPersonId', 'givenByIntegrationKeyId', 'givenAt', 'endsAt', 'lastUsedAt', 'limit'], array_keys((array) $response->json()));
         $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);
@@ -277,7 +277,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertNotContains($theirs->public_id, $listed);
         $this->assertSame([$viewer->public_id], array_values(array_unique(array_column(array_column($holders, 'person'), 'id'))));
         foreach ($holders as $holder) {
-            $this->assertSame(['id', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
+            $this->assertSame(['id', 'etag', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
         }
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $as)->assertStatus(200)->assertJsonPath('roles.0.id', $own->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items.0.permission', LevelPermissions::includedBy(Area::System, Level::View)[0]->value);

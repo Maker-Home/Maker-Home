@@ -58,7 +58,7 @@ abstract class IntegrationScreenTestCase extends TestCase
     private function freshApi(): void
     {
         $this->api = new ScriptedApiTransport;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r704244d02164282b47a959a9f1fda4b1"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
@@ -101,6 +101,7 @@ abstract class IntegrationScreenTestCase extends TestCase
     protected function holding(PermissionKey ...$permissions): void
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"r62a6d8efb96f114c6b902ed64513ee90"',
             'personId' => self::PERSON_ID,
             'personName' => AdminScreenTestCase::ACCOUNT_NAME,
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
@@ -195,6 +196,7 @@ abstract class IntegrationScreenTestCase extends TestCase
     {
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => self::REAUTHENTICATION_ID,
+            'etag' => '"r3f8b55518e0bd8f4ad1bf1e57d5de2fc"',
             'action' => 'Change a plugin.',
             'records' => [],
             'ways' => ['authenticatorCode', 'recoveryCode'],

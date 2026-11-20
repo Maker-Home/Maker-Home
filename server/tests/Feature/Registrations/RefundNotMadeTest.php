@@ -63,6 +63,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
@@ -371,10 +372,10 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
         $item = $this->itemFor($treasurer[1], $payment);
         $this->assertNotNull($item);
-        $this->assertSame([[$registration->public_id], ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'refundRefused'], [$item['refundNotMade']['registrationIds'] ?? null, $item['refundNotMade']['owed'] ?? null, $item['refundNotMade']['cause'] ?? null]);
+        $this->assertSame([[$registration->public_id], ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'refundRefused'], ApiTestCase::withoutTags([$item['refundNotMade']['registrationIds'] ?? null, $item['refundNotMade']['owed'] ?? null, $item['refundNotMade']['cause'] ?? null]));
         $this->assertSame(array_map(static fn (InvoiceLine $line): array => ['lineId' => $line->public_id, 'owed' => ['amount' => self::PRICE, 'currency' => self::CURRENCY]], $this->app->make(RegistrationReader::class)->linesOf($registration)), $item['refundNotMade']['lines'] ?? null, 'The lines the money is owed on, each with what is owed on it.');
         $this->assertSame($person->public_id, $item['person']['id'] ?? null);
-        $this->assertSame(['type' => 'payment', 'id' => $payment->public_id], $item['record'] ?? null);
+        $this->assertSame(['type' => 'payment', 'id' => $payment->public_id], ApiTestCase::withoutTags($item['record'] ?? null));
         $this->assertNull($this->itemFor($noMoney[1], $payment), 'Not given without money.');
         $this->assertSame([$counts[0] + 1, $counts[1]], [$this->countFor($treasurer[1]), $this->countFor($noMoney[1])], 'Counted for the treasurer alone.');
     }
@@ -469,7 +470,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertNotNull($facts);
         $this->assertSame(2 * self::PRICE - 1500, $facts->owed->amount);
         $owedLines = array_map(static fn (array $line): array => ['lineId' => $line['lineId']->value, 'amount' => $line['owed']->amount], $facts->lines);
-        $this->assertSame([['lineId' => $oneLine->public_id, 'amount' => self::PRICE - 1000], ['lineId' => $twoLine->public_id, 'amount' => self::PRICE - 500]], $owedLines, 'Each line with what is owed on it, adding up to what is owed.');
+        $this->assertSame([['lineId' => $oneLine->public_id, 'amount' => self::PRICE - 1000], ['lineId' => $twoLine->public_id, 'amount' => self::PRICE - 500]], ApiTestCase::withoutTags($owedLines), 'Each line with what is owed on it, adding up to what is owed.');
         $record($owedLines)->assertStatus(201);
         $this->assertNull($this->unmade($cash), 'The refund of each line\'s own amount is taken whole and nothing is owed back.');
     }
@@ -519,8 +520,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
         $read = $rows($money);
 
-        $this->assertSame(['refundOwed' => ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'paymentId' => $cash->public_id], $read[$owing->public_id]['money'] ?? null);
-        $this->assertSame(['refundOwed' => null, 'paymentId' => null], $read[$unpaid->public_id]['money'] ?? null, 'Nothing was paid, so nothing is owed back.');
+        $this->assertSame(['refundOwed' => ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'paymentId' => $cash->public_id], ApiTestCase::withoutTags($read[$owing->public_id]['money'] ?? null));
+        $this->assertSame(['refundOwed' => null, 'paymentId' => null], ApiTestCase::withoutTags($read[$unpaid->public_id]['money'] ?? null), 'Nothing was paid, so nothing is owed back.');
         $this->assertArrayNotHasKey('money', $rows($noMoney)[$owing->public_id] ?? [], 'Not given without money.');
     }
 

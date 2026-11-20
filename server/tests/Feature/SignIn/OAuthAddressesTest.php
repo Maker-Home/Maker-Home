@@ -47,6 +47,7 @@ use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\LimiterStore;
@@ -410,7 +411,7 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(200);
 
-        $this->assertSame(['statement_timeout' => ['10000ms', 1], 'lock_timeout' => ['10000ms', 1]], $bounds, 'Set inside the call\'s one transaction, and so local to it.');
+        $this->assertSame(['statement_timeout' => ['10000ms', 1], 'lock_timeout' => ['10000ms', 1]], ApiTestCase::withoutTags($bounds), 'Set inside the call\'s one transaction, and so local to it.');
         $this->assertLessThan(35, IssueInOneTransaction::DATABASE_WAIT_SECONDS * 3, 'A handful of statements stuck at the bound still end before the frontend\'s wait of 35 seconds.');
         $this->assertSame('0', (string) DB::selectOne("SELECT current_setting('lock_timeout') AS setting")?->setting, 'Nothing of it outlasts the call.');
     }

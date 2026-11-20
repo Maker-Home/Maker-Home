@@ -131,7 +131,7 @@ final class WalkInSecretTest extends PortalTestCase
         $signedIn = $this->post('/signIn/password', ['address' => 'member@example.org', 'password' => 'aPasswordTyped', 'returnTo' => '/events/'.$this->eventId])
             ->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
         $this->assertNotNull($this->app->make(SessionSignInStore::class)->grant());
-        $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], array_intersect_key(session(WalkInCodes::SESSION)[$this->eventId] ?? [], ['id' => 1, 'secret' => 1]), 'The code is kept across the sign-in.');
+        $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], array_intersect_key(session(WalkInCodes::SESSION)[$this->eventId] ?? [], ['id' => 1, 'etag' => '"r074728cf518334af5e17d3b9aa60d181"', 'secret' => 1]), 'The code is kept across the sign-in.');
         $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, self::agreementsIncluded([])));
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::WALK_IN_LINE);
@@ -159,7 +159,8 @@ final class WalkInSecretTest extends PortalTestCase
     private function scriptCode(string $status, array $fields = []): void
     {
         $this->api->fallback('GET', '/api/v1/eventWalkInCodes/'.$this->codeId, 200, [
-            'id' => $this->codeId, 'eventId' => $this->eventId, 'createdAt' => A::MOMENT,
+            'id' => $this->codeId,
+            'etag' => '"rd95b929fd662979c98c73bb15251ad88"', 'eventId' => $this->eventId, 'createdAt' => A::MOMENT,
             'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'status' => $status, 'event' => $this->event, ...$fields,
         ]);
     }
@@ -186,7 +187,8 @@ final class WalkInSecretTest extends PortalTestCase
     private static function registration(): array
     {
         return [
-            'id' => A::id('registration'), 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
+            'id' => A::id('registration'),
+            'etag' => '"rdf645ff6253e95168a266c70478a6bc2"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,

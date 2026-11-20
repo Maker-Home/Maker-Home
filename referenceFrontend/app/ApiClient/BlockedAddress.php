@@ -15,6 +15,7 @@ final readonly class BlockedAddress
      * The fields, as the contract names them.
      *
      * @param  string  $id  The block's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $range  An address, or a range in CIDR form.
      * @param  string  $reason  Why it was blocked.
      * @param  string|null  $blockedByPersonId  The person who blocked it; null where an integration key did.
@@ -24,6 +25,7 @@ final readonly class BlockedAddress
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $range,
         public string $reason,
         public ?string $blockedByPersonId,
@@ -43,6 +45,7 @@ final readonly class BlockedAddress
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             range: Decode::asString(Decode::field($data, 'range')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             blockedByPersonId: (Decode::field($data, 'blockedByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'blockedByPersonId')),
@@ -61,6 +64,7 @@ final readonly class BlockedAddress
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['range'] = $this->range;
         $fields['reason'] = $this->reason;
         $fields['blockedByPersonId'] = $this->blockedByPersonId;

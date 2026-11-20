@@ -9,6 +9,7 @@ use App\Enums\Metrics\MetricUnit;
 use App\Services\Memberships\MembershipMetrics;
 use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
+use Tests\ApiTestCase;
 use Tests\Support\Metrics\SampleMetricSource;
 
 /**
@@ -94,7 +95,7 @@ final class ListMetricsTest extends MetricsTestCase
         $this->assertSame([
             'key' => 'sampleCollected', 'name' => 'Sample collected', 'definition' => 'A sample sum, for a test.', 'unit' => 'money', 'value' => 31000,
             'currency' => 'USD', 'total' => 90000, 'previousValue' => 25000, 'from' => $from, 'until' => $until, 'valueIsMore' => true,
-        ], $this->metricsOf($as, '&key=sampleCollected')['sampleCollected'] ?? null);
+        ], ApiTestCase::withoutTags($this->metricsOf($as, '&key=sampleCollected')['sampleCollected'] ?? null));
     }
 
     public function test_an_integration_key_that_holds_both_permissions_is_answered(): void

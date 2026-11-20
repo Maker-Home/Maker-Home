@@ -15,6 +15,7 @@ final readonly class EventCategory
      * The fields, as the contract names them.
      *
      * @param  string  $id  The category's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name, as the organization calls this type of event.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is in use.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -22,6 +23,7 @@ final readonly class EventCategory
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
@@ -39,6 +41,7 @@ final readonly class EventCategory
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
@@ -55,6 +58,7 @@ final readonly class EventCategory
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);

@@ -37,7 +37,7 @@ final class NotificationsTest extends PortalTestCase
      */
     private static function preference(string $key, array $channels, array $chosen, bool $canBeTurnedOff = true): array
     {
-        return ['notificationKey' => $key, 'channels' => $channels, 'canBeTurnedOff' => $canBeTurnedOff, 'everywhere' => false,
+        return ['etag' => '"r0d4c976dcb29bb75c7e26cab0251947a"', 'notificationKey' => $key, 'channels' => $channels, 'canBeTurnedOff' => $canBeTurnedOff, 'everywhere' => false,
             'chosen' => true, 'wanted' => $chosen !== [], 'chosenChannels' => $chosen];
     }
 
@@ -49,7 +49,7 @@ final class NotificationsTest extends PortalTestCase
      */
     private static function consent(bool $consented): array
     {
-        return ['wording' => "Texts about your own business only.\nReply STOP to stop them.", 'wordingVersion' => '3', 'consented' => $consented,
+        return ['etag' => '"ra3da215006bc96cb4f8f8436663569f5"', 'wording' => "Texts about your own business only.\nReply STOP to stop them.", 'wordingVersion' => '3', 'consented' => $consented,
             'phone' => $consented ? '15555550100' : null, 'consentedWordingVersion' => $consented ? '3' : null, 'place' => $consented ? 'portal' : null,
             'givenAt' => $consented ? A::MOMENT : null, 'mayBeTexted' => $consented];
     }

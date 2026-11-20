@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Hardware\HardwareService;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -140,7 +141,7 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $this->assertSame([true, false], [$byId[$here['hardware']->public_id]['pointedHere'], $byId[$here['hardware']->public_id]['available']]);
         $this->assertSame([false, false], [$byId[$there['hardware']->public_id]['pointedHere'], $byId[$there['hardware']->public_id]['available']]);
         $this->assertSame([false, true], [$byId[$idle['hardware']->public_id]['pointedHere'], $byId[$idle['hardware']->public_id]['available']]);
-        $this->assertSame(['hardwareId', 'name', 'pointedHere', 'available'], array_keys($byId[$there['hardware']->public_id]), 'Nothing is said of the class another tablet reaches, nor where a tablet is to an instructor.');
+        $this->assertSame(['etag', 'hardwareId', 'name', 'pointedHere', 'available'], array_keys($byId[$there['hardware']->public_id]), 'Nothing is said of the class another tablet reaches, nor where a tablet is to an instructor.');
         $names = array_column((array) $listed->json('items'), 'name');
         $sorted = $names;
         sort($sorted, SORT_STRING);
@@ -157,8 +158,8 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $seen = array_column((array) $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->json('items'), null, 'hardwareId');
         $unseen = array_column((array) $this->callOperation('GET', $path, headers: $at['teacher'])->assertStatus(200)->json('items'), null, 'hardwareId');
 
-        $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'location' => null, 'status' => 'online', 'pointedHere' => false, 'available' => true], $seen[$tablet['hardware']->public_id]);
-        $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'pointedHere' => false, 'available' => true], $unseen[$tablet['hardware']->public_id]);
+        $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'location' => null, 'status' => 'online', 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($seen[$tablet['hardware']->public_id]));
+        $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($unseen[$tablet['hardware']->public_id]));
     }
 
     public function test_a_tablets_own_key_lists_no_tablet_points_no_other_and_releases_none(): void

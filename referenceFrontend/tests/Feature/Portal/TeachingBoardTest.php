@@ -73,7 +73,8 @@ final class TeachingBoardTest extends PortalTestCase
     private static function course(string $word, string $name, bool $active = true, ?array $demand = null): array
     {
         $course = [
-            'id' => A::id($word), 'name' => $name, 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'id' => A::id($word),
+            'etag' => '"r91d85826378750229087405325c230cd"', 'name' => $name, 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'waiverAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
@@ -82,7 +83,7 @@ final class TeachingBoardTest extends PortalTestCase
             'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
-        return $demand === null ? $course : [...$course, 'demand' => $demand];
+        return $demand === null ? $course : ['etag' => '"r3acc14127e59323583db0fa91e84229c"', ...$course, 'demand' => $demand];
     }
 
     /**
@@ -111,7 +112,7 @@ final class TeachingBoardTest extends PortalTestCase
      */
     private function coming(string $word, string $title, string $courseWord, string $days): array
     {
-        return C::event($word, $title, $this->now->modify($days)->setTime(18, 0), ['course' => ['id' => A::id($courseWord), 'name' => 'Sample course'], 'instructors' => []]);
+        return C::event($word, $title, $this->now->modify($days)->setTime(18, 0), ['course' => ['id' => A::id($courseWord), 'etag' => '"r720f057087c5599ade5e7f179d64c706"', 'name' => 'Sample course'], 'instructors' => []]);
     }
 
     /**
@@ -125,8 +126,9 @@ final class TeachingBoardTest extends PortalTestCase
     private function offer(string $word, string $courseWord, ?string $eventWord = null): array
     {
         return [
-            'id' => A::id($word), 'course' => ['id' => A::id($courseWord), 'name' => 'Sample course'],
-            'event' => $eventWord === null ? null : ['id' => A::id($eventWord), 'title' => 'Sample class', 'startsAt' => $this->now->modify('+3 days')->format(C::MOMENT)],
+            'id' => A::id($word),
+            'etag' => '"r91d85826378750229087405325c230cd"', 'course' => ['id' => A::id($courseWord), 'etag' => '"r720f057087c5599ade5e7f179d64c706"', 'name' => 'Sample course'],
+            'event' => $eventWord === null ? null : ['id' => A::id($eventWord), 'etag' => '"r85b52a62e6708b312574ccf83d7e5be9"', 'title' => 'Sample class', 'startsAt' => $this->now->modify('+3 days')->format(C::MOMENT)],
             'starts' => $eventWord === null ? [$this->now->modify('+10 days')->format(C::MOMENT)] : [], 'note' => null, 'status' => 'open',
             'createdAt' => $this->now->modify('-1 day')->format(C::MOMENT), 'endedAt' => null,
         ];
@@ -283,7 +285,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('action="http://localhost/portal/teaching/offers/'.A::id('classOffer').'"', $card);
         $this->assertStringContainsString('Withdraw your offer?', $card);
 
-        $this->api->answer('DELETE', '/api/v1/teachingOffers/'.A::id('courseOffer'), 200, [...$this->offer('courseOffer', 'laser'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
+        $this->api->answer('DELETE', '/api/v1/teachingOffers/'.A::id('courseOffer'), 200, ['etag' => '"r725e977fe0db587b9705f1ca622fddf8"', ...$this->offer('courseOffer', 'laser'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
         $this->delete('/portal/teaching/offers/'.A::id('courseOffer'))->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/teachingOffers/'.A::id('courseOffer')));
 
@@ -389,14 +391,14 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#Laser cutting</span>\s*<span class="badge bg-success-lt" data-testid="courseActive">Active</span>.*Welding basics</span>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>#s', $card);
 
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
-        $this->api->answer('PATCH', $path, 200, ['person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
+        $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
         $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertSame(['active' => false], $this->api->callsTo('PATCH', $path)[0]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Marked not active</div>', false);
 
-        $this->api->answer('PATCH', $path, 200, ['person' => A::personSummary('signedIn', 'Sample Member'), 'active' => true]);
+        $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => true]);
         $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '1'])->assertStatus(303);
         $this->assertSame(['active' => true], $this->api->callsTo('PATCH', $path)[1]['body']);
         $this->drawAgain();
@@ -408,7 +410,7 @@ final class TeachingBoardTest extends PortalTestCase
     {
         $this->signInTeaching();
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
-        $this->api->answer('PATCH', $path, 200, ['person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
+        $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
 
         $this->call('PATCH', '/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'], [], [], InPlace::pressed(ShowTeaching::BOARD, url('/portal/teaching')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/teaching'));

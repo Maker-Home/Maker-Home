@@ -27,6 +27,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
@@ -146,7 +147,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         }
         $deliveryId = DB::table('hook_deliveries')->where('hook_outbox_id', DB::table('hook_outbox')->where('public_id', $hookId)->value('id'))
             ->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $personal))->value('public_id');
-        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->otherListener, 'hook' => 'membership.suspended', 'webhookDeliveryId' => $deliveryId], $facts);
+        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->otherListener, 'hook' => 'membership.suspended', 'webhookDeliveryId' => $deliveryId], ApiTestCase::withoutTags($facts));
     }
 
     public function test_a_failed_delivery_is_tried_with_growing_delays_then_failed_and_a_replay_sends_the_same_body_again(): void

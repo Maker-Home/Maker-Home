@@ -26,7 +26,7 @@ final class HomeNumbersTest extends TestCase
         $this->assertSame(['first', 'later'], array_map(static fn (HomeNumber $number): string => $number->metricKey, $given));
         $this->assertSame(['first', 'second'], $given[0]->keys(), 'A tile asks for its own metric and its second line\'s.');
         $this->assertSame(['later'], $given[1]->keys());
-        $this->assertNull($given[1]->href($this->createStub(UrlGenerator::class), new Metric('later', 'Later', 'Counted later.', MetricUnit::Count, 1, null, null, null, null, null, false)), 'A tile with no route leads nowhere.');
+        $this->assertNull($given[1]->href($this->createStub(UrlGenerator::class), new Metric('later', '"r77c5f35a781a4cbb2a76dbab6636a49f"', 'Later', 'Counted later.', MetricUnit::Count, 1, null, null, null, null, null, false)), 'A tile with no route leads nowhere.');
     }
 
     public function test_two_tiles_may_not_show_one_metric(): void

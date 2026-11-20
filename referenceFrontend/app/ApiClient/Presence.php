@@ -14,12 +14,14 @@ final readonly class Presence
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The person's display name, shortened to fit a line as a reader shows it.
      * @param  AreaSummary  $area  The area at the top their latest allowed scan was in.
      * @param  \DateTimeImmutable  $lastCheckAt  The moment of that scan.
      * @param  string|null  $personId  The person's id. Given only to a caller who may see people (`members.person.view`).
      */
     public function __construct(
+        public string $etag,
         public string $name,
         public AreaSummary $area,
         public \DateTimeImmutable $lastCheckAt,
@@ -36,6 +38,7 @@ final readonly class Presence
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             area: AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             lastCheckAt: Decode::asMoment(Decode::field($data, 'lastCheckAt')),
@@ -51,6 +54,7 @@ final readonly class Presence
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['area'] = $this->area->toArray();
         $fields['lastCheckAt'] = Decode::moment($this->lastCheckAt);

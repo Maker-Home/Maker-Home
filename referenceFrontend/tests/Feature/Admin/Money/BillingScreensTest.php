@@ -232,7 +232,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     private function scriptPayer(array $things, array $holds): void
     {
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, [...M::account(), 'things' => $things]);
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rfd0ef6c61dc1ca24f9f70087c68828a4"', ...M::account(), 'things' => $things]);
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership($holds));
     }
 }

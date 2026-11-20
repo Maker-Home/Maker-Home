@@ -27,6 +27,7 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -125,7 +126,7 @@ final class PriceQuotesTest extends PricingTestCase
 
         $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors);
-        $this->assertSame(['rule' => TableTaxRule::NAME, 'reason' => 'notPriced', 'type' => 'fee', 'forId' => $item->forId], $errors[0]['context']);
+        $this->assertSame(['rule' => TableTaxRule::NAME, 'reason' => 'notPriced', 'type' => 'fee', 'forId' => $item->forId], ApiTestCase::withoutTags($errors[0]['context']));
     }
 
     public function test_a_refused_code_is_the_payers_answer_and_is_not_logged(): void

@@ -27,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * The events role's queue of offers to teach (docs/design.md EVT-18, QUE-2, QUE-3, SEC-10): each open
@@ -73,9 +74,9 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
         $headers = $this->holder([Area::Events->value => Level::Manage, Area::Members->value => Level::View], true);
 
         $items = $this->items($headers);
-        $this->assertSame(['type' => 'teachingOffer', 'id' => $forCourse], $items[$forCourse]['record']);
-        $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->display_name], $items[$forCourse]['person']);
-        $this->assertSame(['courseName' => $course->name, 'eventId' => null, 'eventStartsAt' => null, 'startCount' => 2], $items[$forCourse]['teachingOffer']);
+        $this->assertSame(['type' => 'teachingOffer', 'id' => $forCourse], ApiTestCase::withoutTags($items[$forCourse]['record']));
+        $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->display_name], ApiTestCase::withoutTags($items[$forCourse]['person']));
+        $this->assertSame(['courseName' => $course->name, 'eventId' => null, 'eventStartsAt' => null, 'startCount' => 2], ApiTestCase::withoutTags($items[$forCourse]['teachingOffer']));
         $this->assertSame($class->public_id, $items[$forClass]['teachingOffer']['eventId']);
         $this->assertSame(CarbonImmutable::parse((string) DB::table('event_meetings')->where('event_id', $class->id)->min('starts_at'))->getTimestamp(), CarbonImmutable::parse((string) $items[$forClass]['teachingOffer']['eventStartsAt'])->getTimestamp());
         $this->assertNull($items[$forClass]['teachingOffer']['startCount']);

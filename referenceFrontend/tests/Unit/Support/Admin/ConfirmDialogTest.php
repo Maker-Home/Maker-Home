@@ -18,7 +18,7 @@ final class ConfirmDialogTest extends TestCase
 {
     public function test_a_begun_reauthentication_offers_its_known_ways_and_a_passkey_only_with_its_challenge(): void
     {
-        $begun = new BegunReauthentication('Proof01', 'Remove a key.', ['Door reader'], [AuthenticationWay::PasskeyOrSecurityKey, 'aWayANewerServerOffers', AuthenticationWay::RecoveryCode, AuthenticationWay::EmailedLink], true, null, true, new \DateTimeImmutable);
+        $begun = new BegunReauthentication('Proof01', '"rff4110582aaa1982cd7727bbcd0d8073"', 'Remove a key.', ['Door reader'], [AuthenticationWay::PasskeyOrSecurityKey, 'aWayANewerServerOffers', AuthenticationWay::RecoveryCode, AuthenticationWay::EmailedLink], true, null, true, new \DateTimeImmutable);
 
         $dialog = ConfirmDialog::begun('state', self::form(), '/admin/keys', '/admin/keys/k/revocation', $begun, new ShownRefusal('malformed', 'That did not work.', ['answer' => 'Not that code.']));
 
@@ -44,7 +44,7 @@ final class ConfirmDialogTest extends TestCase
 
     public function test_the_persons_own_record_is_named_as_the_pages_name_it_and_never_by_its_id(): void
     {
-        $begun = new BegunReauthentication('Proof01', 'Create a personal access token.', ['Person01', 'Another record'], [AuthenticationWay::RecoveryCode], false, null, false, new \DateTimeImmutable);
+        $begun = new BegunReauthentication('Proof01', '"rff4110582aaa1982cd7727bbcd0d8073"', 'Create a personal access token.', ['Person01', 'Another record'], [AuthenticationWay::RecoveryCode], false, null, false, new \DateTimeImmutable);
 
         $dialog = ConfirmDialog::begun('state', self::form(), '/portal/security', '/portal/security/personalTokens', $begun);
 

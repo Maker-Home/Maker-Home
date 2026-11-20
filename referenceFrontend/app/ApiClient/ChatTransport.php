@@ -14,6 +14,7 @@ final readonly class ChatTransport
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The message transport's id.
      * @param  string  $name  The name in its manifest.
      * @param  PluginState|string  $state  Its state.
@@ -21,6 +22,7 @@ final readonly class ChatTransport
      * @param  bool  $findsAccounts  Whether it finds a person's account by their email address, so a tie by hand is needed only where it finds none.
      */
     public function __construct(
+        public string $etag,
         public string $pluginId,
         public string $name,
         public PluginState|string $state,
@@ -38,6 +40,7 @@ final readonly class ChatTransport
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             name: Decode::asString(Decode::field($data, 'name')),
             state: Decode::caseOrValue(PluginState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -54,6 +57,7 @@ final readonly class ChatTransport
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
         $fields['name'] = $this->name;
         $fields['state'] = ($this->state instanceof PluginState ? $this->state->value : $this->state);

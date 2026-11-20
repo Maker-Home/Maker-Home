@@ -20,7 +20,7 @@ use App\Support\Notifications\TextSettings;
 final class TextConsentOperationsTest extends NotificationChoicesTestCase
 {
     /** The fields of a consent's answer, in their order. */
-    private const array FIELDS = ['wording', 'wordingVersion', 'consented', 'phone', 'consentedWordingVersion', 'place', 'givenAt', 'mayBeTexted'];
+    private const array FIELDS = ['etag', 'wording', 'wordingVersion', 'consented', 'phone', 'consentedWordingVersion', 'place', 'givenAt', 'mayBeTexted'];
 
     public function test_a_person_reads_the_wording_agrees_at_their_confirmed_number_and_withdraws(): void
     {

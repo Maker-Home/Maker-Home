@@ -156,7 +156,8 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
-            'previous' => null, 'next' => ['id' => A::id('after'), 'name' => 'I-AFTER'], 'place' => 1, 'total' => 2, 'totalIsMore' => false, 'inList' => true,
+            'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
+            'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'I-AFTER'], 'place' => 1, 'total' => 2, 'totalIsMore' => false, 'inList' => true,
         ]);
         $from = self::INVOICES.'?raisedPreset=thisMonth';
 
@@ -188,7 +189,8 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     private static function savedView(string $word, array $parameters): array
     {
         return [
-            'id' => A::id($word), 'reportKey' => 'invoiceList', 'name' => 'This week', 'groupBy' => null, 'parameters' => $parameters,
+            'id' => A::id($word),
+            'etag' => '"r6db6992eb0b2adc66319e4e08236113d"', 'reportKey' => 'invoiceList', 'name' => 'This week', 'groupBy' => null, 'parameters' => $parameters,
             'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

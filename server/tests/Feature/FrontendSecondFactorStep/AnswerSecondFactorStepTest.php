@@ -10,6 +10,7 @@ use App\Services\SignInPages\Passwords;
 use App\Support\Refusal;
 use App\Support\SignIn\IssuedSignInCode;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -29,7 +30,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $answered = $this->answer($handle, 'authenticatorCode', $this->nextCode($made['secret']));
 
         $answered->assertStatus(200);
-        $this->assertSame(['state' => 'signedIn'], $answered->json());
+        $this->assertSame(['state' => 'signedIn'], ApiTestCase::withoutTags($answered->json()));
         $this->assertSame('no-store', $answered->headers->get('Cache-Control'));
         $signedIn = $this->handleOf($answered);
         $this->assertNotSame($handle, $signedIn, 'A sign-in gives the browser a new handle.');
@@ -178,7 +179,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $answered = $this->answer($handle, 'authenticatorCode', $this->nextCode($made['secret']), 'link');
 
         $answered->assertStatus(200);
-        $this->assertSame(['state' => 'newPasswordNeeded'], $answered->json());
+        $this->assertSame(['state' => 'newPasswordNeeded'], ApiTestCase::withoutTags($answered->json()));
         $this->assertSame([], $this->sessionsOf($made['person']));
         $this->assertSame($links, DB::table('sign_in_links')->whereNotNull('used_at')->count(), 'The link stays unused until the password is set.');
         $this->assertInstanceOf(Refusal::class, $this->codeFor($this->handleOf($answered)));

@@ -14,6 +14,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Support\ActedBy;
 use App\Support\Ledger\LineTax;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
@@ -26,7 +27,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class InvoiceOperationsTest extends LedgerTestCase
 {
     /** The fields of an invoice, in their order, for a caller who sees the admin class too. */
-    private const array FIELDS = ['id', 'reference', 'payer', 'raisedFor', 'reassigned', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
+    private const array FIELDS = ['id', 'etag', 'reference', 'payer', 'raisedFor', 'reassigned', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {
@@ -48,7 +49,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
             ->assertJsonPath('lines.0.taxes.0.name', 'Sales tax')->assertJsonPath('lines.0.forId', $payer->public_id)
             ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('overdue', false)
             ->assertJsonPath('reference', substr((string) $response->json('id'), 0, 8));
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'raiseInvoice']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'raiseInvoice']], ApiTestCase::withoutTags(array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked)));
         $this->assertSame($payer->public_id, $this->quotes->requests[0]->payerPersonId, 'The quote priced the line for the payer.');
         $invoice = $this->stored(Invoice::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame($admin->id, $invoice->raised_by_person_id);

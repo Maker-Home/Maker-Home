@@ -13,6 +13,7 @@ use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\TaughtEventReader;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * What an instructor reads of their own pay (docs/design.md INS-7, INS-1, INS-2, INS-5, INS-6): what waits
@@ -44,9 +45,9 @@ final class InstructorOwnPayTest extends InstructorEarningQuestionsTestCase
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $as)->assertStatus(200);
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
-        $this->assertSame([['amount' => 1000, 'currency' => $currency]], $read->json('waiting'));
-        $this->assertSame([['amount' => 2000 + 8000, 'currency' => $currency]], $read->json('due'), 'A line whose payment is voided is due again.');
-        $this->assertSame([['amount' => 3000, 'currency' => $currency]], $read->json('paidInYear'), 'A payment of last year is left out of this year\'s.');
+        $this->assertSame([['amount' => 1000, 'currency' => $currency]], ApiTestCase::withoutTags($read->json('waiting')));
+        $this->assertSame([['amount' => 2000 + 8000, 'currency' => $currency]], ApiTestCase::withoutTags($read->json('due')), 'A line whose payment is voided is due again.');
+        $this->assertSame([['amount' => 3000, 'currency' => $currency]], ApiTestCase::withoutTags($read->json('paidInYear')), 'A payment of last year is left out of this year\'s.');
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year='.($year - 1), headers: $as)->assertStatus(200)
             ->assertJsonPath('paidInYear', [['amount' => 4000, 'currency' => $currency]]);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year='.($year - 2), headers: $as)->assertStatus(200)
@@ -134,7 +135,7 @@ final class InstructorOwnPayTest extends InstructorEarningQuestionsTestCase
         $this->assertSame($theirStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $theirsListed[0]['meetings'][0]['startedAt']))->format(DATE_RFC3339), 'The other instructor reads their own start.');
         $currency = $this->money(0)->currency;
         // Started twenty minutes in, stopped by the submission at thirty: ten minutes at 3600 an hour.
-        $this->assertSame([[['amount' => 600, 'currency' => $currency]], [], []], [$listed[0]['earned'], $listed[0]['approved'], $listed[0]['paid']]);
+        $this->assertSame([[['amount' => 600, 'currency' => $currency]], [], []], ApiTestCase::withoutTags([$listed[0]['earned'], $listed[0]['approved'], $listed[0]['paid']]));
     }
 
     public function test_a_class_not_timed_has_no_times_and_a_class_with_no_arrangement_is_listed_with_the_totals_by_status(): void

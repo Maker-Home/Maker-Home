@@ -64,7 +64,7 @@ final class BrowserHandleTest extends TestCase
 
     public function test_a_call_that_is_not_first_party_sends_no_handle_and_writes_none(): void
     {
-        Http::fake(['*' => Http::response(['status' => 'ok', 'checks' => []], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
+        Http::fake(['*' => Http::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
 
         $response = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/anOtherCall');
 

@@ -163,7 +163,7 @@ final class CheckInTabletTest extends TestCase
     public function test_from_the_third_letter_each_match_is_a_large_button_with_the_name_alone_that_checks_them_in(): void
     {
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => [['registrationId' => A::id('amy'), 'name' => 'Amy Arrived'], ['registrationId' => A::id('arlo'), 'name' => 'Arlo Arrives']]]);
+        $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => [['etag' => '"r53569698c1ac2aa87b7b3e69d6aee7f7"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived'], ['etag' => '"rb0bb8c44d0873ea0f7bb10a4eafbdc6f"', 'registrationId' => A::id('arlo'), 'name' => 'Arlo Arrives']]]);
 
         $page = $this->post(self::screen(), ['name' => ' '.self::TYPED.' '])->assertOk();
 
@@ -286,7 +286,7 @@ final class CheckInTabletTest extends TestCase
     {
         $this->scriptClass();
         foreach ([1, 2] as $scan) {
-            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]));
+            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]));
         }
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
@@ -337,7 +337,7 @@ final class CheckInTabletTest extends TestCase
     public function test_a_check_in_that_waits_on_the_waiver_offers_sign_the_waiver_which_makes_a_code_request_and_opens_the_tablets_signing_page(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]));
+        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]));
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         $this->api->answer('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
 
@@ -456,7 +456,7 @@ final class CheckInTabletTest extends TestCase
         $meetings = [];
         foreach ([-1, 0, 1] as $at => $days) {
             $starts = $now->modify(($days >= 0 ? '+' : '').$days.' day')->setTime(18, 0);
-            $meetings[] = ['id' => A::id(self::CLASS_WORD.'m'.$at), 'startsAt' => $starts->format(C::MOMENT), 'endsAt' => $starts->modify('+2 hours')->format(C::MOMENT), 'day' => $starts->format('Y-m-d')];
+            $meetings[] = ['id' => A::id(self::CLASS_WORD.'m'.$at), 'etag' => '"rd527d2cb05a0ff02ab5d138cf2610ddf"', 'startsAt' => $starts->format(C::MOMENT), 'endsAt' => $starts->modify('+2 hours')->format(C::MOMENT), 'day' => $starts->format('Y-m-d')];
         }
         $tonight = $now->setTime(18, 0);
 
@@ -473,7 +473,7 @@ final class CheckInTabletTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['name' => 'Key of Door tablet', 'permissionsHeld' => ['events.checkIn.make'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
+        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'permissionsHeld' => ['events.checkIn.make'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
             'id' => A::id('doorTablet'), 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pointedAt' => $pointedAt,
         ])];
     }
@@ -489,7 +489,8 @@ final class CheckInTabletTest extends TestCase
         $at = CarbonImmutable::now('UTC')->setTime(11, 2)->format(C::MOMENT);
 
         return [
-            'id' => A::id('amyC'), 'meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'],
+            'id' => A::id('amyC'),
+            'etag' => '"r4f1499437d8274020a8e2188101edcdf"', 'meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"r09e8250c63c37a9ca7bab28ef97c651d"', 'name' => 'Amy Arrived'],
             'guestCount' => 2, 'guestsPresent' => 2, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
         ];
     }
@@ -510,7 +511,8 @@ final class CheckInTabletTest extends TestCase
     public static function madeRequest(): array
     {
         return [
-            'id' => A::id('request'), 'status' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT), 'agreement' => null,
+            'id' => A::id('request'),
+            'etag' => '"r143ebccaf08183c1a45857197dee9330"', 'status' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT), 'agreement' => null,
             'forName' => 'Amy Arrived', 'stillToSign' => ['person'], 'signers' => ['person'], 'event' => null, 'secret' => self::requestSecret(),
             'eventCheckInId' => A::id('amyC'), 'delivery' => 'code', 'createdBy' => null, 'createdAt' => CarbonImmutable::now('UTC')->format(C::MOMENT),
             'addressHint' => null, 'addressTyped' => false, 'signedAt' => null,

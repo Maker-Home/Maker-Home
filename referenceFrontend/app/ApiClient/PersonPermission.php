@@ -14,6 +14,7 @@ final readonly class PersonPermission
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $permission  The permission.
      * @param  list<RoleSummary>  $roles  The roles of the person's that give it.
      * @param  list<PermissionCertification>  $certifications  The certifications of the person's that give it now, beside the roles.
@@ -21,6 +22,7 @@ final readonly class PersonPermission
      * @param  bool  $heldInGoodStanding  Whether the person holds it now by being in good standing or in grace, with or without a role.
      */
     public function __construct(
+        public string $etag,
         public string $permission,
         public array $roles,
         public array $certifications,
@@ -38,6 +40,7 @@ final readonly class PersonPermission
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             permission: Decode::asString(Decode::field($data, 'permission')),
             roles: array_map(static fn (mixed $item): RoleSummary => RoleSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'roles'))),
             certifications: array_map(static fn (mixed $item): PermissionCertification => PermissionCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
@@ -54,6 +57,7 @@ final readonly class PersonPermission
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['permission'] = $this->permission;
         $fields['roles'] = array_map(static fn (RoleSummary $item): array => $item->toArray(), $this->roles);
         $fields['certifications'] = array_map(static fn (PermissionCertification $item): array => $item->toArray(), $this->certifications);

@@ -33,7 +33,7 @@ final class WaitlistTest extends WaitlistTestCase
         $joined = $this->join($event, $body)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
         $again = $this->join($event, $body)->assertStatus(201);
 
-        $this->assertSame(['id', 'eventId', 'eventTitle', 'quantity', 'state'], array_keys((array) $joined->json()));
+        $this->assertSame(['id', 'etag', 'eventId', 'eventTitle', 'quantity', 'state'], array_keys((array) $joined->json()));
         $this->assertSame('waiting', $joined->json('state'));
         $this->assertSame($joined->json('id'), $again->json('id'), 'Joining twice with one address is the one place.');
         $this->assertSame(1, $this->stored(EventWaitlistEntry::class)->where('event_id', $event->id)->count());

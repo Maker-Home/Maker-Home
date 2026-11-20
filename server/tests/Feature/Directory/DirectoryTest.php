@@ -57,7 +57,7 @@ final class DirectoryTest extends DirectoryTestCase
         $entry = $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id, headers: $as)->assertStatus(200);
 
         $this->assertSame('no-store', $entry->headers->get('Cache-Control'));
-        $this->assertSame(['personId', 'name', 'hasPhoto', 'fields', 'completedCourses'], array_keys((array) $entry->json()));
+        $this->assertSame(['personId', 'etag', 'name', 'hasPhoto', 'fields', 'completedCourses'], array_keys((array) $entry->json()));
         $entry->assertJsonPath('name', $listed->display_name)->assertJsonPath('hasPhoto', false)->assertJsonPath('completedCourses', [])
             ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'value' => 'Laser cutting']]);
         $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
@@ -82,7 +82,7 @@ final class DirectoryTest extends DirectoryTestCase
         $search = $this->callOperation('GET', '/api/v1/directoryListings?words='.urlencode($listed->display_name), headers: $as)->assertStatus(200);
 
         $rows = array_values(array_filter((array) $search->json('items'), static fn (array $row): bool => $row['personId'] === $listed->public_id));
-        $this->assertSame([['personId', 'name', 'hasPhoto', 'fields']], array_map(static fn (array $row): array => array_keys($row), $rows));
+        $this->assertSame([['personId', 'etag', 'name', 'hasPhoto', 'fields']], array_map(static fn (array $row): array => array_keys($row), $rows));
         $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
         $this->assertIsString($email);
         $this->assertStringNotContainsString($email, (string) $search->getContent());
@@ -226,7 +226,7 @@ final class DirectoryTest extends DirectoryTestCase
         $path = $this->personPath($person, 'directoryListing');
 
         $before = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        $this->assertSame(['personId', 'listed', 'showPhoto', 'showCertifications', 'shownFields', 'shown', 'ageReason'], array_keys((array) $before->json()));
+        $this->assertSame(['personId', 'etag', 'listed', 'showPhoto', 'showCertifications', 'shownFields', 'shown', 'ageReason'], array_keys((array) $before->json()));
         $before->assertJsonPath('listed', false)->assertJsonPath('shown', false);
 
         $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$skills->key]], $as)->assertStatus(200)

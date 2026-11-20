@@ -12,6 +12,7 @@ use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\PublicId;
 use App\Support\RateLimits\RateLimitSettings;
+use Tests\ApiTestCase;
 
 /**
  * The operation readSecurityEvent (docs/design.md SEC-28, QUE-2, SEC-10): an item of the security events
@@ -53,7 +54,7 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
             'count' => 6,
             'firstCountedAt' => $first,
             'lastCountedAt' => $last,
-        ], $response->json(), 'Its limit\'s wait is long over, and it still says which address to block.');
+        ], ApiTestCase::withoutTags($response->json()), 'Its limit\'s wait is long over, and it still says which address to block.');
     }
 
     public function test_an_item_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void

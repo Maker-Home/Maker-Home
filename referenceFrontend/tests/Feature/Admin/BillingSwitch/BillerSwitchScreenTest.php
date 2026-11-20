@@ -407,7 +407,8 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $member = A::personSummary($word.'Member', $name);
 
         return [
-            'membership' => ['id' => A::id($word.'Membership'), 'person' => $member, 'plan' => ['id' => A::id('plan'), 'name' => 'Sample plan']],
+            'etag' => '"r13590bda3f1b20600a1e9b1ed3f89cb9"',
+            'membership' => ['id' => A::id($word.'Membership'), 'etag' => '"r5a5d12da90d52fb7d473896a5636695a"', 'person' => $member, 'plan' => ['id' => A::id('plan'), 'etag' => '"rf89624c71d81cccff76f72e0a3ba00a7"', 'name' => 'Sample plan']],
             'payer' => $member, 'billedBy' => $billedBy, 'paidThrough' => '2030-01-31', 'lastBroughtAt' => A::MOMENT, 'sourceRenewal' => 'byHand',
             'renewsByInvoice' => false, 'savedMethod' => true, 'ready' => true, 'notReadyReasons' => [], 'switchedOn' => null, 'billerReason' => null,
             'firstCharge' => null, 'sourcePaymentsSinceSwitch' => [], ...$fields,
@@ -422,7 +423,8 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
     private static function startedRun(): array
     {
         return [
-            'id' => A::id('run'), 'pluginId' => 'sampleSource', 'dryRun' => false, 'personId' => A::id('samMember'), 'state' => 'waiting', 'startedByPersonId' => null,
+            'id' => A::id('run'),
+            'etag' => '"r96d001cfd9f70a0fe1d80f2de5da26fc"', 'pluginId' => 'sampleSource', 'dryRun' => false, 'personId' => A::id('samMember'), 'state' => 'waiting', 'startedByPersonId' => null,
             'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0, 'failure' => null,
             'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0, 'startedByIntegrationKeyId' => null,
         ];

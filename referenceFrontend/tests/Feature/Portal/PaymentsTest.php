@@ -55,10 +55,12 @@ final class PaymentsTest extends CheckoutTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
         return [
-            'id' => $id ?? $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'reassigned' => false, 'type' => 'renewal',
+            'id' => $id ?? $this->invoiceId,
+            'etag' => '"re2944c4aaa9b2f14550c98605c620716"', 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'reassigned' => false, 'type' => 'renewal',
             'state' => $owed > 0 ? 'open' : 'paid', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('-3 days'), 'overdue' => $owed > 0,
             'lines' => [[
-                'id' => A::id('line'), 'type' => $lineType, 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),
+                'id' => A::id('line'),
+                'etag' => '"rc4a9d3c37821e8ede34bc49d67c3b1eb"', 'type' => $lineType, 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
                 'adjustments' => [], 'paid' => $money(2500 - $owed), 'refunded' => $money(0), 'owed' => $money($owed), 'state' => $owed > 0 ? 'open' : 'paid',
             ]],
@@ -74,7 +76,7 @@ final class PaymentsTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => $this->methodId, 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => $this->methodId, 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 
@@ -87,7 +89,7 @@ final class PaymentsTest extends CheckoutTestCase
      */
     private function charge(string $state, ?string $reason = null): array
     {
-        return ['id' => A::id('charge'), 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => ['amount' => 2500, 'currency' => 'USD'],
+        return ['id' => A::id('charge'), 'etag' => '"r48ba311c3717b2d12c4cd4283c334a7d"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => ['amount' => 2500, 'currency' => 'USD'],
             'description' => 'Monthly membership', 'lines' => [], 'paymentMethodId' => $this->methodId, 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null, 'purchaseId' => null];
     }
@@ -119,7 +121,7 @@ final class PaymentsTest extends CheckoutTestCase
     private function scriptPage(bool $withMethod = true, ?array $invoices = null): void
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'legacySubscriptions' => [], 'billingDay' => null,
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
             'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices ?? [$this->invoice(), $this->invoice(0)]));
@@ -161,11 +163,11 @@ final class PaymentsTest extends CheckoutTestCase
 
     public function test_a_change_of_plan_scheduled_for_the_next_billing_day_is_named_with_its_day(): void
     {
-        $change = ['id' => A::id('planchange'), 'membershipId' => A::id('membershipgood'), 'fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'],
-            'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::day('+21 days'), 'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => A::MOMENT];
+        $change = ['id' => A::id('planchange'), 'etag' => '"rfb82234817b5749bf38876d550ca893f"', 'membershipId' => A::id('membershipgood'), 'fromPlan' => ['id' => A::id('plan'), 'etag' => '"r43b5100d6c4deaef7ac15c2b73a2ad69"', 'name' => 'Sample plan'],
+            'toPlan' => ['id' => A::id('family'), 'etag' => '"raebd329f985a724815c02cab628ed78d"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::day('+21 days'), 'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => A::MOMENT];
         $this->signInAsMember([], [['pendingPlanChange' => $change] + self::membershipAnswer('good')]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
@@ -179,7 +181,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));

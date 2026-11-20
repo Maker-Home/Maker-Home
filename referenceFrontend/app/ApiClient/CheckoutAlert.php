@@ -14,6 +14,7 @@ final readonly class CheckoutAlert
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CheckoutGuardSource|string  $source  What was counted.
      * @param  string|null  $subject  The address (an IPv6 one as its /64), the link's id or the event's id; null for an email address or a payment method, which are kept only as fingerprints, for a payer, who is named in `payer`, and for every public form together.
      * @param  PersonSummary|null  $payer  The signed-in payer counted, for a payer's count, and only where the caller may see the person's name; null otherwise.
@@ -25,6 +26,7 @@ final readonly class CheckoutAlert
      * @param  \DateTimeImmutable  $lastAt  When the last of them was counted.
      */
     public function __construct(
+        public string $etag,
         public CheckoutGuardSource|string $source,
         public ?string $subject,
         public ?PersonSummary $payer,
@@ -46,6 +48,7 @@ final readonly class CheckoutAlert
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             source: Decode::caseOrValue(CheckoutGuardSource::class, Decode::asString(Decode::field($data, 'source'))),
             subject: (Decode::field($data, 'subject')) === null ? null : Decode::asString(Decode::field($data, 'subject')),
             payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
@@ -66,6 +69,7 @@ final readonly class CheckoutAlert
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['source'] = ($this->source instanceof CheckoutGuardSource ? $this->source->value : $this->source);
         $fields['subject'] = $this->subject;
         $fields['payer'] = $this->payer === null ? null : $this->payer->toArray();

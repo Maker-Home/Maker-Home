@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -43,13 +44,13 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
         $entries = $this->entries($publisher);
         $second = $this->set($publisher, ['class' => false, 'generalEvent' => true], $headers)->assertStatus(200);
 
-        $this->assertSame(['id' => $publisher->id->value, 'name' => $publisher->name(), 'defaults' => ['class' => false, 'generalEvent' => true]], $first->json());
+        $this->assertSame(['id' => $publisher->id->value, 'name' => $publisher->name(), 'defaults' => ['class' => false, 'generalEvent' => true]], ApiTestCase::withoutTags($first->json()));
         $this->assertSame($first->json(), $second->json());
         $this->assertSame($entries, $this->entries($publisher), 'The repeat writes nothing.');
         $this->assertSame(2, $this->stored(EventPublisherDefault::class)->where('plugin_id', $publisher->recordId)->count(), 'Both rows are written.');
         $this->assertSame($admin->public_id, DB::table('audit_entries')->where('record_type', 'eventPublisherDefault')->whereIn('record_public_id', $this->stored(EventPublisherDefault::class)->where('plugin_id', $publisher->recordId)->pluck('public_id'))->value('actor_person_id'));
         $listed = $this->callOperation('GET', '/api/v1/eventPublishers', headers: $headers)->assertStatus(200);
-        $this->assertSame(['class' => false, 'generalEvent' => true], $listed->json('items.0.defaults'));
+        $this->assertSame(['class' => false, 'generalEvent' => true], ApiTestCase::withoutTags($listed->json('items.0.defaults')));
     }
 
     public function test_a_key_sets_them_and_the_audit_names_the_key(): void

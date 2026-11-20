@@ -15,10 +15,12 @@ final readonly class HardwareKeySummary
      * The fields, as the contract names them.
      *
      * @param  string  $id  The key's id, as the integration keys name it.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $publicId  The short public id that is part of the key, so that it can be named in a list or a log without being shown.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $publicId,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class HardwareKeySummary
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             publicId: Decode::asString(Decode::field($data, 'publicId')),
         );
     }
@@ -46,6 +49,7 @@ final readonly class HardwareKeySummary
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['publicId'] = $this->publicId;
 
         return $fields;

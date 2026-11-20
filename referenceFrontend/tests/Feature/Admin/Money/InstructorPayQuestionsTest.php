@@ -41,8 +41,9 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'instructor' => ['id' => A::id('instructor'), 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'title' => 'Laser cutter basics'],
+            'etag' => '"rc9cef13e36a3b5af8a21193f443dec54"',
+            'instructor' => ['id' => A::id('instructor'), 'etag' => '"r912dc841ac558778e3605dad00ad75fe"', 'name' => 'Sample Instructor'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"r6ebf602fee509aafa49ffbb92bd0537f"', 'title' => 'Laser cutter basics'],
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
@@ -101,7 +102,7 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
     public function test_answer_shows_the_question_sends_the_answer_and_the_row_leaves_the_tab_in_place(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::line('asked'), self::line('other', ['instructor' => ['id' => A::id('second'), 'name' => 'Second Instructor'], 'question' => null])]));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::line('asked'), self::line('other', ['instructor' => ['id' => A::id('second'), 'etag' => '"r2458f93e48f19ee10f5999feab6c6c9a"', 'name' => 'Second Instructor'], 'question' => null])]));
 
         $shown = $this->get(self::form('asked').'?cursor=pageTwo');
         $shown->assertOk()->assertSeeInOrder(['Answer Sample Instructor', 'Laser cutter basics', '$50.00', 'Approved', 'Was the second meeting counted?', 'Answer', 'Send']);
@@ -179,7 +180,8 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::LIST, 200, A::list([self::line('asked', ['status' => 'waiting']), self::line('plain', ['status' => 'waiting', 'question' => null])]));
         $this->api->answer('GET', '/api/v1/instructorPaymentsDue', 200, ['items' => [[
-            'instructor' => ['id' => A::id('instructor'), 'name' => 'Sample Instructor'], 'amount' => ['amount' => 10000, 'currency' => 'USD'], 'payable' => true,
+            'etag' => '"r324e961cf58a8dd079edcf5d6860fe5e"',
+            'instructor' => ['id' => A::id('instructor'), 'etag' => '"r912dc841ac558778e3605dad00ad75fe"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 10000, 'currency' => 'USD'], 'payable' => true,
             'earnings' => [self::line('owed'), self::line('answered', ['question' => ['note' => 'Was it counted?', 'askedAt' => A::MOMENT, 'answer' => 'Yes.', 'answeredAt' => A::MOMENT, 'answeredBy' => null, 'answeredByIntegrationKeyId' => null]])],
         ]]]);
 
@@ -196,7 +198,8 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([[
-            'id' => A::id('item'), 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('asked')],
+            'id' => A::id('item'),
+            'etag' => '"r83632acbc33fc0a161873ff7ec652a85"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('asked'), 'etag' => '"r93b569260c5a5f084dc3b731fc8bb371"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['eventId' => A::id('laser'), 'eventTitle' => 'Laser cutter basics', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => 'paid', 'questioned' => true],

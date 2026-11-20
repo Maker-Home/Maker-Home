@@ -15,10 +15,12 @@ final readonly class RetiredProfileField
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key, never used again.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  int  $valuesRemoved  How many people's values of it were removed as it was retired; none where it had none, or was retired already.
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public int $valuesRemoved,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class RetiredProfileField
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             valuesRemoved: Decode::asInt(Decode::field($data, 'valuesRemoved')),
         );
     }
@@ -46,6 +49,7 @@ final readonly class RetiredProfileField
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['valuesRemoved'] = $this->valuesRemoved;
 
         return $fields;

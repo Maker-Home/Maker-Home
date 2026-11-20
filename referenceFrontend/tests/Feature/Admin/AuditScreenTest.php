@@ -65,8 +65,8 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_database_migrations_entry_is_drawn_with_its_name_and_no_link(): void
     {
         $this->signInHolding([self::VIEW]);
-        $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'name' => '0001_01_01_000000_rename_pages_to_documents'], 'actor' => ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => 'migration'], 'operationId' => null];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed')], self::entry()]));
+        $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'etag' => '"re8097765d5d025c650b94dba0055f191"', 'name' => '0001_01_01_000000_rename_pages_to_documents'], 'actor' => ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => 'migration'], 'operationId' => null];
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed'), 'etag' => '"r48858f4a69855632fd5f79e26c75b465"'], self::entry()]));
 
         $response = $this->get('/admin/audit');
 
@@ -78,8 +78,8 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_records_name_given_beside_its_id_is_drawn_after_the_ids_link_as_plain_text(): void
     {
         $this->signInHolding([self::VIEW]);
-        $revoked = ['record' => ['type' => 'signInSession', 'id' => A::id('token'), 'name' => 'Calendar script'], 'operationId' => 'revokePersonalToken'];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$revoked, 'id' => A::id('revoked')], self::entry()]));
+        $revoked = ['record' => ['type' => 'signInSession', 'id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script'], 'operationId' => 'revokePersonalToken'];
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$revoked, 'id' => A::id('revoked'), 'etag' => '"r713aac221864712ace2cd8a26b21fefa"'], self::entry()]));
 
         $response = $this->get('/admin/audit');
 
@@ -320,7 +320,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $entry['type'] = 'sensitiveRead';
         $entry['actor'] = ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => A::id('actor'), 'cause' => 'queuedJob:deliverWebhook'];
         $entry['credential'] = ['type' => 'link', 'scopes' => ['payLink'], 'personalToken' => null];
-        $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'name' => null];
+        $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null];
         $entry['operationId'] = null;
         $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
@@ -338,7 +338,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $entry = self::entry();
-        $entry['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'name' => 'Calendar script']];
+        $entry['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script']];
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
@@ -358,10 +358,10 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $whole = self::entry();
-        $whole['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'name' => 'Calendar script']];
+        $whole['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script']];
         $limited = self::entry();
         $limited['id'] = A::id('limitedEntry');
-        $limited['credential'] = ['type' => 'personalToken', 'scopes' => ['moneyRead', 'eventsChange', 'rolePowers'], 'personalToken' => ['id' => A::id('doorToken'), 'name' => 'Door script']];
+        $limited['credential'] = ['type' => 'personalToken', 'scopes' => ['moneyRead', 'eventsChange', 'rolePowers'], 'personalToken' => ['id' => A::id('doorToken'), 'etag' => '"rfe8fe32499553e53c7ccbf92d9010e4a"', 'name' => 'Door script']];
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$whole, $limited]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
 
@@ -395,12 +395,13 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id('entry'),
+            'etag' => '"rf801bc7fc96aed3d37fcd81ee0c26b10"',
             'at' => A::MOMENT,
             'type' => 'change',
             'actor' => ['type' => 'person', 'personId' => A::id('actor'), 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
             'credential' => ['type' => 'token', 'scopes' => ['everything'], 'personalToken' => null],
             'operationId' => 'changePersonName',
-            'record' => ['type' => 'person', 'id' => A::id('record'), 'name' => null],
+            'record' => ['type' => 'person', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null],
             'changes' => [
                 ['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'Old Name', 'after' => 'New Name'],
                 ['field' => 'secondFactor', 'auditClass' => 'secret', 'before' => null, 'after' => null],
@@ -421,7 +422,8 @@ final class AuditScreenTest extends AdminScreenTestCase
     private static function savedView(array $parameters): array
     {
         return [
-            'id' => A::id('mine'), 'reportKey' => 'auditTrail', 'name' => 'Alerts this year', 'groupBy' => null, 'parameters' => $parameters,
+            'id' => A::id('mine'),
+            'etag' => '"rf009665e68fd21b4f056b917b8be49d6"', 'reportKey' => 'auditTrail', 'name' => 'Alerts this year', 'groupBy' => null, 'parameters' => $parameters,
             'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

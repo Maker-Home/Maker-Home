@@ -101,6 +101,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('theAccessToken', 'theRefreshToken', time() + 600))->toArray()]);
         $this->answer('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"r7f90d22a7da949ea890c14d0aee0e0fc"',
             'personId' => self::PERSON_ID,
             'personName' => AdminScreenTestCase::ACCOUNT_NAME,
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
@@ -167,7 +168,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function organizationIn(string $timeZone = 'America/New_York'): void
     {
-        $this->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->answer('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
     }
 
     /**
@@ -182,6 +183,7 @@ abstract class SystemScreenTestCase extends TestCase
         $this->refuse($method, $path, 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
         $this->answer('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => 'Proof0000000000000000001',
+            'etag' => '"racf35e76ee9da46fcc7d550ed624c2c5"',
             'action' => 'Change a setting.',
             'records' => [],
             'ways' => ['authenticatorCode', 'recoveryCode'],
@@ -295,7 +297,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
         if ($key === 'GET /api/v1/organization' && ! isset($this->answers[$key])) {
-            return Http::response(['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false], 200);
+            return Http::response(['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false], 200);
         }
         if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->answers[$key])) {
             $this->unscripted[] = $key;

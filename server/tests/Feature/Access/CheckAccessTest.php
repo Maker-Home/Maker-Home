@@ -19,6 +19,7 @@ use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The access check (docs/design.md ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10): each
@@ -60,7 +61,7 @@ final class CheckAccessTest extends AccessTestCase
             $response = $this->check($code, $reader);
 
             $response->assertStatus(200);
-            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0], $response->json());
+            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($response->json()));
             $records = $this->recordsAfter($before);
             $this->assertCount(1, $records);
             $this->assertSame([$person?->id, $person === null ? null : AccessCredentialType::PrintedCode, $allowed, $reason === '' ? null : AccessReason::from($reason)], [

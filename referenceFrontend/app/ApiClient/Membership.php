@@ -15,6 +15,7 @@ final readonly class Membership
      * The fields, as the contract names them.
      *
      * @param  string  $id  The membership's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
      * @param  PlanSummary  $plan  Its plan.
      * @param  string|null  $householdId  The household it covers, where it covers one.
@@ -38,6 +39,7 @@ final readonly class Membership
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $person,
         public PlanSummary $plan,
         public ?string $householdId,
@@ -71,6 +73,7 @@ final readonly class Membership
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             plan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
             householdId: (Decode::field($data, 'householdId')) === null ? null : Decode::asString(Decode::field($data, 'householdId')),
@@ -103,6 +106,7 @@ final readonly class Membership
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['plan'] = $this->plan->toArray();
         $fields['householdId'] = $this->householdId;

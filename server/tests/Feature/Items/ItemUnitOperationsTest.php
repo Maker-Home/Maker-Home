@@ -25,7 +25,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'itemId', 'number', 'location', 'held', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'itemId', 'number', 'location', 'held', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('itemId', $item->public_id)->assertJsonPath('number', 'T-12')->assertJsonPath('location', 'The tote rack')
             ->assertJsonPath('held', false)->assertJsonPath('retiredAt', null);
         $entry = DB::table('audit_entries')->where('record_type', 'itemUnit')->where('record_public_id', (string) $response->json('id'))->sole();

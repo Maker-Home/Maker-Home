@@ -15,6 +15,7 @@ final readonly class EventWalkInCode
      * The fields, as the contract names them.
      *
      * @param  string  $id  The code's id, which alone is no credential.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $eventId  The event it lets a person into.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out.
@@ -28,6 +29,7 @@ final readonly class EventWalkInCode
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $eventId,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $expiresAt,
@@ -51,6 +53,7 @@ final readonly class EventWalkInCode
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
@@ -73,6 +76,7 @@ final readonly class EventWalkInCode
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['eventId'] = $this->eventId;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['expiresAt'] = Decode::moment($this->expiresAt);

@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\System\SystemTestCase;
 
 /**
@@ -27,7 +28,7 @@ final class ChangeSettingTest extends SystemTestCase
         $removed = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => null]], $as);
 
         $removed->assertStatus(200);
-        $this->assertSame(['b' => ['c' => 9, 'd' => 3], 'e' => 'new'], $removed->json('value'));
+        $this->assertSame(['b' => ['c' => 9, 'd' => 3], 'e' => 'new'], ApiTestCase::withoutTags($removed->json('value')));
         $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'setting')->where('operation_id', 'changeSetting')
             ->where('record_public_id', DB::table('settings')->where('name', $setting->name)->value('public_id'))->count());
     }
@@ -53,13 +54,13 @@ final class ChangeSettingTest extends SystemTestCase
     {
         [$setting, $as] = $this->structured(['first' => 1]);
         $snapshot = $this->app->make(SettingsReader::class);
-        $this->assertSame(['first' => 1], $snapshot->structured($setting->name));
+        $this->assertSame(['first' => 1], ApiTestCase::withoutTags($snapshot->structured($setting->name)));
 
         $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['second' => 2]], $as)->assertStatus(200);
-        $this->assertSame(['first' => 1], $snapshot->structured($setting->name), 'This process keeps the snapshot it read.');
+        $this->assertSame(['first' => 1], ApiTestCase::withoutTags($snapshot->structured($setting->name)), 'This process keeps the snapshot it read.');
         $last = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['third' => 3]], $as);
 
-        $this->assertSame(['first' => 1, 'second' => 2, 'third' => 3], $last->json('value'));
+        $this->assertSame(['first' => 1, 'second' => 2, 'third' => 3], ApiTestCase::withoutTags($last->json('value')));
     }
 
     public function test_a_setting_that_is_a_single_value_is_refused_as_not_structured(): void

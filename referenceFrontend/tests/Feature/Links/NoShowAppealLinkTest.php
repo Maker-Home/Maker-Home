@@ -125,7 +125,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
 
         $this->holdToken();
-        $this->scriptPage(['appeal' => ['id' => A::id('appeal'), 'status' => 'pending']]);
+        $this->scriptPage(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'status' => 'pending']]);
         $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
     }
 
@@ -156,7 +156,8 @@ final class NoShowAppealLinkTest extends PortalTestCase
     private function scriptPage(array $noShow = []): void
     {
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [
-            'id' => $this->registrationId, 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
+            'id' => $this->registrationId,
+            'etag' => '"r5e0c667e0efc4c2a33df76be87374593"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
@@ -182,8 +183,9 @@ final class NoShowAppealLinkTest extends PortalTestCase
     private static function appeal(): array
     {
         return [
-            'id' => A::id('appeal'), 'person' => A::personSummary('signedIn', 'Sample Member'),
-            'registration' => ['id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'id' => A::id('appeal'),
+            'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'person' => A::personSummary('signedIn', 'Sample Member'),
+            'registration' => ['id' => A::id('missed'), 'etag' => '"r655426dd4c0cc389d880ecd084341554"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

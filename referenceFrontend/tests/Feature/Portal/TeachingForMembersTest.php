@@ -65,7 +65,8 @@ final class TeachingForMembersTest extends PortalTestCase
     private static function course(string $word, string $name, array $yours = [], array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => "Learn the basics.\nBring closed shoes.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'id' => A::id($word),
+            'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\nBring closed shoes.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'waiverAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
@@ -87,7 +88,8 @@ final class TeachingForMembersTest extends PortalTestCase
     private function application(string $word, string $courseWord, string $courseName): array
     {
         return [
-            'id' => A::id($word), 'person' => A::personSummary('signedIn', 'Sample Member'), 'course' => ['id' => A::id($courseWord), 'name' => $courseName],
+            'id' => A::id($word),
+            'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'course' => ['id' => A::id($courseWord), 'etag' => '"r97a8cdfdd779d9caadbc58e928407c6e"', 'name' => $courseName],
             'note' => 'I build furniture at home.', 'status' => 'open',
             'createdAt' => $this->now->modify('-2 days')->format(C::MOMENT), 'endedAt' => null,
         ];
@@ -134,7 +136,7 @@ final class TeachingForMembersTest extends PortalTestCase
     public function test_a_member_who_teaches_nothing_sees_about_teaching_the_courses_and_their_applications_in_order_and_no_classes(): void
     {
         $this->signIn(aboutTeaching: "Share what you know.\nInstructors are paid for each class.\n");
-        $this->scriptPage([self::course('wood', 'Woodshop basics', [], ['categories' => [['id' => A::id('cat'), 'name' => 'Woodworking']]])], [$this->application('mine', 'laser', 'Laser cutting')]);
+        $this->scriptPage([self::course('wood', 'Woodshop basics', [], ['categories' => [['id' => A::id('cat'), 'etag' => '"r0af776dbd07d42d9bb33861319515699"', 'name' => 'Woodworking']]])], [$this->application('mine', 'laser', 'Laser cutting')]);
 
         $page = $this->get('/portal/teaching')->assertOk();
 
@@ -202,7 +204,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertStringContainsString('Withdraw your application?', $card);
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowTeaching::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
 
-        $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, [...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
+        $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
         $this->delete('/portal/teaching/applications/'.A::id('mine'))->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine')));
         $this->api->forgetAnswers();

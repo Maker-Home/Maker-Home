@@ -95,7 +95,7 @@ final class OnboardingCardTest extends PortalTestCase
     public function test_with_a_card_the_step_is_done_and_says_when_and_by_whom_the_newest_was_assigned(): void
     {
         $this->scriptPage([
-            self::card('green', 'Green fob', $this->today('10:05'), ['assignedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin']]),
+            self::card('green', 'Green fob', $this->today('10:05'), ['assignedBy' => ['id' => A::id('admin'), 'etag' => '"r7450253b96711b1af3e5f726217bd8af"', 'name' => 'Sample Admin']]),
             self::card('blue', 'Blue fob', $this->now->modify('-3 days')->format('Y-m-d\TH:i:s\Z')),
         ]);
 
@@ -156,7 +156,7 @@ final class OnboardingCardTest extends PortalTestCase
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
         $this->assertArrayNotHasKey('Idempotency-Key', $sent[0]['headers']);
-        $this->scriptPage([self::card('green', 'Green fob', $this->today('11:50'), ['assignedBy' => ['id' => $this->personId, 'name' => 'Sample Member']])]);
+        $this->scriptPage([self::card('green', 'Green fob', $this->today('11:50'), ['assignedBy' => ['id' => $this->personId, 'etag' => '"r581ab69309ab161e684abe047d45f8de"', 'name' => 'Sample Member']])]);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="stepCardLine">Card assigned at 11:50 by Sample Member</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.OnboardingWords::CARD_ASSIGNED.'</div>', $html);
@@ -289,6 +289,6 @@ final class OnboardingCardTest extends PortalTestCase
      */
     private static function card(string $word, string $name, string $assignedAt, array $fields = []): array
     {
-        return ['id' => A::id($word), 'personId' => self::NEW_MEMBER, 'name' => $name, 'assignedAt' => $assignedAt, 'unassignedAt' => null, 'assignedBy' => null, ...$fields];
+        return ['id' => A::id($word), 'etag' => '"rdbac3acd2d5c5704b22fcbb81f697103"', 'personId' => self::NEW_MEMBER, 'name' => $name, 'assignedAt' => $assignedAt, 'unassignedAt' => null, 'assignedBy' => null, ...$fields];
     }
 }

@@ -14,6 +14,7 @@ final readonly class TimeEntry
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $eventId  The class.
      * @param  string  $meetingId  The meeting.
      * @param  TimeEntryInstructor  $instructor  Who taught it.
@@ -24,6 +25,7 @@ final readonly class TimeEntry
      * @param  TimeEntryCorrection|null  $correction  The last correction of the times; null where none was made.
      */
     public function __construct(
+        public string $etag,
         public string $eventId,
         public string $meetingId,
         public TimeEntryInstructor $instructor,
@@ -44,6 +46,7 @@ final readonly class TimeEntry
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             meetingId: Decode::asString(Decode::field($data, 'meetingId')),
             instructor: TimeEntryInstructor::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
@@ -63,6 +66,7 @@ final readonly class TimeEntry
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['eventId'] = $this->eventId;
         $fields['meetingId'] = $this->meetingId;
         $fields['instructor'] = $this->instructor->toArray();

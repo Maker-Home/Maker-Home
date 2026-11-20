@@ -14,12 +14,14 @@ final readonly class OwnSecondFactors
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  list<AuthenticatorApp>  $authenticators  The authenticator apps, the oldest first.
      * @param  list<ListedPasskey>  $passkeys  The passkeys and security keys, the oldest first, whatever address each belongs to.
      * @param  int  $unusedRecoveryCodes  How many of the person's recovery codes are still unused; 0 for a person with no second factor.
      * @param  bool  $setUpDue  Whether the person holds a role or teaches a class and has no second factor, so their role's powers, or what they may do for their class, start only once one is set up.
      */
     public function __construct(
+        public string $etag,
         public array $authenticators,
         public array $passkeys,
         public int $unusedRecoveryCodes,
@@ -36,6 +38,7 @@ final readonly class OwnSecondFactors
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             authenticators: array_map(static fn (mixed $item): AuthenticatorApp => AuthenticatorApp::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'authenticators'))),
             passkeys: array_map(static fn (mixed $item): ListedPasskey => ListedPasskey::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'passkeys'))),
             unusedRecoveryCodes: Decode::asInt(Decode::field($data, 'unusedRecoveryCodes')),
@@ -51,6 +54,7 @@ final readonly class OwnSecondFactors
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['authenticators'] = array_map(static fn (AuthenticatorApp $item): array => $item->toArray(), $this->authenticators);
         $fields['passkeys'] = array_map(static fn (ListedPasskey $item): array => $item->toArray(), $this->passkeys);
         $fields['unusedRecoveryCodes'] = $this->unusedRecoveryCodes;

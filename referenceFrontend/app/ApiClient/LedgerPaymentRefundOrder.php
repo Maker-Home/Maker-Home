@@ -15,12 +15,14 @@ final readonly class LedgerPaymentRefundOrder
      * The fields, as the contract names them.
      *
      * @param  string  $id  The order's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PaymentReportsRefundState|string  $state  Where it stands now: waiting for its confirmation, or confirmed and not yet settled at the payment company.
      * @param  Money  $amount  What goes back in all, tax included.
      * @param  \DateTimeImmutable  $orderedAt  When it was ordered.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PaymentReportsRefundState|string $state,
         public Money $amount,
         public \DateTimeImmutable $orderedAt,
@@ -37,6 +39,7 @@ final readonly class LedgerPaymentRefundOrder
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             state: Decode::caseOrValue(PaymentReportsRefundState::class, Decode::asString(Decode::field($data, 'state'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             orderedAt: Decode::asMoment(Decode::field($data, 'orderedAt')),
@@ -52,6 +55,7 @@ final readonly class LedgerPaymentRefundOrder
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['state'] = ($this->state instanceof PaymentReportsRefundState ? $this->state->value : $this->state);
         $fields['amount'] = $this->amount->toArray();
         $fields['orderedAt'] = Decode::moment($this->orderedAt);

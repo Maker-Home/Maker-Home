@@ -177,6 +177,6 @@ final class TabletSigningTest extends SigningTestCase
      */
     private function code(): array
     {
-        return ['id' => $this->requestId, 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + 600, 'eventId' => A::id(self::CLASS_WORD), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
+        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + 600, 'eventId' => A::id(self::CLASS_WORD), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
     }
 }

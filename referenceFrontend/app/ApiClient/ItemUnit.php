@@ -15,6 +15,7 @@ final readonly class ItemUnit
      * The fields, as the contract names them.
      *
      * @param  string  $id  The unit's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $itemId  The id of its item.
      * @param  string  $number  Its number, its own within the item among the units not retired, compared without regard to case.
      * @param  string  $location  Where it is.
@@ -25,6 +26,7 @@ final readonly class ItemUnit
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $itemId,
         public string $number,
         public string $location,
@@ -45,6 +47,7 @@ final readonly class ItemUnit
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             itemId: Decode::asString(Decode::field($data, 'itemId')),
             number: Decode::asString(Decode::field($data, 'number')),
             location: Decode::asString(Decode::field($data, 'location')),
@@ -64,6 +67,7 @@ final readonly class ItemUnit
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['itemId'] = $this->itemId;
         $fields['number'] = $this->number;
         $fields['location'] = $this->location;

@@ -24,6 +24,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
+use Tests\ApiTestCase;
 use Tests\Support\Api\Operations\SampleAnswer;
 use Tests\Support\Api\Operations\SampleChange;
 use Tests\Support\Api\RecordingFieldsShown;
@@ -56,7 +57,7 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($change, $this->caller);
 
-        $this->assertEquals(['sample' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], 'run' => 2, 'transactionLevel' => 1], $fields);
+        $this->assertEquals(['sample' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], 'run' => 2, 'transactionLevel' => 1], ApiTestCase::withoutTags($fields));
         $this->assertInstanceOf(\stdClass::class, $fields['sample']);
     }
 
@@ -64,7 +65,7 @@ final class AnswerWriterTest extends TestCase
     {
         $fields = (new AnswerWriter($this->permissions))->fields(new SampleAnswer($this->subject, 'Sample Person', 'a day', null), Caller::nobody());
 
-        $this->assertSame([], $fields);
+        $this->assertSame([], ApiTestCase::withoutTags($fields));
     }
 
     public function test_values_take_their_api_form(): void
@@ -82,7 +83,7 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
 
-        $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'payLink'], 'id' => PublicId::fromBits(str_repeat("\4", 16))->value], $fields);
+        $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'payLink'], 'id' => PublicId::fromBits(str_repeat("\4", 16))->value], ApiTestCase::withoutTags($fields));
     }
 
     public function test_a_person_record_with_a_field_that_has_no_visibility_class_is_refused(): void
@@ -140,8 +141,8 @@ final class AnswerWriterTest extends TestCase
         };
         $writer = new AnswerWriter($this->permissions);
 
-        $this->assertSame(['name' => 'kept', 'held' => ['one', 'two']], $writer->fields($record, $this->caller));
-        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], $writer->fields(new Page([$record], null), $this->caller));
+        $this->assertSame(['name' => 'kept', 'held' => ['one', 'two']], ApiTestCase::withoutTags($writer->fields($record, $this->caller)));
+        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], ApiTestCase::withoutTags($writer->fields(new Page([$record], null), $this->caller)));
     }
 
     public function test_a_field_read_alone_left_null_is_left_out_of_a_row_and_is_a_mistake_anywhere_else(): void
@@ -160,7 +161,7 @@ final class AnswerWriterTest extends TestCase
         };
         $writer = new AnswerWriter($this->permissions);
 
-        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], $writer->fields(new Page([$row], null), $this->caller));
+        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], ApiTestCase::withoutTags($writer->fields(new Page([$row], null), $this->caller)));
         $this->expectException(\LogicException::class);
         $writer->fields($row, $this->caller);
     }
@@ -171,7 +172,7 @@ final class AnswerWriterTest extends TestCase
         $this->caller->keepOn($request);
         $written = (new AnswerWriter($this->permissions))->write(new SampleAnswer($this->subject, 'Sample Person', 'a day', null), $request);
 
-        $this->assertSame('{}', $written->getContent());
+        $this->assertEquals(new \stdClass, ApiTestCase::withoutTags(json_decode((string) $written->getContent(), false, 8, JSON_THROW_ON_ERROR)));
     }
 
     public function test_a_refusal_is_the_one_envelope_and_null_is_no_content(): void
@@ -205,7 +206,7 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($list, $this->caller);
 
-        $this->assertEquals(['items' => [(object) ['person' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person'], 'note' => 'kept']]], $fields);
+        $this->assertEquals(['items' => [(object) ['person' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person'], 'note' => 'kept']]], ApiTestCase::withoutTags($fields));
     }
 
     public function test_a_whole_answer_whose_required_person_the_caller_may_not_name_is_not_found(): void
@@ -232,7 +233,7 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
 
-        $this->assertSame(['kept' => 'yes'], $fields);
+        $this->assertSame(['kept' => 'yes'], ApiTestCase::withoutTags($fields));
     }
 
     public function test_a_nullable_field_that_holds_a_record_not_given_is_answered_empty(): void
@@ -247,7 +248,7 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
 
-        $this->assertSame(['takenBy' => null, 'kept' => 'yes'], $fields);
+        $this->assertSame(['takenBy' => null, 'kept' => 'yes'], ApiTestCase::withoutTags($fields));
     }
 
     public function test_a_required_field_that_holds_a_record_not_given_makes_the_whole_answer_not_found(): void
@@ -326,10 +327,10 @@ final class AnswerWriterTest extends TestCase
         $request = Request::create('/');
         $other->keepOn($request);
 
-        $this->assertSame(['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], $writer->fields($answer, $this->caller));
-        $this->assertSame([], $writer->fields($answer, $other));
-        $this->assertSame(['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], $writer->fields($answer, $this->caller));
-        $this->assertSame('{}', $writer->write($answer, $request)->getContent());
+        $this->assertSame(['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], ApiTestCase::withoutTags($writer->fields($answer, $this->caller)));
+        $this->assertSame([], ApiTestCase::withoutTags($writer->fields($answer, $other)));
+        $this->assertSame(['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], ApiTestCase::withoutTags($writer->fields($answer, $this->caller)));
+        $this->assertEquals(new \stdClass, ApiTestCase::withoutTags(json_decode((string) $writer->write($answer, $request)->getContent(), false, 8, JSON_THROW_ON_ERROR)));
     }
 
     /**

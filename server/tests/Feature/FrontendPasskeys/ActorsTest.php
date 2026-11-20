@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendPasskeys;
 
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -30,6 +31,6 @@ final class ActorsTest extends FrontendPasskeysTestCase
         $this->assertSame([
             ['action' => 'created', ...$by, 'operation_id' => 'registerPasskey', ...$vouched],
             ['action' => 'deleted', ...$by, 'operation_id' => 'removePasskey', ...$vouched],
-        ], $entries);
+        ], ApiTestCase::withoutTags($entries));
     }
 }

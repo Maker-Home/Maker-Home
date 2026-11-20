@@ -45,7 +45,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $found = $this->search($at['event'], 'pat', $at['teacher'])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
         $this->assertSame(['Pat Adams', 'Pat Brook', 'Pat Ellis', AccessWords::shortName($long->display_name), 'Pat Moss'], array_column((array) $found->json('items'), 'name'), 'By name, the long one shortened.');
-        $this->assertSame(['registrationId', 'name'], array_keys((array) $found->json('items.0')));
+        $this->assertSame(['etag', 'registrationId', 'name'], array_keys((array) $found->json('items.0')));
         $this->assertSame([], $this->search($at['event'], 'unregistered', $at['teacher'])->assertStatus(200)->json('items'), 'A person not registered is not found.');
     }
 

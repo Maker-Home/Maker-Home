@@ -14,10 +14,12 @@ final readonly class CourseInstructor
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $person  The instructor.
      * @param  bool  $active  Whether they are active for the course.
      */
     public function __construct(
+        public string $etag,
         public PersonSummary $person,
         public bool $active,
     ) {}
@@ -32,6 +34,7 @@ final readonly class CourseInstructor
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             active: Decode::asBool(Decode::field($data, 'active')),
         );
@@ -45,6 +48,7 @@ final readonly class CourseInstructor
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['active'] = $this->active;
 

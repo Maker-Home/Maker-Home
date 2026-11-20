@@ -15,6 +15,7 @@ use App\Services\Events\EventBook;
 use App\Services\Hooks\OutboxHookAnnouncer;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The admins' operations on events (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-26, EVT-28,
@@ -42,7 +43,7 @@ final class EventOperationsTest extends EventsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'listings'], array_keys((array) $response->json()));
+        $this->assertSame(['etag', 'event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'listings'], array_keys((array) $response->json()));
         $response->assertJsonPath('state', 'draft')->assertJsonPath('private', false)->assertJsonPath('event.type', 'generalEvent')->assertJsonPath('event.whoCanCome.audience', 'everyone')
             ->assertJsonPath('event.place.area.name', $area->name)->assertJsonPath('event.categories.0.name', $category->name)
             ->assertJsonPath('event.prices.member.amount', 500)->assertJsonPath('event.prices.nonmember.amount', 1500)->assertJsonPath('event.waiverAsked', true)
@@ -210,7 +211,7 @@ final class EventOperationsTest extends EventsTestCase
         $elsewhere->assertJsonPath('event.prices', ['member' => null, 'nonmember' => null, 'materialsFee' => null])->assertJsonPath('event.place', ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The parking lot']);
         $members = $this->callOperation('POST', '/api/v1/events', ['title' => 'For members', 'categoryIds' => [$category->id], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'prices' => ['nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
         $members->assertJsonPath('event.prices.nonmember', null);
-        $this->assertContains(['type' => 'membersOnly', 'words' => 'It is for members only.'], (array) $members->json('event.asks'));
+        $this->assertContains(['type' => 'membersOnly', 'words' => 'It is for members only.'], ApiTestCase::withoutTags((array) $members->json('event.asks')));
     }
 
     public function test_publishing_asks_a_whole_event_and_announces_once(): void

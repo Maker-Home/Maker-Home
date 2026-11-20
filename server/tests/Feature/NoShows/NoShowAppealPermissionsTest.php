@@ -14,6 +14,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -37,7 +38,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $refused['the events role'] = $this->appeal($missed, $this->holding(StartingRoles::EVENTS))->status();
         $refused['a reader of blocks'] = $this->appeal($missed, $this->reader())->status();
         $refused['the system admin'] = $this->appeal($missed, $this->holding(StartingRoles::SYSTEM_ADMIN))->status();
-        $this->assertSame(['another member' => 404, 'the events role' => 404, 'a reader of blocks' => 404, 'the system admin' => 404], $refused);
+        $this->assertSame(['another member' => 404, 'the events role' => 404, 'a reader of blocks' => 404, 'the system admin' => 404], ApiTestCase::withoutTags($refused));
         $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists());
 
         $this->appeal($missed, $this->signedInWithPersonalToken(person: $person)[1])->assertStatus(201);

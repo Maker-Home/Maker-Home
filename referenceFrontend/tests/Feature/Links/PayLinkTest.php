@@ -56,7 +56,7 @@ final class PayLinkTest extends CheckoutTestCase
     {
         $line = static fn (string $invoice, string $line, int $amount): array => ['invoiceId' => A::id($invoice), 'lineId' => A::id($line), 'words' => 'Monthly membership', 'owed' => ['amount' => $amount, 'currency' => 'USD']];
 
-        return ['id' => $this->caseId, 'payer' => A::personSummary('payer', 'Name Never Shown'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership',
+        return ['id' => $this->caseId, 'etag' => '"rf152edb238471e88fd7decdb8363481d"', 'payer' => A::personSummary('payer', 'Name Never Shown'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership',
             'cause' => 'tryAgainLater', 'standing' => $owed > 0 ? 'waitingOnMember' : 'recovered', 'openedAt' => A::MOMENT, 'dueOn' => M::DAY,
             'owed' => ['amount' => $owed, 'currency' => 'USD'],
             'lines' => [$line('invoiceOne', 'lineOne', 1500), $line('invoiceOne', 'lineTwo', 500), $line('invoiceTwo', 'lineThree', 500)],
@@ -71,7 +71,7 @@ final class PayLinkTest extends CheckoutTestCase
      */
     private static function guard(string $state = 'open'): array
     {
-        return ['state' => $state, 'challenge' => $state === 'challenged' ? ['challengeId' => 'challengeOne', 'parameters' => ['siteKey' => 'sample']] : null,
+        return ['etag' => '"r4aacb0d7ced87733082095caed794c85"', 'state' => $state, 'challenge' => $state === 'challenged' ? ['challengeId' => 'challengeOne', 'parameters' => ['siteKey' => 'sample']] : null,
             'pausedAt' => $state === 'paused' ? A::MOMENT : null, 'pauseCause' => $state === 'paused' ? 'byHand' : null];
     }
 

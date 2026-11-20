@@ -15,6 +15,7 @@ final readonly class Report
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name.
      * @param  string  $description  What it shows.
      * @param  list<ReportNumberDefinition>  $numbers  The definition of every thing it counts or shows.
@@ -31,6 +32,7 @@ final readonly class Report
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public string $name,
         public string $description,
         public array $numbers,
@@ -57,6 +59,7 @@ final readonly class Report
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
             numbers: array_map(static fn (mixed $item): ReportNumberDefinition => ReportNumberDefinition::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'numbers'))),
@@ -82,6 +85,7 @@ final readonly class Report
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
         $fields['numbers'] = array_map(static fn (ReportNumberDefinition $item): array => $item->toArray(), $this->numbers);

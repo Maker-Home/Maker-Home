@@ -98,7 +98,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $guardian = static fn (string $id, string $name, bool $counts, string $at): array => [...self::signature($id, 'portal', 2, false, $at), 'guardianPersonId' => self::GUARDIAN,
             'signer' => 'guardian', 'nameAsSigned' => $name, 'counts' => $counts];
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Child', ...self::agreementsIncluded([
-            [...self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [$guardian(A::id('newer'), 'Newer Guardian', false, self::at('-1 day')), $guardian(A::id('older'), 'Jane Sample', true, self::at('-2 days'))]),
+            ['etag' => '"r34a8401f1c9fcd06321241c1f6430084"', ...self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [$guardian(A::id('newer'), 'Newer Guardian', false, self::at('-1 day')), $guardian(A::id('older'), 'Jane Sample', true, self::at('-2 days'))]),
                 'stillToSign' => ['person'], 'signers' => ['person', 'guardian']],
         ])]));
 
@@ -146,8 +146,8 @@ final class PersonAgreementsTest extends AdminTestCase
     public function test_the_form_offers_the_agreements_the_guardians_and_a_file_and_carries_an_idempotency_key(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementRecordPaper);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Child', 'guardians' => [['id' => self::GUARDIAN, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]],
-            ...self::agreementsIncluded([[...self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, []), 'stillToSign' => ['person', 'guardian'], 'signers' => ['person', 'guardian']]])]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Child', 'guardians' => [['id' => self::GUARDIAN, 'etag' => '"r78a134a030ce08c14522a48f573bf796"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]],
+            ...self::agreementsIncluded([['etag' => '"r7dd1d04ff8fca677e8f81de3634318a9"', ...self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, []), 'stillToSign' => ['person', 'guardian'], 'signers' => ['person', 'guardian']]])]));
         $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3), self::agreement('toolRulesxxxxxxxxxxxxx', 'Tool rules', 1)]));
 
         $form = $this->get(self::FORM)->assertOk();
@@ -213,7 +213,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $second = A::id('guardiansSignature');
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [
             self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')),
-            [...self::signature($second, 'paper', 2, false, self::at('-1 day')), 'guardianPersonId' => self::GUARDIAN, 'signer' => 'guardian'],
+            ['etag' => '"rd740b9f51f35d5310e74ee33b41b6422"', ...self::signature($second, 'paper', 2, false, self::at('-1 day')), 'guardianPersonId' => self::GUARDIAN, 'signer' => 'guardian'],
         ]]);
         foreach ([self::UNSCANNED, $second] as $id) {
             $this->api->answer('PUT', '/api/v1/agreementSignatures/'.$id.'/scan', 200, ['agreementSignatureId' => $id, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')]);
@@ -386,7 +386,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function line(string $key, string $name, bool $current, array $signatures): array
     {
-        return ['personId' => self::OTHER, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null,
+        return ['etag' => '"r7479869119d144776b5010d31c480b36"', 'personId' => self::OTHER, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null,
             'signatures' => array_map(static fn (array $signature): array => [...$signature, 'documentId' => $key], $signatures)];
     }
 
@@ -402,7 +402,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function signature(string $id, string $place, int $version, bool $hasScan, string $signedAt): array
     {
-        return ['id' => $id, 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $version, 'guardianPersonId' => null, 'signer' => 'person',
+        return ['id' => $id, 'etag' => '"rc1e67c89a8a2066d39d4819883bf6c84"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $version, 'guardianPersonId' => null, 'signer' => 'person',
             'place' => $place, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan, 'counts' => true];
     }
 
@@ -416,7 +416,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function agreement(string $key, string $name, int $version): array
     {
-        return ['id' => $key, 'title' => $name, 'version' => $version, 'changedAt' => self::at('-30 days'), 'audience' => null, 'inMenu' => false,
+        return ['id' => $key, 'etag' => '"r1336f2dd7274d2a280f4b3adcdc47b8a"', 'title' => $name, 'version' => $version, 'changedAt' => self::at('-30 days'), 'audience' => null, 'inMenu' => false,
             'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'yours' => ['mayChange' => false]];
     }
 

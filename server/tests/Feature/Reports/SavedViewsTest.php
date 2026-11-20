@@ -10,6 +10,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Reports\ReportOrderColumns;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Saved views (docs/design.md REP-3): a person's own named sets of a report's parameters, group and
@@ -27,13 +28,13 @@ final class SavedViewsTest extends ReportsTestCase
         $made = $this->callOperation('POST', '/api/v1/savedViews', $body, [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $this->assertAnswersAsDeclared($made);
         $viewId = (string) $made->json('id');
-        $this->assertSame([['standing' => 'good'], null, true], [$made->json('parameters'), $made->json('sort'), $made->json('shared')], 'A view is shared to start with.');
+        $this->assertSame([['standing' => 'good'], null, true], ApiTestCase::withoutTags([$made->json('parameters'), $made->json('sort'), $made->json('shared')]), 'A view is shared to start with.');
 
         $listed = $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $owner)->assertStatus(200);
         $this->assertAnswersAsDeclared($listed);
         $this->assertSame([$viewId], array_column((array) $listed->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $other)->assertStatus(200)->json('items'));
-        $this->assertSame(['mayChange' => false], $this->yoursGiven($other)[$viewId] ?? null, 'Shared, it is listed to another who may open its list, who may not change it.');
+        $this->assertSame(['mayChange' => false], ApiTestCase::withoutTags($this->yoursGiven($other)[$viewId] ?? null), 'Shared, it is listed to another who may open its list, who may not change it.');
 
         $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $other)->assertStatus(403);

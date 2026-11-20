@@ -33,7 +33,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 final class ImportSettlingTest extends ImportsTestCase
 {
     /** The fields of a link answered. */
-    private const array LINK_FIELDS = ['id', 'pluginId', 'sourceReference', 'personId'];
+    private const array LINK_FIELDS = ['id', 'etag', 'pluginId', 'sourceReference', 'personId'];
 
     public function test_a_record_not_placed_is_linked_to_a_person_by_hand_and_the_run_says_it_is_settled(): void
     {

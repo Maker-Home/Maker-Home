@@ -14,6 +14,7 @@ final readonly class NotificationPreference
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      * @param  list<Channel|string>  $channels  The channels the notification may go on, in its own order.
      * @param  bool  $canBeTurnedOff  Whether the person may switch it off entirely; where not, at least one channel stays on (NTF-3).
@@ -23,6 +24,7 @@ final readonly class NotificationPreference
      * @param  list<Channel|string>  $chosenChannels  The channels they want it on, in the order they want them tried; empty where it is not wanted.
      */
     public function __construct(
+        public string $etag,
         public string $notificationKey,
         public array $channels,
         public bool $canBeTurnedOff,
@@ -42,6 +44,7 @@ final readonly class NotificationPreference
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             notificationKey: Decode::asString(Decode::field($data, 'notificationKey')),
             channels: array_map(static fn (mixed $item): Channel|string => Decode::caseOrValue(Channel::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
             canBeTurnedOff: Decode::asBool(Decode::field($data, 'canBeTurnedOff')),
@@ -60,6 +63,7 @@ final readonly class NotificationPreference
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['notificationKey'] = $this->notificationKey;
         $fields['channels'] = array_map(static fn (Channel|string $item): string => ($item instanceof Channel ? $item->value : $item), $this->channels);
         $fields['canBeTurnedOff'] = $this->canBeTurnedOff;

@@ -15,6 +15,7 @@ final readonly class ProfileField
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key, which names it in a path and never changes.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name.
      * @param  ProfileFieldVisibility|string  $visibility  Who sees a person's value of it.
      * @param  bool  $inDirectory  Whether a member may choose to show their value in the directory, and be found by it there.
@@ -23,6 +24,7 @@ final readonly class ProfileField
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public string $name,
         public ProfileFieldVisibility|string $visibility,
         public bool $inDirectory,
@@ -41,6 +43,7 @@ final readonly class ProfileField
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             visibility: Decode::caseOrValue(ProfileFieldVisibility::class, Decode::asString(Decode::field($data, 'visibility'))),
             inDirectory: Decode::asBool(Decode::field($data, 'inDirectory')),
@@ -58,6 +61,7 @@ final readonly class ProfileField
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['visibility'] = ($this->visibility instanceof ProfileFieldVisibility ? $this->visibility->value : $this->visibility);
         $fields['inDirectory'] = $this->inDirectory;

@@ -116,6 +116,7 @@ final class EventPageTest extends PortalTestCase
     public function test_an_event_nobody_registers_for_says_just_come_in_place_of_the_sides(): void
     {
         $this->scriptEvent([
+            'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
             'type' => 'generalEvent', 'course' => null, 'title' => 'Open night',
             'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
@@ -134,6 +135,7 @@ final class EventPageTest extends PortalTestCase
     public function test_an_event_whose_sign_up_is_elsewhere_says_so_draws_its_place_as_plain_text_and_says_nothing_of_coming_along(): void
     {
         $this->scriptEvent([
+            'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
             'type' => 'generalEvent', 'course' => null,
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>parking</b> lot'],
             'registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
@@ -196,7 +198,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_class_with_one_instructor_names_them_as_a_fact_that_is_no_link(): void
     {
-        $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
+        $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'hasPhoto' => false]]]);
         $one = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#Location</dt>.*Instructor</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>#s', $one);
         $this->assertStringNotContainsString('<a ', $one);
@@ -213,7 +215,7 @@ final class EventPageTest extends PortalTestCase
     public function test_a_class_with_several_instructors_names_each_in_the_order_answered_with_the_photo_each_gave_to_a_member_signed_in(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'name' => 'Blake Example', 'hasPhoto' => true], ['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
+        $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'etag' => '"rc5ac0e12db84d3db7672d27d29737f76"', 'name' => 'Blake Example', 'hasPhoto' => true], ['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'hasPhoto' => false]]]);
 
         $response = $this->get($this->path());
         self::assertPortalPage($response);
@@ -256,7 +258,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_class_that_requires_certifications_names_them_under_the_price(): void
     {
-        $this->scriptEvent(['requiredCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'name' => 'Shop safety']]]);
+        $this->scriptEvent(['requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"rd0dd2ff8707ec7d1fad1ad247fde7783"', 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'etag' => '"r2b933e5f8427ca776c6a806755b4298b"', 'name' => 'Shop safety']]]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
@@ -266,8 +268,8 @@ final class EventPageTest extends PortalTestCase
     public function test_a_class_that_grants_certifications_names_them_beside_what_it_requires(): void
     {
         $this->scriptEvent([
-            'requiredCertifications' => [['id' => A::id('shop'), 'name' => 'Shop safety']],
-            'grantedCertifications' => [['id' => A::id('router'), 'name' => 'Router table'], ['id' => A::id('saw'), 'name' => 'Table saw']],
+            'requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r2b933e5f8427ca776c6a806755b4298b"', 'name' => 'Shop safety']],
+            'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r7355b044e52eec799bbb2bcdfd2798c2"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"r53579aa8c13513f50c857f7a1b1fd17b"', 'name' => 'Table saw']],
         ]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
@@ -325,7 +327,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_an_event_for_members_leads_its_side_for_joining_with_the_reasons_to_join_each_line_kept_and_no_markup_read(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, [...A::organization(), 'reasonsToJoin' => "Tools for <b>members</b>.\nClasses & people who build things."]);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rcec3e7e5121761884b030c96ab7fac6e"', ...A::organization(), 'reasonsToJoin' => "Tools for <b>members</b>.\nClasses & people who build things."]);
         $this->scriptMembersEvent();
         $this->scriptPlans();
 
@@ -478,13 +480,14 @@ final class EventPageTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::given([
             'id' => $this->eventId,
+            'etag' => '"r2f18bab9c605557394ba5a31c6f580e0"',
             'title' => 'Sample class',
             'description' => "Three hours at the bench.\n\nBring closed shoes.",
             'type' => 'class',
-            'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
-            'categories' => [['id' => A::id('category'), 'name' => 'Sample category']],
+            'course' => ['id' => A::id('course'), 'etag' => '"rabd89cca13daa1fe9d645a6102a7bca7"', 'name' => 'Sample course'],
+            'categories' => [['id' => A::id('category'), 'etag' => '"r18bdf7b2ac4692446d3460d7555b362b"', 'name' => 'Sample category']],
             'audience' => 'everyone',
-            'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'name' => 'Area one'], 'address' => null, 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"r2333a69a7152af103834a4e005f9a5a5"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting($starts, $starts->addHours(3))],
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
@@ -515,6 +518,7 @@ final class EventPageTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(18, 30);
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, [
             'id' => $this->eventId,
+            'etag' => '"r2f18bab9c605557394ba5a31c6f580e0"',
             'title' => 'Members night',
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'meetings' => [self::meeting($starts, $starts->addMinutes(150))],
@@ -530,7 +534,7 @@ final class EventPageTest extends PortalTestCase
      */
     private function scriptPlans(): void
     {
-        $plan = static fn (string $word, string $name, int $amount, string $term, array $fields = []): array => ['id' => A::id($word), 'name' => $name, 'price' => C::money($amount), 'term' => $term,
+        $plan = static fn (string $word, string $name, int $amount, string $term, array $fields = []): array => ['id' => A::id($word), 'etag' => '"re7ef7214c2083c039ef8874c8bc53da5"', 'name' => $name, 'price' => C::money($amount), 'term' => $term,
             'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([
             $plan('monthlyPlan', 'Sample monthly plan', 5000, 'monthly'),
@@ -557,7 +561,7 @@ final class EventPageTest extends PortalTestCase
      */
     private static function meeting(CarbonImmutable $starts, CarbonImmutable $ends): array
     {
-        return ['id' => A::id('meeting'.$starts->format('U')), 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $ends->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')];
+        return ['id' => A::id('meeting'.$starts->format('U')), 'etag' => '"r4f395730fb2463767ab4a4a7cf79d8a4"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $ends->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')];
     }
 
     /**

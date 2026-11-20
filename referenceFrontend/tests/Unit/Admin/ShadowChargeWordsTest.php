@@ -39,9 +39,9 @@ final class ShadowChargeWordsTest extends TestCase
     {
         $money = new Money(5000, 'USD');
         $charged = new ShadowChargeCharged('invoice', '2030-01-15', $money, new Money(0, 'USD'), $money, $money);
-        $payer = new PersonSummary('payer', 'Sample Payer');
+        $payer = new PersonSummary('payer', '"r2dfc9061060874e957332d86a551fa57"', 'Sample Payer');
 
-        $this->assertSame('Matches', ShadowChargeWords::noDifference(new ShadowCharge('row', '2030-01-15', $payer, 'membership', null, $charged, [])));
-        $this->assertSame('None yet', ShadowChargeWords::noDifference(new ShadowCharge('row', '2030-01-15', $payer, 'membership', null, null, [])));
+        $this->assertSame('Matches', ShadowChargeWords::noDifference(new ShadowCharge('row', '"r40e3671cfeba03a73f8f1af9d9c04948"', '2030-01-15', $payer, 'membership', null, $charged, [])));
+        $this->assertSame('None yet', ShadowChargeWords::noDifference(new ShadowCharge('row', '"r40e3671cfeba03a73f8f1af9d9c04948"', '2030-01-15', $payer, 'membership', null, null, [])));
     }
 }

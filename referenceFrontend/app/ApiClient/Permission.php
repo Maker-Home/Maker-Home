@@ -15,6 +15,7 @@ final readonly class Permission
      * The fields, as the contract names them.
      *
      * @param  string  $key  The permission.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Area|string  $area  Its area.
      * @param  CatalogueLevel|string  $level  Its level, or that it stands apart, or none.
      * @param  list<Relationship|string>  $relationships  The relationships to a record through which a person holds it for that record.
@@ -24,6 +25,7 @@ final readonly class Permission
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public Area|string $area,
         public CatalogueLevel|string $level,
         public array $relationships,
@@ -43,6 +45,7 @@ final readonly class Permission
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             area: Decode::caseOrValue(Area::class, Decode::asString(Decode::field($data, 'area'))),
             level: Decode::caseOrValue(CatalogueLevel::class, Decode::asString(Decode::field($data, 'level'))),
             relationships: array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'relationships'))),
@@ -61,6 +64,7 @@ final readonly class Permission
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['area'] = ($this->area instanceof Area ? $this->area->value : $this->area);
         $fields['level'] = ($this->level instanceof CatalogueLevel ? $this->level->value : $this->level);
         $fields['relationships'] = array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationships);

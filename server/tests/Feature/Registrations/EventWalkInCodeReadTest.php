@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * What the read of an event walk-in code gives of its event (docs/design.md EVT-40, EVT-2, EVT-3): while
@@ -57,10 +58,10 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
             foreach ($callers as $who => $as) {
                 $read = $this->readAs($code, $as);
                 $this->assertWhole($read, $event, "{$which}, {$who}");
-                $this->assertSame(['amount' => $expected[$who], 'currency' => self::CURRENCY], $read->json('price'), "{$which}, {$who}");
+                $this->assertSame(['amount' => $expected[$who], 'currency' => self::CURRENCY], ApiTestCase::withoutTags($read->json('price')), "{$which}, {$who}");
             }
         }
-        $this->assertSame(['amount' => 0, 'currency' => self::CURRENCY], $this->readAs($this->code($this->openClass(nonmember: 0, member: 0)), [])->assertJsonPath('event.id', fn (string $id): bool => $id !== '')->json('price'), 'A free seat costs nothing, said as 0.');
+        $this->assertSame(['amount' => 0, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($this->readAs($this->code($this->openClass(nonmember: 0, member: 0)), [])->assertJsonPath('event.id', fn (string $id): bool => $id !== '')->json('price')), 'A free seat costs nothing, said as 0.');
     }
 
     #[Group('slow')]
@@ -100,7 +101,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
                 $expected = $seat + $fee + self::taxOn($seat, in_array(InvoiceLineType::ClassSeat, $types, true)) + self::taxOn($fee, in_array(InvoiceLineType::MaterialsFee, $types, true));
                 $as = $person === null ? [] : $this->signedIn(person: $person)[1];
                 $price = $this->readAs($this->code($event), $as)->json('price');
-                $this->assertSame(['amount' => $expected, 'currency' => self::CURRENCY], $price, "{$what}: the read");
+                $this->assertSame(['amount' => $expected, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($price), "{$what}: the read");
                 $opened = $this->answered($this->buyWith($event, $this->code($event), $person), 201, "{$what}: the purchase");
                 $this->assertSame($expected, $opened->json('purchase.price.total.amount'), "{$what}: the purchase totals what was read");
                 if ($person !== null) {

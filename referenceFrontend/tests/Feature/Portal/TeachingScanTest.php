@@ -124,7 +124,7 @@ final class TeachingScanTest extends PortalTestCase
         $already = self::checkInAnswer(['checkedInAt' => $this->now->setTime(11, 42)->format(C::MOMENT)]);
         $answers = [
             [201, self::checkInAnswer(), 'accepted', 'Accepted', 'Amy Arrived is checked in.'],
-            [201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]), 'warning', 'Warning', 'Amy Arrived has arrived. They can\'t be checked in until they sign the waiver.'],
+            [201, self::checkInAnswer(['etag' => '"r679982e9cef254aa2826d37104b5417a"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]), 'warning', 'Warning', 'Amy Arrived has arrived. They can\'t be checked in until they sign the waiver.'],
             [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => $already]], 'warning', 'Warning', 'Amy Arrived was already checked in at 11:42 AM.'],
             [409, A::refusal('alreadyCheckedIn', 'This person is checked in already.'), 'warning', 'Warning', 'This person is checked in already.'],
             [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]], 'refused', 'Not accepted', 'This person is not registered for this class. A seat is free.', true],
@@ -188,7 +188,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->fallback('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $outcomes = [
             [201, self::checkInAnswer()],
-            [201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])],
+            [201, self::checkInAnswer(['etag' => '"r679982e9cef254aa2826d37104b5417a"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])],
             [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => self::checkInAnswer()]]],
             [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]]],
             [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]],
@@ -265,7 +265,7 @@ final class TeachingScanTest extends PortalTestCase
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null],
-            'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r9315c6a02b97ebfaf3bc3093325b4806"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ]);
     }
 
@@ -279,7 +279,8 @@ final class TeachingScanTest extends PortalTestCase
         $id = A::id(self::CLASS_WORD);
         $this->api->answer('GET', '/api/v1/events/'.$id, 200, $this->tonight($mayTake));
         $this->api->answer('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
-            'id' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
+            'id' => A::id('amy'),
+            'etag' => '"r539e0eed3b0dc2ae0a61e82f3c9cf078"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->answer('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
@@ -296,7 +297,8 @@ final class TeachingScanTest extends PortalTestCase
         $at = CarbonImmutable::now('UTC')->setTime(11, 2)->format(C::MOMENT);
 
         return [
-            'id' => A::id('amyC'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'],
+            'id' => A::id('amyC'),
+            'etag' => '"r4d5501e908c28504310294f9f4aac6ef"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
         ];
     }

@@ -26,7 +26,7 @@ final class MembershipPeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersHouseholdManage);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, [
-            'people' => [['person' => ['id' => self::CHILD, 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'added']],
+            'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'added']],
             'invitations' => [],
         ]));
         $this->api->answer('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
@@ -44,7 +44,7 @@ final class MembershipPeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersHouseholdManage);
         $family = self::membership(self::MEMBERSHIP, [
-            'people' => [['person' => ['id' => self::CHILD, 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'linkSent']],
+            'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'linkSent']],
             'invitations' => [],
         ]);
         $page = url('/admin/memberships/'.self::MEMBERSHIP);
@@ -73,7 +73,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersHouseholdManage);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP.'/people';
         $this->api->answer('POST', $path, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Add a person.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r628285a68f5a08fb325ef568b864d460"', 'action' => 'Add a person.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $path, 200, self::membership(self::MEMBERSHIP, ['people' => [], 'invitations' => []]));
         $key = str_repeat('cd', 16);

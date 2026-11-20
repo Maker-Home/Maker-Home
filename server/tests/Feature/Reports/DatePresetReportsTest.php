@@ -19,6 +19,7 @@ use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * A list's preset of days in a saved view, a schedule and a run (docs/design.md ADM-1, REP-3, REP-5): the
@@ -72,7 +73,7 @@ final class DatePresetReportsTest extends ReportsTestCase
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$run->json('id'), null, $admin)->assertStatus(200);
 
         $bounds = ['personId' => $payer->public_id, 'raisedFrom' => self::startOf($this->monthsOn(2)), 'raisedBefore' => self::startOf($this->monthsOn(3))];
-        $this->assertSame(['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth'], $kept, 'The view keeps the preset as asked.');
+        $this->assertSame(['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth'], ApiTestCase::withoutTags($kept), 'The view keeps the preset as asked.');
         $this->assertSame([LedgerReferences::of($later->public_id)], array_column($this->rows($run), 'reference'), 'The run covers the month it is run in.');
         $this->assertSame($bounds, $run->json('parameters'));
         $this->assertSame($bounds, $read->json('parameters'), 'A run read a month later answers the bounds it covered.');
@@ -97,8 +98,8 @@ final class DatePresetReportsTest extends ReportsTestCase
         $this->assertCount(1, $sent);
         $run = $sent->first();
         $this->assertNotNull($run);
-        $this->assertSame(['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth'], $this->stored(ReportSchedule::class)->where('public_id', $made->json('id'))->firstOrFail()->parameters, 'The schedule keeps the preset as asked.');
-        $this->assertSame(['personId' => $payer->public_id, 'raisedFrom' => self::startOf($this->monthsOn(1)), 'raisedBefore' => self::startOf($this->monthsOn(2))], json_decode((string) $run->parameters, true, 16, JSON_THROW_ON_ERROR));
+        $this->assertSame(['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth'], ApiTestCase::withoutTags($this->stored(ReportSchedule::class)->where('public_id', $made->json('id'))->firstOrFail()->parameters), 'The schedule keeps the preset as asked.');
+        $this->assertSame(['personId' => $payer->public_id, 'raisedFrom' => self::startOf($this->monthsOn(1)), 'raisedBefore' => self::startOf($this->monthsOn(2))], ApiTestCase::withoutTags(json_decode((string) $run->parameters, true, 16, JSON_THROW_ON_ERROR)));
         $this->assertStringContainsString(LedgerReferences::of($ended->public_id), (string) $run->result, 'The send holds the invoice of the month just ended.');
     }
 

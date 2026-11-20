@@ -59,6 +59,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\JobQueue\WriteThingJob;
 use Tests\Support\MemoryLogger;
 
@@ -98,9 +99,9 @@ final class QueueFactsTest extends QueuesTestCase
         $this->callers->proveSecondFactor($worker['session']);
         $gone = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
 
-        $this->assertSame(['type' => 'logEntry', 'id' => $logged], $now[$logged]['record'] ?? null);
+        $this->assertSame(['type' => 'logEntry', 'id' => $logged], ApiTestCase::withoutTags($now[$logged]['record'] ?? null));
         $this->assertArrayNotHasKey($warned, $now, 'Only an error is a fault.');
-        $this->assertSame(['type' => 'pluginFault', 'id' => $fault], $now[$fault]['record'] ?? null);
+        $this->assertSame(['type' => 'pluginFault', 'id' => $fault], ApiTestCase::withoutTags($now[$fault]['record'] ?? null));
         $this->assertArrayHasKey($logged, $later);
         $this->assertArrayHasKey($fault, $later);
         $this->assertArrayNotHasKey($logged, $gone, 'Gone after the hours the setting gives.');
@@ -158,10 +159,10 @@ final class QueueFactsTest extends QueuesTestCase
 
         $counts = ['type' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => $times];
         $this->assertIsArray($seen);
-        $this->assertSame(['type' => 'securityEvent', 'id' => $id], $seen['record']);
-        $this->assertSame([...$counts, 'subject' => $subject], $seen['securityEvent']);
+        $this->assertSame(['type' => 'securityEvent', 'id' => $id], ApiTestCase::withoutTags($seen['record']));
+        $this->assertSame([...$counts, 'subject' => $subject], ApiTestCase::withoutTags($seen['securityEvent']));
         $this->assertIsArray($hidden);
-        $this->assertSame([...$counts, 'subject' => null], $hidden['securityEvent'], 'What it was counted against is for a caller who may see what is limited.');
+        $this->assertSame([...$counts, 'subject' => null], ApiTestCase::withoutTags($hidden['securityEvent']), 'What it was counted against is for a caller who may see what is limited.');
         $this->assertNull($seen['pluginId']);
         $this->assertNull($seen['staleBackup']);
     }
@@ -211,7 +212,7 @@ final class QueueFactsTest extends QueuesTestCase
         $tied = $this->itemsOf(QueueKey::Unreachable, $worker['headers']);
 
         $this->assertArrayNotHasKey($person->public_id, $before);
-        $this->assertSame(['type' => 'person', 'id' => $person->public_id], $listed[$person->public_id]['record'] ?? null);
+        $this->assertSame(['type' => 'person', 'id' => $person->public_id], ApiTestCase::withoutTags($listed[$person->public_id]['record'] ?? null));
         $this->assertArrayNotHasKey($reachable->public_id, $listed);
         $this->assertArrayNotHasKey($person->public_id, $tied, 'A chat account that works reaches them.');
     }
@@ -276,7 +277,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->travel(12)->minutes();
         $again = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
 
-        $this->assertSame(['type' => 'integrationKey', 'id' => $keyId], $quiet[$keyId]['record'] ?? null);
+        $this->assertSame(['type' => 'integrationKey', 'id' => $keyId], ApiTestCase::withoutTags($quiet[$keyId]['record'] ?? null));
         $this->assertArrayNotHasKey($keyId, $heard, 'It left when it called.');
         $this->assertArrayHasKey($keyId, $again);
         $this->assertNull($again[$keyId]['takenBy'], 'The take ended when the item left.');
@@ -424,7 +425,7 @@ final class QueueFactsTest extends QueuesTestCase
         $line = (string) DB::table('log_entries')->where('message', $failure->getMessage())->where('level', 'error')->value('public_id');
         $this->assertNotSame('', $run, 'The run is recorded as failed.');
         $this->assertArrayNotHasKey($run, $listed, 'The run is not a second item.');
-        $this->assertSame(['type' => 'logEntry', 'id' => $line], $listed[$line]['record'] ?? null, 'The item is the error, which listLogEntries reads by its id.');
+        $this->assertSame(['type' => 'logEntry', 'id' => $line], ApiTestCase::withoutTags($listed[$line]['record'] ?? null), 'The item is the error, which listLogEntries reads by its id.');
         $this->callOperation('GET', '/api/v1/logEntries?id='.$line, headers: $manager['headers'])->assertStatus(200)->assertJsonPath('items.0.message', $failure->getMessage());
     }
 

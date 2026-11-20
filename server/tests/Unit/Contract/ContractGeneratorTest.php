@@ -188,10 +188,11 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['id', 'title', 'note', 'type', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
+            'required' => ['id', 'etag', 'title', 'note', 'type', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
             'description' => 'A sketch as an answer: a field of every type an answer can carry.',
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
+                'etag' => ['type' => 'string', 'description' => 'The record\'s version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.'],
                 'title' => ['type' => 'string', 'description' => 'Its title.'],
                 'note' => ['type' => ['string', 'null'], 'description' => 'What its drawer noted.'],
                 'type' => ['$ref' => '#/components/schemas/sketchType', 'description' => 'How far it is.'],
@@ -228,11 +229,12 @@ final class ContractGeneratorTest extends TestCase
             'type' => 'object',
             'additionalProperties' => false,
             'x-personRecord' => true,
-            'required' => ['id', 'name'],
+            'required' => ['id', 'etag', 'name'],
             'description' => 'The person who drew a sketch: a person\'s record, every field with its visibility class, and the id and the name, which every caller of a sketch sees, always there.',
-            'examples' => [['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person']],
+            'examples' => [['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"rbb450e632a14c731541148d414705f0d"', 'name' => 'Example Person']],
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.', 'x-visibility' => 'name'],
+                'etag' => ['type' => 'string', 'description' => 'The record\'s version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.'],
                 'name' => ['type' => 'string', 'description' => 'The person\'s name.', 'x-visibility' => 'name'],
                 'email' => ['type' => ['string', 'null'], 'format' => 'email', 'description' => 'Where the person is written to.', 'x-visibility' => 'profile'],
             ],

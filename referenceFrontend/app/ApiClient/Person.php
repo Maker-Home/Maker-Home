@@ -15,6 +15,7 @@ final readonly class Person
      * The fields, as the contract names them.
      *
      * @param  string  $id  The person's one stable id (SSO-12).
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $displayName  The name other people see: a copy of the legal name until the person changes it.
      * @param  string|null  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts.
      * @param  bool|null  $legalNameLocked  Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13).
@@ -60,6 +61,7 @@ final readonly class Person
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $displayName,
         public ?string $legalName,
         public ?bool $legalNameLocked,
@@ -115,6 +117,7 @@ final readonly class Person
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             displayName: Decode::asString(Decode::field($data, 'displayName')),
             legalName: ($data['legalName'] ?? null) === null ? null : Decode::asString($data['legalName'] ?? null),
             legalNameLocked: ($data['legalNameLocked'] ?? null) === null ? null : Decode::asBool($data['legalNameLocked'] ?? null),
@@ -169,6 +172,7 @@ final readonly class Person
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['displayName'] = $this->displayName;
         $fields['legalName'] = $this->legalName;
         $fields['legalNameLocked'] = $this->legalNameLocked;

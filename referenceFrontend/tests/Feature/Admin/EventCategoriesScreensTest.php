@@ -41,7 +41,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     {
         $now = CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z');
 
-        return ['id' => A::id($word), 'name' => $name, 'retiredAt' => null, 'createdAt' => $now, 'updatedAt' => $now];
+        return ['id' => A::id($word), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => $name, 'retiredAt' => null, 'createdAt' => $now, 'updatedAt' => $now];
     }
 
     /**
@@ -53,7 +53,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name];
+        return ['id' => A::id($word), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => $name];
     }
 
     /**

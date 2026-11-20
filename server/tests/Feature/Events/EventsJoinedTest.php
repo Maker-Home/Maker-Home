@@ -14,6 +14,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\People\PostalAddress;
 use Database\Fixtures\AreaFixture;
+use Tests\ApiTestCase;
 
 /**
  * The first slice of events end to end, on the parts joined (docs/design.md EVT-1, EVT-2, EVT-25,
@@ -74,12 +75,12 @@ final class EventsJoinedTest extends EventsTestCase
         $read = $this->callOperation('GET', "/api/v1/events/{$eventId}")->assertStatus(200);
         foreach ([$listed[0], (array) $read->json()] as $answer) {
             $this->assertSame('class', $answer['type']);
-            $this->assertSame(['id' => $course->json('id'), 'name' => 'Make and take class'], $answer['course']);
-            $this->assertSame([['id' => $categoryId, 'name' => 'Sample category']], $answer['categories']);
-            $this->assertSame(['id' => $areaId, 'name' => $area->name], $answer['place']['area']);
-            $this->assertSame(['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'], $answer['place']['address'], 'The area takes the building\'s address.');
+            $this->assertSame(['id' => $course->json('id'), 'name' => 'Make and take class'], ApiTestCase::withoutTags($answer['course']));
+            $this->assertSame([['id' => $categoryId, 'name' => 'Sample category']], ApiTestCase::withoutTags($answer['categories']));
+            $this->assertSame(['id' => $areaId, 'name' => $area->name], ApiTestCase::withoutTags($answer['place']['area']));
+            $this->assertSame(['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'], ApiTestCase::withoutTags($answer['place']['address']), 'The area takes the building\'s address.');
             $this->assertSame([2000, 3500, 1500], [$answer['prices']['member']['amount'], $answer['prices']['nonmember']['amount'], $answer['prices']['materialsFee']['amount']]);
-            $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], $answer['seats']);
+            $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($answer['seats']));
             $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
         }
 

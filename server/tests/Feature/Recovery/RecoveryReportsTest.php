@@ -38,6 +38,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -73,7 +74,7 @@ final class RecoveryReportsTest extends RecoveryTestCase
             'recoveryCaseList' => [Permission::MoneyRecoveryList, true, false, false],
             'recoveryResults' => [Permission::MoneyRecoveryList, false, false, true],
             'recoveryByStep' => [Permission::MoneyRecoveryList, false, false, false],
-        ], $found);
+        ], ApiTestCase::withoutTags($found));
     }
 
     public function test_the_results_count_each_case_opened_in_the_period_as_it_stood_at_its_end(): void

@@ -101,7 +101,7 @@ final class EventPanelTest extends TestCase
     {
         $this->assertSame('Area one', self::panel()->facts[1]['value']);
         $address = ['lines' => ['1 Sample Street', 'Unit 2'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'];
-        $this->assertSame(['Area one', '1 Sample Street, Unit 2, Sample City, FL 33600, US'], self::panel(['place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'name' => 'Area one'], 'address' => $address, 'words' => null]])->facts[1]['value']);
+        $this->assertSame(['Area one', '1 Sample Street, Unit 2, Sample City, FL 33600, US'], self::panel(['place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => $address, 'words' => null]])->facts[1]['value']);
         $this->assertSame('Online', self::panel(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]])->facts[1]['value']);
         $this->assertNotContains('Where', array_column(self::panel(['place' => null])->facts, 'label'));
     }
@@ -160,7 +160,7 @@ final class EventPanelTest extends TestCase
     public function test_a_person_waiting_reads_how_a_seat_that_opens_is_given_out_and_anyone_else_until_when_it_is_for_the_waiting_list(): void
     {
         $zone = new \DateTimeZone('UTC');
-        $entry = ['id' => str_repeat('w', 22), 'eventId' => str_repeat('e', 22), 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting',
+        $entry = ['id' => str_repeat('w', 22), 'etag' => '"r87335453b9a18cabcc50bc2a621aba2c"', 'eventId' => str_repeat('e', 22), 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting',
             'person' => null, 'position' => 1, 'offerExpiresAt' => null, 'offerShared' => null, 'createdAt' => null, 'endedAt' => null];
         $yours = ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'paymentUnderWay' => false, 'waitlistEntry' => $entry, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []];
         $until = (new \DateTimeImmutable('now', $zone))->setTime(23, 59);
@@ -183,9 +183,10 @@ final class EventPanelTest extends TestCase
     private static function event(array $fields = []): CalendarEvent
     {
         return CalendarEvent::fromArray(C::given([
-            'id' => str_repeat('e', 22), 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
+            'id' => str_repeat('e', 22),
+            'etag' => '"r243e39a8d8890283701ffc07c2711880"', 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
-            'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'name' => 'Area one'], 'address' => null, 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
@@ -203,7 +204,7 @@ final class EventPanelTest extends TestCase
      */
     private static function categories(string ...$names): array
     {
-        return array_values(array_map(static fn (string $name): array => ['id' => str_pad($name, 22, 'c'), 'name' => $name], $names));
+        return array_values(array_map(static fn (string $name): array => ['id' => str_pad($name, 22, 'c'), 'etag' => '"r0a7ea54a73b3f6db414a200cf81fb0ec"', 'name' => $name], $names));
     }
 
     /**
@@ -216,7 +217,7 @@ final class EventPanelTest extends TestCase
     {
         $start = new \DateTimeImmutable($starts);
 
-        return ['id' => str_pad($start->format('U'), 22, 'm'), 'startsAt' => $starts, 'endsAt' => $start->modify('+3 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $start->format('Y-m-d')];
+        return ['id' => str_pad($start->format('U'), 22, 'm'), 'etag' => '"r7a137bd51926fef07048d4733357615d"', 'startsAt' => $starts, 'endsAt' => $start->modify('+3 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $start->format('Y-m-d')];
     }
 
     /**

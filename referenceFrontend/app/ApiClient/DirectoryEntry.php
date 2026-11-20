@@ -15,6 +15,7 @@ final readonly class DirectoryEntry
      * The fields, as the contract names them.
      *
      * @param  string  $personId  The person.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Their display name.
      * @param  bool  $hasPhoto  Whether their photo shows, read by its own operation.
      * @param  list<DirectoryEntryField>  $fields  The values they chose to show, in the fields' key order.
@@ -22,6 +23,7 @@ final readonly class DirectoryEntry
      */
     public function __construct(
         public string $personId,
+        public string $etag,
         public string $name,
         public bool $hasPhoto,
         public array $fields,
@@ -39,6 +41,7 @@ final readonly class DirectoryEntry
     {
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             hasPhoto: Decode::asBool(Decode::field($data, 'hasPhoto')),
             fields: array_map(static fn (mixed $item): DirectoryEntryField => DirectoryEntryField::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'fields'))),
@@ -55,6 +58,7 @@ final readonly class DirectoryEntry
     {
         $fields = [];
         $fields['personId'] = $this->personId;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['hasPhoto'] = $this->hasPhoto;
         $fields['fields'] = array_map(static fn (DirectoryEntryField $item): array => $item->toArray(), $this->fields);

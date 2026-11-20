@@ -15,6 +15,7 @@ final readonly class LedgerPaymentPurchase
      * The fields, as the contract names them.
      *
      * @param  string  $id  The purchase's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PurchaseType|string  $type  What it buys.
      * @param  PurchaseSubject|null  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
      * @param  PurchaseState|string  $state  Where it stands, worked out when asked.
@@ -22,6 +23,7 @@ final readonly class LedgerPaymentPurchase
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PurchaseType|string $type,
         public ?PurchaseSubject $subject,
         public PurchaseState|string $state,
@@ -39,6 +41,7 @@ final readonly class LedgerPaymentPurchase
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(PurchaseType::class, Decode::asString(Decode::field($data, 'type'))),
             subject: (Decode::field($data, 'subject')) === null ? null : PurchaseSubject::fromArray(Decode::asObject(Decode::field($data, 'subject'))),
             state: Decode::caseOrValue(PurchaseState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -55,6 +58,7 @@ final readonly class LedgerPaymentPurchase
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof PurchaseType ? $this->type->value : $this->type);
         $fields['subject'] = $this->subject === null ? null : $this->subject->toArray();
         $fields['state'] = ($this->state instanceof PurchaseState ? $this->state->value : $this->state);

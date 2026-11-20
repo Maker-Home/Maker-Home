@@ -61,13 +61,14 @@ final class TeachingTimeTest extends PortalTestCase
     {
         $starts = $this->now->modify('-'.($firstTonight ? 0 : 7 * ($meetings - 1)).' days')->setTime(18, 0);
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $starts, [
+            'etag' => '"r502ef5f692655682e655f5aeb538d443"',
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null],
-            'instructors' => [['id' => $this->personId, 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => $this->personId, 'etag' => '"r48be27a9c9dc1bc0380033915771ab70"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 0,
         ], $meetings);
         $id = A::id(self::CLASS_WORD);
-        $this->api->answer('GET', '/api/v1/events/'.$id, 200, [...$event, ...$fields]);
+        $this->api->answer('GET', '/api/v1/events/'.$id, 200, ['etag' => '"r1ceb136216c974621ca23960a727ffed"', ...$event, ...$fields]);
         $this->api->answer('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }
@@ -86,7 +87,8 @@ final class TeachingTimeTest extends PortalTestCase
         $at = fn (?string $time): ?string => $time === null ? null : $this->now->setTimeFromTimeString($time)->format(C::MOMENT);
 
         return [
-            'eventId' => A::id(self::CLASS_WORD), 'meetingId' => A::id($meetingWord), 'instructor' => ['id' => $personId, 'name' => 'Sample Member'],
+            'etag' => '"r984ecfacf580a45093dc867ce98fc688"',
+            'eventId' => A::id(self::CLASS_WORD), 'meetingId' => A::id($meetingWord), 'instructor' => ['id' => $personId, 'etag' => '"r7950cb73e05fd1e057596a15fbfaa29b"', 'name' => 'Sample Member'],
             'scheduledStartsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'scheduledEndsAt' => $this->now->setTime(20, 0)->format(C::MOMENT),
             'startedAt' => $at($started), 'stoppedAt' => $at($stopped), 'correction' => null,
         ];

@@ -66,6 +66,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Imports\HeldImportSource;
@@ -186,7 +187,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $most = $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 3000 - $credited, 'What is left of what was charged.', ActedBy::system());
 
         $this->assertInstanceOf(Refusal::class, $whole);
-        $this->assertSame([RefusalCode::NothingOwed, ['amount' => 'At most '.(3000 - $credited).'.']], [$whole->code, $whole->fields], 'What was waived is not charged, so it is not voided.');
+        $this->assertSame([RefusalCode::NothingOwed, ['amount' => 'At most '.(3000 - $credited).'.']], ApiTestCase::withoutTags([$whole->code, $whole->fields]), 'What was waived is not charged, so it is not voided.');
         $this->assertInstanceOf(InvoiceAdjustment::class, $most);
         $this->assertSame(3000 - $credited, (int) $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->sum('amount'), 'The void gives back only the rest of what was paid.');
         $this->assertSame(0, $this->figuresOf($line)->standing());

@@ -11,6 +11,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\ApiTestCase;
 
 /**
  * The layer every sign-in page passes through (docs/design.md SEC-7, SEC-14, SEC-18, SEC-55): an address
@@ -131,7 +132,7 @@ final class PagesLayerTest extends SignInPagesTestCase
         $entry = collect(SignInPagesNotices::entries())->firstWhere('key', SignInPagesNotices::SIGN_IN_ADDRESS_LINK);
         $this->assertNotNull($entry);
 
-        $this->assertSame(['name' => 'there'], $entry->typedParameters, 'The name is put out for its neutral word wherever the address was never confirmed.');
+        $this->assertSame(['name' => 'there'], ApiTestCase::withoutTags($entry->typedParameters), 'The name is put out for its neutral word wherever the address was never confirmed.');
         $this->assertSame('there', $entry->neutralized(['name' => 'A name somebody chose'])['name']);
         $undo = collect(SignInPagesNotices::entries())->firstWhere('key', SignInPagesNotices::UNDO_LINK);
         $this->assertNotNull($undo);

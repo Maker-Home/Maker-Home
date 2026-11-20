@@ -16,10 +16,12 @@ final readonly class QueueItemRecord
      *
      * @param  QueueRecordType|string  $type  What type of record.
      * @param  string  $id  Its id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      */
     public function __construct(
         public QueueRecordType|string $type,
         public string $id,
+        public string $etag,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class QueueItemRecord
         return new self(
             type: Decode::caseOrValue(QueueRecordType::class, Decode::asString(Decode::field($data, 'type'))),
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class QueueItemRecord
         $fields = [];
         $fields['type'] = ($this->type instanceof QueueRecordType ? $this->type->value : $this->type);
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
 
         return $fields;
     }

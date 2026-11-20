@@ -52,7 +52,7 @@ final class PlanChangeTest extends PortalTestCase
      */
     private static function plan(string $word, string $name, int $price, string $term = 'monthly'): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'price' => self::money($price), 'term' => $term, 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800,
+        return ['id' => A::id($word), 'etag' => '"rcf821743f5eba36cba4fbcbe89dc97f7"', 'name' => $name, 'price' => self::money($price), 'term' => $term, 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800,
             'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
@@ -65,8 +65,8 @@ final class PlanChangeTest extends PortalTestCase
      */
     private static function change(string $state, ?string $chargeId = null): array
     {
-        return ['id' => A::id('planchange'), 'membershipId' => A::id(self::MEMBERSHIP), 'fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'],
-            'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'state' => $state, 'effectiveOn' => $state === 'scheduled' ? self::day('+21 days') : self::day('+0 days'),
+        return ['id' => A::id('planchange'), 'etag' => '"r9b8eecd85221a09236fbc592fa6ba04e"', 'membershipId' => A::id(self::MEMBERSHIP), 'fromPlan' => ['id' => A::id('plan'), 'etag' => '"r5af079727dd1ff49a34f9e53d18f454f"', 'name' => 'Sample plan'],
+            'toPlan' => ['id' => A::id('family'), 'etag' => '"ra14c2acf9613fc023616a4e584dfe51a"', 'name' => 'Family'], 'state' => $state, 'effectiveOn' => $state === 'scheduled' ? self::day('+21 days') : self::day('+0 days'),
             'invoiceId' => $chargeId === null ? null : A::id('invoice'), 'chargeId' => $chargeId, 'refundOrderId' => null, 'createdAt' => A::MOMENT];
     }
 
@@ -82,7 +82,7 @@ final class PlanChangeTest extends PortalTestCase
             'adjustments' => [], 'beforeTax' => self::money($amount), 'taxes' => [], 'total' => self::money($amount)];
         $charge = $up ? 2467 : 1667;
 
-        return ['fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'], 'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'direction' => $up ? 'up' : 'same', 'takesEffect' => 'now',
+        return ['fromPlan' => ['id' => A::id('plan'), 'etag' => '"r5af079727dd1ff49a34f9e53d18f454f"', 'name' => 'Sample plan'], 'toPlan' => ['id' => A::id('family'), 'etag' => '"ra14c2acf9613fc023616a4e584dfe51a"', 'name' => 'Family'], 'direction' => $up ? 'up' : 'same', 'takesEffect' => 'now',
             'effectiveOn' => self::day('+0 days'),
             'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan, 20 of 30 days', -1667), $line('planChangeCharge', 'Family, 20 of 30 days', $charge)],
                 'beforeTax' => self::money($charge - 1667), 'tax' => self::money(0), 'total' => self::money($charge - 1667)],
@@ -97,7 +97,7 @@ final class PlanChangeTest extends PortalTestCase
      */
     private static function charge(string $state): array
     {
-        return ['id' => A::id('charge'), 'payer' => A::personSummary('signedIn', 'Sample Member'), 'stuck' => false, 'state' => $state, 'amount' => self::money(800),
+        return ['id' => A::id('charge'), 'etag' => '"rac36fc248a7155e26b1737db9baf428f"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'stuck' => false, 'state' => $state, 'amount' => self::money(800),
             'description' => 'Change of plan to Family', 'lines' => [], 'paymentMethodId' => null, 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $state === 'failed' ? 'neverWorks' : null, 'orderedByPersonId' => null, 'purchaseId' => null];
     }

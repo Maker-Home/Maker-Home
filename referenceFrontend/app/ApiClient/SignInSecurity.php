@@ -14,6 +14,7 @@ final readonly class SignInSecurity
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string|null  $signInAddress  The address the person signs in with; null where they have none.
      * @param  bool  $hasPassword  Whether the person has a password. One that an undo of a moved sign-in address forgot is no password: it signs nobody in until a new one is set from an emailed link.
      * @param  int  $minPasswordLength  The fewest characters a new password of this person has, which can be fewer where they have a second factor. Any characters will do.
@@ -21,6 +22,7 @@ final readonly class SignInSecurity
      * @param  \DateTimeImmutable|null  $signInAddressChangeWaitsUntil  Until when the person's own change of sign-in address is refused `undoPending`, because the undo of their last one can still be pressed; null when they may change it now.
      */
     public function __construct(
+        public string $etag,
         public ?string $signInAddress,
         public bool $hasPassword,
         public int $minPasswordLength,
@@ -38,6 +40,7 @@ final readonly class SignInSecurity
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
             hasPassword: Decode::asBool(Decode::field($data, 'hasPassword')),
             minPasswordLength: Decode::asInt(Decode::field($data, 'minPasswordLength')),
@@ -54,6 +57,7 @@ final readonly class SignInSecurity
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['signInAddress'] = $this->signInAddress;
         $fields['hasPassword'] = $this->hasPassword;
         $fields['minPasswordLength'] = $this->minPasswordLength;

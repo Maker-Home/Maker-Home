@@ -19,6 +19,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The storage reports (docs/design.md SVC-7, REP-1 to REP-3, REP-7): the holdings by state, those expired
@@ -106,8 +107,8 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
 
     public function test_the_units_of_an_item_are_counted_as_they_stood_on_the_day(): void
     {
-        $this->assertSame(['units' => 3, 'occupied' => 2, 'free' => 1, 'waiting' => 0], $this->unitCounts($this->today));
-        $this->assertSame(['units' => 3, 'occupied' => 1, 'free' => 2, 'waiting' => 0], $this->unitCounts($this->pastDay));
+        $this->assertSame(['units' => 3, 'occupied' => 2, 'free' => 1, 'waiting' => 0], ApiTestCase::withoutTags($this->unitCounts($this->today)));
+        $this->assertSame(['units' => 3, 'occupied' => 1, 'free' => 2, 'waiting' => 0], ApiTestCase::withoutTags($this->unitCounts($this->pastDay)));
     }
 
     public function test_the_waiting_count_is_of_the_entries_standing_at_the_end_of_the_day(): void
@@ -124,8 +125,8 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
         $this->travelBack();
         $this->joined($item, $this->member());
 
-        $this->assertSame(['units' => 2, 'occupied' => 1, 'free' => 1, 'waiting' => 2], $this->unitCounts($day, $item), 'The one offered and the one waiting; not the one that left that day, nor the one made after it.');
-        $this->assertSame(['units' => 2, 'occupied' => 1, 'free' => 1, 'waiting' => 3], $this->unitCounts($this->days()->today(), $item));
+        $this->assertSame(['units' => 2, 'occupied' => 1, 'free' => 1, 'waiting' => 2], ApiTestCase::withoutTags($this->unitCounts($day, $item)), 'The one offered and the one waiting; not the one that left that day, nor the one made after it.');
+        $this->assertSame(['units' => 2, 'occupied' => 1, 'free' => 1, 'waiting' => 3], ApiTestCase::withoutTags($this->unitCounts($this->days()->today(), $item)));
     }
 
     public function test_a_run_kept_before_the_waiting_count_was_shown_reads_it_as_empty(): void

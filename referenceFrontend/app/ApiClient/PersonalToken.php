@@ -15,6 +15,7 @@ final readonly class PersonalToken
      * The fields, as the contract names them.
      *
      * @param  string  $id  The personal token's id. It is not the token.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the member called it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When it was last used; null if never.
@@ -23,6 +24,7 @@ final readonly class PersonalToken
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $lastUsedAt,
@@ -41,6 +43,7 @@ final readonly class PersonalToken
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
@@ -58,6 +61,7 @@ final readonly class PersonalToken
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);

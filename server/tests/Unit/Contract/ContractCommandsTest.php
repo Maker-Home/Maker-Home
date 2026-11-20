@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Bad\ReturnsArray;
 use Tests\Unit\Contract\Samples\SampleSketches;
+use Tests\Unit\Contract\Samples\SketchAnswer;
 use Tests\Unit\Contract\Samples\Sketches\ReadOmittedSketch;
 
 /**
@@ -43,6 +44,7 @@ final class ContractCommandsTest extends TestCase
         $root = sys_get_temp_dir().'/contractRoot-'.bin2hex(random_bytes(6));
         mkdir($root.'/api', 0o777, true);
         mkdir($root.'/referenceFrontend/app', 0o777, true);
+        mkdir($root.'/server/bootstrap', 0o777, true);
         $this->files = new ContractFiles($root);
         $this->app->instance(ContractFiles::class, $this->files);
         $this->app->instance(ContractFrame::class, SampleSketches::frame());
@@ -59,6 +61,7 @@ final class ContractCommandsTest extends TestCase
         $this->assertSame($this->generated(), file_get_contents($this->files->contractPath()));
         $this->assertFileExists($this->files->clientFolder().'/ApiClient.php');
         $this->assertFileExists($this->files->clientFolder().'/SketchAnswer.php', 'The client of the contract just written.');
+        $this->assertStringContainsString(var_export(SketchAnswer::class, true).' => null,', (string) file_get_contents($this->files->recordAnswersPath()), 'The map of the records the reads answer.');
     }
 
     public function test_generate_a_second_time_changes_nothing(): void
@@ -278,7 +281,7 @@ final class ContractCommandsTest extends TestCase
      */
     private function written(): array
     {
-        $files = ['api/openapi.json' => (string) file_get_contents($this->files->contractPath())];
+        $files = ['api/openapi.json' => (string) file_get_contents($this->files->contractPath()), 'server/bootstrap/recordAnswers.php' => (string) file_get_contents($this->files->recordAnswersPath())];
         foreach (glob($this->files->clientFolder().'/*.php') ?: [] as $path) {
             $files['client/'.basename($path)] = (string) file_get_contents($path);
         }

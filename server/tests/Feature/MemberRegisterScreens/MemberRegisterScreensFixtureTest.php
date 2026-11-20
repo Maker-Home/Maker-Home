@@ -13,6 +13,7 @@ use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MemberRegisterScreensFixture;
 use Psr\Clock\ClockInterface;
+use Tests\ApiTestCase;
 use Tests\Feature\Events\EventsTestCase;
 
 /**
@@ -48,13 +49,13 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
-        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null], $free['yours']);
+        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null], ApiTestCase::withoutTags($free['yours']));
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
-        $this->assertSame(['documentId' => $made['waiver']->public_id, 'versionNumber' => 1], $priced['yours']['toSign'], 'The server names the waiver to sign, then or later.');
+        $this->assertSame(['documentId' => $made['waiver']->public_id, 'versionNumber' => 1], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
-        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], $full['seats']);
+        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
         $this->assertSame('eventFull', $full['yours']['missing']['code']);
     }
 

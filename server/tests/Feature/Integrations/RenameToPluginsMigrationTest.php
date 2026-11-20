@@ -33,6 +33,7 @@ use App\Support\Secrets\UnreadableSecret;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\TestCase;
@@ -264,7 +265,7 @@ final class RenameToPluginsMigrationTest extends TestCase
         $charge = DB::table('charges')->where('plugin_id', $record->id)->first();
         $this->assertSame([PaymentFailureReason::CompanyFault->value, 'company-charge-1'], [$charge?->failure_reason, $charge?->company_reference]);
 
-        $this->assertSame(['pluginId' => $old['plugin']], json_decode((string) DB::table('scheduled_jobs')->where('job', 'imports.mirror')->value('parameters'), true));
+        $this->assertSame(['pluginId' => $old['plugin']], ApiTestCase::withoutTags(json_decode((string) DB::table('scheduled_jobs')->where('job', 'imports.mirror')->value('parameters'), true)));
         $context = json_decode((string) DB::table('log_entries')->where('message', 'Old shape.')->value('context'), true);
         $this->assertIsArray($context);
         $this->assertSame([AlertHandler::PLUGIN_LINE, PluginFaults::LOGGED_FAULT_ID, 'systemFaultShownAs', UnfitPluginReports::PLUGIN], array_keys($context));

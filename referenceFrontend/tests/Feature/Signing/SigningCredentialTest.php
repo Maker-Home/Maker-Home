@@ -39,9 +39,10 @@ final class SigningCredentialTest extends TestCase
         $personId = A::id('signedIn');
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $request = [
-            'id' => $this->requestId, 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
+            'id' => $this->requestId,
+            'etag' => '"re513c680b267750987227be0645d15a8"', 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
             'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => 'The waiver.', 'bodyFormat' => 'plain'], 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => ['id' => A::id('event'), 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z')],
+            'event' => ['id' => A::id('event'), 'etag' => '"rcde5de2ccdeb20559a70641f5b64aba0"', 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z')],
         ];
         Http::fake(function (SentRequest $sent) use ($personId, $request): PromiseInterface {
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);

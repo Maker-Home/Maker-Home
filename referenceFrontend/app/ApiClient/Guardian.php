@@ -15,12 +15,14 @@ final readonly class Guardian
      * The fields, as the contract names them.
      *
      * @param  string  $id  The guardian's id (SSO-12).
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Their display name.
      * @param  string|null  $email  The address messages to them go to.
      * @param  string|null  $phone  Their phone number.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public ?string $email,
         public ?string $phone,
@@ -37,6 +39,7 @@ final readonly class Guardian
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             email: ($data['email'] ?? null) === null ? null : Decode::asString($data['email'] ?? null),
             phone: ($data['phone'] ?? null) === null ? null : Decode::asString($data['phone'] ?? null),
@@ -52,6 +55,7 @@ final readonly class Guardian
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['email'] = $this->email;
         $fields['phone'] = $this->phone;

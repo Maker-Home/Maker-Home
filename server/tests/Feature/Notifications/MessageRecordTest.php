@@ -19,6 +19,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Notifications\SecretReceivers;
 
 /**
@@ -47,7 +48,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $this->assertCount(1, $carried);
         $this->assertStringContainsString($secret, $carried[0]->text, 'The message carries the link.');
         $message = $this->messagesOf($person)[0];
-        $this->assertSame(['name' => $person->display_name], $message->parameterValues(), 'The record keeps the plain parameters alone.');
+        $this->assertSame(['name' => $person->display_name], ApiTestCase::withoutTags($message->parameterValues()), 'The record keeps the plain parameters alone.');
         $needle = substr($secret, -32);
         foreach (['messages', 'audit_entries', 'audit_sensitive_values'] as $table) {
             foreach (DB::table($table)->get() as $row) {

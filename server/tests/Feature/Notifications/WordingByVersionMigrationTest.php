@@ -19,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 use Tests\TestCase;
 
 /**
@@ -70,7 +71,7 @@ final class WordingByVersionMigrationTest extends TestCase
                 ['notification_key' => $keys['both'], 'version' => 'short', 'subject' => null, 'body' => 'The post, edited last'],
                 ['notification_key' => $keys['direct'], 'version' => 'short', 'subject' => null, 'body' => 'The only chat wording'],
                 ['notification_key' => $keys['later'], 'version' => 'short', 'subject' => null, 'body' => 'The direct message, edited last'],
-            ], $kept);
+            ], ApiTestCase::withoutTags($kept));
             $this->assertFalse(Schema::hasColumn('notification_wordings', 'channel'), 'The channel column is gone.');
 
             $connection = DB::connection();

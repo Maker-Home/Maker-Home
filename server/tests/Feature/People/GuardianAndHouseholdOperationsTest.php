@@ -8,6 +8,7 @@ use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
+use Tests\ApiTestCase;
 
 /**
  * addGuardian, removeGuardian and readHousehold (docs/design.md AGE-8, MEM-2, PRM-15, D142, D187): a
@@ -101,7 +102,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         foreach (['a person under 18' => $minor, 'a person of unknown age' => $adult] as $case => $caller) {
             $as = $this->signedIn($caller);
             $read = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $as)->assertStatus(200);
-            $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], $read->json('payer'), $case);
+            $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($read->json('payer')), $case);
             $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $read->json('people.*.id'), $case);
             $other = $caller->id === $minor->id ? $adult : $minor;
             foreach ([$payer, $other] as $subject) {

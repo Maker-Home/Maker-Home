@@ -330,8 +330,8 @@ final class EventFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT.'/meetings');
         $this->put('/admin/events/'.self::EVENT.'/meetings', [
             'meetings' => [
-                ['id' => self::MEETING, 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']],
-                ['id' => 'OtherMeetingOtherMeet01', 'startsAt' => self::typed($later), 'endsAt' => '', 'remove' => '1'],
+                ['id' => self::MEETING, 'etag' => '"r7ee2fc2fade40c86bab3042cbed2b4f2"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']],
+                ['id' => 'OtherMeetingOtherMeet01', 'etag' => '"r6d06ac51e888c28856ab54d9d634c1e3"', 'startsAt' => self::typed($later), 'endsAt' => '', 'remove' => '1'],
                 ['startsAt' => self::typed($later), 'endsAt' => ''],
                 ['startsAt' => '', 'endsAt' => ''],
             ],

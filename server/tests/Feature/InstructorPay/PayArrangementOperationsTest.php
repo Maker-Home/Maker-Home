@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Setting and reading how the instructors of a class are paid (docs/design.md INS-3, P6): each type with
@@ -108,7 +109,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $share = static fn (Person $person, int $percent): array => ['personId' => $person->public_id, 'percent' => $percent];
 
         $answer = $this->setEvent($event, $flat, $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)->json('shares');
-        $this->assertSame([['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 50]], $answer);
+        $this->assertSame([['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 50]], ApiTestCase::withoutTags($answer));
         $this->assertSame(0, $this->stored(EventPayShare::class)->where('event_id', $event->id)->count(), 'Equal parts are worked out, never stored.');
 
         $this->setEvent($event, [...$flat, 'shares' => [$share($second, 30), $share($first, 70)]], $as)->assertStatus(200)

@@ -205,7 +205,7 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_the_fields_form_starts_from_the_values_on_record_and_leaves_out_the_admins_fields(): void
     {
         $this->signInAsMember(['profileFields' => [['fieldKey' => 'shirt', 'name' => 'Shirt size', 'value' => 'M']]]);
-        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
 
         $form = $this->get('/portal/profile/fields/edit');
@@ -255,7 +255,7 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->put('/portal/profile/fields', ['values' => ['skills' => 'Typed here']])->assertRedirect('/portal/profile/fields/edit');
 
-        $field = ['key' => 'skills', 'name' => 'Skills', 'visibility' => 'name', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $field = ['key' => 'skills', 'etag' => '"r77b0b368c27f53cf0e5e3ceea97436be"', 'name' => 'Skills', 'visibility' => 'name', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field]));
         $this->get('/portal/profile/fields/edit')->assertSeeText('That field is not one you can fill in.')->assertSee('value="Typed here"', false);
     }

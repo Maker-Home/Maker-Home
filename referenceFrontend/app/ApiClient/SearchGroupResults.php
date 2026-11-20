@@ -14,10 +14,12 @@ final readonly class SearchGroupResults
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  SearchGroup|string  $group  The group.
      * @param  SearchResultList  $results  Its first page of results, never empty, in the type `listSearchResults` answers.
      */
     public function __construct(
+        public string $etag,
         public SearchGroup|string $group,
         public SearchResultList $results,
     ) {}
@@ -32,6 +34,7 @@ final readonly class SearchGroupResults
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             group: Decode::caseOrValue(SearchGroup::class, Decode::asString(Decode::field($data, 'group'))),
             results: SearchResultList::fromArray(Decode::asObject(Decode::field($data, 'results'))),
         );
@@ -45,6 +48,7 @@ final readonly class SearchGroupResults
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['group'] = ($this->group instanceof SearchGroup ? $this->group->value : $this->group);
         $fields['results'] = $this->results->toArray();
 

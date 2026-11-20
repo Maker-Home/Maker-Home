@@ -19,6 +19,7 @@ use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\ApiTestCase;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
@@ -84,12 +85,12 @@ final class CallerAddressCasesTest extends TestCase
             'statedAddress' => $expect['statedAddress'],
             'vouchedBy' => $expect['vouchedBy'],
             'callerAddress' => $expect['callerAddress'],
-        ], [
+        ], ApiTestCase::withoutTags([
             'connectionAddress' => $facts->connectionAddress,
             'statedAddress' => $facts->statedAddress,
             'vouchedBy' => $facts->vouchedBy->value,
             'callerAddress' => $facts->callerAddress(),
-        ]);
+        ]));
         $this->assertSame($expect['vouchedBy'] === 'frontendKey', $facts->vouchingIntegrationKeyId !== null, 'The key that vouched is named, and only then.');
     }
 

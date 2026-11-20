@@ -15,12 +15,14 @@ final readonly class CheckoutsPlugin
      * The fields, as the contract names them.
      *
      * @param  string  $id  The plugin's id, which a checkout is started with.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The plugin's name.
      * @param  PaymentPresentationType|string  $presents  Its own fields on the frontend's page, or its company's own page.
      * @param  bool  $savesMethod  Whether it saves the method a payer enters, to be charged later.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public PaymentPresentationType|string $presents,
         public bool $savesMethod,
@@ -37,6 +39,7 @@ final readonly class CheckoutsPlugin
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             presents: Decode::caseOrValue(PaymentPresentationType::class, Decode::asString(Decode::field($data, 'presents'))),
             savesMethod: Decode::asBool(Decode::field($data, 'savesMethod')),
@@ -52,6 +55,7 @@ final readonly class CheckoutsPlugin
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['presents'] = ($this->presents instanceof PaymentPresentationType ? $this->presents->value : $this->presents);
         $fields['savesMethod'] = $this->savesMethod;

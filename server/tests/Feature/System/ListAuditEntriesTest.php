@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
@@ -50,13 +51,13 @@ final class ListAuditEntriesTest extends SystemTestCase
         $entries = [...(array) $first->json('items'), ...(array) $second->json('items')];
         $this->assertNull($second->json('nextCursor'));
         $this->assertSame(['3', '2', '1'], array_map(static fn (array $entry): string => self::change($entry, 'value')['after'], $entries));
-        $this->assertSame(['after' => '1', 'auditClass' => 'ordinary', 'before' => null, 'field' => 'value'], self::change($entries[2], 'value'));
+        $this->assertSame(['after' => '1', 'auditClass' => 'ordinary', 'before' => null, 'field' => 'value'], ApiTestCase::withoutTags(self::change($entries[2], 'value')));
         $this->assertSame('2', self::change($entries[0], 'value')['before']);
         $newest = $entries[0];
-        $this->assertSame(['type' => 'person', 'personId' => $adminId->value, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null], $newest['actor']);
-        $this->assertSame(['type' => 'token', 'scopes' => ['everything'], 'personalToken' => null], $newest['credential'], 'A browser\'s session names no personal token.');
+        $this->assertSame(['type' => 'person', 'personId' => $adminId->value, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null], ApiTestCase::withoutTags($newest['actor']));
+        $this->assertSame(['type' => 'token', 'scopes' => ['everything'], 'personalToken' => null], ApiTestCase::withoutTags($newest['credential']), 'A browser\'s session names no personal token.');
         $this->assertSame('setSetting', $newest['operationId']);
-        $this->assertSame(['type' => 'setting', 'id' => $recordId, 'name' => null], $newest['record']);
+        $this->assertSame(['type' => 'setting', 'id' => $recordId, 'name' => null], ApiTestCase::withoutTags($newest['record']));
         $this->assertSame('none', $newest['from']['vouchedBy']);
         $this->assertNotNull($newest['requestId']);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
@@ -80,8 +81,8 @@ final class ListAuditEntriesTest extends SystemTestCase
         $items = $response->json('items');
         $this->assertCount(1, $items);
         $this->assertSame('kept '.$tag, self::change($items[0], 'name')['after']);
-        $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => 'contactEmail'], self::change($items[0], 'contactEmail'));
-        $this->assertSame(['after' => null, 'auditClass' => 'secret', 'before' => null, 'field' => 'secretHash'], self::change($items[0], 'secretHash'));
+        $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => 'contactEmail'], ApiTestCase::withoutTags(self::change($items[0], 'contactEmail')));
+        $this->assertSame(['after' => null, 'auditClass' => 'secret', 'before' => null, 'field' => 'secretHash'], ApiTestCase::withoutTags(self::change($items[0], 'secretHash')));
         $this->assertStringNotContainsString('kept-'.$tag.'@example.org', (string) $response->getContent());
         $this->assertStringNotContainsString('hash-'.$tag, (string) $response->getContent());
         $this->assertSame([], $this->permissions->asked, 'No record question is asked of the permission function.');
@@ -117,7 +118,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertStringStartsWith('person-', (string) $byAddress['contactPoint']['value']['after']);
         $this->assertNull($byAddress['person']['displayName']['after']);
         foreach (['displayName', 'legalName', 'dateOfBirth'] as $field) {
-            $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => $field], $byNobody['person'][$field]);
+            $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => $field], ApiTestCase::withoutTags($byNobody['person'][$field]));
         }
         $this->assertNull($byNobody['contactPoint']['value']['after']);
     }
@@ -290,9 +291,9 @@ final class ListAuditEntriesTest extends SystemTestCase
             ['type' => 'setting', 'id' => $settingId, 'name' => null],
             ['type' => 'databaseMigration', 'id' => null, 'name' => $migration],
             ['type' => 'setting', 'id' => $settingId, 'name' => null],
-        ], array_column((array) $page->json('items'), 'record'));
-        $this->assertSame(['after' => 'new', 'auditClass' => 'ordinary', 'before' => 'old', 'field' => 'table.old'], self::change((array) $page->json('items.1'), 'table.old'));
-        $this->assertContains(['type' => 'databaseMigration', 'id' => null, 'name' => $migration], array_column((array) $ofMigrations->json('items'), 'record'));
+        ], ApiTestCase::withoutTags(array_column((array) $page->json('items'), 'record')));
+        $this->assertSame(['after' => 'new', 'auditClass' => 'ordinary', 'before' => 'old', 'field' => 'table.old'], ApiTestCase::withoutTags(self::change((array) $page->json('items.1'), 'table.old')));
+        $this->assertContains(['type' => 'databaseMigration', 'id' => null, 'name' => $migration], ApiTestCase::withoutTags(array_column((array) $ofMigrations->json('items'), 'record')));
         $this->assertSame(['databaseMigration'], array_values(array_unique(array_column(array_column((array) $ofMigrations->json('items'), 'record'), 'type'))));
     }
 

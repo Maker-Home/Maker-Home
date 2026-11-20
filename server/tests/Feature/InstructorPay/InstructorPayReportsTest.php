@@ -28,6 +28,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * The treasurer's reports on instructor pay (docs/design.md INS-8, REP-1, REP-2, REP-7), with the clock
@@ -97,7 +98,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->assertSame([
             'instructor' => $teacher->display_name, 'class' => $this->nameOf($event), 'arrangement' => 'feePercent', 'meetings' => 1,
             'hoursScheduled' => '2.00', 'hoursTaught' => null, 'registered' => 1, 'showedUp' => 1, 'passed' => $this->completed($event),
-        ], array_slice($row, 0, 9));
+        ], ApiTestCase::withoutTags(array_slice($row, 0, 9)));
         $this->assertSame([2500, 2500, 0, 0, 0], $this->amounts($row, ['feesCollected', 'earned', 'approved', 'paid', 'owed']));
         $this->assertSame(['hourly', '2.00'], [$this->cellsOf('instructorActivity', $from, $this->today(), [$timer])[0]['arrangement'], $this->cellsOf('instructorActivity', $from, $this->today(), [$timer])[0]['hoursTaught']], 'A class paid by the hours taught gives them; none was pressed, so the scheduled hours stand.');
 
@@ -117,11 +118,11 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->later(5);
         $from = $this->submittedOn($event);
         $course = $this->courseOf($event)->name;
-        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 2500, 'earned' => 2500, 'left' => 0], $this->classPayOf($event, $from, $this->today()));
+        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 2500, 'earned' => 2500, 'left' => 0], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
 
         $this->later(1);
         $this->refund($this->paymentOf($seat), 1000);
-        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 1500, 'earned' => 2500, 'left' => -1000], $this->classPayOf($event, $from, $this->today()));
+        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 1500, 'earned' => 2500, 'left' => -1000], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
         $this->assertSame(2500, $this->classPayOf($event, $from, $this->yesterday())['tookIn'], 'A period that ended before the refund keeps what was paid then.');
         $this->assertSame([$teacher->id => 2500], $this->totalsOf($event));
     }

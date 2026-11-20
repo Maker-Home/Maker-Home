@@ -292,8 +292,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
         $this->api->answer('GET', '/api/v1/people', 200, ['items' => [
-            ['id' => self::LINKED_ID, 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org'],
-            ['id' => 'OtherPersonId000000001', 'displayName' => 'Sample Person'],
+            ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org'],
+            ['id' => 'OtherPersonId000000001', 'etag' => '"rc746ac9906d17921b92916b4f9e14b12"', 'displayName' => 'Sample Person'],
         ], 'nextCursor' => 'morePeople']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links?sourceReference=source-4711&search=Sample');
@@ -326,7 +326,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRun, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
-        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org', 'signInAddress' => 'signs.in@example.org']);
+        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org', 'signInAddress' => 'signs.in@example.org']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711');
 
@@ -345,7 +345,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRun);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'displayName' => 'Sample Person']);
+        $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'displayName' => 'Sample Person']);
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 404, self::refusal('notFound', 'That was not found.'));
 
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711')->assertOk()
@@ -371,7 +371,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['linkImportedRecord', ['personId' => self::LINKED_ID]], [$body['operationId'], $body['pathParameters']]);
-        $this->api->answer('POST', $path, 201, ['id' => 'ImportLinkId0000000001', 'pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID]);
+        $this->api->answer('POST', $path, 201, ['id' => 'ImportLinkId0000000001', 'etag' => '"r54eb2439f46c9e3c6d54414ce936267e"', 'pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID]);
 
         $this->sendAgainAfterTheReauthentication('POST', $action)
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
@@ -552,7 +552,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
      */
     private static function importRun(array $overrides = []): array
     {
-        return [...[
+        return ['etag' => '"r9df474c6d3ceb28514baa133f5e6ad32"', ...[
             'id' => self::RUN_ID,
             'pluginId' => self::SOURCE_ID,
             'dryRun' => true,
@@ -585,7 +585,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
      */
     private static function line(array $overrides = []): array
     {
-        return [...[
+        return ['etag' => '"rc4d8cac4e7fc308c07cf8339b265d18c"', ...[
             'type' => 'people',
             'sourceReference' => 'source-4711',
             'reason' => 'Nobody here holds its address.',
@@ -629,6 +629,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         return PluginAnswers::withSettings([...[
             'id' => self::SOURCE_ID,
+            'etag' => '"ra39cf77f02def018fbbacfd3fe8cee66"',
             'name' => 'Sample source',
             'capability' => 'importSourceInterface',
             'interfaceVersion' => '1.0',

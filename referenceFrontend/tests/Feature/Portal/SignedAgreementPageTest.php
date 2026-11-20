@@ -99,6 +99,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     private function standing(array $signatures): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
+            'etag' => '"rd7af7905474e96e08df24a5a8b5a31dc"',
             'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
     }
@@ -124,7 +125,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private static function signature(string $word, int $versionNumber): array
     {
-        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
+        return ['id' => A::id($word), 'etag' => '"r7961e9c11cf96e32ec826c9bbab70206"', 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

@@ -27,6 +27,7 @@ use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * What a registration for an event lets its holder into (docs/design.md EVT-34, D122, R392, R412): an
@@ -87,7 +88,7 @@ final class EventAccessTest extends EventsTestCase
         $response = $this->callOperation('PUT', $path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'listings'], array_keys((array) $response->json()));
+        $this->assertSame(['etag', 'event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'listings'], array_keys((array) $response->json()));
         $response->assertJsonPath('access', [
             'areas' => [['id' => $front, 'name' => $this->names[$front]], ['id' => $shop, 'name' => $this->names[$shop]]],
             'tools' => [['tool' => ['id' => $lathe, 'name' => $this->names[$lathe]], 'instructorFirst' => true], ['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false]],
@@ -99,7 +100,7 @@ final class EventAccessTest extends EventsTestCase
         $entries = DB::table('audit_entries')->where('operation_id', 'setEventAccess')->where('actor_person_id', $admin->public_id)->get();
         $actions = array_count_values($entries->pluck('action')->all());
         ksort($actions);
-        $this->assertSame(['created' => 4, 'updated' => 1], $actions, 'Two areas and two tools added, and the event\'s window changed.');
+        $this->assertSame(['created' => 4, 'updated' => 1], ApiTestCase::withoutTags($actions), 'Two areas and two tools added, and the event\'s window changed.');
 
         $before = $this->auditEntries();
         $this->callOperation('PUT', $path, self::body([$front, $shop], [[$lathe, true], [$saw, false]], 600, 1800, false), $as)->assertStatus(200);

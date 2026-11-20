@@ -33,7 +33,7 @@ final class ScriptedHandleTest extends TestCase
     private const string OTHER_HANDLE = 'anotherBrowserHandleOfFortyLettersAnd456';
 
     /** A health answer the contract gives. */
-    private const array HEALTHY = ['status' => 'ok'];
+    private const array HEALTHY = ['etag' => '"rc388255cb082a8cfaf30a05055240a17"', 'status' => 'ok'];
 
     /**
      * Each transport, scripted with one answer that gives a handle, and how to read the handle its first

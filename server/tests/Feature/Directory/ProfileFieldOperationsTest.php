@@ -30,7 +30,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $again = $this->callOperation('POST', '/api/v1/profileFields', $body, $headers)->assertStatus(201);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['key', 'name', 'visibility', 'inDirectory', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['key', 'etag', 'name', 'visibility', 'inDirectory', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
         $field = $this->stored(ProfileField::class)->where('key', $key)->sole();
         $entry = DB::table('audit_entries')->where('record_type', 'profileField')->where('record_public_id', $field->public_id)->sole();
@@ -62,7 +62,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $kept = $this->field();
         $retired = $this->field();
 
-        $this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $as)->assertStatus(200)->assertExactJson(['key' => $retired->key, 'valuesRemoved' => 0]);
+        $this->assertEquals(['key' => $retired->key, 'valuesRemoved' => 0], self::withoutTags($this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $as)->assertStatus(200)->json()));
 
         $keys = [];
         $cursor = null;
@@ -131,7 +131,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         }
         $values = $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->pluck('public_id')->all();
 
-        $this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $as)->assertStatus(200)->assertExactJson(['key' => $field->key, 'valuesRemoved' => 2]);
+        $this->assertEquals(['key' => $field->key, 'valuesRemoved' => 2], self::withoutTags($this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $as)->assertStatus(200)->json()));
 
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->count());
         $this->assertSame(2, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $kept->id)->count());

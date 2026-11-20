@@ -42,7 +42,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function peopleReport(array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r2eb1f774174c161dfd4748a396d1822f"', ...[
             'key' => 'peopleList',
             'name' => 'People',
             'description' => 'Everyone on record, with their standing.',
@@ -50,8 +50,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'requiredPermissions' => ['members.membership.view']]],
             'sorts' => [],
             'columns' => [
-                ['key' => 'name', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],
-                ['key' => 'standing', 'title' => 'Standing', 'type' => 'text', 'visibility' => 'account', 'totaled' => false],
+                ['key' => 'name', 'etag' => '"r8248515f13c3096e03dbb46f470057ef"', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],
+                ['key' => 'standing', 'etag' => '"r3bc7796ab4fa7ccf95f61792e9ec991a"', 'title' => 'Standing', 'type' => 'text', 'visibility' => 'account', 'totaled' => false],
             ],
             'period' => 'day',
             'comparesPeriods' => false,
@@ -72,15 +72,16 @@ final class ReportsScreensTest extends AdminScreenTestCase
     {
         return [
             'key' => 'incomeByType',
+            'etag' => '"rcac715d86b1553fe2d3e7850b86a938f"',
             'name' => 'Income by type',
             'description' => 'What was received in each month, by type.',
             'numbers' => [],
             'parameters' => [],
             'sorts' => [],
             'columns' => [
-                ['key' => 'account', 'title' => 'Account', 'type' => 'text', 'visibility' => null, 'totaled' => false],
-                ['key' => 'payments', 'title' => 'Payments', 'type' => 'integer', 'visibility' => null, 'totaled' => true],
-                ['key' => 'received', 'title' => 'Received', 'type' => 'money', 'visibility' => null, 'totaled' => true],
+                ['key' => 'account', 'etag' => '"r2442243c6fb1944e8aad2017f9a936b5"', 'title' => 'Account', 'type' => 'text', 'visibility' => null, 'totaled' => false],
+                ['key' => 'payments', 'etag' => '"r134673f2db006d48ce6a55b27222b903"', 'title' => 'Payments', 'type' => 'integer', 'visibility' => null, 'totaled' => true],
+                ['key' => 'received', 'etag' => '"rb5399ba63b5627b90c5ae1b1853bb780"', 'title' => 'Received', 'type' => 'money', 'visibility' => null, 'totaled' => true],
             ],
             'period' => 'period',
             'comparesPeriods' => true,
@@ -111,7 +112,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function incomeRun(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"rab4bead514050bff812c0681d5871d42"', ...[
             'id' => A::id($word),
             'reportKey' => 'incomeByType',
             'state' => 'done',
@@ -146,7 +147,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function peopleRun(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r2867fb799f0f748b13844b1cf0d206f1"', ...[
             'id' => A::id($word),
             'reportKey' => 'peopleList',
             'state' => 'done',
@@ -178,7 +179,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function savedView(string $word, string $reportKey = 'peopleList'): array
     {
-        return ['id' => A::id($word), 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"r900766c51cb523fde37141b1870b4c8f"', 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -190,7 +191,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function schedule(string $word, array $fields = []): array
     {
-        return [...['id' => A::id($word), 'reportKey' => 'incomeByType', 'savedViewId' => null, 'sort' => null, 'frequency' => 'monthly', 'roleId' => A::id('treasurer'), 'place' => null, 'madeBy' => null, 'createdAt' => A::MOMENT, 'outlivedMaker' => false], ...$fields];
+        return ['etag' => '"rb88039180c8bf16c2daea5c8cf62847f"', ...['id' => A::id($word), 'reportKey' => 'incomeByType', 'savedViewId' => null, 'sort' => null, 'frequency' => 'monthly', 'roleId' => A::id('treasurer'), 'place' => null, 'madeBy' => null, 'createdAt' => A::MOMENT, 'outlivedMaker' => false], ...$fields];
     }
 
     /**

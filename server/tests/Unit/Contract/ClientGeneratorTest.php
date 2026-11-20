@@ -226,10 +226,10 @@ use Illuminate\\Http\\Client\\Response;
 \$values = ['{}', '{"1":"one","2":"two"}', '{"bands":[{"name":"young","below":13},{}],"empty":{}}'];
 \$read = [];
 foreach (\$values as \$value) {
-    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","keyed":false,"value":'.\$value.',"updatedAt":null,"default":{}}'));
+    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","secret":false,"isSet":true,"type":"structured","keyed":false,"value":'.\$value.',"updatedAt":null,"default":{}}'));
     \$read[] = \$client->readSetting('sample')->value;
 }
-\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","keyed":false,"value":{},"updatedAt":null,"default":{}}'));
+\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","secret":false,"isSet":true,"type":"structured","keyed":false,"value":{},"updatedAt":null,"default":{}}'));
 foreach (\$read as \$value) {
     \$transport->answers[] = \$answer;
     \$client->setSetting('sample', new SetSettingRequest(\$value));
@@ -293,7 +293,7 @@ use Illuminate\\Http\\Client\\Response;
     }
 };
 \$answer = static fn (int \$status, ?array \$body): Response => new Response(new Psr7Response(\$status, ['Content-Type' => 'application/json'], \$body === null ? '' : json_encode(\$body)));
-\$block = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7mZx2NvR9tLb4WpY8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
+\$block = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7mZx2NvR9tLb4WpY8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
 \$client = new ApiClient(\$transport);
 
 \$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next']);
@@ -304,7 +304,7 @@ use Illuminate\\Http\\Client\\Response;
 \$lifted = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
 \$transport->answers[] = \$answer(404, ['error' => ['code' => 'notFound', 'message' => 'Not found.', 'devMessage' => 'No such block.', 'fields' => []]]);
 \$refused = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
-\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state, 'test' => false, 'blast' => null];
+\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state, 'test' => false, 'blast' => null];
 \$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
 \$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
 

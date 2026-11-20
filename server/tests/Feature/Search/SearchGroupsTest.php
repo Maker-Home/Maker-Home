@@ -15,6 +15,7 @@ use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
 use App\Support\PublicId;
 use App\Support\Search\SearchDocument;
+use Tests\ApiTestCase;
 use Tests\Support\Search\ContactDetailsHidden;
 use Tests\Support\Search\PeopleTestSource;
 
@@ -45,7 +46,7 @@ final class SearchGroupsTest extends SearchTestCase
             'title' => ['text' => 'Ada Quillfeather', 'marks' => [['start' => 4, 'length' => 12]]],
             'detail' => null,
             'past' => false,
-        ], $found->json('items.0.results.items.0'));
+        ], ApiTestCase::withoutTags($found->json('items.0.results.items.0')));
         $this->assertNull($found->json('items.0.results.nextCursor'));
         $this->assertSame(['events'], array_column((array) $this->search('quill', $admin, ['groups' => 'events'])->assertStatus(200)->json('items'), 'group'), 'Only the groups asked for.');
     }
@@ -62,7 +63,7 @@ final class SearchGroupsTest extends SearchTestCase
         $whole = $this->callers->withPersonalToken($admin)['headers'];
 
         $this->assertSame(['events'], array_column((array) $this->search('quill', $events)->assertStatus(200)->json('items'), 'group'));
-        $this->assertSame(['items' => []], $this->search('quill', $system)->assertStatus(200)->json(), 'Search itself gives no area.');
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quill', $system)->assertStatus(200)->json()), 'Search itself gives no area.');
         $this->assertSame([], $this->lines(SearchGroup::People, 'quill', $events)->assertStatus(200)->json('items'));
         $this->assertSame($this->search('quill', $browser)->assertStatus(200)->json(), $this->search('quill', $whole)->assertStatus(200)->json(), 'A token of everything finds every group as its person does.');
         $this->assertSame(['people', 'events'], array_column((array) $this->search('quill', $whole)->json('items'), 'group'));
@@ -78,8 +79,8 @@ final class SearchGroupsTest extends SearchTestCase
         $nothing = $this->search('nowhere', $admin)->assertStatus(200);
 
         $this->assertAnswersAsDeclared($nothing);
-        $this->assertSame(['items' => []], $nothing->json());
-        $this->assertSame(['items' => []], $this->search('lathe', $admin, ['groups' => 'people'])->assertStatus(200)->json());
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($nothing->json()));
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('lathe', $admin, ['groups' => 'people'])->assertStatus(200)->json()));
         $this->assertSame(['events'], array_column((array) $this->search('lathe', $member)->assertStatus(200)->json('items'), 'group'), 'A member searches events.');
     }
 
@@ -96,8 +97,8 @@ final class SearchGroupsTest extends SearchTestCase
         foreach ($people as $person) {
             $words = (string) $person->display_name;
             $this->assertSame([$person->public_id], array_column((array) $this->search($words, $admin)->json('items.0.results.items'), 'id'), 'The copy holds the very words.');
-            $this->assertSame(['items' => []], $this->search($words, $member)->assertStatus(200)->json(), "A member finds nobody by {$words}.");
-            $this->assertSame(['items' => [], 'nextCursor' => null], $this->lines(SearchGroup::People, $words, $member)->assertStatus(200)->json());
+            $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search($words, $member)->assertStatus(200)->json()), "A member finds nobody by {$words}.");
+            $this->assertSame(['items' => [], 'nextCursor' => null], ApiTestCase::withoutTags($this->lines(SearchGroup::People, $words, $member)->assertStatus(200)->json()));
         }
     }
 
@@ -119,7 +120,7 @@ final class SearchGroupsTest extends SearchTestCase
         $byName = $this->search((string) $suspended->display_name, $names)->assertStatus(200);
 
         $this->assertSame('Suspended', $byName->json('items.0.results.items.0.detail.text'));
-        $this->assertSame(['items' => []], $this->search($email, $names)->assertStatus(200)->json(), 'No email address is searched for an admin who does not see everyone\'s.');
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search($email, $names)->assertStatus(200)->json()), 'No email address is searched for an admin who does not see everyone\'s.');
         $this->assertSame($suspended->public_id, $this->search($email, $contacts)->assertStatus(200)->json('items.0.results.items.0.id'));
     }
 
@@ -136,7 +137,7 @@ final class SearchGroupsTest extends SearchTestCase
 
         $found = $this->search('juniper merged', $admin)->assertStatus(200);
 
-        $this->assertSame(['items' => []], $found->json());
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($found->json()));
     }
 
     public function test_a_draft_and_a_private_event_planted_as_published_give_no_line_but_to_an_admin_who_sees_every_event(): void
@@ -154,11 +155,11 @@ final class SearchGroupsTest extends SearchTestCase
             $this->engine->plant('testEvents', new SearchDocument($id, ['title' => $title, 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
         }
 
-        $this->assertSame(['items' => []], $this->search('tinkering draft', $member)->assertStatus(200)->json());
-        $this->assertSame(['items' => []], $this->search('tinkering private', $member)->assertStatus(200)->json());
-        $this->assertSame(['items' => []], $this->search('tinkering', $narrowAdmin)->assertStatus(200)->json(), 'An admin who may not see every event finds only what a member would.');
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering draft', $member)->assertStatus(200)->json()));
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering private', $member)->assertStatus(200)->json()));
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering', $narrowAdmin)->assertStatus(200)->json()), 'An admin who may not see every event finds only what a member would.');
         $this->assertSame(['evtMembers1'], array_column((array) $this->search('tinkering', $member)->json('items.0.results.items'), 'id'), 'Only the event of the member\'s audience, and not the one over.');
-        $this->assertSame(['items' => []], $this->search('tinkering', $other)->assertStatus(200)->json(), 'Nothing outside its audience.');
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering', $other)->assertStatus(200)->json()), 'Nothing outside its audience.');
         $all = $this->search('tinkering', $eventsAdmin)->assertStatus(200);
         $this->assertCount(4, (array) $all->json('items.0.results.items'));
         $this->assertSame([true], array_values(array_unique(array_column(array_filter((array) $all->json('items.0.results.items'), static fn (array $line): bool => $line['id'] === 'evtOver1'), 'past'))), 'One that is over is past.');

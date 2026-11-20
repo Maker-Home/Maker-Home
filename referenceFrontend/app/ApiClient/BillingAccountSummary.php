@@ -15,6 +15,7 @@ final readonly class BillingAccountSummary
      * The fields, as the contract names them.
      *
      * @param  string  $personId  The payer.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string|null  $billingDay  The day, `Y-m-d`, the billing day of the soonest renewing membership is counted from; null where none has one.
      * @param  BillingNextCharge|null  $nextCharge  What falls due next, priced as it would be charged today; null where nothing will fall due, or it cannot be priced now.
      * @param  Money  $owed  What is still owed on every invoice to them.
@@ -26,6 +27,7 @@ final readonly class BillingAccountSummary
      */
     public function __construct(
         public string $personId,
+        public string $etag,
         public ?string $billingDay,
         public ?BillingNextCharge $nextCharge,
         public Money $owed,
@@ -47,6 +49,7 @@ final readonly class BillingAccountSummary
     {
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             billingDay: (Decode::field($data, 'billingDay')) === null ? null : Decode::asString(Decode::field($data, 'billingDay')),
             nextCharge: (Decode::field($data, 'nextCharge')) === null ? null : BillingNextCharge::fromArray(Decode::asObject(Decode::field($data, 'nextCharge'))),
             owed: Money::fromArray(Decode::asObject(Decode::field($data, 'owed'))),
@@ -67,6 +70,7 @@ final readonly class BillingAccountSummary
     {
         $fields = [];
         $fields['personId'] = $this->personId;
+        $fields['etag'] = $this->etag;
         $fields['billingDay'] = $this->billingDay;
         $fields['nextCharge'] = $this->nextCharge === null ? null : $this->nextCharge->toArray();
         $fields['owed'] = $this->owed->toArray();

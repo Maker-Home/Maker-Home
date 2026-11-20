@@ -23,6 +23,7 @@ use App\Support\Secrets\MasterKey;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
@@ -94,7 +95,7 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged));
 
         $this->assertSame($mergedIds, $this->factorIdsOf($kept), 'The kept person has the factors of the sign-in kept.');
-        $this->assertSame(['authenticators' => [], 'passkeys' => [], 'recoveryCodes' => 0], $this->factorIdsOf($merged));
+        $this->assertSame(['authenticators' => [], 'passkeys' => [], 'recoveryCodes' => 0], ApiTestCase::withoutTags($this->factorIdsOf($merged)));
         $this->assertSame(0, (new Authenticator)->newQuery()->whereIn('public_id', $keptIds['authenticators'])->count(), 'The kept person\'s own factors do not open the sign-in kept.');
         $this->assertSame(0, (new Passkey)->newQuery()->whereIn('public_id', $keptIds['passkeys'])->count());
         $this->assertFalse($this->factors->codeMatches($kept, $this->codes->oathTotp($keptApp, (int) $this->codes->getTimestamp() + 1)));
@@ -114,7 +115,7 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));
 
         $this->assertSame($keptIds, $this->factorIdsOf($kept));
-        $this->assertSame(['authenticators' => [], 'passkeys' => [], 'recoveryCodes' => 0], $this->factorIdsOf($merged));
+        $this->assertSame(['authenticators' => [], 'passkeys' => [], 'recoveryCodes' => 0], ApiTestCase::withoutTags($this->factorIdsOf($merged)));
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $mergedIds['passkeys'][0])->where('action', 'deleted')->count());
         $this->assertTrue($this->checks->checkCode($kept, $this->codes->oathTotp($keptApp, (int) $this->codes->getTimestamp() + 1)));
     }

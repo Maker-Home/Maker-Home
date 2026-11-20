@@ -15,6 +15,7 @@ final readonly class HeldPayment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The held payment's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The plugin whose payment company took it.
      * @param  string  $subscriptionReference  The payment company's own id for the subscription.
      * @param  string  $paymentReference  The payment company's own id for the payment.
@@ -27,6 +28,7 @@ final readonly class HeldPayment
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $pluginId,
         public string $subscriptionReference,
         public string $paymentReference,
@@ -49,6 +51,7 @@ final readonly class HeldPayment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             subscriptionReference: Decode::asString(Decode::field($data, 'subscriptionReference')),
             paymentReference: Decode::asString(Decode::field($data, 'paymentReference')),
@@ -70,6 +73,7 @@ final readonly class HeldPayment
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
         $fields['subscriptionReference'] = $this->subscriptionReference;
         $fields['paymentReference'] = $this->paymentReference;

@@ -11,6 +11,7 @@ use App\Services\Payments\PaymentMethods;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 
 /**
  * The database change that takes out requests to save a payment method
@@ -61,7 +62,7 @@ final class NoMethodRequestMigrationTest extends RecoveryTestCase
                 'queueItemTake' => [$old['take']],
                 'setting' => [$old['setting']],
                 'singlePurposeLink' => [$old['link']],
-            ], $deleted, 'Each record a request left is deleted through the audit trail, as the system\'s doing.');
+            ], ApiTestCase::withoutTags($deleted), 'Each record a request left is deleted through the audit trail, as the system\'s doing.');
             $this->assertTrue((bool) DB::table('oauth_access_tokens')->where('id', $old['token'])->value('revoked'), 'The token the link was exchanged for is revoked.');
             $this->assertSame(1, DB::table('sign_in_sessions')->where('public_id', $old['session'])->count(), 'The session stays on record.');
             $this->assertSame(0, DB::table('notification_step_sends')->where('public_id', $old['waitingStep'])->count(), 'A step not yet sent goes.');

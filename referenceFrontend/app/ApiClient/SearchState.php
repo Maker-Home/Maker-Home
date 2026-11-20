@@ -14,12 +14,14 @@ final readonly class SearchState
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  bool  $setUp  Whether this server has a search engine set up: its host and key are in the server's environment.
      * @param  bool  $working  Whether the engine answers and takes the key now. False where search is not set up.
      * @param  bool  $rebuilding  Whether a run is bringing the copy in step with the records now: a rebuild, or the hourly catch-up.
      * @param  list<SearchGroupState>  $groups  Each group that can be searched, in the fixed order of the groups.
      */
     public function __construct(
+        public string $etag,
         public bool $setUp,
         public bool $working,
         public bool $rebuilding,
@@ -36,6 +38,7 @@ final readonly class SearchState
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             setUp: Decode::asBool(Decode::field($data, 'setUp')),
             working: Decode::asBool(Decode::field($data, 'working')),
             rebuilding: Decode::asBool(Decode::field($data, 'rebuilding')),
@@ -51,6 +54,7 @@ final readonly class SearchState
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['setUp'] = $this->setUp;
         $fields['working'] = $this->working;
         $fields['rebuilding'] = $this->rebuilding;

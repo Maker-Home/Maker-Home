@@ -53,7 +53,7 @@ final class ReadHealthTest extends SystemTestCase
 
         $response = $this->callOperation('GET', '/api/v1/health');
 
-        $response->assertStatus(200)->assertExactJson(['status' => 'ok']);
+        $this->assertEquals(['status' => 'ok'], self::withoutTags($response->assertStatus(200)->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
@@ -63,7 +63,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->tick();
         [, $as] = $this->person();
 
-        $this->callOperation('GET', '/api/v1/health', headers: $as)->assertStatus(200)->assertExactJson(['status' => 'ok']);
+        $this->assertEquals(['status' => 'ok'], self::withoutTags($this->callOperation('GET', '/api/v1/health', headers: $as)->assertStatus(200)->json()));
     }
 
     public function test_an_undeclared_input_field_is_refused(): void
@@ -77,7 +77,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->tick();
         $this->travel(SystemSettings::DEFAULT_HEALTH_SCHEDULER_QUIET_SECONDS + 60)->seconds();
 
-        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));
 
         $this->assertStringStartsWith('The scheduler has started no run since', $this->reasons()[0] ?? '');
     }
@@ -89,11 +89,11 @@ final class ReadHealthTest extends SystemTestCase
         $queue = 'health-'.$this->ids->next()->value;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('waiting-'.$queue))->onQueue($queue)));
         $this->tick();
-        $this->callOperation('GET', '/api/v1/health')->assertExactJson(['status' => 'ok']);
+        $this->assertEquals(['status' => 'ok'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->json()));
         $this->travel(SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
         $this->tick();
 
-        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));
 
         $reasons = $this->reasons();
         $this->assertCount(1, $reasons, 'The scheduler ticked, so the worker alone is the reason.');
@@ -113,11 +113,11 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection()->pop($queue), 'A worker takes the first job and is still at it.');
         $this->tick();
 
-        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'ok']);
+        $this->assertEquals(['status' => 'ok'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));
 
         $this->travel(JobQueueItems::WORKER_TIMEOUT_SECONDS + 60)->seconds();
         $this->tick();
-        $this->callOperation('GET', '/api/v1/health')->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->json()));
         $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'A claim older than its job\'s limit is no live worker.');
     }
 
@@ -129,12 +129,12 @@ final class ReadHealthTest extends SystemTestCase
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('held-'.$queue))->onQueue($queue)));
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection()->pop($queue), 'A worker takes the job and is killed holding it.');
         $this->tick();
-        $this->callOperation('GET', '/api/v1/health')->assertExactJson(['status' => 'ok']);
+        $this->assertEquals(['status' => 'ok'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->json()));
 
         $this->travel($this->handOnSeconds() + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
         $this->tick();
 
-        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));
         $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'Handed on and taken by nobody, its queue has no worker.');
     }
 
@@ -234,7 +234,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->app->instance(SettingsReader::class, new StaticSettings($values));
         $this->app->forgetInstance(Health::class);
 
-        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));
 
         $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors);
@@ -258,7 +258,7 @@ final class ReadHealthTest extends SystemTestCase
             DB::purge($name);
         }
 
-        $response->assertStatus(200)->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($response->assertStatus(200)->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get('MH-Request-Id'));
     }

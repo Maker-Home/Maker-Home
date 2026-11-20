@@ -162,7 +162,7 @@ final class RateLimitsTest extends RateLimitsTestCase
         $hits = $this->callOperation('GET', '/api/v1/rateLimitHits?rateLimitClass=publicReading&limit=200', headers: $admin)->assertStatus(200);
         $mine = array_values(array_filter((array) $hits->json('items'), static fn (mixed $hit): bool => is_array($hit) && $hit['subject'] === $address));
         $this->assertCount(1, $mine);
-        $this->assertSame(['rateLimitClass', 'countedBy', 'subject', 'limitedSince', 'waitSeconds'], array_keys($mine[0]));
+        $this->assertSame(['etag', 'rateLimitClass', 'countedBy', 'subject', 'limitedSince', 'waitSeconds'], array_keys($mine[0]));
         $this->assertSame('address', $mine[0]['countedBy']);
         $this->assertGreaterThan(0, $mine[0]['waitSeconds']);
 

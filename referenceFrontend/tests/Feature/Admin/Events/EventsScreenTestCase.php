@@ -62,7 +62,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      */
     public static function rosterTypes(): array
     {
-        return ['items' => [['key' => 'onboarding', 'name' => 'Onboarding'], ['key' => 'standard', 'name' => 'Standard roster']]];
+        return ['items' => [['key' => 'onboarding', 'etag' => '"rebcc87298ef8044f4d1e600bd01ae3a7"', 'name' => 'Onboarding'], ['key' => 'standard', 'etag' => '"rce7e7949b30e8171e86b11c749a00645"', 'name' => 'Standard roster']]];
     }
 
     /**
@@ -117,6 +117,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     public static function managed(array $managed = [], array $event = []): array
     {
         return [
+            'etag' => '"r651ecfa386656a77dbb83b11590b8f72"',
             'event' => self::calendarEvent($event),
             'state' => 'draft',
             'private' => ($managed['state'] ?? null) === 'private',
@@ -143,7 +144,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     {
         $starts = self::at('-1 hour');
 
-        return ['meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => self::at('+1 hour'), 'day' => substr($starts, 0, 10)]]];
+        return ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => self::at('+1 hour'), 'day' => substr($starts, 0, 10)]]];
     }
 
     /**
@@ -159,14 +160,15 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
 
         return CalendarAnswers::given([
             'id' => self::EVENT,
+            'etag' => '"r8a1b52a83fedf694f8ff3e0f632184b5"',
             'title' => 'Safety class one',
             'description' => "A first line.\nA second line.",
             'type' => 'class',
-            'course' => ['id' => self::COURSE, 'name' => 'Sample course'],
-            'categories' => [['id' => self::CATEGORY, 'name' => 'Sample category']],
+            'course' => ['id' => self::COURSE, 'etag' => '"r790f81cb0d82701fbc0cd4cc9c51482d"', 'name' => 'Sample course'],
+            'categories' => [['id' => self::CATEGORY, 'etag' => '"rf023864607d53f00340f6bac6272fba5"', 'name' => 'Sample category']],
             'audience' => 'everyone',
-            'place' => ['type' => 'area', 'area' => ['id' => self::AREA, 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
+            'place' => ['type' => 'area', 'area' => ['id' => self::AREA, 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3b"', 'name' => 'Area one'], 'address' => null, 'words' => null],
+            'meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
             'registration' => 'here',
             'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null],
@@ -192,7 +194,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      */
     protected static function area(string $id, string $name): array
     {
-        return ['id' => $id, 'name' => $name];
+        return ['id' => $id, 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name];
     }
 
     /**
@@ -205,7 +207,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     protected static function course(string $id, string $name): array
     {
         return [
-            'id' => $id, 'name' => $name, 'description' => '', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
+            'id' => $id,
+            'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
             'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null, 'lengthSeconds' => 7200, 'seats' => 6,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'waiverAsked' => true,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
@@ -222,7 +225,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     {
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
         $this->api->fallback('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one')]));
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf023864607d53f00340f6bac6272fba5"', 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
     }
 

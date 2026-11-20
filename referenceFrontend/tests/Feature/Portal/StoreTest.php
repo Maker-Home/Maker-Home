@@ -56,7 +56,7 @@ final class StoreTest extends CheckoutTestCase
      */
     private static function price(string $word, string $term, ?int $cents): array
     {
-        return ['id' => A::id($word), 'term' => $term, 'price' => $cents === null ? null : S::money($cents), 'offered' => true];
+        return ['id' => A::id($word), 'etag' => '"rde6235669ac5d550b21f879facc58bd5"', 'term' => $term, 'price' => $cents === null ? null : S::money($cents), 'offered' => true];
     }
 
     /**
@@ -124,7 +124,7 @@ final class StoreTest extends CheckoutTestCase
      */
     private function monthlyGift(): array
     {
-        return S::holding('gift', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('fund'), 'name' => 'Space fund', 'donation' => true], 'unit' => null,
+        return S::holding('gift', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('fund'), 'etag' => '"radf54be8417c62edd2f092524e4b4e15"', 'name' => 'Space fund', 'donation' => true], 'unit' => null,
             'amount' => S::money(1250), 'paidThrough' => S::day('+20 days'), 'nextDueOn' => S::day('+21 days')]);
     }
 
@@ -135,7 +135,7 @@ final class StoreTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => A::id('method'), 'etag' => '"r76f7fbcb279a98773c3230598e7c186e"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 
@@ -196,7 +196,7 @@ final class StoreTest extends CheckoutTestCase
         $this->scriptStore([
             S::holding('holding', 'signedIn', 'Sample Member'),
             $this->monthlyGift(),
-            S::holding('gone', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('locker'), 'name' => 'Old locker', 'donation' => false], 'state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
+            S::holding('gone', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('locker'), 'etag' => '"re11acbe687fb043c36c21ecf0569dd81"', 'name' => 'Old locker', 'donation' => false], 'state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
         ], [
             S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic'), self::picture('totePic2')]]),
             self::unnumbered('class', 'Laser class fee', false, [self::price('classOnce', 'once', 2500)]),
@@ -765,7 +765,7 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null,
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"r2c5b56c1ed31dacefa993effe4121112"', 'billingDay' => null, 'nextCharge' => null,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));

@@ -15,6 +15,7 @@ final readonly class MembershipInvitation
      * The fields, as the contract names them.
      *
      * @param  string  $id  The invitation's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $membershipId  The membership whose plan it offers a place on.
      * @param  string  $legalName  The legal name the payer gave.
      * @param  string  $email  The address it was sent to.
@@ -28,6 +29,7 @@ final readonly class MembershipInvitation
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $membershipId,
         public string $legalName,
         public string $email,
@@ -51,6 +53,7 @@ final readonly class MembershipInvitation
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             membershipId: Decode::asString(Decode::field($data, 'membershipId')),
             legalName: Decode::asString(Decode::field($data, 'legalName')),
             email: Decode::asString(Decode::field($data, 'email')),
@@ -73,6 +76,7 @@ final readonly class MembershipInvitation
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['membershipId'] = $this->membershipId;
         $fields['legalName'] = $this->legalName;
         $fields['email'] = $this->email;

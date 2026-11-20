@@ -10,6 +10,7 @@ use App\Services\SignIn\SinglePurposeLinkService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
@@ -34,7 +35,7 @@ final class OneClickUnsubscribeTest extends MailingListsTestCase
 
         $response = $this->sendForm('/api/v1/oneClickUnsubscribes?secret='.$secret)->assertStatus(200);
 
-        $this->assertSame(['unsubscribed' => true], $response->json());
+        $this->assertSame(['unsubscribed' => true], ApiTestCase::withoutTags($response->json()));
         $subscriptions = $this->app->make(ListSubscriptions::class);
         $this->assertFalse($subscriptions->isOn($first, $address));
         $this->assertFalse($subscriptions->isOn($second, $address));

@@ -57,6 +57,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
@@ -130,7 +131,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame('good', $read->json('standing'));
         $change = $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame([PlanChangeState::Applied, $today], [$change->state, $change->effective_on]);
-        $this->assertEquals([['planChangeId' => $change->public_id, 'membershipId' => $membership->public_id, 'personId' => $payer->public_id, 'fromPlanId' => $regular->public_id, 'toPlanId' => $family->public_id, 'effectiveOn' => $today]], $this->planChanged($membership));
+        $this->assertEquals([['planChangeId' => $change->public_id, 'membershipId' => $membership->public_id, 'personId' => $payer->public_id, 'fromPlanId' => $regular->public_id, 'toPlanId' => $family->public_id, 'effectiveOn' => $today]], ApiTestCase::withoutTags($this->planChanged($membership)));
 
         $renewalDay = MembershipTermDays::after($last, 1);
         $this->onDay($renewalDay);

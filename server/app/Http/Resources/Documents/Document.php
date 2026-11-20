@@ -6,6 +6,7 @@ namespace App\Http\Resources\Documents;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Documents\DocumentBodyFormat;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -56,7 +57,7 @@ final readonly class Document
         public ?DocumentSigning $signing,
         public ?\DateTimeInterface $retiredAt,
         public DocumentYours $yours,
-        #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] public ?bool $audienceInUse,
+        #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
         /** @var string Its body: plain text with marks, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,
         /** @var DocumentBodyFormat How its body is drawn: with the marks of a page, or exactly as typed. Given by the read alone. */

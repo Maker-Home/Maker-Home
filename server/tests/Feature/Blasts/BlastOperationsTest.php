@@ -11,6 +11,7 @@ use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Integrations\TestPluginFolders;
 
@@ -37,7 +38,7 @@ final class BlastOperationsTest extends BlastsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(1, DB::table('blasts')->where('name', $body['name'])->count());
-        $this->assertSame(['id', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'etag', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts'], array_keys((array) $first->json()));
         $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
@@ -96,8 +97,8 @@ final class BlastOperationsTest extends BlastsTestCase
         $this->tick();
         $read = fn (string $id): array => (array) $this->callOperation('GET', '/api/v1/blasts/'.$id, headers: $as)->assertStatus(200)->json();
 
-        $this->assertSame([['channel' => 'email', 'recipients' => 2], ['channel' => 'chatChannel', 'recipients' => 1]], $read($draft->public_id)['recipientCounts']);
-        $this->assertSame([['channel' => 'email', 'recipients' => 2]], $read($scheduled->public_id)['recipientCounts']);
+        $this->assertSame([['channel' => 'email', 'recipients' => 2], ['channel' => 'chatChannel', 'recipients' => 1]], ApiTestCase::withoutTags($read($draft->public_id)['recipientCounts']));
+        $this->assertSame([['channel' => 'email', 'recipients' => 2]], ApiTestCase::withoutTags($read($scheduled->public_id)['recipientCounts']));
         $afterStart = $read($started->public_id);
         $this->assertSame('sending', $afterStart['status']);
         $this->assertNull($afterStart['recipientCounts'], 'Once the send started, its results carry the figures.');
@@ -175,7 +176,7 @@ final class BlastOperationsTest extends BlastsTestCase
             ['channel' => 'email', 'subject' => BlastFixture::SUBJECT, 'body' => BlastFixture::BODY."\n\n-- \n".BlastWords::MANAGE_LINE.' '.BlastWords::PREVIEW_LINK."\n".self::POSTAL, 'recipients' => 2],
             ['channel' => 'text', 'subject' => null, 'body' => BlastFixture::SHORT."\n\n".BlastWords::STOP_LINE, 'recipients' => 0],
             ['channel' => 'chatChannel', 'subject' => null, 'body' => BlastFixture::SHORT, 'recipients' => 1],
-        ], $saved);
+        ], ApiTestCase::withoutTags($saved));
         $this->assertSame('Not saved', $unsaved[0]['subject']);
         $this->assertStringStartsWith('New words.', $unsaved[0]['body']);
         $this->assertSame([], $this->outbox->carried);
@@ -198,7 +199,7 @@ final class BlastOperationsTest extends BlastsTestCase
         $this->assertStringEndsWith("\n".self::POSTAL, $this->outbox->carried[0]['message']->text);
         $this->assertSame([], $this->messagesOf($blast), 'A test is no message of the send.');
         $messages = $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/messages', headers: $as)->assertStatus(200)->json('items');
-        $this->assertSame(['id' => $blast->public_id, 'name' => $blast->name], $messages[0]['blast']);
+        $this->assertSame(['id' => $blast->public_id, 'name' => $blast->name], ApiTestCase::withoutTags($messages[0]['blast']));
         $this->assertTrue($messages[0]['test']);
         $this->callOperation('GET', '/api/v1/blasts/'.$blast->public_id, headers: $as)->assertJsonPath('results.0.recipients', 0);
     }

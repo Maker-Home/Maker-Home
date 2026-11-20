@@ -24,6 +24,7 @@ use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
+use Tests\ApiTestCase;
 
 /**
  * The flows of signing in and of links (docs/design.md API-13, SEC-2, SEC-16, SEC-20, R96, R99, R141,
@@ -72,7 +73,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         foreach ([$wrong, $nobody] as $refusal) {
             $this->assertInstanceOf(Refusal::class, $refusal);
             $this->assertSame(RefusalCode::SignInRefused, $refusal->code);
-            $this->assertSame(['password' => SignInFlows::WRONG], $refusal->fields);
+            $this->assertSame(['password' => SignInFlows::WRONG], ApiTestCase::withoutTags($refusal->fields));
         }
         $this->assertInstanceOf(Refusal::class, $wrong);
         $this->assertInstanceOf(Refusal::class, $nobody);

@@ -153,7 +153,8 @@ final class NewPassTest extends PortalTestCase
     private static function registration(string $word, string $title, string $state, bool $pass): array
     {
         return [
-            'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
+            'id' => A::id($word),
+            'etag' => '"rce9efdc958bcc8ef4ca12bb70cef74f1"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => $pass ? A::MOMENT : null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

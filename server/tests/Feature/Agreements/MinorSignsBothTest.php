@@ -15,6 +15,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Tests\ApiTestCase;
 
 /**
  * A person under 18 is current in an agreement once both have signed, in any order: a parent or guardian,
@@ -176,16 +177,16 @@ final class MinorSignsBothTest extends AgreementsTestCase
         [, $admin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
         [, $stranger] = $this->signedIn();
 
-        $this->assertSame(['stillToSign' => ['person', 'guardian'], 'signers' => []], $this->listed($minor, $agreement, $asGuardian));
-        $this->assertSame(['stillToSign' => ['person'], 'signers' => []], $this->listed($adult, $agreement, $asAdult));
+        $this->assertSame(['stillToSign' => ['person', 'guardian'], 'signers' => []], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asGuardian)));
+        $this->assertSame(['stillToSign' => ['person'], 'signers' => []], ApiTestCase::withoutTags($this->listed($adult, $agreement, $asAdult)));
         $this->sign($agreement, $minor, $guardian);
-        $this->assertSame(['stillToSign' => ['person'], 'signers' => ['guardian']], $this->listed($minor, $agreement, $asMinor));
+        $this->assertSame(['stillToSign' => ['person'], 'signers' => ['guardian']], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asMinor)));
         $this->sign($agreement, $minor);
         $this->sign($agreement, $adult);
 
-        $this->assertSame(['stillToSign' => [], 'signers' => ['person', 'guardian']], $this->listed($minor, $agreement, $asGuardian));
-        $this->assertSame(['stillToSign' => [], 'signers' => ['person', 'guardian']], $this->listed($minor, $agreement, $admin));
-        $this->assertSame(['stillToSign' => [], 'signers' => ['person']], $this->listed($adult, $agreement, $asAdult));
+        $this->assertSame(['stillToSign' => [], 'signers' => ['person', 'guardian']], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asGuardian)));
+        $this->assertSame(['stillToSign' => [], 'signers' => ['person', 'guardian']], ApiTestCase::withoutTags($this->listed($minor, $agreement, $admin)));
+        $this->assertSame(['stillToSign' => [], 'signers' => ['person']], ApiTestCase::withoutTags($this->listed($adult, $agreement, $asAdult)));
         $hidden = $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $stranger)->assertStatus(404);
         $this->assertStringNotContainsString('stillToSign', (string) $hidden->getContent());
     }

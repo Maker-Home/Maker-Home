@@ -87,7 +87,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
      */
     private function scriptCourse(?array $arrangement): void
     {
-        $this->api->answer('GET', self::COURSE_PATH, 200, [...self::course(self::COURSE, 'Sample course'), ...($arrangement === null ? [] : ['payArrangement' => $arrangement])]);
+        $this->api->answer('GET', self::COURSE_PATH, 200, ['etag' => '"r306f8439460303a487f163b5fece79bb"', ...self::course(self::COURSE, 'Sample course'), ...($arrangement === null ? [] : ['payArrangement' => $arrangement])]);
     }
 
     public function test_the_course_page_draws_the_card_with_edit_only_where_the_answer_carries_the_arrangement(): void
@@ -187,7 +187,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
     {
         $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::MoneyInstructorPayView], function (): void {
             $this->scriptEvent(self::eventArrangement(self::flat()));
-            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rdcf0c00df4befce901f9caacdeb2f63e"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
             foreach (['registrations', 'purchases', 'waitlistEntries'] as $list) {
                 $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/'.$list, 200, A::list([]));
             }

@@ -23,6 +23,7 @@ use Illuminate\Queue\Jobs\DatabaseJobRecord;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * Running a report, reading its run, and the catalogue (docs/design.md REP-1, REP-2, REP-4, REP-6,
@@ -117,7 +118,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertAnswersAsDeclared($response);
 
         $this->assertSame([$member->public_id, null], array_column((array) $response->json('result.rows'), 'personId'));
-        $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], $response->json('result.totals'));
+        $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')));
         $this->assertStringNotContainsString($stranger->display_name, (string) $response->getContent());
     }
 
@@ -153,8 +154,8 @@ final class ReportRunsTest extends ReportsTestCase
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', ['from' => $from, 'to' => $to, 'comparePrevious' => true, 'groupBy' => 'group'], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);
 
-        $this->assertSame([['column' => 'count', 'value' => 7, 'currency' => null]], $response->json('result.totals'));
-        $this->assertSame([['column' => 'count', 'value' => 10, 'currency' => null]], $response->json('result.previousTotals'));
+        $this->assertSame([['column' => 'count', 'value' => 7, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')));
+        $this->assertSame([['column' => 'count', 'value' => 10, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.previousTotals')));
         $this->assertSame([now()->subDays(14)->format('Y-m-d'), now()->subDays(8)->format('Y-m-d')], [$sample->asked[1]->from, $sample->asked[1]->to]);
         $groups = array_map(static fn (array $row): array => array_column($row['cells'], 'value', 'column'), (array) $response->json('result.rows'));
         $this->assertSame([['a', 5], ['b', 2]], array_map(static fn (array $cells): array => [$cells['group'], $cells['count']], $groups));

@@ -220,10 +220,11 @@ final class TeachingEarlyTest extends PortalTestCase
      */
     private function taught(string $word, string $title, \DateTimeImmutable $starts, array $fields = []): array
     {
-        return [...C::event($word, $title, $starts, [
+        return ['etag' => '"r6d561c7278942078c659217badefff1f"', ...C::event($word, $title, $starts, [
+            'etag' => '"rc1a104d1dc263dbd6ae2a8a8906257ca"',
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
-            'instructors' => [['id' => $this->personId, 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 2,
         ]), ...$fields];
     }
@@ -238,7 +239,8 @@ final class TeachingEarlyTest extends PortalTestCase
     private static function registrant(string $word, string $name): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
+            'id' => A::id($word),
+            'etag' => '"r342469b3caebf62a244531d55948d502"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
     }
@@ -255,7 +257,8 @@ final class TeachingEarlyTest extends PortalTestCase
         $at = CarbonImmutable::now('UTC')->format(C::MOMENT);
 
         return [
-            'id' => A::id($word.'C'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name],
+            'id' => A::id($word.'C'),
+            'etag' => '"r598fc6eb7e830fe1cc37083747699e6b"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ];
     }
@@ -269,7 +272,8 @@ final class TeachingEarlyTest extends PortalTestCase
     private function entry(?string $started = null): array
     {
         return [
-            'eventId' => A::id(self::CLASS_WORD), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'instructor' => ['id' => $this->personId, 'name' => 'Sample Member'],
+            'etag' => '"r6831f9bb498a9fb2f12cbc5235130b46"',
+            'eventId' => A::id(self::CLASS_WORD), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'instructor' => ['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member'],
             'scheduledStartsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'scheduledEndsAt' => $this->now->setTime(20, 0)->format(C::MOMENT),
             'startedAt' => $started === null ? null : $this->now->setTimeFromTimeString($started)->format(C::MOMENT), 'stoppedAt' => null, 'correction' => null,
         ];

@@ -15,6 +15,7 @@ final readonly class MessageRecord
      * The fields, as the contract names them.
      *
      * @param  string  $id  The message's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string|null  $notificationKey  The notification it was, where it was one.
      * @param  Channel|string  $channel  The channel.
      * @param  \DateTimeImmutable|null  $sentAt  When a transport took it; null when none did.
@@ -24,6 +25,7 @@ final readonly class MessageRecord
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public ?string $notificationKey,
         public Channel|string $channel,
         public ?\DateTimeImmutable $sentAt,
@@ -43,6 +45,7 @@ final readonly class MessageRecord
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             notificationKey: (Decode::field($data, 'notificationKey')) === null ? null : Decode::asString(Decode::field($data, 'notificationKey')),
             channel: Decode::caseOrValue(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
             sentAt: (Decode::field($data, 'sentAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sentAt')),
@@ -61,6 +64,7 @@ final readonly class MessageRecord
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['notificationKey'] = $this->notificationKey;
         $fields['channel'] = ($this->channel instanceof Channel ? $this->channel->value : $this->channel);
         $fields['sentAt'] = $this->sentAt === null ? null : Decode::moment($this->sentAt);

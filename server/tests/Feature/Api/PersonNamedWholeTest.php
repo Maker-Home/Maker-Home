@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
@@ -65,7 +66,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
 
         $this->assertSame($missing->getContent(), $hidden->getContent());
         $this->assertCount(3, (array) $shown->json('people'));
-        $this->assertSame(['id', 'name'], array_keys((array) $shown->json('payer')));
+        $this->assertSame(['id', 'etag', 'name'], array_keys((array) $shown->json('payer')));
         $this->assertSame(0, $this->exports($key['id']));
         $this->assertSame(1, $this->exports($named['id']));
     }
@@ -90,7 +91,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
 
         $again = $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Another '.$name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
 
-        $this->assertSame([['id' => $first->json('person.id'), 'name' => $name]], $again->json('possibleDuplicates'), 'The person with the same address is listed whole.');
+        $this->assertSame([['id' => $first->json('person.id'), 'name' => $name]], ApiTestCase::withoutTags($again->json('possibleDuplicates')), 'The person with the same address is listed whole.');
     }
 
     /**

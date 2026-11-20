@@ -22,6 +22,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * The areas an event can be held in, as the events part lists them (docs/design.md EVT-25, R410, PRM-3):
@@ -73,9 +74,9 @@ final class EventAreasTest extends EventsTestCase
         $this->assertContains($closed->id, $ids, 'An area out of service is listed like any other.');
         $this->assertNotContains($retired->id, $ids, 'A retired area is offered to no new event.');
         foreach ($items as $item) {
-            $this->assertSame(['id', 'name'], array_keys($item), 'An area is answered by its id and its name alone.');
+            $this->assertSame(['id', 'etag', 'name'], array_keys($item), 'An area is answered by its id and its name alone.');
         }
-        $this->assertSame([['id' => $shop->id, 'name' => $shop->name]], array_values(array_filter($items, static fn (array $item): bool => $item['id'] === $shop->id)));
+        $this->assertSame([['id' => $shop->id, 'name' => $shop->name]], ApiTestCase::withoutTags(array_values(array_filter($items, static fn (array $item): bool => $item['id'] === $shop->id))));
 
         $category = $this->ground->category();
         $this->callOperation('POST', '/api/v1/events', [

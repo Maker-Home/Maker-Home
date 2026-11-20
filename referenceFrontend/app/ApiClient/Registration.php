@@ -15,6 +15,7 @@ final readonly class Registration
      * The fields, as the contract names them.
      *
      * @param  string  $id  The registration's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $eventId  The event.
      * @param  string  $eventTitle  The event's title.
      * @param  \DateTimeImmutable|null  $eventStartsAt  When its event's first meeting starts, the moment until which it may be canceled; null for an event with no meeting yet.
@@ -47,6 +48,7 @@ final readonly class Registration
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $eventId,
         public string $eventTitle,
         public ?\DateTimeImmutable $eventStartsAt,
@@ -89,6 +91,7 @@ final readonly class Registration
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
             eventStartsAt: (Decode::field($data, 'eventStartsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'eventStartsAt')),
@@ -130,6 +133,7 @@ final readonly class Registration
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['eventId'] = $this->eventId;
         $fields['eventTitle'] = $this->eventTitle;
         $fields['eventStartsAt'] = $this->eventStartsAt === null ? null : Decode::moment($this->eventStartsAt);

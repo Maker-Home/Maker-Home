@@ -14,11 +14,13 @@ final readonly class MailingListPeopleSet
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PeopleSetKey|string  $set  The set.
      * @param  PeopleSetRecordType|string|null  $recordType  The type of record it is chosen with, by that record's id; null for a set chosen with none.
      * @param  string  $words  The set in words, for a person choosing it.
      */
     public function __construct(
+        public string $etag,
         public PeopleSetKey|string $set,
         public PeopleSetRecordType|string|null $recordType,
         public string $words,
@@ -34,6 +36,7 @@ final readonly class MailingListPeopleSet
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             set: Decode::caseOrValue(PeopleSetKey::class, Decode::asString(Decode::field($data, 'set'))),
             recordType: (Decode::field($data, 'recordType')) === null ? null : Decode::caseOrValue(PeopleSetRecordType::class, Decode::asString(Decode::field($data, 'recordType'))),
             words: Decode::asString(Decode::field($data, 'words')),
@@ -48,6 +51,7 @@ final readonly class MailingListPeopleSet
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['set'] = ($this->set instanceof PeopleSetKey ? $this->set->value : $this->set);
         $fields['recordType'] = $this->recordType === null ? null : ($this->recordType instanceof PeopleSetRecordType ? $this->recordType->value : $this->recordType);
         $fields['words'] = $this->words;

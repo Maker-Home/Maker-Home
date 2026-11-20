@@ -19,6 +19,7 @@ use Illuminate\Database\LostConnectionException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RecordingStepScheduler;
@@ -182,8 +183,8 @@ final class DeferredStepsTest extends TestCase
 
         $this->assertSame(
             ['0' => 1, '1' => 1, '2' => 1],
-            DB::table('deferred_race')->groupBy('position')->orderBy('position')->selectRaw('position, count(*) AS runs')->pluck('runs', 'position')
-                ->map(intval(...))->all(),
+            ApiTestCase::withoutTags(DB::table('deferred_race')->groupBy('position')->orderBy('position')->selectRaw('position, count(*) AS runs')->pluck('runs', 'position')
+                ->map(intval(...))->all()),
         );
         $this->assertSame(1, DB::table('deferred_race')->distinct()->count('process'), 'One process ran every step.');
         $this->assertSame(1, DB::table('migrations')->where('migration', '0002_01_01_000006_deferred_race')->count());

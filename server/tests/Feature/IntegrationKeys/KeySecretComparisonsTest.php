@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\IntegrationKeys\KeyText;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\CountingSecretCheck;
 
 /**
@@ -41,9 +42,9 @@ final class KeySecretComparisonsTest extends IntegrationKeysTestCase
         $comparisons->comparedLengths = [];
         $keys->liveKeyOf(substr($text->text(), 0, -1));
 
-        $this->assertSame(['found' => $made->key->id, 'queries' => 1, 'comparisons' => [64]], $work['right key']);
-        $this->assertSame(['found' => null, 'queries' => 1, 'comparisons' => [64]], $work['wrong secret']);
-        $this->assertSame(['found' => null, 'queries' => 1, 'comparisons' => [64]], $work['no such short id']);
+        $this->assertSame(['found' => $made->key->id, 'queries' => 1, 'comparisons' => [64]], ApiTestCase::withoutTags($work['right key']));
+        $this->assertSame(['found' => null, 'queries' => 1, 'comparisons' => [64]], ApiTestCase::withoutTags($work['wrong secret']));
+        $this->assertSame(['found' => null, 'queries' => 1, 'comparisons' => [64]], ApiTestCase::withoutTags($work['no such short id']));
         $this->assertSame([], $comparisons->comparedLengths, 'A text not of a key\'s shape is refused before any lookup.');
     }
 

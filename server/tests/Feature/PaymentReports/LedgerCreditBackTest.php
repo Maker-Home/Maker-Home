@@ -22,6 +22,7 @@ use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The ledger gives back as credit what one source paid of a line (docs/design.md EVT-7, PAY-10, PAY-5):
@@ -60,7 +61,7 @@ final class LedgerCreditBackTest extends PaymentReportsTestCase
         $refused = $this->creditBack($invoice, $line, 501, $cash);
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame([RefusalCode::NothingOwed, ['amount' => 'At most 500.']], [$refused->code, $refused->fields]);
+        $this->assertSame([RefusalCode::NothingOwed, ['amount' => 'At most 500.']], ApiTestCase::withoutTags([$refused->code, $refused->fields]));
         $this->assertSame($before, [DB::table('credits')->count(), DB::table('invoice_adjustments')->count()]);
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->creditBack($invoice, $line, 500, $cash), 'The rest, exactly.');
         $this->assertInstanceOf(Refusal::class, $this->creditBack($invoice, $line, 1, $cash), 'Nothing is left.');

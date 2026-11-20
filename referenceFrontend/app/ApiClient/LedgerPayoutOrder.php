@@ -15,6 +15,7 @@ final readonly class LedgerPayoutOrder
      * The fields, as the contract names them.
      *
      * @param  string  $id  The order's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
      * @param  LedgerOutsideMethod|string  $method  How it is paid.
@@ -29,6 +30,7 @@ final readonly class LedgerPayoutOrder
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $payer,
         public Money $amount,
         public LedgerOutsideMethod|string $method,
@@ -53,6 +55,7 @@ final readonly class LedgerPayoutOrder
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
@@ -76,6 +79,7 @@ final readonly class LedgerPayoutOrder
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['payer'] = $this->payer->toArray();
         $fields['amount'] = $this->amount->toArray();
         $fields['method'] = ($this->method instanceof LedgerOutsideMethod ? $this->method->value : $this->method);

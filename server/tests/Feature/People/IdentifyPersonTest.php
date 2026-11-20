@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\MemoryLogger;
@@ -231,7 +232,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
 
         $this->assertSame(['200 ', '422 badgeReplayed', '422 badgeExpired', '422 credentialUnknown'], $statuses, 'Every answer the operation gives is searched.');
         $lines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Scan refused at identifying a person'));
-        $this->assertSame(['code' => 'credentialNotAccepted', 'reason' => 'credentialUnknown'], $lines[2]['context'] ?? null, 'A refused scan is logged by its code and reason.');
+        $this->assertSame(['code' => 'credentialNotAccepted', 'reason' => 'credentialUnknown'], ApiTestCase::withoutTags($lines[2]['context'] ?? null), 'A refused scan is logged by its code and reason.');
         $logged = json_encode($this->log->entries(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         /** @var list<string> $tables */
         $tables = DB::table('information_schema.tables')->where('table_schema', DB::raw('current_schema()'))->where('table_type', 'BASE TABLE')->orderBy('table_name')->pluck('table_name')->all();

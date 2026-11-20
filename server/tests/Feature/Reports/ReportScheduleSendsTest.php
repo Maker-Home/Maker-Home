@@ -40,6 +40,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Reports\SampleReport;
 use Tests\Support\Reports\SortedSampleReport;
@@ -214,7 +215,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
 
         $this->assertSame($none->json('error'), $theirs->json('error'), 'Another person\'s view is answered in the words of none.');
         $this->assertSame($viewId, $made->json('savedViewId'));
-        $this->assertSame([['colour' => 'red']], array_map(static fn (ReportQuery $query): array => $query->parameters, $sample->asked), 'The schedule sends what was confirmed when it was made.');
+        $this->assertSame([['colour' => 'red']], ApiTestCase::withoutTags(array_map(static fn (ReportQuery $query): array => $query->parameters, $sample->asked)), 'The schedule sends what was confirmed when it was made.');
     }
 
     public function test_a_schedule_copies_its_views_order_and_sends_in_it_whatever_is_done_to_the_view_after(): void

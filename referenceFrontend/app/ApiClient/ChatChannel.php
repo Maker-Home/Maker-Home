@@ -14,6 +14,7 @@ final readonly class ChatChannel
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The chat transport's id.
      * @param  string  $place  The chat service's own id for the channel, which making it automatic names.
      * @param  string  $name  The channel's name there.
@@ -21,6 +22,7 @@ final readonly class ChatChannel
      * @param  string|null  $automaticChannelId  The automatic channel it is here; null for none.
      */
     public function __construct(
+        public string $etag,
         public string $pluginId,
         public string $place,
         public string $name,
@@ -38,6 +40,7 @@ final readonly class ChatChannel
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             place: Decode::asString(Decode::field($data, 'place')),
             name: Decode::asString(Decode::field($data, 'name')),
@@ -54,6 +57,7 @@ final readonly class ChatChannel
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
         $fields['place'] = $this->place;
         $fields['name'] = $this->name;

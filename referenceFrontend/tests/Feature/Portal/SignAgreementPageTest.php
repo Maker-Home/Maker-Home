@@ -160,7 +160,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[...self::standing(true), 'signAgainBy' => '2030-02-01']]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([['etag' => '"rffee30788fe8ce9e0ab8a0d842bc8207"', ...self::standing(true), 'signAgainBy' => '2030-02-01']]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -174,7 +174,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->signInAsMember();
         $event = A::id('event');
         $this->scriptText(current: false);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[...self::standing(false), 'currentVersionNumber' => 4]]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([['etag' => '"r6ce13a4052deb7dd7057d565ecf44faa"', ...self::standing(false), 'currentVersionNumber' => 4]]));
 
         $this->get(self::PAGE.'?event='.$event)->assertStatus(303)->assertRedirect('http://localhost/portal/agreements/liabilityWaiverxxxxxxx/versions/4?event='.$event);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
@@ -302,7 +302,7 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private static function standing(bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [self::signature()] : []];
+        return ['etag' => '"rd3f21a0d54237b74972990a3419076aa"', 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [self::signature()] : []];
     }
 
     /**
@@ -312,7 +312,7 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private static function signature(): array
     {
-        return ['id' => A::id('signature'), 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
+        return ['id' => A::id('signature'), 'etag' => '"rae8e36513e6f35b690b328fe8502038a"', 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

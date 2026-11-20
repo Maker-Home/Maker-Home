@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Services\Search\SearchCopy;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -50,7 +51,7 @@ final class KeySearchTest extends SearchTestCase
         $this->assertSame([$person->public_id], array_column((array) $found->json('items.0.results.items'), 'id'));
         $this->assertSame([$person->public_id], array_column((array) $this->lines(SearchGroup::People, 'quillkey', $key)->assertStatus(200)->json('items'), 'id'));
         $this->assertSame([], $this->lines(SearchGroup::Events, 'quillkey', $key)->assertStatus(200)->json('items'), 'No line of a group the key may not list.');
-        $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true], $this->neighbors($person->public_id, 'quillkey', $key, SearchGroup::People)->assertStatus(200)->json());
+        $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quillkey', $key, SearchGroup::People)->assertStatus(200)->json()));
     }
 
     public function test_a_key_that_may_search_and_list_nothing_is_given_no_group_and_is_not_refused(): void
@@ -62,7 +63,7 @@ final class KeySearchTest extends SearchTestCase
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchOwn]));
         $calls = $this->engine->calls;
 
-        $this->assertSame(['items' => []], $this->search('quillbare', $key)->assertStatus(200)->json());
+        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quillbare', $key)->assertStatus(200)->json()));
         $this->assertSame([], $this->lines(SearchGroup::People, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame([], $this->lines(SearchGroup::Events, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame($calls, $this->engine->calls, 'No group is asked of the engine for a key that may list none.');

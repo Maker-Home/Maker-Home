@@ -15,6 +15,7 @@ final readonly class Course
      * The fields, as the contract names them.
      *
      * @param  string  $id  The course's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description: plain text, every line ended by a line feed, shown as text and never as markup.
      * @param  Money|null  $memberPrice  The price for a member at every class of it, before tax and any discount; null for not set.
@@ -43,6 +44,7 @@ final readonly class Course
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public string $description,
         public ?Money $memberPrice,
@@ -81,6 +83,7 @@ final readonly class Course
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
             memberPrice: (Decode::field($data, 'memberPrice')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'memberPrice'))),
@@ -118,6 +121,7 @@ final readonly class Course
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
         $fields['memberPrice'] = $this->memberPrice === null ? null : $this->memberPrice->toArray();

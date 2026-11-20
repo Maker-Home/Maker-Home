@@ -18,6 +18,7 @@ use App\Support\Queues\QueueDeclarations;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\Queues\QueuesTestCase;
 
 /**
@@ -94,7 +95,7 @@ final class ExpiredItemsQueueTest extends QueuesTestCase
         $this->assertSame(['membership'], array_map(static fn (string $name): ?string => StartingRoles::keyOf($name), $queue->startingRoles));
         $seen = $this->itemsOf(QueueKey::ExpiredItems, $worker['headers']);
         $this->assertSame($holding->public_id, $seen[$holding->public_id]['record']['id'] ?? null);
-        $this->assertSame(['type' => 'recurringItem', 'id' => $holding->public_id], $seen[$holding->public_id]['record']);
+        $this->assertSame(['type' => 'recurringItem', 'id' => $holding->public_id], ApiTestCase::withoutTags($seen[$holding->public_id]['record']));
         $this->assertSame([], $this->itemsOf(QueueKey::ExpiredItems, $noMembers['headers']), 'Who may not see the holder is given no item about them.');
     }
 

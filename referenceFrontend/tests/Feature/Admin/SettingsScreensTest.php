@@ -605,7 +605,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
      */
     private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
     {
-        return [...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+        return ['etag' => '"r9eea4b9bb0ba3900c44bf53df6c5e28f"', ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
     }
 
     public function test_saving_a_value_in_place_redraws_the_head_the_card_and_the_details_and_a_refusal_stands_beside_the_form(): void

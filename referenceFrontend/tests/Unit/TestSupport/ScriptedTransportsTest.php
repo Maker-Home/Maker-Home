@@ -35,7 +35,7 @@ final class ScriptedTransportsTest extends TestCase
     private const array FIRST_PARTY = [ApiTransport::FIRST_PARTY => '1'];
 
     /** A health answer the contract gives. */
-    private const array HEALTHY = ['status' => 'ok'];
+    private const array HEALTHY = ['etag' => '"r87461f1ff812a57cc506a5745078d740"', 'status' => 'ok'];
 
     /**
      * Each transport, scripted with one answer carrying headers, and how to read the headers its first

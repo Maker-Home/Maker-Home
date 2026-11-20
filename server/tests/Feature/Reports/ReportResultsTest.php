@@ -18,6 +18,7 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportsSettings;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * What a run gives (docs/design.md REP-1, REP-3, REP-7, REP-8): its rows held to the row limit and
@@ -129,15 +130,15 @@ final class ReportResultsTest extends ReportsTestCase
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);
-        $this->assertSame(['column' => 'amount', 'value' => 200, 'currency' => 'USD'], $response->json('result.rows.0.cells.4'));
+        $this->assertSame(['column' => 'amount', 'value' => 200, 'currency' => 'USD'], ApiTestCase::withoutTags($response->json('result.rows.0.cells.4')));
         $this->assertSame([
             ['column' => 'count', 'value' => 3, 'currency' => null],
             ['column' => 'amount', 'value' => 900, 'currency' => 'USD'],
             ['column' => 'amount', 'value' => 300, 'currency' => 'EUR'],
-        ], $response->json('result.totals'));
+        ], ApiTestCase::withoutTags($response->json('result.totals')));
 
         $hidden = $this->callOperation('POST', '/api/v1/reports/'.$withStranger->key().'/runs', [], $caller)->assertStatus(202);
-        $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], $hidden->json('result.totals'), 'A total over a row the caller is not given is left out.');
+        $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], ApiTestCase::withoutTags($hidden->json('result.totals')), 'A total over a row the caller is not given is left out.');
         $this->assertStringNotContainsString($stranger->display_name, (string) $hidden->getContent());
     }
 

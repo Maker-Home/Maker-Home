@@ -636,7 +636,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         foreach ([
             'Nothing of this message is kept, because it was rejected. It cannot be retried.' => self::incoming(),
             'once it was resolved, so it cannot be retried.' => self::incoming(['state' => 'processed', 'proven' => true, 'bodyClearedAt' => $cleared]),
-            'The kept message cannot be read with the keys the server holds now.' => self::incoming(['state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayBeGivenUp' => true]),
+            'The kept message cannot be read with the keys the server holds now.' => self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayBeGivenUp' => true]),
         ] as $words => $call) {
             $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, $call);
 
@@ -702,7 +702,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
      */
     private static function subscription(array $overrides = []): array
     {
-        return [...[
+        return ['etag' => '"ra5cd3fe860148521a1e8d7519b71cfd9"', ...[
             'id' => self::SUBSCRIPTION_ID,
             'address' => 'https://hooks.example.org/in',
             'hooks' => ['person.created', 'membership.lapsed'],
@@ -721,7 +721,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
      */
     private static function delivery(array $overrides = []): array
     {
-        return [...[
+        return ['etag' => '"ra5c557b4807de386bac4c6c8116e9d43"', ...[
             'id' => self::DELIVERY_ID,
             'webhookSubscriptionId' => self::SUBSCRIPTION_ID,
             'hookId' => 'HookId0000000000000001',
@@ -742,7 +742,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
      */
     private static function incoming(array $overrides = []): array
     {
-        return [...[
+        return ['etag' => '"redf661b2a4b723e6731a6064bb1aca34"', ...[
             'id' => self::INCOMING_ID,
             'pluginId' => 'PluginId00000000000001',
             'receivedAt' => self::at('-5 minutes'),
@@ -767,6 +767,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         return PluginAnswers::withSettings([
             'id' => $id,
+            'etag' => '"rdc2917264c2d7d510abe2b44db545cf6"',
             'name' => $name,
             'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',

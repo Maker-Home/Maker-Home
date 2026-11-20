@@ -15,6 +15,7 @@ final readonly class PaymentsSavedMethod
      * The fields, as the contract names them.
      *
      * @param  string  $id  The method's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  Whose it is.
      * @param  string  $pluginId  The plugin of the payment company that keeps it.
      * @param  PaymentMethodType|string  $type  What it draws on.
@@ -27,6 +28,7 @@ final readonly class PaymentsSavedMethod
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $personId,
         public string $pluginId,
         public PaymentMethodType|string $type,
@@ -49,6 +51,7 @@ final readonly class PaymentsSavedMethod
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             type: Decode::caseOrValue(PaymentMethodType::class, Decode::asString(Decode::field($data, 'type'))),
@@ -70,6 +73,7 @@ final readonly class PaymentsSavedMethod
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['personId'] = $this->personId;
         $fields['pluginId'] = $this->pluginId;
         $fields['type'] = ($this->type instanceof PaymentMethodType ? $this->type->value : $this->type);

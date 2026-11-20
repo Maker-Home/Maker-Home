@@ -24,6 +24,7 @@ use Database\Fixtures\FrontendFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -272,8 +273,8 @@ final class InstructorEarningQuestionsTest extends InstructorEarningQuestionsTes
         $this->assertArrayNotHasKey('answeredByIntegrationKeyId', $this->ownQuestionOf($byKey, $as), 'A key\'s id is never given to the instructor.');
         $this->assertNull($this->ownQuestionOf($byKey, $as)['answeredBy']);
         [, $seeing] = $this->signedInWithPersonalToken([Permission::MembersPersonView], person: $teacher);
-        $this->assertSame(['id' => $treasurer->public_id, 'name' => $treasurer->display_name], $this->ownQuestionOf($byPerson, $seeing)['answeredBy'], 'Where they may see the treasurer, they read the name.');
-        $this->assertSame(['id' => $treasurer->public_id, 'name' => $treasurer->display_name], $this->listedQuestionOf($byPerson, $treasurerAs)['answeredBy']);
+        $this->assertSame(['id' => $treasurer->public_id, 'name' => $treasurer->display_name], ApiTestCase::withoutTags($this->ownQuestionOf($byPerson, $seeing)['answeredBy']), 'Where they may see the treasurer, they read the name.');
+        $this->assertSame(['id' => $treasurer->public_id, 'name' => $treasurer->display_name], ApiTestCase::withoutTags($this->listedQuestionOf($byPerson, $treasurerAs)['answeredBy']));
         $this->assertArrayNotHasKey('answeredByIntegrationKeyId', $this->listedQuestionOf($byKey, $treasurerAs), 'The treasurer reads a key\'s id only with the permission to see keys.');
     }
 

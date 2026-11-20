@@ -37,7 +37,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $page->assertDontSee('/registrations/people', false)->assertDontSee('/cancellation"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
             $this->scriptPage();
-            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rb350c5b64119194441de0ba49c0900ca"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
         $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations')[0]['query']['limit']);
     }
@@ -60,8 +60,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptPage([
-            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            'heldUp' => [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]],
+            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"rb20595548054ee9c8b02a6481cc58616"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"r6b105e6581918f22b9b923f98e62096a"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            'heldUp' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]],
         ]);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -201,7 +201,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRegistrationManage);
         $id = A::id('first');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
-            'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'id' => $id,
+            'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
@@ -222,9 +223,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
-            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
-            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'waiverStillToSign' => null, 'waiverSigners' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('first'), 'etag' => '"r202a155f97e2597f80e930ad7854a596"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
+            ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('third'), 'etag' => '"rf70ec38e416a6311d8827699cecea13b"', 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'waiverStillToSign' => null, 'waiverSigners' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
@@ -241,11 +242,11 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRegistrationManage, PermissionKey::CertificationsHoldingView);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([
             A::personPermission(PermissionKey::EventsRegistrationManage->value),
-            [...A::personPermission(PermissionKey::CertificationsHoldingView->value), 'limitedTo' => $limitedTo],
+            ['etag' => '"r470353957d702539e4458c37f575072a"', ...A::personPermission(PermissionKey::CertificationsHoldingView->value), 'limitedTo' => $limitedTo],
         ]));
         $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
-            'requiredCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'name' => 'Shop safety']],
+            'requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"r6e2b45c009e2c915fb4d85c4dcdebcf7"', 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'etag' => '"r027109aeb4efefa1fa545dccdb3306ed"', 'name' => 'Shop safety']],
         ])));
         $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser cutter safety', 'expired')]));
     }
@@ -263,9 +264,10 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $started = (new \DateTimeImmutable('-1 year'))->format('Y-m-d');
 
         return [
-            'id' => A::id($word.'Holding'), 'person' => ['id' => A::id('found'), 'name' => 'Found Person'], 'certification' => ['id' => A::id($word), 'name' => $name],
+            'id' => A::id($word.'Holding'),
+            'etag' => '"r405d381b6fe81f99b4985d7532e35df1"', 'person' => ['id' => A::id('found'), 'etag' => '"r169a221efe9ae9c18f9ae817019ef2dd"', 'name' => 'Found Person'], 'certification' => ['id' => A::id($word), 'etag' => '"r2a111558af540f9851233d58ce9e15a9"', 'name' => $name],
             'state' => $state, 'validFrom' => $started, 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'lastGrant' => ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started, 'sourceEvent' => null],
+            'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"rc40a16b20a797e4b57689a6c54d0078e"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started, 'sourceEvent' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

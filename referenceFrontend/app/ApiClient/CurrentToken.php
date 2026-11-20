@@ -14,6 +14,7 @@ final readonly class CurrentToken
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  The person it stands for.
      * @param  string  $personName  That person's display name.
      * @param  string|null  $signInAddress  The address they sign in with; null where they have none.
@@ -33,6 +34,7 @@ final readonly class CurrentToken
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      */
     public function __construct(
+        public string $etag,
         public string $personId,
         public string $personName,
         public ?string $signInAddress,
@@ -62,6 +64,7 @@ final readonly class CurrentToken
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             personName: Decode::asString(Decode::field($data, 'personName')),
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
@@ -90,6 +93,7 @@ final readonly class CurrentToken
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['personId'] = $this->personId;
         $fields['personName'] = $this->personName;
         $fields['signInAddress'] = $this->signInAddress;

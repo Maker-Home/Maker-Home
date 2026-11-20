@@ -10,6 +10,7 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Feature\Items\RecurringItemsTestCase;
 use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\TestRun;
@@ -72,7 +73,7 @@ final class RenameItemsPermissionsOfKeysMigrationTest extends RecurringItemsTest
                 $named[$change['before']] = $change['after'];
             }
             $this->assertCount(10, $named, 'The ten keys of the items.');
-            $this->assertSame(['members.serviceHolding.view' => 'members.recurringItem.view', 'money.service.manage' => 'money.item.manage'], array_intersect_key($named, ['members.serviceHolding.view' => true, 'money.service.manage' => true]));
+            $this->assertSame(['members.serviceHolding.view' => 'members.recurringItem.view', 'money.service.manage' => 'money.item.manage'], ApiTestCase::withoutTags(array_intersect_key($named, ['members.serviceHolding.view' => true, 'money.service.manage' => true])));
             $this->assertEquals($entries, DB::select('SELECT * FROM audit_entries WHERE id <= ? ORDER BY id', [$last]), 'No entry written before differs.');
 
             $keys = DB::table('integration_keys')->orderBy('id')->get()->all();

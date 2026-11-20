@@ -111,7 +111,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_queue_with_nothing_draws_no_card_and_with_no_card_there_is_no_heading(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'guardianMissing', 'count' => 0, 'oldestSince' => null]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 0, 'oldestSince' => null]]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -124,9 +124,9 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'guardianMissing', 'count' => 1, 'oldestSince' => self::at('-6 days')],
-            ['key' => 'unreachable', 'count' => 0, 'oldestSince' => null],
-            ['key' => 'paymentsToRecover', 'count' => 3, 'oldestSince' => self::at('-2 hours')],
+            ['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 1, 'oldestSince' => self::at('-6 days')],
+            ['key' => 'unreachable', 'etag' => '"r507de7d18db9cc0f9be3bf85084c5879"', 'count' => 0, 'oldestSince' => null],
+            ['key' => 'paymentsToRecover', 'etag' => '"r95fe5c7e8f0120170e2d1f84a5b69ee0"', 'count' => 3, 'oldestSince' => self::at('-2 hours')],
         ]));
 
         $response = $this->get('/admin')->assertOk();
@@ -144,7 +144,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'laterQueue', 'count' => 4, 'oldestSince' => null],
+            ['key' => 'laterQueue', 'etag' => '"rdfa24b4ad9f398720381d9f22f522400"', 'count' => 4, 'oldestSince' => null],
         ]));
 
         $response = $this->get('/admin')->assertOk();
@@ -156,7 +156,7 @@ final class HomeTest extends AdminTestCase
     public function test_the_set_up_card_needs_the_permission_and_a_detail_not_set(): void
     {
         $this->holding(PermissionKey::SystemSettingView);
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => ['name', 'currency'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => ['name', 'currency'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
@@ -169,7 +169,7 @@ final class HomeTest extends AdminTestCase
     public function test_without_the_permission_to_see_the_settings_there_is_no_set_up_card(): void
     {
         $this->holding();
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="need-setUp"', false)->assertSee('Nothing needs attention.');
@@ -178,7 +178,7 @@ final class HomeTest extends AdminTestCase
     public function test_one_detail_not_set_is_named_in_the_singular(): void
     {
         $this->holding(PermissionKey::SystemSettingView);
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['href="http://localhost/admin/settings/organizationTimeZone"', 'Organization detail is not set', 'Time zone'], false);
@@ -314,7 +314,7 @@ final class HomeTest extends AdminTestCase
     public function test_the_bands_stand_in_their_order(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList, PermissionKey::MembersPersonList);
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'count' => 2, 'oldestSince' => self::at('-1 day')]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'etag' => '"r5b60f1ab8abe354ddeb61a6c3825049f"', 'count' => 2, 'oldestSince' => self::at('-1 day')]]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 3)]));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['data-testid="shortcuts"', 'data-testid="needsAttention"', 'System faults', 'data-testid="numbers"'], false);
@@ -416,7 +416,7 @@ final class HomeTest extends AdminTestCase
      */
     private static function metric(string $key, string $name, string $definition, int $value, bool $valueIsMore = false): array
     {
-        return ['key' => $key, 'name' => $name, 'definition' => $definition, 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => null, 'previousValue' => null, 'from' => null, 'until' => null, 'valueIsMore' => $valueIsMore];
+        return ['key' => $key, 'etag' => '"r2b48d4b06893ef1888dfe02e715b2034"', 'name' => $name, 'definition' => $definition, 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => null, 'previousValue' => null, 'from' => null, 'until' => null, 'valueIsMore' => $valueIsMore];
     }
 
     /**
@@ -427,7 +427,7 @@ final class HomeTest extends AdminTestCase
      */
     private static function collected(int $value): array
     {
-        return ['key' => 'paymentsCollected', 'name' => 'Payments collected', 'definition' => 'Money received this month, less refunds and credit paid out.', 'unit' => 'money', 'value' => $value, 'currency' => 'USD', 'total' => null, 'previousValue' => 100, 'from' => CarbonImmutable::now(self::ZONE)->startOfMonth()->format('Y-m-d'), 'until' => CarbonImmutable::now(self::ZONE)->endOfMonth()->format('Y-m-d'), 'valueIsMore' => false];
+        return ['key' => 'paymentsCollected', 'etag' => '"r268491257d8e25262220c89d7d2d23a0"', 'name' => 'Payments collected', 'definition' => 'Money received this month, less refunds and credit paid out.', 'unit' => 'money', 'value' => $value, 'currency' => 'USD', 'total' => null, 'previousValue' => 100, 'from' => CarbonImmutable::now(self::ZONE)->startOfMonth()->format('Y-m-d'), 'until' => CarbonImmutable::now(self::ZONE)->endOfMonth()->format('Y-m-d'), 'valueIsMore' => false];
     }
 
     /**
@@ -439,7 +439,7 @@ final class HomeTest extends AdminTestCase
      */
     private static function seats(int $value, int $total): array
     {
-        return ['key' => 'seatsFilled', 'name' => 'Seats filled', 'definition' => 'Seats taken of the seats offered by this week\'s published events.', 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => $total, 'previousValue' => null, 'from' => self::week()[0], 'until' => self::week()[1], 'valueIsMore' => false];
+        return ['key' => 'seatsFilled', 'etag' => '"r6b9e242a80030177f4c33d09dac9c09c"', 'name' => 'Seats filled', 'definition' => 'Seats taken of the seats offered by this week\'s published events.', 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => $total, 'previousValue' => null, 'from' => self::week()[0], 'until' => self::week()[1], 'valueIsMore' => false];
     }
 
     /**

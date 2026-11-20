@@ -53,7 +53,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         foreach (['eventCheckInId', 'delivery', 'createdBy', 'addressHint', 'addressTyped', 'signedAt', 'secret'] as $field) {
             $public->assertJsonMissingPath($field);
         }
-        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
 
         $roster = $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('eventCheckInId', $at['checkInId'])->assertJsonPath('delivery', 'code')
             ->assertJsonPath('createdBy.id', $at['teacher']->public_id)->assertJsonPath('addressHint', null)->assertJsonPath('addressTyped', false)->assertJsonPath('signedAt', null);

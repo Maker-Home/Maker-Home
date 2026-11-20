@@ -29,7 +29,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
         $page->assertDontSee('/purchases/', false);
         $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
             $this->scriptPage();
-            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r93ff465696a373a03886c80d6b9225e0"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
         $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/purchases')[0]['query']['limit']);
     }
@@ -96,8 +96,9 @@ final class HoldsScreensTest extends EventsScreenTestCase
         $money = C::money(0);
 
         return [
-            'id' => A::id($word), 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
-            'subject' => ['type' => 'event', 'id' => self::EVENT, 'name' => 'Sample class'], 'quantity' => $seats,
+            'id' => A::id($word),
+            'etag' => '"r1122efbbccc875e7041cee1baa943f19"', 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
+            'subject' => ['type' => 'event', 'id' => self::EVENT, 'etag' => '"r73a31530637268ba72c98b889e5db485"', 'name' => 'Sample class'], 'quantity' => $seats,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => $paying, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null,

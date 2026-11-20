@@ -14,6 +14,7 @@ final readonly class Organization
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls itself.
      * @param  string  $timeZone  An IANA time zone name. Times are shown in it.
      * @param  string  $currency  The ISO 4217 code money is counted in.
@@ -29,6 +30,7 @@ final readonly class Organization
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. Onboarding gives a new member an access card only while this is true. It says nothing of which hardware or where.
      */
     public function __construct(
+        public string $etag,
         public string $name,
         public string $timeZone,
         public string $currency,
@@ -54,6 +56,7 @@ final readonly class Organization
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             timeZone: Decode::asString(Decode::field($data, 'timeZone')),
             currency: Decode::asString(Decode::field($data, 'currency')),
@@ -78,6 +81,7 @@ final readonly class Organization
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['timeZone'] = $this->timeZone;
         $fields['currency'] = $this->currency;

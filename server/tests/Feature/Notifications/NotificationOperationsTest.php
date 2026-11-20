@@ -24,6 +24,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The operations on the catalogue of notifications (docs/design.md NTF-1, SLK-5, SLK-9, D201): listing
@@ -35,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 final class NotificationOperationsTest extends NotificationsTestCase
 {
     /** The fields of a notification, in their order. */
-    private const array FIELDS = ['key', 'hook', 'audience', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'sharedPlaces'];
+    private const array FIELDS = ['key', 'etag', 'hook', 'audience', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'sharedPlaces'];
 
     public function test_the_catalogue_is_listed_in_key_order_and_paged(): void
     {
@@ -111,7 +112,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $response->assertStatus(200)->assertJsonPath('longVersion', [...$long, 'channels' => ['email']])->assertJsonPath('shortVersion', $shortBefore);
         $this->assertAnswersAsDeclared($response);
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'changeNotification']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'changeNotification']], ApiTestCase::withoutTags(array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked)));
         $entry = DB::table('audit_entries')->where('record_type', 'notificationWording')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'changeNotification'], [$entry->actor_person_id, $entry->operation_id]);

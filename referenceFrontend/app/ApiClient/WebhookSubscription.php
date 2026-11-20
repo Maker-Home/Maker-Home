@@ -15,6 +15,7 @@ final readonly class WebhookSubscription
      * The fields, as the contract names them.
      *
      * @param  string  $id  The subscription's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $address  The outside address.
      * @param  list<HookName|string>  $hooks  The hooks it chose.
      * @param  bool  $carriesPersonalData  Where false, a delivery carries ids and the names of the fields that changed, and no personal values.
@@ -24,6 +25,7 @@ final readonly class WebhookSubscription
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $address,
         public array $hooks,
         public bool $carriesPersonalData,
@@ -43,6 +45,7 @@ final readonly class WebhookSubscription
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             address: Decode::asString(Decode::field($data, 'address')),
             hooks: array_map(static fn (mixed $item): HookName|string => Decode::caseOrValue(HookName::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'hooks'))),
             carriesPersonalData: Decode::asBool(Decode::field($data, 'carriesPersonalData')),
@@ -61,6 +64,7 @@ final readonly class WebhookSubscription
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['address'] = $this->address;
         $fields['hooks'] = array_map(static fn (HookName|string $item): string => ($item instanceof HookName ? $item->value : $item), $this->hooks);
         $fields['carriesPersonalData'] = $this->carriesPersonalData;

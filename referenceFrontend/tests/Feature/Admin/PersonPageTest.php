@@ -35,7 +35,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_the_overview_asks_only_for_what_it_draws_when_it_opens(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'etag' => '"rfc44ea86b6fcf74434f526af21655604"', 'payer' => ['id' => self::OTHER, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
@@ -62,7 +62,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true, 'inChargeElsewhere' => true, 'importedAt' => self::at('-2 hours'),
             'emailConfirmed' => false, 'roles' => [], 'memberships' => [],
-            'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan']],
+            'household' => ['id' => 'HouseHouseHouseHouse01', 'etag' => '"rfc44ea86b6fcf74434f526af21655604"', 'payer' => ['id' => self::THIRD, 'etag' => '"r15985c63e1c6cbf672432b38b80ef4cb"', 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Person']], 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan']],
             ...self::included([]),
         ]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
@@ -110,15 +110,15 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_each_tab_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
     {
-        $agreements = ['agreements' => self::page([['personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null,
-            'signatures' => [['id' => 'SignSignSignSignSign01', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'paper', 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false, 'counts' => true]]]])];
+        $agreements = ['agreements' => self::page([['etag' => '"r4849f99ed95cb13108ad93328bf0e8cd"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null,
+            'signatures' => [['id' => 'SignSignSignSignSign01', 'etag' => '"r3e6627fba51ae09820b57397fee3311a"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'paper', 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false, 'counts' => true]]]])];
         foreach ([false, true] as $suspended) {
             $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView], function () use ($agreements, $suspended): void {
                 $this->withSession([CreatePerson::LOOKS_LIKE_KEY => [['id' => self::THIRD, 'name' => 'Looks Alike']]]);
                 $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
                     'suspended' => $suspended, 'secondFactorSetUp' => true, 'inChargeElsewhere' => true, 'emailConfirmed' => false, 'roles' => [],
                     'memberships' => [self::membership('MembMembMembMembMemb01')],
-                    'guardians' => [['id' => self::THIRD, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]],
+                    'guardians' => [['id' => self::THIRD, 'etag' => '"r15985c63e1c6cbf672432b38b80ef4cb"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]],
                     ...self::included($agreements),
                 ]));
                 $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
@@ -139,7 +139,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_the_acts_behind_an_are_you_sure_box_are_drawn_disabled_for_a_caller_without_their_permission(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'guardians' => [['id' => self::THIRD, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'guardians' => [['id' => self::THIRD, 'etag' => '"r15985c63e1c6cbf672432b38b80ef4cb"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]]]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
 
@@ -189,7 +189,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
 
@@ -270,8 +270,8 @@ final class PersonPageTest extends AdminTestCase
                 self::chatPoint(),
             ],
             ...self::included(['messages' => self::page([
-                ['id' => 'MessageMessageMessag01', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
-                ['id' => 'MessageMessageMessag02', 'blast' => null, 'notificationKey' => 'membership.renewed', 'channel' => 'chatDirectMessage', 'sentAt' => self::at('-3 days'), 'state' => 'failed', 'test' => false],
+                ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
+                ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'blast' => null, 'notificationKey' => 'membership.renewed', 'channel' => 'chatDirectMessage', 'sentAt' => self::at('-3 days'), 'state' => 'failed', 'test' => false],
             ], 'pageTwo')]),
         ]));
 
@@ -295,7 +295,7 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
-        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
+        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
 
         $this->get(self::MESSAGES.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed')->assertSee('href="http://localhost'.self::MESSAGES.'"', false);
 
@@ -308,8 +308,8 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView, PermissionKey::MessagesBlastView);
         $blastId = 'BlastBlastBlastBlast01';
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([
-            ['id' => 'MessageMessageMessag01', 'blast' => ['id' => $blastId, 'name' => 'Open house <night>'], 'notificationKey' => null, 'channel' => 'email', 'sentAt' => self::at('-1 day'), 'state' => 'sent', 'test' => false],
-            ['id' => 'MessageMessageMessag02', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-2 days'), 'state' => 'sent', 'test' => false],
+            ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'blast' => ['id' => $blastId, 'etag' => '"r60f6fa42b92d807511e65af18c15b8e3"', 'name' => 'Open house <night>'], 'notificationKey' => null, 'channel' => 'email', 'sentAt' => self::at('-1 day'), 'state' => 'sent', 'test' => false],
+            ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-2 days'), 'state' => 'sent', 'test' => false],
         ])])));
 
         $page = $this->get(self::MESSAGES)->assertOk();
@@ -476,7 +476,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonRefresh, PermissionKey::MembersMembershipView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [
             self::membership('MemberMemberMember0001', ['inChargeElsewhere' => true, 'lastBroughtAt' => self::at('-3 hours')]),
-            self::membership('MemberMemberMember0002', ['inChargeElsewhere' => true, 'plan' => ['id' => 'PlanPlanPlanPlanPlan02', 'name' => 'Second plan']]),
+            self::membership('MemberMemberMember0002', ['inChargeElsewhere' => true, 'plan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r678bfc362b4472295f1a26e849327175"', 'name' => 'Second plan']]),
         ]]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [self::membership('MemberMemberMember0001')]]));
 
@@ -529,7 +529,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_a_membership_another_person_pays_says_who_and_no_current_membership_says_so(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [self::membership('MemberMemberMember0001', ['householdId' => 'HouseHouseHouseHouse01', 'person' => ['id' => self::THIRD, 'name' => 'The Payer']])]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [self::membership('MemberMemberMember0001', ['householdId' => 'HouseHouseHouseHouse01', 'person' => ['id' => self::THIRD, 'etag' => '"r15985c63e1c6cbf672432b38b80ef4cb"', 'name' => 'The Payer']])]]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => []]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="paidBy">Paid by The Payer</span>', false);
@@ -580,7 +580,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
         $reset = self::PERSON.'/secondFactorResets';
         $this->api->answer('POST', $reset, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $reset, 409, self::refusal('noSecondFactor', 'This person has no second factor to reset.'));
         $action = '/admin/sessions/secondFactorResets/'.self::OTHER;
@@ -733,7 +733,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatTransport(string $id, string $name, bool $takesTies): array
     {
-        return ['pluginId' => $id, 'name' => $name, 'state' => $takesTies ? 'inUse' : 'closing', 'takesTies' => $takesTies, 'findsAccounts' => true];
+        return ['etag' => '"r8583f71f709addd882b01a24673a9768"', 'pluginId' => $id, 'name' => $name, 'state' => $takesTies ? 'inUse' : 'closing', 'takesTies' => $takesTies, 'findsAccounts' => true];
     }
 
     /**
@@ -745,7 +745,8 @@ final class PersonPageTest extends AdminTestCase
     private static function importRun(array $fields = []): array
     {
         return [
-            'id' => 'RunRunRunRunRunRunRun01', 'pluginId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
+            'id' => 'RunRunRunRunRunRunRun01',
+            'etag' => '"r5c90314c01bfe8ba9260541e39f08097"', 'pluginId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
             'startedByPersonId' => self::ME, 'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0,
             'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0,
             ...$fields,

@@ -255,7 +255,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $phone = A::id('thisPhone');
         $revoke = '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone;
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.A::id('phone'), 204);
-        $this->api->answer('DELETE', $revoke, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
+        $this->api->answer('DELETE', $revoke, 200, ['id' => $phone, 'etag' => '"re11810156e467306aa6fc9175f6d88e2"', 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
 
         $this->delete('/admin/sessions/'.A::id('phone'), [BadgeSignOut::FIELD => $phone])->assertRedirect('/admin/sessions');

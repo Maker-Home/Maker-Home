@@ -42,7 +42,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $response = $this->callOperation('POST', '/api/v1/discountCodes', ['code' => $typed, 'words' => 'A quarter off', 'lineType' => 'membershipTerm', 'shareOffMillionths' => 250000, 'forPersonId' => $member->public_id, 'usesAllowed' => 3, 'usesPerPerson' => 1, 'endsOn' => $this->fixture->day(30)], $as);
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'code', 'words', 'lineType', 'amountOff', 'shareOffMillionths', 'forPersonId', 'usesAllowed', 'usesPerPerson', 'uses', 'startsOn', 'endsOn', 'endedAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'code', 'words', 'lineType', 'amountOff', 'shareOffMillionths', 'forPersonId', 'usesAllowed', 'usesPerPerson', 'uses', 'startsOn', 'endsOn', 'endedAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('code', strtoupper($typed))->assertJsonPath('lineType', 'membershipTerm')->assertJsonPath('amountOff', null)
             ->assertJsonPath('shareOffMillionths', 250000)->assertJsonPath('forPersonId', $member->public_id)->assertJsonPath('uses', 0)
             ->assertJsonPath('startsOn', $this->fixture->day(0))->assertJsonPath('endsOn', $this->fixture->day(30));
@@ -196,7 +196,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $claims = (array) $read->json('claims');
         $this->assertSame([$dead->reference, $live->reference], array_column($claims, 'orderReference'), 'The newest first.');
         $this->assertSame([false, true], array_column($claims, 'counts'));
-        $this->assertSame(['id', 'discountCodeId', 'payerId', 'orderType', 'orderReference', 'counts', 'claimedAt', 'releasedAt'], array_keys($claims[0]));
+        $this->assertSame(['id', 'etag', 'discountCodeId', 'payerId', 'orderType', 'orderReference', 'counts', 'claimedAt', 'releasedAt'], array_keys($claims[0]));
         $this->assertSame([$code->public_id, $payer->public_id, 'eventRegistration', null], [$claims[0]['discountCodeId'], $claims[0]['payerId'], $claims[0]['orderType'], $claims[0]['releasedAt']]);
     }
 

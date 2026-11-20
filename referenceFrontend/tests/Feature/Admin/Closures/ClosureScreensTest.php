@@ -48,6 +48,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     {
         $closure = [
             'id' => A::id('closure'),
+            'etag' => '"r132af3a3f1d91ca1a45f98e19b755c16"',
             'startsAt' => self::at('+1 day'),
             'endsAt' => self::at('+5 days'),
             'reason' => 'A storm is coming.',
@@ -79,9 +80,9 @@ final class ClosureScreensTest extends EventsScreenTestCase
         return self::managed(['state' => $state, 'publishedAt' => self::at('-2 days')], [
             'id' => $id,
             'title' => $title,
-            'meetings' => [['id' => 'Meeting'.substr($id, -15), 'startsAt' => $at, 'endsAt' => self::at($starts.' +2 hours'), 'day' => substr($at, 0, 10)]],
+            'meetings' => [['id' => 'Meeting'.substr($id, -15), 'etag' => '"r032edfddce667496e570a960e310d245"', 'startsAt' => $at, 'endsAt' => self::at($starts.' +2 hours'), 'day' => substr($at, 0, 10)]],
             'registeredCount' => $registered,
-            'instructors' => $instructor ? [['id' => A::id('teacher'), 'name' => 'Sample Instructor', 'hasPhoto' => false]] : [],
+            'instructors' => $instructor ? [['id' => A::id('teacher'), 'etag' => '"rbd126cc1e2af6d855089a60494b2783d"', 'name' => 'Sample Instructor', 'hasPhoto' => false]] : [],
         ]);
     }
 
@@ -148,7 +149,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
      */
     private function scriptReauthentication(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'action' => 'Declare a closure.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"rf91b3229d6a379be7ae68c9fc4d5ee32"', 'action' => 'Declare a closure.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
     }
 
@@ -179,7 +180,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
         $this->api->answer('GET', self::CLOSURES, 200, A::list([
             self::closure('declared', ['reason' => 'Sample reason new']),
-            self::closure('lifted', ['id' => A::id('older'), 'reason' => 'Sample reason old']),
+            self::closure('lifted', ['id' => A::id('older'), 'etag' => '"r0007bd8a3023a91113bd25f407632b0c"', 'reason' => 'Sample reason old']),
         ], 'nextClosures'));
 
         $page = $this->get('/admin/closures');

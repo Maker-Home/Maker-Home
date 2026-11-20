@@ -13,6 +13,7 @@ use App\Support\Permissions\HoldingLimitRecords;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * The admins' operations on mailing lists (docs/design.md MSG-3, MIG-25, SEC-10): a list is made once under
@@ -37,7 +38,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $second = $this->callOperation('POST', '/api/v1/mailingLists', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(['id', 'name', 'description', 'takesSignUps', 'type', 'openToPublic', 'inCharge', 'size', 'createdAt'], array_keys((array) $first->json()), 'A set and a retirement a list does not have are left out.');
+        $this->assertSame(['id', 'etag', 'name', 'description', 'takesSignUps', 'type', 'openToPublic', 'inCharge', 'size', 'createdAt'], array_keys((array) $first->json()), 'A set and a retirement a list does not have are left out.');
         $first->assertJsonPath('inCharge', 'system')->assertJsonPath('size', 0)->assertJsonPath('description', '')->assertJsonPath('takesSignUps', true);
         $this->assertSame(1, DB::table('mailing_lists')->where('name', $body['name'])->count());
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
@@ -120,7 +121,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $all = $this->members($list->public_id, $seesPeople);
         $this->assertSame($member->public_id, $all[$address] ?? null);
-        $this->assertContains(['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]], $this->items($list->public_id, $seesPeople), 'A member names their person by id and name.');
+        $this->assertContains(['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]], ApiTestCase::withoutTags($this->items($list->public_id, $seesPeople)), 'A member names their person by id and name.');
         $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
         $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
         [, $viewer] = $this->signedIn([Permission::MessagesListView]);
@@ -152,7 +153,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $sets = $this->callOperation('GET', '/api/v1/peopleSets', headers: $as)->assertStatus(200)->json('items');
 
         $this->assertSame(array_map(static fn (PeopleSetKey $key): string => $key->value, PeopleSetKey::cases()), array_column((array) $sets, 'set'));
-        $this->assertSame(['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'], ((array) $sets)[2]);
+        $this->assertSame(['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'], ApiTestCase::withoutTags(((array) $sets)[2]));
     }
 
     public function test_a_holding_can_be_limited_to_a_list_that_is_there(): void

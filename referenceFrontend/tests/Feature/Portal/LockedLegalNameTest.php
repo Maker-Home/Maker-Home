@@ -27,9 +27,10 @@ final class LockedLegalNameTest extends PortalTestCase
     {
         return [
             'id' => A::id('check'),
+            'etag' => '"r386dbbf9b2c2fa1d6d59139d90c89027"',
             'personId' => $personId,
             'documentType' => 'passport',
-            'checkedBy' => ['id' => A::id('checker'), 'name' => 'Sample Checker'],
+            'checkedBy' => ['id' => A::id('checker'), 'etag' => '"r4ba55680db78a68aaac1a33673f3bd0c"', 'name' => 'Sample Checker'],
             'checkedAt' => CarbonImmutable::now('UTC')->modify($relative)->format('Y-m-d\\TH:i:s\\Z'),
         ];
     }
@@ -71,8 +72,8 @@ final class LockedLegalNameTest extends PortalTestCase
     public function test_a_childs_locked_legal_name_is_drawn_disabled_without_a_day(): void
     {
         $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"ra94e809991136521a9861b51f7781f12"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"ra94e809991136521a9861b51f7781f12"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child', 'legalName' => 'Sample Child Legal', 'legalNameLocked' => true]));
 
         $form = $this->get('/portal/profile/children/'.$child.'/edit')->assertOk();

@@ -182,6 +182,7 @@ final class AdminSupportTest extends TestCase
     private function signedInApi(array $held): ScriptedApi
     {
         return (new ScriptedApi)->always('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"rd3a780dfaab12c2c5deb32c9cb6ecb8b"',
             'personId' => self::ME,
             'personName' => 'Sample Person',
             'signInAddress' => null,

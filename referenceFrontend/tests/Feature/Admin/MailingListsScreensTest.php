@@ -229,11 +229,11 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.list.view', 'messages.list.viewMembers', 'messages.list.manage']);
         $id = A::id('laser');
-        $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'name' => 'Laser cutter']], size: 2, description: 'Who may use the laser.'));
+        $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser cutter']], size: 2, description: 'Who may use the laser.'));
         $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('GET', self::LISTS.'/'.$id.'/members', 200, A::list([
-            ['address' => 'alex@example.org', 'person' => A::personSummary('alex', 'Alex Sample')],
-            ['address' => 'sub@example.org', 'person' => null],
+            ['etag' => '"r44a22a7b84c472ab6783e988601a0bcd"', 'address' => 'alex@example.org', 'person' => A::personSummary('alex', 'Alex Sample')],
+            ['etag' => '"rf51d0d682f40ef7f684d74de56ef9c6f"', 'address' => 'sub@example.org', 'person' => null],
         ], 'nextAddress'));
         $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => null]));
         $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
@@ -324,7 +324,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     {
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([
-            ['id' => A::id('plan'), 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
+            ['id' => A::id('plan'), 'etag' => '"r200d14e7b8ad87f311041d4abbc1fe26"', 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
                 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT],
         ]));
         if ($rolesRefused) {
@@ -345,14 +345,14 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     private static function sets(): array
     {
         return [
-            ['set' => 'goodStanding', 'recordType' => null, 'words' => 'members in good standing'],
-            ['set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
-            ['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
-            ['set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
-            ['set' => 'certificationHolders', 'recordType' => 'certification', 'words' => 'the holders of one certification'],
-            ['set' => 'eventRegistrants', 'recordType' => 'event', 'words' => 'the people registered for one event'],
-            ['set' => 'instructors', 'recordType' => null, 'words' => 'instructors'],
-            ['set' => 'completedCourse', 'recordType' => 'course', 'words' => 'the people who completed one course'],
+            ['etag' => '"rf718d6d2498fc7e45d335a08cd264031"', 'set' => 'goodStanding', 'recordType' => null, 'words' => 'members in good standing'],
+            ['etag' => '"r0a83490223f73787548c880356092acf"', 'set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
+            ['etag' => '"r22f6c92ce5aefdca464bda080a284744"', 'set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
+            ['etag' => '"rdda56d3e8b6d51e970973b5cea3dbb9a"', 'set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
+            ['etag' => '"rfae08d141a819486ea772a9535fb341d"', 'set' => 'certificationHolders', 'recordType' => 'certification', 'words' => 'the holders of one certification'],
+            ['etag' => '"r0cc2c53c1fdbeb0627ab7e3601f1496d"', 'set' => 'eventRegistrants', 'recordType' => 'event', 'words' => 'the people registered for one event'],
+            ['etag' => '"r72e92c21999a5e94cff67f56eebb4f11"', 'set' => 'instructors', 'recordType' => null, 'words' => 'instructors'],
+            ['etag' => '"r8e97dce46953048dc43ebeb15e9e8347"', 'set' => 'completedCourse', 'recordType' => 'course', 'words' => 'the people who completed one course'],
         ];
     }
 
@@ -367,7 +367,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     private static function certification(string $word, string $name, ?string $retiredAt = null): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'id' => A::id($word),
+            'etag' => '"raa20a4fd88512d404a622f9eba6368d4"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
@@ -384,7 +385,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     private static function course(string $word, string $name, ?string $retiredAt = null): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => '', 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null, 'lengthSeconds' => null, 'seats' => null,
+            'id' => A::id($word),
+            'etag' => '"raa20a4fd88512d404a622f9eba6368d4"', 'name' => $name, 'description' => '', 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null, 'lengthSeconds' => null, 'seats' => null,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'waiverAsked' => false,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'needsMoreInstructors' => false,
@@ -411,7 +413,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $takesSignUps = $type === 'subscribed' && $openToPublic && $retiredAt === null && $inCharge === 'system';
 
         return array_filter([
-            'id' => A::id($word), 'name' => $name, 'description' => $description, 'takesSignUps' => $takesSignUps, 'type' => $type, 'peopleSet' => $peopleSet, 'openToPublic' => $openToPublic,
+            'id' => A::id($word),
+            'etag' => '"raa20a4fd88512d404a622f9eba6368d4"', 'name' => $name, 'description' => $description, 'takesSignUps' => $takesSignUps, 'type' => $type, 'peopleSet' => $peopleSet, 'openToPublic' => $openToPublic,
             'inCharge' => $inCharge, 'size' => $size, 'createdAt' => A::MOMENT, 'retiredAt' => $retiredAt,
         ], static fn (mixed $value): bool => $value !== null);
     }

@@ -76,7 +76,7 @@ abstract class AdminScreenTestCase extends TestCase
      */
     public static function ownRecord(string $id): array
     {
-        return ['id' => $id, 'displayName' => self::ACCOUNT_NAME, 'signInAddress' => self::ACCOUNT_ADDRESS];
+        return ['id' => $id, 'etag' => '"raf078cdb7c6ce6961184290e33597375"', 'displayName' => self::ACCOUNT_NAME, 'signInAddress' => self::ACCOUNT_ADDRESS];
     }
 
     /**

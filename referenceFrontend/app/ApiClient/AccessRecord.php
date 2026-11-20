@@ -15,6 +15,7 @@ final readonly class AccessRecord
      * The fields, as the contract names them.
      *
      * @param  string  $id  The entry's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $checkedAt  The moment the check was answered for.
      * @param  bool  $allowed  Whether the check allowed.
      * @param  AccessReason|string|null  $reason  Why it refused; null when it allowed.
@@ -27,6 +28,7 @@ final readonly class AccessRecord
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public \DateTimeImmutable $checkedAt,
         public bool $allowed,
         public AccessReason|string|null $reason,
@@ -49,6 +51,7 @@ final readonly class AccessRecord
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             checkedAt: Decode::asMoment(Decode::field($data, 'checkedAt')),
             allowed: Decode::asBool(Decode::field($data, 'allowed')),
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::caseOrValue(AccessReason::class, Decode::asString(Decode::field($data, 'reason'))),
@@ -70,6 +73,7 @@ final readonly class AccessRecord
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['checkedAt'] = Decode::moment($this->checkedAt);
         $fields['allowed'] = $this->allowed;
         $fields['reason'] = $this->reason === null ? null : ($this->reason instanceof AccessReason ? $this->reason->value : $this->reason);

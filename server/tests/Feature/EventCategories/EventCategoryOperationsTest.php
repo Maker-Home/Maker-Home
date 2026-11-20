@@ -10,6 +10,7 @@ use App\Models\EventCategories\EventCategory;
 use App\Services\EventCategories\EventCategories;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\ApiTestCase;
 
 /**
  * The operations on categories of event (docs/design.md EVT-29, OPS-9): anyone lists those not retired,
@@ -30,7 +31,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $again = $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], $headers)->assertStatus(201);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
         $category = $this->stored(EventCategory::class)->where('name', $name)->sole();
         $this->assertSame($category->public_id, $response->json('id'));
@@ -65,9 +66,9 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $this->assertNotContains($retired->id, $ids);
         $this->assertLessThan(array_search($later->id, $ids, true), array_search($earlier->id, $ids, true), 'The list is by name.');
         foreach ($items as $item) {
-            $this->assertSame(['id', 'name'], array_keys($item));
+            $this->assertSame(['id', 'etag', 'name'], array_keys($item));
         }
-        $this->assertContains(['id' => $later->id, 'name' => $later->name], $items);
+        $this->assertContains(['id' => $later->id, 'name' => $later->name], ApiTestCase::withoutTags($items));
         $this->callOperation('GET', '/api/v1/eventCategories?sort=name')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
     }
 

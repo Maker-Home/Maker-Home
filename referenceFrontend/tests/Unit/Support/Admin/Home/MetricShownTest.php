@@ -43,6 +43,6 @@ final class MetricShownTest extends TestCase
      */
     private static function metric(MetricUnit $unit, int $value, ?string $currency = null, ?int $total = null, bool $more = false): Metric
     {
-        return new Metric('sample', 'Sample', 'A sample.', $unit, $value, $currency, $total, null, null, null, $more);
+        return new Metric('sample', '"r3cef42c204899e95b425982c1f36cef3"', 'Sample', 'A sample.', $unit, $value, $currency, $total, null, null, null, $more);
     }
 }

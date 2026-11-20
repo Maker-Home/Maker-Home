@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use Tests\ApiTestCase;
+
 /**
  * A person's own earlier purchase with an event walk-in code is let go before the code is asked
  * (docs/design.md EVT-40, EVT-3): a member who pays by another card and presses again, a visitor who sends
@@ -44,7 +46,7 @@ final class EventWalkInLettingGoTest extends EventWalkInsTestCase
         $path = '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']);
 
         $read = $this->callOperation('GET', $path, headers: $this->signedIn(person: $member)[1])->assertStatus(200)->assertJsonPath('status', 'paying');
-        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => null], $read->json('yours'));
+        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => null], ApiTestCase::withoutTags($read->json('yours')));
         $other = $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(200);
         $this->assertFalse($other->json('yours.mayRegister'), 'Anyone else waits for it.');
     }

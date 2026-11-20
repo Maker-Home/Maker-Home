@@ -15,12 +15,14 @@ final readonly class LedgerLineTax
      * The fields, as the contract names them.
      *
      * @param  string  $id  The tax's id on the line.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The tax's name.
      * @param  int  $rateMillionths  Its rate, a whole count of millionths: 7.5% is 75000.
      * @param  Money  $amount  What it adds to the line, below nothing on a line that gives back.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public int $rateMillionths,
         public Money $amount,
@@ -37,6 +39,7 @@ final readonly class LedgerLineTax
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             rateMillionths: Decode::asInt(Decode::field($data, 'rateMillionths')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -52,6 +55,7 @@ final readonly class LedgerLineTax
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['rateMillionths'] = $this->rateMillionths;
         $fields['amount'] = $this->amount->toArray();

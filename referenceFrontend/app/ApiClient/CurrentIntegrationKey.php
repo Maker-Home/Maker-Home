@@ -14,6 +14,7 @@ final readonly class CurrentIntegrationKey
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the admin called this key, at most 100 characters.
      * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended.
      * @param  int|null  $heartbeatIntervalSeconds  Its pace: where set, the server expects a call at least this often. For a hardware's key it is the pace of the hardware's type in x-catalogues.hardwareTypes, and the hardware is offline ten seconds after it; for any other key it is the key's own number, and the key has gone quiet ten seconds after it. Calling at least twice in that time keeps it seen.
@@ -21,6 +22,7 @@ final readonly class CurrentIntegrationKey
      * @param  Hardware|null  $hardware  The hardware this key stands for, as its own read gives it, with what it is told to show and the demonstration it is in, which it plays by itself while every access check from it is refused; null for a key that stands for no hardware. It names nobody and no key.
      */
     public function __construct(
+        public string $etag,
         public string $name,
         public array $permissionsHeld,
         public ?int $heartbeatIntervalSeconds,
@@ -38,6 +40,7 @@ final readonly class CurrentIntegrationKey
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
             heartbeatIntervalSeconds: (Decode::field($data, 'heartbeatIntervalSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'heartbeatIntervalSeconds')),
@@ -54,6 +57,7 @@ final readonly class CurrentIntegrationKey
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['permissionsHeld'] = $this->permissionsHeld;
         $fields['heartbeatIntervalSeconds'] = $this->heartbeatIntervalSeconds;

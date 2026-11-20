@@ -40,6 +40,7 @@ use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -82,7 +83,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
             'amount' => '$13.00',
             'reason' => "{$line->words} was already paid or is no longer owed.",
             'outcome' => '$13.00 is being refunded to the payment method you used.',
-        ], $told[0]['target']->parameters);
+        ], ApiTestCase::withoutTags($told[0]['target']->parameters));
         $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Refunded at once, it never waits in the treasurer\'s queue.');
     }
 

@@ -16,11 +16,13 @@ final readonly class AuditRecord
      *
      * @param  string  $type  The type of record, such as person or membership.
      * @param  string|null  $id  The record's public id; null for a record that has none: a database migration, or a read of who is in the building.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string|null  $name  For a database migration, the migration's name as the trail keeps it; for a read of who is in the building, `buildingRoster`; for a personal token's sign-in session, the token's name; null for any other record.
      */
     public function __construct(
         public string $type,
         public ?string $id,
+        public string $etag,
         public ?string $name,
     ) {}
 
@@ -36,6 +38,7 @@ final readonly class AuditRecord
         return new self(
             type: Decode::asString(Decode::field($data, 'type')),
             id: (Decode::field($data, 'id')) === null ? null : Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: (Decode::field($data, 'name')) === null ? null : Decode::asString(Decode::field($data, 'name')),
         );
     }
@@ -50,6 +53,7 @@ final readonly class AuditRecord
         $fields = [];
         $fields['type'] = $this->type;
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
 
         return $fields;

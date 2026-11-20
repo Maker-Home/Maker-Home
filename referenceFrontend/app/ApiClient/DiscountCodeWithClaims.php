@@ -15,6 +15,7 @@ final readonly class DiscountCodeWithClaims
      * The fields, as the contract names them.
      *
      * @param  string  $id  The code's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $code  The code a payer types, in capitals.
      * @param  string  $words  What it is, as a line it takes something off says it.
      * @param  InvoiceLineType|string|null  $lineType  The type of line it applies to; null for any type but a donation.
@@ -33,6 +34,7 @@ final readonly class DiscountCodeWithClaims
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $code,
         public string $words,
         public InvoiceLineType|string|null $lineType,
@@ -61,6 +63,7 @@ final readonly class DiscountCodeWithClaims
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             code: Decode::asString(Decode::field($data, 'code')),
             words: Decode::asString(Decode::field($data, 'words')),
             lineType: (Decode::field($data, 'lineType')) === null ? null : Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'lineType'))),
@@ -88,6 +91,7 @@ final readonly class DiscountCodeWithClaims
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['code'] = $this->code;
         $fields['words'] = $this->words;
         $fields['lineType'] = $this->lineType === null ? null : ($this->lineType instanceof InvoiceLineType ? $this->lineType->value : $this->lineType);

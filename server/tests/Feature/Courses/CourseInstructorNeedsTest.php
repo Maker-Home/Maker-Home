@@ -18,6 +18,7 @@ use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A course that needs more instructors, and the caller as an instructor of a course (docs/design.md
@@ -115,11 +116,11 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
         $as = $this->callers->signedIn($teacher)['headers'];
         $stranger = $this->callers->signedIn($this->people->withSignIn())['headers'];
 
-        $this->assertSame(['active' => true], $this->read($course, $as)['yours']['instructor']);
-        $this->assertSame(['active' => true], $this->read($retired, $adminAs)['yours']['instructor'], 'A retired course read by its id.');
+        $this->assertSame(['active' => true], ApiTestCase::withoutTags($this->read($course, $as)['yours']['instructor']));
+        $this->assertSame(['active' => true], ApiTestCase::withoutTags($this->read($retired, $adminAs)['yours']['instructor']), 'A retired course read by its id.');
         $this->assertNull($this->read($course, $stranger)['yours']['instructor']);
         $this->assertFalse($this->app->make(CourseInstructors::class)->change($course, $teacher, false));
-        $this->assertSame(['active' => false], $this->read($course, $as)['yours']['instructor']);
+        $this->assertSame(['active' => false], ApiTestCase::withoutTags($this->read($course, $as)['yours']['instructor']));
     }
 
     public function test_a_page_reads_whether_each_needs_more_in_one_statement_and_the_caller_as_an_instructor_in_the_same_however_many_they_teach(): void
@@ -174,7 +175,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
 
             $answer = $this->read($course, $as);
             $this->assertFalse($answer['needsMoreInstructors']);
-            $this->assertSame(['active' => true], $answer['yours']['instructor']);
+            $this->assertSame(['active' => true], ApiTestCase::withoutTags($answer['yours']['instructor']));
             $this->assertSame([$course->public_id], $this->idsAmong([$course->public_id], 'needsMoreInstructors=false', $as));
         } finally {
             DB::rollBack();

@@ -15,6 +15,7 @@ final readonly class RegistrationBlock
      * The fields, as the contract names them.
      *
      * @param  string  $id  The block's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $person  Who it blocks.
      * @param  RegistrationBlockStatus|string  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      * @param  RegistrationBlockRegistration  $registration  The no-show that called for it.
@@ -32,6 +33,7 @@ final readonly class RegistrationBlock
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $person,
         public RegistrationBlockStatus|string $status,
         public RegistrationBlockRegistration $registration,
@@ -59,6 +61,7 @@ final readonly class RegistrationBlock
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             status: Decode::caseOrValue(RegistrationBlockStatus::class, Decode::asString(Decode::field($data, 'status'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
@@ -85,6 +88,7 @@ final readonly class RegistrationBlock
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['status'] = ($this->status instanceof RegistrationBlockStatus ? $this->status->value : $this->status);
         $fields['registration'] = $this->registration->toArray();

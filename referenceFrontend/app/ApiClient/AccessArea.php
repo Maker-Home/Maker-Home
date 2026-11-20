@@ -15,6 +15,7 @@ final readonly class AccessArea
      * The fields, as the contract names them.
      *
      * @param  string  $id  The area's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  AreaSummary|null  $parent  The area it sits inside; null at the top, where it is a building or a site. Named to whoever is given the area, though reading that area asks its own permission.
      * @param  PostalAddress|null  $address  The address in force: its own, or the nearest one above. Null where none has one. Derived.
@@ -32,6 +33,7 @@ final readonly class AccessArea
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public ?AreaSummary $parent,
         public ?PostalAddress $address,
@@ -59,6 +61,7 @@ final readonly class AccessArea
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             parent: (Decode::field($data, 'parent')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'parent'))),
             address: (Decode::field($data, 'address')) === null ? null : PostalAddress::fromArray(Decode::asObject(Decode::field($data, 'address'))),
@@ -85,6 +88,7 @@ final readonly class AccessArea
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['parent'] = $this->parent === null ? null : $this->parent->toArray();
         $fields['address'] = $this->address === null ? null : $this->address->toArray();

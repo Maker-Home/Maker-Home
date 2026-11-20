@@ -9,6 +9,7 @@ use App\Services\Audit\AuditFingerprinter;
 use App\Support\Audit\AuditPathViolation;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedLink;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
@@ -52,7 +53,7 @@ final class AuditReferenceTest extends TestCase
         /** @var list<array<string, mixed>> $changes */
         $changes = json_decode($updated->changes, true, 8, JSON_THROW_ON_ERROR);
         $this->assertEquals([['field' => 'auditedThingId', 'auditClass' => 'ordinary', 'before' => $first->public_id, 'after' => $second->public_id]],
-            array_values(array_filter($changes, static fn (array $change): bool => $change['field'] !== 'updatedAt')));
+            ApiTestCase::withoutTags(array_values(array_filter($changes, static fn (array $change): bool => $change['field'] !== 'updatedAt'))));
 
         $keys = [(string) $first->id, (string) $second->id, (string) $link->id];
         foreach ($entries as $entry) {
@@ -87,7 +88,7 @@ final class AuditReferenceTest extends TestCase
             $entry = DB::table('audit_entries')->where('record_public_id', $link->public_id)->first();
             /** @var list<array<string, mixed>> $changes */
             $changes = json_decode($entry->changes, true, 8, JSON_THROW_ON_ERROR);
-            $this->assertContains(['field' => 'jobId', 'auditClass' => 'ordinary'], $changes);
+            $this->assertContains(['field' => 'jobId', 'auditClass' => 'ordinary'], ApiTestCase::withoutTags($changes));
         });
     }
 

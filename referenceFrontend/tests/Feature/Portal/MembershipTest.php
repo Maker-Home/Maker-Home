@@ -65,8 +65,8 @@ final class MembershipTest extends PortalTestCase
      */
     private function holding(): array
     {
-        return ['id' => A::id('holding'), 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'item' => ['id' => A::id('service'), 'name' => 'Sample storage', 'donation' => false],
-            'term' => 'monthly', 'amount' => ['amount' => 700, 'currency' => 'USD'], 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
+        return ['id' => A::id('holding'), 'etag' => '"rf2017fcb86fcbb0598fbbcde75e18123"', 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'item' => ['id' => A::id('service'), 'etag' => '"rd2134842e1b3d3c8768be843c26bbdfe"', 'name' => 'Sample storage', 'donation' => false],
+            'term' => 'monthly', 'amount' => ['amount' => 700, 'currency' => 'USD'], 'unit' => ['id' => A::id('unit'), 'etag' => '"rce2b458066db4f735b98ef96642eabef"', 'number' => 'T-12', 'location' => 'the sample rack'],
             'state' => 'active', 'startedOn' => self::day('-10 days'), 'paidThrough' => self::day('+20 days'), 'nextDueOn' => self::day('+21 days'),
             'endingAskedAt' => null, 'unitReleasedAt' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'includedWith' => null, 'graceEndsOn' => self::day('+34 days'), 'renewable' => false];
@@ -82,10 +82,12 @@ final class MembershipTest extends PortalTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
         return [
-            'id' => A::id('invoice'), 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'reassigned' => false, 'type' => 'joining',
+            'id' => A::id('invoice'),
+            'etag' => '"r1379a02f87e6661a6d37bfea39e0f17b"', 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'reassigned' => false, 'type' => 'joining',
             'state' => 'open', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('+0 days'), 'overdue' => false,
             'lines' => [[
-                'id' => A::id('line'), 'type' => 'membershipTerm', 'forId' => A::id('membershippending'), 'words' => 'Sample plan, first term', 'amount' => $money(2500),
+                'id' => A::id('line'),
+                'etag' => '"r3db9f5f80637557677372e9953918a67"', 'type' => 'membershipTerm', 'forId' => A::id('membershippending'), 'words' => 'Sample plan, first term', 'amount' => $money(2500),
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
                 'adjustments' => [], 'paid' => $money(0), 'refunded' => $money(0), 'owed' => $money(2500), 'state' => 'open',
             ]],

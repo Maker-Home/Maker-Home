@@ -77,7 +77,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_a_record_filter_offers_the_apis_records_and_one_whose_read_is_refused_offers_only_any(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView);
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
         $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
 
@@ -179,7 +179,8 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->scriptBar();
         $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, [
-            'previous' => ['id' => A::id('before'), 'name' => 'Open night'], 'next' => null,
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open night'], 'next' => null,
             'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
         ]);
         $from = '/admin/events?state=draft&from=2030-01-03&until=2030-01-09&needsTeacher=yes&view=built-in-drafts&cursor=pageTwo';
@@ -202,7 +203,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
         $path = '/api/v1/searchGroups/events/results/'.self::EVENT.'/neighbors';
-        $this->api->answer('GET', $path, 200, ['previous' => null, 'next' => ['id' => A::id('after'), 'name' => 'Late night'], 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true]);
+        $this->api->answer('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true]);
         $from = '/admin/search/events?search=night';
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from).'&at=1')->assertOk()->getContent();
@@ -220,7 +221,7 @@ final class EventListBarTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, ['previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode('/admin/events?state=draft'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }
@@ -278,7 +279,7 @@ final class EventListBarTest extends EventsScreenTestCase
     private function scriptBar(): void
     {
         $this->holding(...self::SEES_ALL);
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('areaOne', 'Area one')]));
     }

@@ -43,8 +43,8 @@ final class ProfileTest extends PortalTestCase
     private function signInAsGuardian(array $fields = []): string
     {
         $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
@@ -275,7 +275,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_child_sees_their_guardians_with_how_to_reach_each(): void
     {
-        $this->signInAsMember(['guardians' => [['id' => A::id('guardian'), 'name' => 'Sample Guardian', 'email' => 'guardian@example.org', 'phone' => '+15555550123']]]);
+        $this->signInAsMember(['guardians' => [['id' => A::id('guardian'), 'etag' => '"r9ea67d05453ac1f268bdb83bb8f6a987"', 'name' => 'Sample Guardian', 'email' => 'guardian@example.org', 'phone' => '+15555550123']]]);
 
         $response = $this->get('/portal/profile');
 
@@ -286,7 +286,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_guardian_sees_their_children_each_linked_to_their_page(): void
     {
         $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]);
 
         $this->get('/portal/profile')->assertOk()->assertSee('data-testid="children"', false)
             ->assertSee('href="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('Sample Child');
@@ -347,8 +347,8 @@ final class ProfileTest extends PortalTestCase
     public function test_a_person_who_is_not_ones_child_is_not_found_and_the_api_is_not_asked(): void
     {
         $other = A::id('other');
-        $this->signInAsMember(['guardianOf' => [['id' => A::id('child'), 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => A::id('child'), 'name' => 'Sample Child']]]));
+        $this->signInAsMember(['guardianOf' => [['id' => A::id('child'), 'etag' => '"r233ef573387d6bf414b68fa3c60bd2d0"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => A::id('child'), 'etag' => '"r233ef573387d6bf414b68fa3c60bd2d0"', 'name' => 'Sample Child']]]));
 
         $page = $this->get('/portal/profile/children/'.$other);
         $form = $this->get('/portal/profile/children/'.$other.'/edit');
@@ -366,8 +366,8 @@ final class ProfileTest extends PortalTestCase
     public function test_a_childs_record_the_api_refuses_is_shown_in_its_words(): void
     {
         $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 404, A::refusal('notFound', 'There is no such person.'));
 
         $page = $this->get('/portal/profile/children/'.$child);
@@ -424,7 +424,7 @@ final class ProfileTest extends PortalTestCase
     public function test_each_signature_links_to_the_page_that_shows_what_it_signed(): void
     {
         $olderAt = (new \DateTimeImmutable(A::MOMENT))->modify('-1 year');
-        $older = ['id' => A::id('olderSignature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false, 'counts' => true];
+        $older = ['id' => A::id('olderSignature'), 'etag' => '"rf7f650623e968714b4b4db07a7af2e5f"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false, 'counts' => true];
         $line = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
         $this->signInReadEveryTime(self::agreementsIncluded([[...$line, 'signatures' => [...$line['signatures'], $older]]]));
 
@@ -446,7 +446,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_signature_a_merge_voided_is_shown_as_not_counted_beside_the_way_to_sign(): void
     {
-        $voided = ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'registering', 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false, 'counts' => false];
+        $voided = ['id' => A::id('signature'), 'etag' => '"r20da7d163ccf9e766d1ce8175f858642"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'registering', 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false, 'counts' => false];
         $this->signInReadEveryTime(self::agreementsIncluded([[...$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', false), 'signatures' => [$voided]], $this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', true)]));
 
         $page = $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Liability waiver:', 'not signed.', 'Sign it</a>', 'Not counted: signed before the email address was confirmed.', 'Tool rules:', 'signed on'], false);
@@ -482,8 +482,8 @@ final class ProfileTest extends PortalTestCase
      */
     private function agreementLine(string $key, string $name, bool $current): array
     {
-        $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
+        $signature = ['id' => A::id('signature'), 'etag' => '"r20da7d163ccf9e766d1ce8175f858642"', 'personId' => $this->personId, 'documentId' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
 
-        return ['personId' => $this->personId, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
+        return ['etag' => '"rd1aaf62cd7f92656eaa84b0bccf48b69"', 'personId' => $this->personId, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
     }
 }

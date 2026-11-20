@@ -326,7 +326,7 @@ final class KitTest extends TestCase
     {
         $category = str_repeat('c', 22);
         $query = new CalendarQuery(CalendarView::List, null, [CalendarShow::Free]);
-        $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/events" />', ['categories' => [['id' => $category, 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
+        $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/events" />', ['categories' => [['id' => $category, 'etag' => '"r632253728036ead2bc6b27a785511ec5"', 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
         $view->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'No sign-up needed', 'Free', 'No results.', 'Show everything']);

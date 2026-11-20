@@ -22,7 +22,7 @@ final class BillingAnswers
      */
     public static function runEntry(array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"rc14ac1e93914305839f6de38dc570f26"', ...[
             'onDay' => M::DAY,
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'outcome' => 'charged',
@@ -41,7 +41,7 @@ final class BillingAnswers
      */
     public static function upcomingRenewal(array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r6c88c0d3c420ca7bcc365bc8021e89dc"', ...[
             'dueOn' => M::DAY,
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'things' => [[
@@ -84,7 +84,8 @@ final class BillingAnswers
     public static function membership(array $holds = []): array
     {
         return [
-            'id' => A::id('membership'), 'person' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'name' => 'Sample Plan'],
+            'id' => A::id('membership'),
+            'etag' => '"r0fad82630185a448ef97b8e568992d3f"', 'person' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'etag' => '"ra622aef69d2157cc850019686edf30cf"', 'name' => 'Sample Plan'],
             'householdId' => null, 'startedOn' => M::DAY, 'paidThrough' => '2030-02-14', 'endsOn' => null, 'canceledAt' => null,
             'standing' => 'good', 'assignedWithoutCharge' => false, 'assignment' => null, 'endReason' => null, 'inChargeElsewhere' => false, 'lastBroughtAt' => null,
             'pendingPlanChange' => null, 'renewalHoldReasons' => $holds, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
@@ -100,7 +101,7 @@ final class BillingAnswers
      */
     public static function recoveryCase(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r133e6d80b3de0ec06c8a382d938baa87"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'type' => 'membershipTerm',
@@ -128,6 +129,7 @@ final class BillingAnswers
     public static function taxTable(array $classFields = []): array
     {
         return [
+            'etag' => '"rec04b7440f97385a14beccc1fa7a14dd"',
             'classes' => [self::taxClass($classFields)],
             'lineTypes' => [
                 ['lineType' => 'membershipTerm', 'taxClassKey' => null],
@@ -144,7 +146,7 @@ final class BillingAnswers
      */
     public static function taxClass(array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"rf3ffcb54bb4c5a49e112a3b9e0b9d9af"', ...[
             'key' => 'goods',
             'name' => 'Goods',
             'taxed' => false,
@@ -163,11 +165,12 @@ final class BillingAnswers
     public static function item(?string $taxClassKey = null): array
     {
         $item = [
-            'id' => A::id('item'), 'name' => 'Sample Locker', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
+            'id' => A::id('item'),
+            'etag' => '"r0bdde19c240f4a2d347413c68305955d"', 'name' => 'Sample Locker', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
             'offered' => true, 'prices' => [], 'pictures' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
-        return $taxClassKey === null ? $item : [...$item, 'taxClassKey' => $taxClassKey];
+        return $taxClassKey === null ? $item : ['etag' => '"r0567e38cf9623be0ce4d07202d011855"', ...$item, 'taxClassKey' => $taxClassKey];
     }
 
     /**
@@ -179,7 +182,7 @@ final class BillingAnswers
      */
     public static function discountCode(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r34fe921003864d9c64197d3beda3c039"', ...[
             'id' => A::id($word),
             'code' => 'SAMPLE-CODE',
             'words' => 'Sample discount',
@@ -207,7 +210,7 @@ final class BillingAnswers
      */
     public static function claim(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"rbd000d50627fbe0d60663b9e580abfdd"', ...[
             'id' => A::id($word),
             'discountCodeId' => A::id('code'),
             'payerId' => A::id('payer'),

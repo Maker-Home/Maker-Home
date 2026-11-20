@@ -17,6 +17,7 @@ use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
@@ -94,12 +95,14 @@ final readonly class AnswerWriter
      * @param  FieldsShownByRole  $shown  Stamps the roles that showed another person's fields.
      * @param  DeclaredTypes  $types  Reads a field's doc type, which says whether an array is a map.
      * @param  SeenClasses  $seen  What the caller sees of each person, kept while one answer is written.
+     * @param  RecordTag  $tags  Makes each record's version tag.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private FieldsShownByRole $shown = new NoFieldsShownByRole,
         private DeclaredTypes $types = new DeclaredTypes,
         private SeenClasses $seen = new SeenClasses,
+        private RecordTag $tags = new RecordTag,
     ) {}
 
     /**
@@ -136,7 +139,8 @@ final readonly class AnswerWriter
         $people = [];
         $this->seen->forget();
         $reached = [];
-        $fields = $this->given($result, $caller, $people, $reached);
+        $print = [];
+        $fields = $this->given($result, $caller, $people, $reached, $print);
         if ($fields === null) {
             PeopleAnswered::keep($request, []);
             AnswerWithheld::mark($request);
@@ -150,7 +154,7 @@ final readonly class AnswerWriter
             }
         }
 
-        return new JsonResponse(json_encode((object) $fields, self::JSON_FLAGS), 200, [], 0, true);
+        return EntityTagHeader::set(new JsonResponse(json_encode((object) $fields, self::JSON_FLAGS), 200, [], 0, true));
     }
 
     /**
@@ -203,8 +207,9 @@ final readonly class AnswerWriter
         $people = [];
         $this->seen->forget();
         $reached = [];
+        $print = [];
 
-        return $this->given($resource, $caller, $people, $reached) ?? [];
+        return $this->given($resource, $caller, $people, $reached, $print) ?? [];
     }
 
     /**
@@ -214,16 +219,18 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people whose records were written, with the classes of their fields written; a record's are added only once it is given.
      * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
+     * @param  array<string, mixed>  $print  Set to the record's fingerprint, its fields as written without what its tag leaves out ({@see RecordTag}).
      * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone; a record made as a row ({@see RowAnswer}) is written as one wherever it stands.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller ({@see BilledRecordAnswer}); null for none.
-     * @return ?array<string, mixed>
+     * @return ?array<string, mixed> With the record's tag in its place, where its class carries one.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      * @param-out list<ReachedPerson> $reached
+     * @param-out array<string, mixed> $print
      *
      * @throws \LogicException When the resource breaks the rules above.
      */
-    private function given(object $resource, Caller $caller, array &$people, array &$reached, bool $row = false, ?PublicId $asOwn = null): ?array
+    private function given(object $resource, Caller $caller, array &$people, array &$reached, array &$print, bool $row = false, ?PublicId $asOwn = null): ?array
     {
         $class = new \ReflectionClass($resource);
         // A record made as a row is written as one, though it is answered alone ({@see RowAnswer}).
@@ -249,6 +256,7 @@ final readonly class AnswerWriter
                 : $visible;
         }
         $fields = [];
+        $prints = [];
         $found = [];
         $foundReached = [];
         $shownClasses = [];
@@ -284,11 +292,13 @@ final readonly class AnswerWriter
             if ($value === null && ($mayBeLeftOut || $includeDependent)) {
                 continue;
             }
+            $writtenPrint = null;
             $written = match (true) {
-                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, $foundReached, false, $asOwn),
-                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, $foundReached, true, $asOwn),
-                default => $this->value($value, $caller, $found, $foundReached, false, $asOwn),
+                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn),
+                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, $foundReached, $writtenPrint, true, $asOwn),
+                default => $this->value($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn),
             };
+            $writtenPrint = is_array($writtenPrint) && is_object($written) ? (object) $writtenPrint : $writtenPrint;
             if ($written === NotGiven::Record) {
                 if ($required) {
                     return null;
@@ -297,8 +307,12 @@ final readonly class AnswerWriter
                     continue;
                 }
                 $written = null;
+                $writtenPrint = null;
             }
             $fields[$property->getName()] = $written;
+            if ($property->getAttributes(Derived::class) === [] && ! $includeDependent) {
+                $prints[$property->getName()] = $writtenPrint;
+            }
             if ($declared !== null) {
                 $shownClasses[$declared->value] = $declared;
             }
@@ -314,8 +328,12 @@ final readonly class AnswerWriter
             $foundReached[] = $resource->reachedPerson();
         }
         array_push($reached, ...$foundReached);
+        $print = $prints;
+        if (! $this->tags->carries($class->getName())) {
+            return $fields;
+        }
 
-        return $fields;
+        return $this->tags->placed($class->getName(), $fields, $this->tags->tag($prints, $row));
     }
 
     /**
@@ -366,22 +384,27 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling, for a record among them.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
      * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
+     * @param  array<mixed>|null  $print  Set to the items' fingerprint, as written without what a record's tag leaves out ({@see RecordTag}): an array, keyed as the items are.
      * @param  bool  $rows  Whether the items are the rows of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
      * @return array<mixed> A list stays a list.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      * @param-out list<ReachedPerson> $reached
+     * @param-out array<mixed> $print
      */
-    private function items(array $items, Caller $caller, array &$people, array &$reached, bool $rows = false, ?PublicId $asOwn = null): array
+    private function items(array $items, Caller $caller, array &$people, array &$reached, mixed &$print, bool $rows = false, ?PublicId $asOwn = null): array
     {
         $written = [];
+        $prints = [];
         foreach ($items as $key => $item) {
-            $value = $this->value($item, $caller, $people, $reached, $rows, $asOwn);
+            $value = $this->value($item, $caller, $people, $reached, $itemPrint, $rows, $asOwn);
             if ($value !== NotGiven::Record) {
                 $written[$key] = $value;
+                $prints[$key] = $itemPrint;
             }
         }
+        $print = array_is_list($items) ? array_values($prints) : $prints;
 
         return array_is_list($items) ? array_values($written) : $written;
     }
@@ -393,6 +416,7 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling, for a nested person record.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
      * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
+     * @param  array<mixed>|object|scalar|null  $print  Set to the value's fingerprint, as written without what a record's tag leaves out ({@see RecordTag}).
      * @param  bool  $row  Whether a record is a row of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
      * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
@@ -402,21 +426,30 @@ final readonly class AnswerWriter
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
-    private function value(mixed $value, Caller $caller, array &$people, array &$reached, bool $row = false, ?PublicId $asOwn = null): mixed
+    private function value(mixed $value, Caller $caller, array &$people, array &$reached, mixed &$print, bool $row = false, ?PublicId $asOwn = null): mixed
     {
-        return match (true) {
+        $nested = [];
+        $written = match (true) {
             $value === null, is_scalar($value) => $value,
             $value instanceof \BackedEnum => $value->value,
             $value instanceof PublicId => $value->value,
             $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
-            is_array($value) && array_is_list($value) => $this->items($value, $caller, $people, $reached, false, $asOwn),
-            is_array($value) => (object) $this->items($value, $caller, $people, $reached, false, $asOwn),
+            is_array($value) && array_is_list($value) => $this->items($value, $caller, $people, $reached, $nested, false, $asOwn),
+            is_array($value) => (object) $this->items($value, $caller, $people, $reached, $nested, false, $asOwn),
             // A JSON object read with objects kept: an object, whatever its keys, empty or not.
-            $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people, $reached, false, $asOwn),
+            $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people, $reached, $nested, false, $asOwn),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => ($given = $this->given($value, $caller, $people, $reached, $row, $asOwn)) === null ? NotGiven::Record : (object) $given,
+            is_object($value) => ($given = $this->given($value, $caller, $people, $reached, $nested, $row, $asOwn)) === null ? NotGiven::Record : (object) $given,
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
+        // What is not a record or a list is its own fingerprint; a record's and a list's were made as they were written.
+        $print = match (true) {
+            is_array($written) => $nested,
+            $written instanceof \stdClass => (object) $nested,
+            default => $written,
+        };
+
+        return $written;
     }
 
     /**

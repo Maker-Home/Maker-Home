@@ -41,8 +41,9 @@ final class PortalPersonTest extends TestCase
         $money = ['amount' => 0, 'currency' => 'USD'];
         $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, [
             'id' => self::PERSON_ID,
+            'etag' => '"r1a659a37eab6ba520c928881ddbc730b"',
             'displayName' => 'Sample Member',
-            'guardianOf' => [['id' => self::CHILD_ID, 'name' => 'Sample Child']],
+            'guardianOf' => [['id' => self::CHILD_ID, 'etag' => '"rce542bf7906e27337861bebb2f2f49dd"', 'name' => 'Sample Child']],
             'memberships' => [],
             'balance' => ['owed' => $money, 'overdue' => $money, 'inCredit' => ['amount' => 700, 'currency' => 'USD'], 'awaitingDecision' => $money],
         ]);
@@ -92,7 +93,7 @@ final class PortalPersonTest extends TestCase
     public function test_a_record_the_client_cannot_read_is_answered_as_unexpected_and_told(): void
     {
         $this->currentToken();
-        $this->api->answerOutsideTheContract('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['name' => 'No id']);
+        $this->api->answerOutsideTheContract('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['etag' => '"r84e2980e52b2307594f8c3ae420bc3b7"', 'name' => 'No id']);
         $log = new MemoryLogger;
         $person = $this->person(signedIn: true, log: $log);
 
@@ -125,6 +126,7 @@ final class PortalPersonTest extends TestCase
     private function currentToken(): void
     {
         $this->api->answer('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"r7f0358a13603a169f233ccb6a8456700"',
             'personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,

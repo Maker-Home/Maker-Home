@@ -51,6 +51,7 @@ use Plugins\WildApricot\Tests\SteppingClock;
 use Plugins\WildApricot\Tests\WildApricotImportSourceTest;
 use Plugins\WildApricot\WildApricotImportSource;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -426,7 +427,7 @@ final class ImportMoneyTest extends ImportsTestCase
             $line = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, $reference))->sole()->id)->sole();
             $byInvoice[$reference] = (int) $this->stored(PaymentAllocation::class)->where('payment_id', $paid->id)->where('invoice_line_id', $line->id)->sum('amount');
         }
-        $this->assertSame(['inv-a' => 400, 'inv-b' => 600], $byInvoice, 'Both are part paid, as at the source.');
+        $this->assertSame(['inv-a' => 400, 'inv-b' => 600], ApiTestCase::withoutTags($byInvoice), 'Both are part paid, as at the source.');
         $this->assertContains(['owed total', 1000, 1000], $this->comparison($run));
     }
 

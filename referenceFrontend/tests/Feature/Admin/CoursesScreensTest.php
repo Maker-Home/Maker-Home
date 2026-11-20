@@ -46,7 +46,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
      */
     private static function course(string $word, array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', ...[
             'id' => A::id($word),
             'name' => 'Safety class one',
             'description' => "How to use the sample machine safely.\nBring closed shoes.\n",
@@ -121,7 +121,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     private static function certification(string $word, string $name, array $fields = []): array
     {
         return $fields + [
-            'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'id' => A::id($word),
+            'etag' => '"rdb35383489b214fdd142d4b73de3f302"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
@@ -135,8 +136,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     private static function instructors(): array
     {
         return A::list([
-            ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true],
-            ['person' => ['id' => A::id('blake'), 'name' => 'Blake Example'], 'active' => false],
+            ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true],
+            ['etag' => '"re95beb2a9b36369f7acfb63310e1f09a"', 'person' => ['id' => A::id('blake'), 'etag' => '"rcb2d5b350ed29d60b0e111fb6a802c33"', 'name' => 'Blake Example'], 'active' => false],
         ]);
     }
 
@@ -180,7 +181,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'name' => 'Sewing']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         foreach (['members', 'two'] as $word) {
             $this->api->fallback('GET', $this->coursePath($word).'/instructors', 200, A::list([]));
@@ -292,7 +293,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $path = $this->coursePath('members').'/instructors/'.A::id('avery');
         $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
         foreach (['0' => [false, 'Marked not active.'], '1' => [true, 'Marked active.']] as $sent => [$active, $words]) {
-            $this->api->answer('PATCH', $path, 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => $active]);
+            $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => $active]);
 
             $this->patch($address, ['active' => (string) $sent])
                 ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, $words);
@@ -329,7 +330,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $path = $this->coursePath('members').'/instructors/'.A::id('avery');
         $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
         $page = 'http://localhost/admin/courses/'.A::id('members');
-        $this->api->answer('PATCH', $path, 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => false]);
+        $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => false]);
         $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
 
         $this->call('PATCH', $address, ['active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
@@ -380,7 +381,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $found = $this->get('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->assertOk();
         $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
 
-        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
         $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertCount(1, $this->api->callsTo('PUT', $this->coursePath('members').'/instructors/'.A::id('avery')));
 
@@ -396,7 +397,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = 'http://localhost/admin/courses/'.A::id('members');
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([]));
-        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $opener = $this->get($page)->assertOk();
@@ -580,8 +581,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
-            'grantedCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter'], ['id' => A::id('engraver'), 'name' => 'Engraver']],
-            'requiredCertifications' => [['id' => A::id('shop'), 'name' => 'Shop safety']],
+            'grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter'], ['id' => A::id('engraver'), 'etag' => '"rf0c8ed556047309a13f4cd0623b4cbe6"', 'name' => 'Engraver']],
+            'requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r21d9735606301833a353826007535430"', 'name' => 'Shop safety']],
         ]));
 
         $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
@@ -595,7 +596,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_edit_form_ticks_what_the_course_grants_and_requires_and_sends_a_group_only_where_its_ticks_changed(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.certification.view', 'certifications.certification.manage']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter']]]));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter']]]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('shop', 'Shop safety'), self::certification('gone', 'Old saw', ['retiredAt' => A::MOMENT])]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
@@ -617,7 +618,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_an_admin_who_may_see_no_certification_is_drawn_both_groups_disabled_with_no_box(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter']]]));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter']]]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
 
@@ -658,7 +659,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_the_waiver(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'name' => 'Sewing']]]));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->getContent();
 
@@ -739,7 +740,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, self::MANAGE, 'events.event.viewAll', 'events.event.manage']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'name' => 'Safety class one']])]));
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
 
         $page = $this->get('/admin/courses/'.A::id('members'));
 
@@ -777,7 +778,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ->assertRedirect('http://localhost/admin/courses/'.A::id('two'))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
         $this->assertSame([], $this->api->callsTo('PATCH', $this->coursePath('two')));
 
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, [...self::twoPrices('two'), 'description' => '']);
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'description' => '']);
         $this->patch('/admin/courses/'.A::id('two'), self::edited(['description' => '']))
             ->assertRedirect('http://localhost/admin/courses/'.A::id('two'));
 

@@ -41,8 +41,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
      */
     private static function change(string $state): array
     {
-        return ['id' => 'ChangeChangeChange0001', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'],
-            'toPlan' => ['id' => self::FAMILY, 'name' => 'Family'], 'state' => $state, 'effectiveOn' => self::on('+21 days'),
+        return ['id' => 'ChangeChangeChange0001', 'etag' => '"r9ae3564bc1201018432eb70c58286ac4"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'],
+            'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'state' => $state, 'effectiveOn' => self::on('+21 days'),
             'invoiceId' => $state === 'pending' ? 'InvoiceInvoiceInvoic01' : null, 'chargeId' => $state === 'pending' ? 'ChargeChargeCharge0001' : null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
     }
 
@@ -59,7 +59,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
 
-        return ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular'], 'direction' => 'down',
+        return ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Regular'], 'direction' => 'down',
             'takesEffect' => null, 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Regular', 1667 - $back)], 'beforeTax' => $money(-$back), 'tax' => $money(0), 'total' => $money(-$back)],
             'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money($back), 'refundTo' => $refundTo, 'refundAmount' => $money($refund)], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500)];
     }
@@ -72,7 +72,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
      */
     private static function regular(string $state): array
     {
-        return ['state' => $state, 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular']] + self::change($state);
+        return ['state' => $state, 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Regular']] + self::change($state);
     }
 
     public function test_the_membership_s_page_offers_change_plan_and_the_plans_are_every_plan_but_the_one_it_is_on(): void
@@ -102,7 +102,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'action' => 'Change plan.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"ra6dd72309f2bb865c3b205547aa52973"', 'action' => 'Change plan.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
         $this->api->answer('POST', $path.'/planChanges', 202, self::change('pending'));
         $send = ['idempotencyKey' => str_repeat('ef', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'shownTotal' => '800 USD'];
@@ -128,7 +128,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChangePreviews', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'name' => 'Family'], 'direction' => 'up',
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
             'takesEffect' => 'now', 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Family', 2467)], 'beforeTax' => $money(800), 'tax' => $money(0), 'total' => $money(800)],
             'atTermEnd' => null, 'now' => null, 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(4000)]);
 

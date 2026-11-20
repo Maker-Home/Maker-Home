@@ -15,6 +15,7 @@ final readonly class ScheduledJobRun
      * The fields, as the contract names them.
      *
      * @param  string  $id  The run's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $job  The job's key.
      * @param  string|null  $scheduledJobId  The job a person scheduled that it ran for.
      * @param  ScheduledJobRunState|string  $state  How it stands.
@@ -25,6 +26,7 @@ final readonly class ScheduledJobRun
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $job,
         public ?string $scheduledJobId,
         public ScheduledJobRunState|string $state,
@@ -45,6 +47,7 @@ final readonly class ScheduledJobRun
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             job: Decode::asString(Decode::field($data, 'job')),
             scheduledJobId: (Decode::field($data, 'scheduledJobId')) === null ? null : Decode::asString(Decode::field($data, 'scheduledJobId')),
             state: Decode::caseOrValue(ScheduledJobRunState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -64,6 +67,7 @@ final readonly class ScheduledJobRun
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['job'] = $this->job;
         $fields['scheduledJobId'] = $this->scheduledJobId;
         $fields['state'] = ($this->state instanceof ScheduledJobRunState ? $this->state->value : $this->state);

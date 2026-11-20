@@ -49,9 +49,9 @@ final class NoShowPanelTest extends PortalTestCase
     {
         $cases = [
             'excused' => [self::noShow(['counts' => false, 'step' => null, 'excusedAt' => A::MOMENT, 'appealUntil' => null]), 'Excused', null],
-            'sent' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'pending']]), 'No-show', 'Appeal sent'],
-            'granted' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'granted']]), 'No-show', 'Appeal granted'],
-            'declined' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'declined']]), 'No-show', 'Appeal declined'],
+            'sent' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'pending']]), 'No-show', 'Appeal sent'],
+            'granted' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'granted']]), 'No-show', 'Appeal granted'],
+            'declined' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'declined']]), 'No-show', 'Appeal declined'],
             'late' => [self::noShow(['appealUntil' => self::at('-1 hour')]), 'No-show', null],
         ];
         foreach ($cases as $name => [$noShow, $words, $status]) {
@@ -95,7 +95,7 @@ final class NoShowPanelTest extends PortalTestCase
         $this->assertSame(['reason' => 'My car broke down.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
         $this->signInAsMember();
-        $this->scriptEvent(self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'pending']]));
+        $this->scriptEvent(self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'pending']]));
         $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
         $part = InPlace::part($html, ShowEvent::YOURS);
         $this->assertStringContainsString('data-testid="eventAppealStatus">Appeal sent</span>', $part);
@@ -155,7 +155,8 @@ final class NoShowPanelTest extends PortalTestCase
     private static function missed(): array
     {
         return [
-            'id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
+            'id' => A::id('missed'),
+            'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
@@ -171,8 +172,9 @@ final class NoShowPanelTest extends PortalTestCase
     private static function appeal(): array
     {
         return [
-            'id' => A::id('appeal'), 'person' => A::personSummary('signedIn', 'Sample Member'),
-            'registration' => ['id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'id' => A::id('appeal'),
+            'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'person' => A::personSummary('signedIn', 'Sample Member'),
+            'registration' => ['id' => A::id('missed'), 'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

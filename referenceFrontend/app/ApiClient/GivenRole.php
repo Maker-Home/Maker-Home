@@ -15,6 +15,7 @@ final readonly class GivenRole
      * The fields, as the contract names them.
      *
      * @param  string  $id  The holding's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $person  Who holds it.
      * @param  RoleSummary  $role  The role.
      * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller may not see the name of the person who gave it.
@@ -26,6 +27,7 @@ final readonly class GivenRole
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $person,
         public RoleSummary $role,
         public ?string $givenByPersonId,
@@ -47,6 +49,7 @@ final readonly class GivenRole
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             role: RoleSummary::fromArray(Decode::asObject(Decode::field($data, 'role'))),
             givenByPersonId: (Decode::field($data, 'givenByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'givenByPersonId')),
@@ -67,6 +70,7 @@ final readonly class GivenRole
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['role'] = $this->role->toArray();
         $fields['givenByPersonId'] = $this->givenByPersonId;

@@ -132,7 +132,8 @@ final class HardwarePagesTest extends TestCase
     public static function hardware(array $fields = []): array
     {
         return $fields + [
-            'id' => A::id('frontScreen'), 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'wallDisplay', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
+            'id' => A::id('frontScreen'),
+            'etag' => '"rc763f5dcb898f5387541fc44a685e139"', 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'wallDisplay', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => A::MOMENT, 'software' => null, 'pointedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
@@ -146,7 +147,7 @@ final class HardwarePagesTest extends TestCase
      */
     public static function current(array $hardware = []): array
     {
-        return ['name' => 'Key of Front screen', 'permissionsHeld' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => self::hardware($hardware)];
+        return ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => self::hardware($hardware)];
     }
 
     /**
@@ -157,7 +158,7 @@ final class HardwarePagesTest extends TestCase
      */
     public static function handedOut(string $key): array
     {
-        return ['key' => $key, 'hardware' => self::hardware()];
+        return ['key' => $key, 'etag' => '"rbc1c5fbd675bc42ed31cf9b91dcf10e5"', 'hardware' => self::hardware()];
     }
 
     /**
@@ -171,6 +172,6 @@ final class HardwarePagesTest extends TestCase
      */
     public static function presence(string $name, ?string $person = null, string $area = 'main', string $areaName = 'Main building'): array
     {
-        return ['name' => $name, 'area' => ['id' => A::id($area), 'name' => $areaName], 'lastCheckAt' => CarbonImmutable::now('UTC')->setTime(13, 40)->format('Y-m-d\TH:i:s\Z'), 'personId' => $person === null ? null : A::id($person)];
+        return ['etag' => '"r304540e2747850c279da70ffeb09fca3"', 'name' => $name, 'area' => ['id' => A::id($area), 'etag' => '"re873c79c7c1c278fd225ca8e043f53a9"', 'name' => $areaName], 'lastCheckAt' => CarbonImmutable::now('UTC')->setTime(13, 40)->format('Y-m-d\TH:i:s\Z'), 'personId' => $person === null ? null : A::id($person)];
     }
 }

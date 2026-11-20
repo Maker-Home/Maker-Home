@@ -9,6 +9,7 @@ use App\Models\Registrations\Registration;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * A missed class as its registrant reads it on the calendar (docs/design.md EVT-21, EVT-22): the event's
@@ -33,7 +34,7 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
 
         $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200);
 
-        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], array_diff_key((array) $read->json('yours.noShow'), ['appealUntil' => true]));
+        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], ApiTestCase::withoutTags(array_diff_key((array) $read->json('yours.noShow'), ['appealUntil' => true])));
         $this->assertSame($this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $own)->assertStatus(200)->json('noShow.appealUntil'), $read->json('yours.noShow.appealUntil'), 'It is the registration\'s own no-show.');
         $this->assertIsString($read->json('yours.noShow.appealUntil'));
         $appealId = $this->appeal($missed, $own)->assertStatus(201)->json('id');

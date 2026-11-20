@@ -10,6 +10,7 @@ use App\Services\Memberships\StandingService;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\PublicEventScreensFixture;
 use Psr\Clock\ClockInterface;
+use Tests\ApiTestCase;
 use Tests\Feature\Events\EventsTestCase;
 
 /**
@@ -39,7 +40,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         $read = fn (Event $event, array $headers = []): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->json();
         $priced = $read($made['twoPriceClass']);
         $this->assertSame(['here', 2000, 3500, 1500], [$priced['registration'], $priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['prices']['materialsFee']['amount']]);
-        $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], $priced['seats']);
+        $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($priced['seats']));
         $this->assertSame([0, 4000], [$read($made['freeForMembers'])['prices']['member']['amount'], $read($made['freeForMembers'])['prices']['nonmember']['amount']]);
         $this->assertSame('none', $read($made['openNight'])['registration']);
         $elsewhere = $read($made['elsewhere']);

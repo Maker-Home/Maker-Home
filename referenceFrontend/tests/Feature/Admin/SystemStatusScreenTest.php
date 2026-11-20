@@ -363,6 +363,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     private static function systemStatus(?string $version = self::VERSION, ?array $database = null, ?array $scheduler = null, ?array $jobQueue = null, bool $plugins = true, array $pluginsWaiting = [0, 0]): array
     {
         return [
+            'etag' => '"ra1394014c9cdfed7f0731d82caccf2a1"',
             'version' => $version,
             'database' => $database ?? self::database(),
             'scheduler' => $scheduler ?? ['lastRunStartedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'stopped' => false, 'failedRunCount' => 0],
@@ -398,7 +399,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
      */
     private static function migration(string $name, string $state = 'applied', ?int $upgrade = 5, bool $inCode = true, ?string $stepsState = null, array $steps = [], ?string $appliedAt = null): array
     {
-        return ['name' => $name, 'state' => $state, 'upgrade' => $upgrade, 'inCode' => $inCode, 'appliedAt' => $appliedAt, 'stepsState' => $stepsState, 'steps' => $steps];
+        return ['etag' => '"rac69690cc04baf4db1781e7a7138eb73"', 'name' => $name, 'state' => $state, 'upgrade' => $upgrade, 'inCode' => $inCode, 'appliedAt' => $appliedAt, 'stepsState' => $stepsState, 'steps' => $steps];
     }
 
     /**
@@ -437,7 +438,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
      */
     private static function search(bool $setUp, bool $working, bool $rebuilding, int $records, ?int $documents): array
     {
-        return ['setUp' => $setUp, 'working' => $working, 'rebuilding' => $rebuilding, 'groups' => [['group' => 'people', 'records' => $records, 'documents' => $documents], ['group' => 'clients', 'records' => 2, 'documents' => $documents === null ? null : 2]]];
+        return ['etag' => '"rf5b8410e9f52d4fa2ba9b1b54c012042"', 'setUp' => $setUp, 'working' => $working, 'rebuilding' => $rebuilding, 'groups' => [['group' => 'people', 'records' => $records, 'documents' => $documents], ['group' => 'clients', 'records' => 2, 'documents' => $documents === null ? null : 2]]];
     }
 
     /**
@@ -452,7 +453,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         $made = ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 7200), 'sizeBytes' => 1234567, 'destination' => 'folderBackup', 'location' => 'backups/sample.dump.enc'];
 
-        return ['lastGoodBackup' => $good ? $made : null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'outcome' => $restore], 'stale' => $stale, 'lastWholeStoredFiles' => $good ? $made : null];
+        return ['etag' => '"r8100d74d6b6a1df716d7488db18a7549"', 'lastGoodBackup' => $good ? $made : null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'outcome' => $restore], 'stale' => $stale, 'lastWholeStoredFiles' => $good ? $made : null];
     }
 
     /**
@@ -464,6 +465,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         return [
             'id' => 'Scheduled000000000000001',
+            'etag' => '"rc1505b505ee2cf99ed230469fd160ccc"',
             'job' => 'database.deferredSteps',
             'builtIn' => false,
             'schedule' => 'once',

@@ -36,7 +36,7 @@ final class NothingSecretKeptTest extends PortalTestCase
     {
         $this->signInAsMember();
         $reauthenticationId = A::id('theReauthentication');
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $reauthenticationId, 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $reauthenticationId, 'etag' => '"rbb75d9112a97731101ac126338490a00"', 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
         $form = Request::create('/portal/profile', 'PATCH', ['preferredName' => 'Sam']);
         $form->setLaravelSession($this->app->make('session.store'));
         app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'updatePerson', ['personId' => $this->personId], $form);

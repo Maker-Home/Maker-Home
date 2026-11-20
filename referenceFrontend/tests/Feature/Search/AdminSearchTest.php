@@ -45,6 +45,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
+            'etag' => '"r9c2c7983f2b49212c7c244eb9481081a"',
             'title' => ['text' => $title, 'marks' => $marks],
             'detail' => $detail === null ? null : ['text' => $detail, 'marks' => []],
             'past' => $past,
@@ -61,7 +62,7 @@ final class AdminSearchTest extends AdminScreenTestCase
      */
     public static function group(string $group, array $lines, ?string $nextCursor = null): array
     {
-        return ['group' => $group, 'results' => A::list($lines, $nextCursor)];
+        return ['etag' => '"r7322e9ef4faa4c4b3fb285cfae81d9ca"', 'group' => $group, 'results' => A::list($lines, $nextCursor)];
     }
 
     /**

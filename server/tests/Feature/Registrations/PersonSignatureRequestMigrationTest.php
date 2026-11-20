@@ -11,6 +11,7 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The migration that lets a signature request be made for a person (database/migrations/
@@ -86,11 +87,11 @@ final class PersonSignatureRequestMigrationTest extends SignatureRequestsTestCas
             }
             $this->assertSame([['signatureRequest', $ids[2]]], $deleted, 'Deleted through the audit path, as the system\'s doing.');
             $nullable = DB::table('information_schema.columns')->where('table_name', 'signature_requests')->whereIn('column_name', ['person_id', 'agreement_id', 'event_check_in_id'])->pluck('is_nullable', 'column_name')->all();
-            $this->assertSame(['agreement_id' => 'NO', 'event_check_in_id' => 'YES', 'person_id' => 'NO'], (function (array $columns): array {
+            $this->assertSame(['agreement_id' => 'NO', 'event_check_in_id' => 'YES', 'person_id' => 'NO'], ApiTestCase::withoutTags((function (array $columns): array {
                 ksort($columns);
 
                 return $columns;
-            })($nullable));
+            })($nullable)));
         } finally {
             DB::rollBack();
         }

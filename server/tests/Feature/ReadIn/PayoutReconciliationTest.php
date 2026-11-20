@@ -25,6 +25,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
@@ -181,10 +182,10 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $run = $this->callOperation('POST', '/api/v1/reports/payoutReconciliation/runs', $body, $with)->assertStatus(202);
         $this->assertAnswersAsDeclared($run);
         $this->assertSame('done', $run->json('state'));
-        $this->assertContains(['column' => 'companyReference', 'value' => 'po-api', 'currency' => null], (array) $run->json('result.rows.0.cells'));
+        $this->assertContains(['column' => 'companyReference', 'value' => 'po-api', 'currency' => null], ApiTestCase::withoutTags((array) $run->json('result.rows.0.cells')));
         $differences = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $with)->assertStatus(202);
         $this->assertAnswersAsDeclared($differences);
-        $this->assertContains(['column' => 'type', 'value' => 'readingBehind', 'currency' => null], (array) $differences->json('result.rows.0.cells'));
+        $this->assertContains(['column' => 'type', 'value' => 'readingBehind', 'currency' => null], ApiTestCase::withoutTags((array) $differences->json('result.rows.0.cells')));
     }
 
     /**

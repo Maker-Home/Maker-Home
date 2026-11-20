@@ -15,6 +15,7 @@ final readonly class PluginFault
      * The fields, as the contract names them.
      *
      * @param  string  $id  The fault's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $at  When it happened.
      * @param  PluginFaultType|string  $type  How the plugin failed.
      * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where it was not recorded.
@@ -23,6 +24,7 @@ final readonly class PluginFault
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public \DateTimeImmutable $at,
         public PluginFaultType|string $type,
         public string $action,
@@ -41,6 +43,7 @@ final readonly class PluginFault
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             at: Decode::asMoment(Decode::field($data, 'at')),
             type: Decode::caseOrValue(PluginFaultType::class, Decode::asString(Decode::field($data, 'type'))),
             action: Decode::asString(Decode::field($data, 'action')),
@@ -58,6 +61,7 @@ final readonly class PluginFault
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['at'] = Decode::moment($this->at);
         $fields['type'] = ($this->type instanceof PluginFaultType ? $this->type->value : $this->type);
         $fields['action'] = $this->action;

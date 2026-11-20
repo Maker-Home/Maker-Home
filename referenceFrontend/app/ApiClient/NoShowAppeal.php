@@ -15,6 +15,7 @@ final readonly class NoShowAppeal
      * The fields, as the contract names them.
      *
      * @param  string  $id  The appeal's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary  $person  Whose no-show it is.
      * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its class and the day the class ended.
      * @param  NoShowAppealStatus|string  $status  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
@@ -28,6 +29,7 @@ final readonly class NoShowAppeal
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PersonSummary $person,
         public RegistrationBlockRegistration $registration,
         public NoShowAppealStatus|string $status,
@@ -51,6 +53,7 @@ final readonly class NoShowAppeal
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             status: Decode::caseOrValue(NoShowAppealStatus::class, Decode::asString(Decode::field($data, 'status'))),
@@ -73,6 +76,7 @@ final readonly class NoShowAppeal
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['registration'] = $this->registration->toArray();
         $fields['status'] = ($this->status instanceof NoShowAppealStatus ? $this->status->value : $this->status);

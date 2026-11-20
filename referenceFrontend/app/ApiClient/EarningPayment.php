@@ -15,10 +15,12 @@ final readonly class EarningPayment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The payment's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $paidOn,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class EarningPayment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             paidOn: Decode::asString(Decode::field($data, 'paidOn')),
         );
     }
@@ -46,6 +49,7 @@ final readonly class EarningPayment
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['paidOn'] = $this->paidOn;
 
         return $fields;

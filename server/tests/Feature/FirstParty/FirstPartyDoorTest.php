@@ -22,6 +22,7 @@ use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
 use Tests\Support\FirstParty\WithholdingPermissionAnswer;
 
@@ -52,7 +53,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
             'device' => str_repeat('b', 200),
             'origin' => $this->frontend->origin,
             'cookieSeen' => false,
-        ], $response->json());
+        ], ApiTestCase::withoutTags($response->json()));
         $this->assertTrue($this->hasRow($this->handleOf($response)));
     }
 

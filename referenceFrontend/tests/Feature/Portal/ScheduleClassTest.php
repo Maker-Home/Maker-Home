@@ -50,12 +50,13 @@ final class ScheduleClassTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching, 'schedulesClasses' => $schedules] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, ! $withCourses ? ['courses' => [], 'areas' => []] : [
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, ! $withCourses ? ['etag' => '"r4caf87ccb67fe7739f1c6972de77d990"', 'courses' => [], 'areas' => []] : [
+            'etag' => '"r9230e9f62cd3fcbdd8c2550e5ac010ca"',
             'courses' => [
-                ['id' => A::id('laser'), 'name' => 'Laser cutting', 'lengthSeconds' => 10800],
-                ['id' => A::id('weld'), 'name' => 'Welding', 'lengthSeconds' => null],
+                ['id' => A::id('laser'), 'etag' => '"rd7342b4c827144f1066490300f03de5e"', 'name' => 'Laser cutting', 'lengthSeconds' => 10800],
+                ['id' => A::id('weld'), 'etag' => '"refe0448ea69f4c18bcd6f1c5731b48c6"', 'name' => 'Welding', 'lengthSeconds' => null],
             ],
-            'areas' => [['id' => A::id('shop'), 'name' => 'Wood shop'], ['id' => A::id('lab'), 'name' => 'Laser lab']],
+            'areas' => [['id' => A::id('shop'), 'etag' => '"rcbbf97f0c628343e570e20c314730e95"', 'name' => 'Wood shop'], ['id' => A::id('lab'), 'etag' => '"ra35e39983c2dcfd2162e496e3e42db12"', 'name' => 'Laser lab']],
         ]);
     }
 

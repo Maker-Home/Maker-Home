@@ -42,14 +42,16 @@ final class NoShowAppealLinkTokenTest extends TestCase
             return match (true) {
                 str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'noShowAppeal', 'recordId' => $this->registrationId], 201),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
-                    'id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'person' => A::personSummary('missing', 'Sample Missing'),
+                    'id' => $this->registrationId,
+                    'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'person' => A::personSummary('missing', 'Sample Missing'),
                     'registeredBy' => null, 'registeredByIntegrationKeyId' => null, 'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
                     'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
                     'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 4 * 86400), 'appeal' => null],
                     'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null]),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/noShowAppeals') => Http::response([
-                    'id' => A::id('appeal'), 'person' => A::personSummary('missing', 'Sample Missing'),
-                    'registration' => ['id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'endsOn' => $ended->format('Y-m-d')],
+                    'id' => A::id('appeal'),
+                    'etag' => '"rc59ae4fa42e66f91fc89ea1a356e3b40"', 'person' => A::personSummary('missing', 'Sample Missing'),
+                    'registration' => ['id' => $this->registrationId, 'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'endsOn' => $ended->format('Y-m-d')],
                     'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null], 201),
                 str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('missedEvent', 'Sample laser class', $ended)),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')),

@@ -15,6 +15,7 @@ use App\Http\Middleware\RateLimit;
 use App\Support\Api\ApiRouteFiles;
 use App\Support\FirstParty\FirstPartyCall;
 use Illuminate\Support\Facades\Route;
+use Tests\ApiTestCase;
 use Tests\Support\FirstParty\Operations\ReadersSample;
 
 /**
@@ -56,7 +57,7 @@ final class FirstPartyReadersTest extends FirstPartyTestCase
         $this->assertSame([
             'passkeyOrigin' => $this->frontend->origin,
             'device' => 'A tablet the frontend named',
-        ], $response->json());
+        ], ApiTestCase::withoutTags($response->json()));
         $this->assertNotSame(rtrim((string) config('app.url'), '/'), $this->frontend->origin, 'The frontend\'s address is not the server\'s own.');
     }
 }

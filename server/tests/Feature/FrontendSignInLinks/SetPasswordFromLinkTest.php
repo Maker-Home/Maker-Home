@@ -8,6 +8,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
+use Tests\ApiTestCase;
 
 /**
  * The operation setPasswordFromLink (docs/design.md SEC-20, SEC-21, R141): the reset link a browser
@@ -30,7 +31,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $response = $this->pass('newPasswords', ['password' => 'a long enough new password'], $handle);
 
         $response->assertStatus(200);
-        $this->assertSame(['state' => 'signedIn'], $response->json());
+        $this->assertSame(['state' => 'signedIn'], ApiTestCase::withoutTags($response->json()));
         $this->assertNotSame($handle, $this->handleOf($response));
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, 'a long enough new password'));
         $this->assertNotNull($this->linkOf($secret)->used_at);

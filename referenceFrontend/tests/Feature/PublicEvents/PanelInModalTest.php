@@ -148,7 +148,8 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertNotNull($body->querySelector('a[href="http://localhost/events/'.$this->eventId.'"]'), 'Its way back is the panel\'s page, which the modal reads in itself.');
 
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
-            'id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'id' => A::id('signature'),
+            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
         $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
 
@@ -163,7 +164,8 @@ final class PanelInModalTest extends PortalTestCase
         $this->signInAsMember();
         $page = url('/events/'.$this->eventId);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
-            'id' => A::id('signature'), 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'id' => A::id('signature'),
+            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
 
         $this->call('POST', '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
@@ -252,7 +254,8 @@ final class PanelInModalTest extends PortalTestCase
         ]));
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
-                'id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
+                'id' => A::id('method'),
+                'etag' => '"rc334dc48534c9eaeacbe0a8bd45fc752"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'runsOutBeforeNextRenewal' => false,
             ]]));
@@ -274,7 +277,8 @@ final class PanelInModalTest extends PortalTestCase
     {
         return [
             'registrations' => [[
-                'id' => A::id('registration'), 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
+                'id' => A::id('registration'),
+                'etag' => '"r685d835663bbccda7406d59eea5d8e9f"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
                 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
                 'state' => 'awaitingPayment', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
                 'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
@@ -295,7 +299,8 @@ final class PanelInModalTest extends PortalTestCase
         $settled = in_array($state, ['succeeded', 'failed', 'dropped'], true);
 
         return [
-            'id' => $this->chargeId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false,
+            'id' => $this->chargeId,
+            'etag' => '"r78a1cfdf2a47d28b1d4e79d660b72d3f"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false,
             'amount' => C::money(2000), 'description' => 'Sample class', 'lines' => [], 'paymentMethodId' => A::id('method'),
             'orderedAt' => A::MOMENT, 'settledAt' => $settled ? A::MOMENT : null, 'paymentId' => $state === 'succeeded' ? A::id('payment') : null,
             'failureReason' => $reason, 'purchaseId' => null,

@@ -53,7 +53,8 @@ final class BillingWordsTest extends TestCase
     public function test_a_code_is_ended_scheduled_expired_used_up_or_active(): void
     {
         $code = static fn (array $fields): DiscountCode => new DiscountCode(...[
-            'id' => 'code', 'code' => 'SAMPLE-CODE', 'words' => 'Sample', 'lineType' => null, 'amountOff' => new Money(1000, 'USD'), 'shareOffMillionths' => null,
+            'id' => 'code',
+            'etag' => '"r9bf45dd8f5a8ae8420a8097e4700ea3a"', 'code' => 'SAMPLE-CODE', 'words' => 'Sample', 'lineType' => null, 'amountOff' => new Money(1000, 'USD'), 'shareOffMillionths' => null,
             'forPersonId' => null, 'usesAllowed' => 5, 'usesPerPerson' => null, 'uses' => 1, 'startsOn' => '2030-01-01', 'endsOn' => null, 'endedAt' => null,
             'createdAt' => new \DateTimeImmutable, 'updatedAt' => new \DateTimeImmutable, ...$fields,
         ]);

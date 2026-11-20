@@ -204,6 +204,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     {
         return [
             'id' => $expected === null ? null : A::id($word),
+            'etag' => '"r3504fd58dc6ab30ee311548a37556eb3"',
             'onDay' => '2030-01-15',
             'payer' => A::personSummary($word.'Payer', $name),
             'membershipId' => $expected === null ? null : A::id($word.'Membership'),

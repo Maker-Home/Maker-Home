@@ -23,6 +23,7 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\ConcurrentReencryption;
@@ -86,7 +87,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $this->assertStringStartsWith('{enc:'.($this->retired->version + 1).'.1}', (string) $after->encrypted_values);
         $this->assertSame([$before->audit_entry_id, $before->record_type, $before->record_public_id, $before->field], [$after->audit_entry_id, $after->record_type, $after->record_public_id, $after->field]);
         $alone = new Keyring($this->current, [], $this->app->make(RandomSource::class));
-        $this->assertSame(['after' => 'kept-apart@example.org'], json_decode($alone->decrypt(AuditChainWriter::sensitiveValuePurpose(), (string) $after->encrypted_values), true));
+        $this->assertSame(['after' => 'kept-apart@example.org'], ApiTestCase::withoutTags(json_decode($alone->decrypt(AuditChainWriter::sensitiveValuePurpose(), (string) $after->encrypted_values), true)));
         $this->assertEquals($entry, DB::table('audit_entries')->where('id', $before->audit_entry_id)->first());
         $this->assertNotContains($before->public_id, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($store->underOldKeys(), false)));
 

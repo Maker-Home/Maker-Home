@@ -12,6 +12,7 @@ use App\Support\Events\RosterType;
 use App\Support\Events\RosterTypes;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A course's roster type (docs/design.md EVT-1, D38, D41): the types the parts declare are listed in the
@@ -31,9 +32,9 @@ final class RosterTypesTest extends CoursesTestCase
         $listed = $this->callOperation('GET', '/api/v1/rosterTypes', headers: $as)->assertStatus(200);
 
         $this->assertAnswersAsDeclared($listed);
-        $this->assertSame(['items' => $declared], $listed->json());
-        $this->assertContains(['key' => 'standard', 'name' => 'Standard roster'], $declared);
-        $this->assertContains(['key' => 'onboarding', 'name' => 'Onboarding'], $declared);
+        $this->assertSame(['items' => $declared], ApiTestCase::withoutTags($listed->json()));
+        $this->assertContains(['key' => 'standard', 'name' => 'Standard roster'], ApiTestCase::withoutTags($declared));
+        $this->assertContains(['key' => 'onboarding', 'name' => 'Onboarding'], ApiTestCase::withoutTags($declared));
         $this->callOperation('GET', '/api/v1/rosterTypes', headers: $member)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseView->value);
     }

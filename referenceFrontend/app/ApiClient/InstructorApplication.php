@@ -15,6 +15,7 @@ final readonly class InstructorApplication
      * The fields, as the contract names them.
      *
      * @param  string  $id  The application's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonSummary|null  $person  The person who applied; left out to a caller who may not see their name.
      * @param  CourseSummary  $course  The course.
      * @param  string  $note  What they know of the course, in their own words.
@@ -24,6 +25,7 @@ final readonly class InstructorApplication
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public ?PersonSummary $person,
         public CourseSummary $course,
         public string $note,
@@ -43,6 +45,7 @@ final readonly class InstructorApplication
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             person: ($data['person'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['person'] ?? null)),
             course: CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             note: Decode::asString(Decode::field($data, 'note')),
@@ -61,6 +64,7 @@ final readonly class InstructorApplication
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
         $fields['course'] = $this->course->toArray();
         $fields['note'] = $this->note;

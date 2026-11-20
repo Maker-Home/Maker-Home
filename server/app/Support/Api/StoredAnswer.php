@@ -31,10 +31,13 @@ final readonly class StoredAnswer
     ) {}
 
     /**
-     * The answer again.
+     * The answer again, with its `ETag` read from its kept body ({@see EntityTagHeader}).
      */
     public function response(): Response
     {
-        return new Response($this->body, $this->status, $this->contentType === null ? [] : ['Content-Type' => $this->contentType]);
+        $response = new Response($this->body, $this->status, $this->contentType === null ? [] : ['Content-Type' => $this->contentType]);
+        EntityTagHeader::set($response);
+
+        return $response;
     }
 }

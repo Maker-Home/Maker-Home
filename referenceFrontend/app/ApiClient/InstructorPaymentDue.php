@@ -14,12 +14,14 @@ final readonly class InstructorPaymentDue
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  EarningInstructor  $instructor  Whom it is owed to.
      * @param  Money  $amount  The total of the lines, with its sign.
      * @param  bool  $payable  Whether the total is above nothing, so a payment can be recorded for it.
      * @param  list<InstructorEarning>  $earnings  The lines, the oldest first.
      */
     public function __construct(
+        public string $etag,
         public EarningInstructor $instructor,
         public Money $amount,
         public bool $payable,
@@ -36,6 +38,7 @@ final readonly class InstructorPaymentDue
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             instructor: EarningInstructor::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             payable: Decode::asBool(Decode::field($data, 'payable')),
@@ -51,6 +54,7 @@ final readonly class InstructorPaymentDue
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['instructor'] = $this->instructor->toArray();
         $fields['amount'] = $this->amount->toArray();
         $fields['payable'] = $this->payable;

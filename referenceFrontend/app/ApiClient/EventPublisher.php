@@ -15,11 +15,13 @@ final readonly class EventPublisher
      * The fields, as the contract names them.
      *
      * @param  string  $id  The place's id, its plugin's.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The place's name, its plugin's.
      * @param  EventPublisherDefaults  $defaults  Whether it posts each type of event where whoever manages the event chose nothing for it.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public EventPublisherDefaults $defaults,
     ) {}
@@ -35,6 +37,7 @@ final readonly class EventPublisher
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             defaults: EventPublisherDefaults::fromArray(Decode::asObject(Decode::field($data, 'defaults'))),
         );
@@ -49,6 +52,7 @@ final readonly class EventPublisher
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['defaults'] = $this->defaults->toArray();
 

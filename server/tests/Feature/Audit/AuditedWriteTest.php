@@ -18,6 +18,7 @@ use Illuminate\Database\Events\TransactionCommitting;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\ChainLockRefusedOnce;
@@ -96,8 +97,8 @@ final class AuditedWriteTest extends TestCase
         $this->assertSame('192.0.2.1', $entry->connection_address);
         $this->assertSame('frontendKey', $entry->address_vouched_by);
         $changes = $this->changesByField($entry);
-        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'after' => 'made'], $changes['name']);
-        $this->assertEquals(['field' => 'secretHash', 'auditClass' => 'secret'], $changes['secretHash']);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'after' => 'made'], ApiTestCase::withoutTags($changes['name']));
+        $this->assertEquals(['field' => 'secretHash', 'auditClass' => 'secret'], ApiTestCase::withoutTags($changes['secretHash']));
         $this->assertArrayHasKey('valueId', $changes['contactEmail']);
         $this->assertArrayNotHasKey('after', $changes['contactEmail']);
         $this->assertArrayNotHasKey('id', $changes, 'The row key never enters an entry.');
@@ -117,7 +118,7 @@ final class AuditedWriteTest extends TestCase
         $this->assertSame(['created', 'updated'], array_column($entries, 'action'));
         $changes = $this->changesByField($entries[1]);
         $this->assertSame(['name', 'updatedAt'], array_keys($changes));
-        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'before', 'after' => 'after'], $changes['name']);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'before', 'after' => 'after'], ApiTestCase::withoutTags($changes['name']));
     }
 
     public function test_a_save_that_changes_nothing_leaves_no_entry(): void
@@ -138,8 +139,8 @@ final class AuditedWriteTest extends TestCase
         $entries = $this->entriesOf($thing);
         $this->assertSame('deleted', $entries[1]->action);
         $changes = $this->changesByField($entries[1]);
-        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'gone'], $changes['name']);
-        $this->assertEquals(['field' => 'secretHash', 'auditClass' => 'secret'], $changes['secretHash']);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'gone'], ApiTestCase::withoutTags($changes['name']));
+        $this->assertEquals(['field' => 'secretHash', 'auditClass' => 'secret'], ApiTestCase::withoutTags($changes['secretHash']));
     }
 
     public function test_a_rolled_back_transaction_leaves_no_entry_and_no_row(): void
@@ -215,7 +216,7 @@ final class AuditedWriteTest extends TestCase
         $this->assertStringStartsWith('{enc:', $stored);
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $email));
         $plain = $this->app->make(Keyring::class)->decrypt(AuditChainWriter::sensitiveValuePurpose(), $stored);
-        $this->assertSame(['after' => $email], json_decode($plain, true));
+        $this->assertSame(['after' => $email], ApiTestCase::withoutTags(json_decode($plain, true)));
 
         $removed = DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id));
 
@@ -223,7 +224,7 @@ final class AuditedWriteTest extends TestCase
         $this->assertSame(0, DB::table('audit_sensitive_values')->where('public_id', $valueId)->count());
         $entries = $this->entriesOf($thing);
         $this->assertSame(['created', 'sensitiveValuesRemoved'], array_column($entries, 'action'));
-        $this->assertEquals([['field' => 'contactEmail', 'auditClass' => 'sensitive']], json_decode($entries[1]->changes, true));
+        $this->assertEquals([['field' => 'contactEmail', 'auditClass' => 'sensitive']], ApiTestCase::withoutTags(json_decode($entries[1]->changes, true)));
         $verdict = $this->app->make(AuditChainVerifier::class)->verify();
         $this->assertTrue($verdict->isWhole(), (string) $verdict->reason);
 
@@ -377,7 +378,7 @@ final class AuditedWriteTest extends TestCase
 
         $entries = $this->entriesOf($thing);
         $this->assertSame(['created', 'updated', 'updated', 'updated'], array_column($entries, 'action'));
-        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'second', 'after' => 'third'], $this->changesByField($entries[2])['name']);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'second', 'after' => 'third'], ApiTestCase::withoutTags($this->changesByField($entries[2])['name']));
         $this->assertArrayNotHasKey('name', $this->changesByField($entries[3]), 'A value already stored is no change.');
     }
 
@@ -428,7 +429,7 @@ final class AuditedWriteTest extends TestCase
         $entries = $this->entriesOf($thing);
         $this->assertSame(['created', 'deleted'], array_column($entries, 'action'));
         $changes = $this->changesByField($entries[1]);
-        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'partly-loaded'], $changes['name']);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'partly-loaded'], ApiTestCase::withoutTags($changes['name']));
         $this->assertArrayHasKey('valueId', $changes['contactEmail']);
         $this->assertArrayHasKey('createdAt', $changes);
     }

@@ -53,7 +53,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->workAll();
         $this->assertCount(1, $calls->callsTo($this->listener));
         $deliveries = $this->callOperation('GET', '/api/v1/webhookDeliveries?webhookSubscriptionId='.$id, headers: $as)->assertStatus(200);
-        $this->assertSame([], array_diff(array_keys((array) $read->json()), ['id', 'address', 'hooks', 'carriesPersonalData', 'createdAt', 'updatedAt', 'lastDeliveredAt']));
+        $this->assertSame([], array_diff(array_keys((array) $read->json()), ['id', 'etag', 'address', 'hooks', 'carriesPersonalData', 'createdAt', 'updatedAt', 'lastDeliveredAt']));
         foreach ([$read, $list, $deliveries] as $later) {
             $this->assertStringNotContainsString($secret, (string) $later->getContent(), 'No later answer carries the secret.');
         }

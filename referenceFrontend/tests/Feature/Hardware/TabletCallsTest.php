@@ -46,8 +46,8 @@ final class TabletCallsTest extends TestCase
             'GET /integrationKeys/current' => [200, CheckInTabletTest::current(CheckInTabletTest::pointedAt())],
             'GET /organization' => [200, A::organization('UTC')],
             'GET /tokens/current' => [200, A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Admin')],
-            'GET '.$class.'/registrationSearch' => [200, ['items' => [['registrationId' => A::id('amy'), 'name' => 'Amy Arrived']]]],
-            'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])],
+            'GET '.$class.'/registrationSearch' => [200, ['items' => [['etag' => '"rc18580bf79d31f874a7d7f00464a3b3d"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived']]]],
+            'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInAnswer(['etag' => '"r5c34b41316db831d1e7c7a235f2b1219"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])],
             'POST /eventCheckIns/'.A::id('amyC').'/signatureRequests' => [201, CheckInTabletTest::madeRequest()],
             'GET /signatureRequests/'.$request => [200, self::signatureRequest('open')],
             'POST /signatureRequests/'.$request.'/agreementSignatures' => [200, self::signatureRequest('signed')],
@@ -118,10 +118,11 @@ final class TabletCallsTest extends TestCase
     private static function signatureRequest(string $status): array
     {
         return [
-            'id' => A::id('request'), 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
+            'id' => A::id('request'),
+            'etag' => '"ree01f37720c6668521c5536536ba9737"', 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
             'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => 'The waiver.', 'bodyFormat' => 'plain'],
             'forName' => 'Amy Arrived', 'stillToSign' => $status === 'signed' ? [] : ['person'], 'signers' => ['person'],
-            'event' => ['id' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'startsAt' => CarbonImmutable::now('UTC')->setTime(18, 0)->format(C::MOMENT)],
+            'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rfe7f735048d320dcc02c685f196382e1"', 'title' => 'Woodshop basics', 'startsAt' => CarbonImmutable::now('UTC')->setTime(18, 0)->format(C::MOMENT)],
         ];
     }
 

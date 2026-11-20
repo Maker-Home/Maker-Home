@@ -9,6 +9,7 @@ use App\Models\InstructorPay\InstructorEarning;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Feature\InstructorPay\EarningsTestCase;
 
 /**
@@ -28,7 +29,7 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
         $onboarding = $this->runClass('onboarding');
 
         $this->assertSame($standard, $onboarding);
-        $this->assertSame(['checkedIn' => 1, 'noShows' => 1, 'submitted' => true, 'attendance' => ['attended', 'noShow'], 'pay' => [1000], 'heads' => [1]], $standard);
+        $this->assertSame(['checkedIn' => 1, 'noShows' => 1, 'submitted' => true, 'attendance' => ['attended', 'noShow'], 'pay' => [1000], 'heads' => [1]], ApiTestCase::withoutTags($standard));
     }
 
     /**

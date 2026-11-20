@@ -14,11 +14,13 @@ final readonly class ItemUnitHolding
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ItemUnit  $unit  The unit.
      * @param  RecurringItem|null  $holding  The holding that holds it; null where none does, or the caller may not be given it.
      * @param  bool  $paid  Whether it is held by a holding paid through today.
      */
     public function __construct(
+        public string $etag,
         public ItemUnit $unit,
         public ?RecurringItem $holding,
         public bool $paid,
@@ -34,6 +36,7 @@ final readonly class ItemUnitHolding
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             unit: ItemUnit::fromArray(Decode::asObject(Decode::field($data, 'unit'))),
             holding: (Decode::field($data, 'holding')) === null ? null : RecurringItem::fromArray(Decode::asObject(Decode::field($data, 'holding'))),
             paid: Decode::asBool(Decode::field($data, 'paid')),
@@ -48,6 +51,7 @@ final readonly class ItemUnitHolding
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['unit'] = $this->unit->toArray();
         $fields['holding'] = $this->holding === null ? null : $this->holding->toArray();
         $fields['paid'] = $this->paid;

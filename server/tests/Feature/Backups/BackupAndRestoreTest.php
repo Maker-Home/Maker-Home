@@ -18,6 +18,7 @@ use App\Support\Backups\PostgresTools;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\FolderBackup\FolderBackupDestination;
+use Tests\ApiTestCase;
 
 /**
  * A backup made, sent to the folder destination, taken back, decrypted and restored into a scratch
@@ -141,7 +142,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $this->assertSame(BackupOutcome::Failed, $failed->outcome);
         $this->assertSame('pg_dump is not installed here, so no backup can be created or restored.', $failed->detail);
         $recorded = DB::table('backup_runs')->where('batch', $failed->batch)->get(['type', 'contents', 'outcome', 'name'])->map(static fn (object $row): array => (array) $row)->all();
-        $this->assertSame([['type' => 'backup', 'contents' => 'database', 'outcome' => 'failed', 'name' => null]], $recorded);
+        $this->assertSame([['type' => 'backup', 'contents' => 'database', 'outcome' => 'failed', 'name' => null]], ApiTestCase::withoutTags($recorded));
         $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors);
         $this->assertSame(['A backup failed', $failed->batch, $failed->detail], [$errors[0]['message'], $errors[0]['context']['batch'], $errors[0]['context']['reason']]);

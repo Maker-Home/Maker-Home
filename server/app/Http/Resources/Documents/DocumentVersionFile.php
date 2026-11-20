@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Documents;
 
 use App\Enums\Files\StoredFileType;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -28,6 +29,6 @@ final readonly class DocumentVersionFile
         public string $name,
         public StoredFileType $type,
         public int $sizeBytes,
-        public bool $bytesKept,
+        #[Derived] public bool $bytesKept,
     ) {}
 }

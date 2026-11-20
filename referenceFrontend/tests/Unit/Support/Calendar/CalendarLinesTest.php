@@ -89,7 +89,7 @@ final class CalendarLinesTest extends TestCase
     public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
     {
         $whole = C::event('members', 'Members night', self::at(2), meetings: 2, zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false];
+        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false];
 
         $line = self::line($short);
 
@@ -104,7 +104,7 @@ final class CalendarLinesTest extends TestCase
     public function test_an_event_for_members_answered_short_and_canceled_is_marked_canceled(): void
     {
         $whole = C::event('members', 'Members night', self::at(2), zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false,
+        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false,
             'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'The room is flooded.']];
 
         $this->assertSame(['Canceled'], self::marks(self::line($short)));
@@ -153,6 +153,7 @@ final class CalendarLinesTest extends TestCase
     public function test_an_event_whose_sign_up_is_elsewhere_states_no_price_and_says_so_and_its_place_is_its_words(): void
     {
         $line = self::line(C::event('fair', 'A fair', self::at(3), [
+            'etag' => '"r0fc766fba869ffbad52d24d797b4e0d4"',
             'type' => 'generalEvent',
             'course' => null,
             'registration' => 'elsewhere',

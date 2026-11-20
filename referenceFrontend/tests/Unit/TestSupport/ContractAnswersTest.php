@@ -14,7 +14,7 @@ use Tests\Support\ScriptedApiTransport;
  */
 final class ContractAnswersTest extends TestCase
 {
-    private const string SETTING = '{"key":"organization.name","secret":false,"isSet":true,"type":"text","keyed":false,"value":"A place","updatedAt":null,"default":""}';
+    private const string SETTING = '{"key":"organization.name","etag":"\\"r0123456789abcdef0123456789abcdef\\"","secret":false,"isSet":true,"type":"text","keyed":false,"value":"A place","updatedAt":null,"default":""}';
 
     public function test_an_answer_the_contract_gives_passes(): void
     {
@@ -40,7 +40,7 @@ final class ContractAnswersTest extends TestCase
 
     public function test_a_body_its_schema_does_not_describe_is_named(): void
     {
-        $missing = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, '{"key":"organization.name","secret":false,"isSet":true,"value":"A place","updatedAt":null,"default":""}');
+        $missing = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, '{"key":"organization.name","etag":"\\"r0123456789abcdef0123456789abcdef\\"","secret":false,"isSet":true,"value":"A place","updatedAt":null,"default":""}');
         $undeclared = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, substr(self::SETTING, 0, -1).',"structured":false}');
         $wrongType = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"isSet":true', '"isSet":"yes"', self::SETTING));
         $notInList = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"type":"text"', '"type":"colour"', self::SETTING));

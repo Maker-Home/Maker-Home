@@ -20,6 +20,7 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\People\ChargedPeople;
 use Tests\Support\Permissions\FixedKeyPermissions;
@@ -45,10 +46,10 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
         $response = $this->callOperation('POST', '/api/v1/people', $body, $as)->assertStatus(201);
 
-        $this->assertSame([['id' => $existing->public_id, 'name' => $existing->display_name]], $response->json('possibleDuplicates'));
+        $this->assertSame([['id' => $existing->public_id, 'name' => $existing->display_name]], ApiTestCase::withoutTags($response->json('possibleDuplicates')));
         $this->assertSame([$existing->display_name, $existing->display_name], [$response->json('person.displayName'), $response->json('person.legalName')], 'A display name left out is a copy of the legal name.');
         $this->assertNull($response->json('person.signInAddress'));
-        $this->assertSame(['name' => 'Sample Contact', 'phone' => '+1 555 010 0001'], $response->json('person.emergencyContact'));
+        $this->assertSame(['name' => 'Sample Contact', 'phone' => '+1 555 010 0001'], ApiTestCase::withoutTags($response->json('person.emergencyContact')));
         $this->assertSame('1 Sample Street', $this->stored(Person::class)->where('public_id', $response->json('person.id'))->value('postal_line_1'));
         $this->assertCount(1, array_filter($this->announced(HookName::PersonCreated), static fn (array $about): bool => $about['personId'] === $response->json('person.id')));
     }
@@ -62,7 +63,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $made = $this->callOperation('POST', '/api/v1/people', ['legalName' => $legal, 'displayName' => 'Sam', 'dateOfBirth' => $born], $as)->assertStatus(201);
         $this->assertSame(['Sam', $legal], [$made->json('person.displayName'), $made->json('person.legalName')]);
         $alike = $this->callOperation('POST', '/api/v1/people', ['legalName' => $legal, 'dateOfBirth' => $born], $as)->assertStatus(201);
-        $this->assertSame([['id' => $made->json('person.id'), 'name' => 'Sam']], $alike->json('possibleDuplicates'), 'A summary of a person names them by their display name.');
+        $this->assertSame([['id' => $made->json('person.id'), 'name' => 'Sam']], ApiTestCase::withoutTags($alike->json('possibleDuplicates')), 'A summary of a person names them by their display name.');
         $this->callOperation('POST', '/api/v1/people', ['legalName' => "Two\nLines"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
         $this->callOperation('POST', '/api/v1/people', ['displayName' => 'Only Shown'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
     }

@@ -58,7 +58,7 @@ final class TeachingPayTest extends PortalTestCase
      */
     private function scriptPage(array $figures = [], array $earnings = [], array $taught = [], array $payments = [], ?string $nextLines = null): void
     {
-        $this->api->answer('GET', $this->path('instructorPay'), 200, ['waiting' => [], 'due' => [], 'paidInYear' => [], ...$figures]);
+        $this->api->answer('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], ...$figures]);
         $this->api->answer('GET', $this->path('instructorEarnings'), 200, A::list($earnings, $nextLines));
         $this->api->answer('GET', $this->path('taughtEvents'), 200, A::list($taught));
         $this->api->answer('GET', $this->path('instructorPayments'), 200, A::list($payments));
@@ -87,8 +87,9 @@ final class TeachingPayTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'instructor' => ['id' => $this->personId, 'name' => 'Sample Member'],
-            'event' => ['id' => A::id('laser'), 'title' => 'Laser cutter basics'],
+            'etag' => '"r91c30ed2c256cead759f76098cbf1808"',
+            'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'title' => 'Laser cutter basics'],
             'type' => 'pay',
             'amount' => self::money(5000),
             'corrects' => null,
@@ -196,7 +197,7 @@ final class TeachingPayTest extends PortalTestCase
         $this->scriptPage([], [
             $this->line('waits'),
             $this->line('approved', ['status' => 'approved', 'question' => $this->question()]),
-            $this->line('paid', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'paidOn' => $this->now->format('Y-m-d')], 'question' => $this->question('Yes, both meetings are in it.')]),
+            $this->line('paid', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'paidOn' => $this->now->format('Y-m-d')], 'question' => $this->question('Yes, both meetings are in it.')]),
         ], [], [], 'nextLines');
 
         $page = $this->get(self::PAGE);
@@ -285,10 +286,10 @@ final class TeachingPayTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptPage([], [], [
-            ['event' => ['id' => A::id('hourly'), 'title' => 'Welding one'], 'timed' => true,
+            ['etag' => '"rcad7c305acafed1b278a96e1c267037a"', 'event' => ['id' => A::id('hourly'), 'etag' => '"ra6e25ca21c1a81951d9a548748d0fd89"', 'title' => 'Welding one'], 'timed' => true,
                 'meetings' => [$this->meeting('first', '+5 minutes', '+3 hours 10 minutes'), $this->meeting('second', '+2 minutes')],
                 'earned' => [self::money(7500)], 'approved' => [self::money(7500)], 'paid' => [self::money(5000)]],
-            ['event' => ['id' => A::id('flat'), 'title' => 'Laser cutter basics'], 'timed' => false,
+            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'title' => 'Laser cutter basics'], 'timed' => false,
                 'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ]);
 
@@ -311,11 +312,12 @@ final class TeachingPayTest extends PortalTestCase
     {
         $this->signInAsMember();
         $payment = [
-            'id' => A::id('payment'), 'instructor' => ['id' => $this->personId, 'name' => 'Sample Member'], 'method' => 'check', 'reference' => '1042',
+            'id' => A::id('payment'),
+            'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'], 'method' => 'check', 'reference' => '1042',
             'paidOn' => $this->now->format('Y-m-d'), 'note' => null, 'amount' => self::money(7500), 'earnings' => [], 'recordedAt' => A::MOMENT,
             'recordedBy' => null, 'recordedByIntegrationKeyId' => null, 'void' => null,
         ];
-        $voided = ['id' => A::id('voided'), 'method' => 'cash', 'reference' => null, 'amount' => self::money(2000),
+        $voided = ['id' => A::id('voided'), 'etag' => '"re75812e746c518081bd7c09d5815308f"', 'method' => 'cash', 'reference' => null, 'amount' => self::money(2000),
             'void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => null, 'voidedByIntegrationKeyId' => null]] + $payment;
         $this->scriptPage([], [], [], [$payment, $voided]);
 

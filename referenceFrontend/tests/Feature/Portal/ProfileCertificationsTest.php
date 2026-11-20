@@ -48,7 +48,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     public function test_a_certification_that_may_be_renewed_now_links_its_refresher_course(): void
     {
         $this->signInAsMember();
-        $refresher = ['course' => ['id' => A::id('laserRefresh'), 'name' => 'Laser refresher'], 'nextClass' => null];
+        $refresher = ['course' => ['id' => A::id('laserRefresh'), 'etag' => '"r3b3efd842f981b71a5f0c4a465eaa6b8"', 'name' => 'Laser refresher'], 'nextClass' => null];
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             self::holding('laser', 'Laser cutter', 'dueForRenewal', self::day('+20 days'), refresher: $refresher),
             self::holding('lathe', 'Metal lathe', 'current', self::day('+200 days'), refresher: $refresher),
@@ -74,8 +74,8 @@ final class ProfileCertificationsTest extends PortalTestCase
     public function test_a_guardian_reads_their_childs_certifications_and_the_card_is_left_out_where_the_server_refuses(): void
     {
         $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([self::holding('orient', 'Orientation', 'current', null)]));
@@ -105,10 +105,11 @@ final class ProfileCertificationsTest extends PortalTestCase
         $moment = self::day('-1 year').'T12:00:00Z';
 
         return [
-            'id' => A::id($word.'Holding'), 'person' => ['id' => A::id('member'), 'name' => 'Sample Member'], 'certification' => ['id' => A::id($word), 'name' => $name],
+            'id' => A::id($word.'Holding'),
+            'etag' => '"rf883dbfda007f7940b517ae33b2b4630"', 'person' => ['id' => A::id('member'), 'etag' => '"r7646dc93c3d4d08a2b4e44cd4dc009ca"', 'name' => 'Sample Member'], 'certification' => ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'name' => $name],
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => $validUntil,
             'renewableFrom' => $validUntil === null ? null : self::day('-40 days'), 'renewableUntil' => $validUntil === null ? null : self::day('+110 days'),
-            'lastGrant' => ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
+            'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"r53d2b93be756a1298a998b7a6a84be7b"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => $moment, 'updatedAt' => $moment,
         ];
     }

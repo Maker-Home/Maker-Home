@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+final class SampleScreenTest extends TestCase
+{
+    private const array STATE = ['state' => 'open'];
+
+    public function test_the_screen(): void
+    {
+        $this->api->answer('GET', '/api/v1/tools/'.self::ID, 200, [
+            'id' => 'toolOne',
+            'name' => 'Lathe',
+            'picture' => ['id' => 'pictureOne', 'type' => 'png'],
+        ]);
+        $this->api->always('GET', '/api/v1/state', 200, self::STATE);
+        $row = ['id' => 'rowOne', 'name' => 'Mill'];
+        $sent = ['id' => 'sentOne', 'note' => 'What the screen sent.'];
+        $built = new \App\ApiClient\Tool('toolTwo', 'Saw', null);
+    }
+}

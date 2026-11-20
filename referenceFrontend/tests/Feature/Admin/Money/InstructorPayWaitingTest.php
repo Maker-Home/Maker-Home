@@ -37,8 +37,9 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'instructor' => ['id' => A::id('instructor'), 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'title' => 'Laser cutter basics'],
+            'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
+            'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'title' => 'Laser cutter basics'],
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
@@ -99,14 +100,14 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::LIST, 200, A::list([
             self::line('pay'),
-            self::line('hourly', ['event' => ['id' => A::id('weld'), 'title' => 'Welding one'], 'amount' => ['amount' => 6250, 'currency' => 'USD'],
+            self::line('hourly', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => 6250, 'currency' => 'USD'],
                 'facts' => self::facts(['type' => 'hourly', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'hours' => 'taught'])]),
-            self::line('share', ['instructor' => ['id' => A::id('second'), 'name' => 'Second Instructor'], 'amount' => ['amount' => 24000, 'currency' => 'USD'],
+            self::line('share', ['instructor' => ['id' => A::id('second'), 'etag' => '"r41dc8b2d3b7709735c39962e0d3462cf"', 'name' => 'Second Instructor'], 'amount' => ['amount' => 24000, 'currency' => 'USD'],
                 'facts' => self::facts(['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false], ['percent' => 50])]),
             self::line('fix', ['type' => 'correction', 'corrects' => A::id('pay'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -1500, 'currency' => 'USD'], 'facts' => null]),
-            self::line('older', ['type' => 'correction', 'corrects' => A::id('approved'), 'reason' => 'The second meeting was cut short.', 'event' => ['id' => A::id('weld'), 'title' => 'Welding one'], 'amount' => ['amount' => -500, 'currency' => 'USD']]),
+            self::line('older', ['type' => 'correction', 'corrects' => A::id('approved'), 'reason' => 'The second meeting was cut short.', 'event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => -500, 'currency' => 'USD']]),
         ], 'nextWaiting'));
-        $this->api->answer('GET', self::LIST, 200, A::list([self::line('approved', ['event' => ['id' => A::id('weld'), 'title' => 'Welding one'], 'amount' => ['amount' => 7500, 'currency' => 'USD'], 'status' => 'approved'])]));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::line('approved', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => 7500, 'currency' => 'USD'], 'status' => 'approved'])]));
 
         $page = $this->get('/admin/instructorPay');
 
@@ -147,7 +148,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $fix = self::line('fix', ['type' => 'correction', 'corrects' => A::id('pay'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -1500, 'currency' => 'USD'], 'facts' => null]);
         $this->api->answer('GET', self::LIST, 200, A::list([self::line('pay'), $fix]));
-        $this->api->answer('GET', self::LIST, 200, A::list([self::line('pay'), $fix, self::line('other', ['instructor' => ['id' => A::id('second'), 'name' => 'Second Instructor'], 'amount' => ['amount' => 9900, 'currency' => 'USD']])]));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::line('pay'), $fix, self::line('other', ['instructor' => ['id' => A::id('second'), 'etag' => '"r41dc8b2d3b7709735c39962e0d3462cf"', 'name' => 'Second Instructor'], 'amount' => ['amount' => 9900, 'currency' => 'USD']])]));
         $this->api->answer('GET', self::LIST, 200, A::list([]));
         $form = '/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/amount?cursor=pageTwo';
 
@@ -255,7 +256,8 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([[
-            'id' => A::id('item'), 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('pay')],
+            'id' => A::id('item'),
+            'etag' => '"rf7c51e80c5e5731876580a5db3b8924b"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('pay'), 'etag' => '"ree8a92d68aad804e9ae46fd259ff2a93"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null,
         ]]));

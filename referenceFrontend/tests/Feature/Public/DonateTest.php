@@ -31,7 +31,7 @@ final class DonateTest extends CheckoutTestCase
     {
         parent::setUp();
         $this->purchaseId = A::id('donationPurchase');
-        $this->api->fallback('GET', '/api/v1/organization', 200, ['name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->fallback('GET', '/api/v1/organization', 200, ['etag' => '"r9f067e64ff6e2313b3faa0f01f280a15"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
     }
 
     /**
@@ -59,7 +59,7 @@ final class DonateTest extends CheckoutTestCase
      */
     private static function price(string $word, string $term, ?int $cents): array
     {
-        return ['id' => A::id($word), 'term' => $term, 'price' => $cents === null ? null : S::money($cents), 'offered' => true];
+        return ['id' => A::id($word), 'etag' => '"r16e3909f8d35ce045ea1815843ad5cb1"', 'term' => $term, 'price' => $cents === null ? null : S::money($cents), 'offered' => true];
     }
 
     /**
@@ -84,12 +84,13 @@ final class DonateTest extends CheckoutTestCase
         $money = S::money(2500);
 
         return [
-            'id' => $this->purchaseId, 'type' => 'item', 'state' => $state, 'expiresAt' => A::MOMENT,
-            'subject' => ['type' => 'item', 'id' => A::id('fund'), 'name' => 'Space fund'], 'quantity' => 1,
+            'id' => $this->purchaseId,
+            'etag' => '"rb195323f8ec90c3978cd4c95456ea961"', 'type' => 'item', 'state' => $state, 'expiresAt' => A::MOMENT,
+            'subject' => ['type' => 'item', 'id' => A::id('fund'), 'etag' => '"rce9746a6f4f697e62f62a22118c1b653"', 'name' => 'Space fund'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'donation', 'forId' => A::id('fund'), 'words' => 'Space fund, monthly', 'listPrice' => $money,
                 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => S::money(0), 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => true, 'agreements' => [], 'checkoutId' => null,
-            'made' => $state === 'completed' ? [['type' => 'recurringItem', 'id' => A::id('recurring')]] : [],
+            'made' => $state === 'completed' ? [['type' => 'recurringItem', 'id' => A::id('recurring'), 'etag' => '"r902a420f2400d5a8aa608ee355b766dd"']] : [],
             'unfulfilledReason' => $state === 'unfulfilled' ? 'The donation was withdrawn while the payment went through.' : null,
             'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => $state === 'completed' ? A::MOMENT : null, 'canceledAt' => null, ...$fields,
@@ -103,7 +104,7 @@ final class DonateTest extends CheckoutTestCase
      */
     private function checkoutStarted(): array
     {
-        return ['checkout' => [...$this->checkout('open', null, self::fields(), true, 2500), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId], 'secret' => self::SECRET];
+        return ['checkout' => ['etag' => '"rc47ebe36fdc9d1952bb347085a68c5e8"', ...$this->checkout('open', null, self::fields(), true, 2500), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId], 'secret' => self::SECRET];
     }
 
     /**
@@ -356,7 +357,7 @@ final class DonateTest extends CheckoutTestCase
     {
         $this->keepPurchase();
         $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 

@@ -15,6 +15,7 @@ final readonly class AuditEntry
      * The fields, as the contract names them.
      *
      * @param  string  $id  The entry's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $at  When the change was made.
      * @param  AuditEntryType|string  $type  What the entry is about.
      * @param  AuditActor  $actor  Who did it.
@@ -27,6 +28,7 @@ final readonly class AuditEntry
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public \DateTimeImmutable $at,
         public AuditEntryType|string $type,
         public AuditActor $actor,
@@ -49,6 +51,7 @@ final readonly class AuditEntry
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             at: Decode::asMoment(Decode::field($data, 'at')),
             type: Decode::caseOrValue(AuditEntryType::class, Decode::asString(Decode::field($data, 'type'))),
             actor: AuditActor::fromArray(Decode::asObject(Decode::field($data, 'actor'))),
@@ -70,6 +73,7 @@ final readonly class AuditEntry
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['at'] = Decode::moment($this->at);
         $fields['type'] = ($this->type instanceof AuditEntryType ? $this->type->value : $this->type);
         $fields['actor'] = $this->actor->toArray();

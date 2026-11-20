@@ -18,6 +18,7 @@ use App\Support\Activity\ActivityLine;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * The agreement lines of a person's activity (docs/design.md ADM-2, R525, AGR-3, AGR-8, MEM-14), through
@@ -65,9 +66,9 @@ final class AgreementActivityTest extends AgreementsTestCase
         $this->assertSame([$voided->public_id, $own->public_id, $byGuardian->public_id], $response->json('items.*.recordId'));
         $this->assertSame(['signed', 'signed', 'signed'], $response->json('items.*.what'));
         $facts = ['documentId' => $agreement->public_id, 'agreement' => $this->currentOf($agreement)->title, 'version' => '1', 'signer' => 'person', 'place' => 'portal'];
-        $this->assertSame([...$facts, 'voided' => 'true'], $response->json('items.0.facts'));
+        $this->assertSame([...$facts, 'voided' => 'true'], ApiTestCase::withoutTags($response->json('items.0.facts')));
         $this->assertSame($facts, $response->json('items.1.facts'));
-        $this->assertSame([...$facts, 'signer' => 'guardian'], $response->json('items.2.facts'));
+        $this->assertSame([...$facts, 'signer' => 'guardian'], ApiTestCase::withoutTags($response->json('items.2.facts')));
         $this->assertStringNotContainsString('Signed Name', (string) $response->getContent(), 'No line carries the name as signed.');
     }
 

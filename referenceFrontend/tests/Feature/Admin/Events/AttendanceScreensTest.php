@@ -43,7 +43,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         }
         $published = $state === 'draft' ? [] : ['publishedAt' => self::at('-1 day')];
 
-        return [...self::managed(['state' => $state, 'mayTakeAttendance' => $mayTake, ...$published]), 'event' => $event];
+        return ['etag' => '"r0f3ef050410dfa39c79d6422368712f9"', ...self::managed(['state' => $state, 'mayTakeAttendance' => $mayTake, ...$published]), 'event' => $event];
     }
 
     /**
@@ -57,7 +57,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     private static function registrant(string $word, string $name, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT,
+            'id' => A::id($word),
+            'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'createdAt' => A::MOMENT,
             'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
@@ -75,7 +76,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $at = self::at('-10 minutes');
 
         return [
-            'id' => A::id($registrationWord.'C'), 'meetingId' => self::MEETING, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'name' => $name],
+            'id' => A::id($registrationWord.'C'),
+            'etag' => '"r3c6a5f37917fbe10b51945428b92a9ee"', 'meetingId' => self::MEETING, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'etag' => '"rd2f40e3af3783b61e10ef7cb101a37bf"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
@@ -157,8 +159,9 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([[
-            'id' => A::id('code'), 'eventId' => self::EVENT, 'createdAt' => self::at('-5 minutes'), 'expiresAt' => self::at('+5 minutes'),
-            'status' => 'paying', 'createdBy' => ['id' => A::id('teacher'), 'name' => 'Terry Teacher'],
+            'id' => A::id('code'),
+            'etag' => '"rc2c27e4185254871332ad297ae966443"', 'eventId' => self::EVENT, 'createdAt' => self::at('-5 minutes'), 'expiresAt' => self::at('+5 minutes'),
+            'status' => 'paying', 'createdBy' => ['id' => A::id('teacher'), 'etag' => '"r2ea2b63e1b9554f932f178219081e52d"', 'name' => 'Terry Teacher'],
         ]]));
 
         $page = $this->get('/admin/events/'.self::EVENT.'/attendance');
@@ -219,7 +222,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $meetings = [];
         foreach (['+2 days', '+9 days'] as $at => $relative) {
             $starts = self::at($relative);
-            $meetings[] = ['id' => A::id('meeting'.$at), 'startsAt' => $starts, 'endsAt' => self::at($relative.' +2 hours'), 'day' => substr($starts, 0, 10)];
+            $meetings[] = ['id' => A::id('meeting'.$at), 'etag' => '"r65981ac0e385b76df6f10e4ba51767c3"', 'startsAt' => $starts, 'endsAt' => self::at($relative.' +2 hours'), 'day' => substr($starts, 0, 10)];
         }
         $event = self::readable(true, null, ['meetings' => $meetings]);
         $this->scriptRoster($event, [self::registrant('amy', 'Amy Arrived')]);
@@ -385,7 +388,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_event_granting_two_certifications_opens_the_form_on_the_admins_side(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $granted = [['id' => A::id('router'), 'name' => 'Router table'], ['id' => A::id('saw'), 'name' => 'Table saw']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r8158af1a2cd765c2ff8032213d297e49"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"raf6036639819de6d8eefd4105faecac9"', 'name' => 'Table saw']];
         $event = self::readable(true, null, ['grantedCertifications' => $granted]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
@@ -406,11 +409,11 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])], [
-            self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+            self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
         ]);
 
         $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])], [
-            self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+            self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
         ]);
 
         $page = $this->get(self::roster())->assertOk();
@@ -425,14 +428,14 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_admins_roster_offers_show_code_to_sign_with_its_panel_above_the_roster_and_email_the_link_on_the_sheet(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'waiverAddressHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]];
+        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'waiverAddressHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]];
         $this->scriptRoster(self::readable(), ...$waiting());
         $made = '/api/v1/eventCheckIns/'.A::id('zedC').'/signatureRequests';
         $at = self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
-        $request = ['id' => A::id('code'), 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => ['id' => self::EVENT, 'title' => 'Sample event', 'startsAt' => self::at('-1 hour')], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
+        $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'event' => ['id' => self::EVENT, 'etag' => '"r3ae85300dbe1d0344dc80149c42bcae6"', 'title' => 'Sample event', 'startsAt' => self::at('-1 hour')], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
-        $this->api->answer('POST', $made, 201, [...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);
+        $this->api->answer('POST', $made, 201, ['etag' => '"rc1d266b18a9fd59fa8a01fda225c06c6"', ...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);
 
         $roster = (string) $this->get(self::roster())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($at, '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">#', $roster);
@@ -460,7 +463,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_not_take_attendance_sees_show_code_to_sign_and_send_drawn_disabled(): void
     {
         $this->holding(PermissionKey::EventsRosterView);
-        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])], [self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]];
+        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]];
         $this->scriptRoster(self::readable(false), ...$waiting());
 
         $html = (string) $this->get(self::roster())->assertOk()->getContent();
@@ -552,7 +555,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
         $this->api->forgetAnswers();
         $this->scriptRoster(self::readable(true, null, ['rosterType' => 'standard']), []);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, [...self::course(self::COURSE, 'Sample course'), 'rosterType' => 'woodshop', 'rosterTypeDeclared' => false]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r6d8b1fcbcab5f63ae5e0e76bf8b6e7d3"', ...self::course(self::COURSE, 'Sample course'), 'rosterType' => 'woodshop', 'rosterTypeDeclared' => false]);
         $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk()
             ->assertSee($line.'Roster: woodshop. This roster type is not installed, so its classes use the standard roster.</p>', false);
     }

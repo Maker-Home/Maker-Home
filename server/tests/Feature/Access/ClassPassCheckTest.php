@@ -66,6 +66,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\MemoryLogger;
@@ -120,7 +121,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelTo($start->subMinutes(20));
         $early = $this->scan($text, $atDoor['key']);
         $opens = $this->app->make(EventDays::class)->local($start->subMinutes(15)->toDateTimeImmutable());
-        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0], $early->json());
+        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($early->json()));
         $this->travelTo($start->subMinutes(15));
         $this->assertSame([true, 'Go ahead'], [$this->scan($text, $atDoor['key'])->json('allowed'), $this->scan($text, $atTool['key'])->json('line2')], 'The window opens at its first moment, at the door and at the tool, and the pass works again.');
         $this->assertSame(['Not valid here', 'Ask your instructor'], [$this->scan($text, $atOther['key'])->json('line1'), $this->scan($text, $atOther['key'])->json('line2')]);
@@ -350,7 +351,7 @@ final class ClassPassCheckTest extends AreasTestCase
             'at a tool above' => 'instructorNotPresent',
             'two areas above' => 'allowed',
             'working' => 'allowed',
-        ], $answers, 'A reader above that cannot ask leaves the door an outside door; one that can makes it an inner door, however far above.');
+        ], ApiTestCase::withoutTags($answers), 'A reader above that cannot ask leaves the door an outside door; one that can makes it an inner door, however far above.');
     }
 
     public function test_every_door_waits_where_no_area_above_has_a_reader(): void

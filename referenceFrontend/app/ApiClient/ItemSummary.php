@@ -15,11 +15,13 @@ final readonly class ItemSummary
      * The fields, as the contract names them.
      *
      * @param  string  $id  The item's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called.
      * @param  bool  $donation  Whether it is a donation.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public bool $donation,
     ) {}
@@ -35,6 +37,7 @@ final readonly class ItemSummary
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             donation: Decode::asBool(Decode::field($data, 'donation')),
         );
@@ -49,6 +52,7 @@ final readonly class ItemSummary
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['donation'] = $this->donation;
 

@@ -24,6 +24,7 @@ use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\StaticSettings;
 
 /**
@@ -159,7 +160,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
             ['stated_address' => $stated, 'connection_address' => $this->address, 'address_vouched_by' => 'frontendKey', 'vouching_integration_key_id' => $frontend['id'], 'actor_person_id' => $admin['personId']],
             ['stated_address' => null, 'connection_address' => $this->address, 'address_vouched_by' => 'none', 'vouching_integration_key_id' => null, 'actor_person_id' => $admin['personId']],
             ['stated_address' => null, 'connection_address' => $this->address, 'address_vouched_by' => 'none', 'vouching_integration_key_id' => null, 'actor_person_id' => $admin['personId']],
-        ], $entries);
+        ], ApiTestCase::withoutTags($entries));
     }
 
     public function test_a_refused_token_beside_a_frontends_key_is_counted_against_the_address_it_states(): void
@@ -202,7 +203,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
             $this->assertIsArray($change);
             $facts[(string) $change['field']] = $change['after'] ?? null;
         }
-        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->address], $facts);
+        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->address], ApiTestCase::withoutTags($facts));
     }
 
     public function test_a_frontends_key_alone_reaches_only_what_the_public_can(): void

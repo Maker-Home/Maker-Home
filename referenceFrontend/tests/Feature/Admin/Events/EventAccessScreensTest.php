@@ -282,7 +282,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     public function test_a_retired_place_still_set_is_marked_and_the_list_says_to_untick_it(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $access = [...self::access(), 'areas' => [['id' => A::id('retired'), 'name' => 'Retired room']]];
+        $access = [...self::access(), 'areas' => [['id' => A::id('retired'), 'etag' => '"r101b01543ff7e8be9819a05c2bc79db0"', 'name' => 'Retired room']]];
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['access' => $access]));
         $this->scriptPlaces();
 
@@ -298,8 +298,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->managing();
         $this->scriptPage();
         $this->api->answer('GET', self::LOG, 200, A::list([
-            self::record('first', '-5 minutes', true, null, ['id' => A::id('greta'), 'name' => 'Greta Sample'], null, ['id' => A::id('building'), 'name' => 'Main building']),
-            self::record('second', '-10 minutes', false, 'passNotValidHere', null, ['id' => A::id('laser'), 'name' => 'Laser cutter'], null),
+            self::record('first', '-5 minutes', true, null, ['id' => A::id('greta'), 'etag' => '"r199b86691db50e10851561f709a9770c"', 'name' => 'Greta Sample'], null, ['id' => A::id('building'), 'etag' => '"ra0fdaa3b74b0d6aada41b344625edaf1"', 'name' => 'Main building']),
+            self::record('second', '-10 minutes', false, 'passNotValidHere', null, ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser cutter'], null),
         ]));
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
@@ -458,8 +458,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     private static function access(): array
     {
         return [
-            'areas' => [['id' => A::id('building'), 'name' => 'Main building'], ['id' => A::id('shop'), 'name' => 'Wood shop']],
-            'tools' => [['tool' => ['id' => A::id('laser'), 'name' => 'Laser cutter'], 'instructorFirst' => true], ['tool' => ['id' => A::id('saw'), 'name' => 'Table saw'], 'instructorFirst' => false]],
+            'areas' => [['id' => A::id('building'), 'etag' => '"ra0fdaa3b74b0d6aada41b344625edaf1"', 'name' => 'Main building'], ['id' => A::id('shop'), 'etag' => '"r2ab19db152729b0e520bd381759974c8"', 'name' => 'Wood shop']],
+            'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser cutter'], 'instructorFirst' => true], ['tool' => ['id' => A::id('saw'), 'etag' => '"rdb2b50b9c4fde98d087b000a9b0fb151"', 'name' => 'Table saw'], 'instructorFirst' => false]],
             'startsBeforeSeconds' => 1800,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,
@@ -478,10 +478,11 @@ final class EventAccessScreensTest extends EventsScreenTestCase
      * @param  ?array<string, string>  $area  The area it was at; null for none.
      * @return array<string, mixed>
      */
-    private static function record(string $word, string $ago, bool $allowed = true, ?string $reason = null, ?array $person = ['id' => 'PersonPersonPersonPe01', 'name' => 'Greta Sample'], ?array $tool = null, ?array $area = ['id' => 'AreaAreaAreaAreaArea01', 'name' => 'Main building']): array
+    private static function record(string $word, string $ago, bool $allowed = true, ?string $reason = null, ?array $person = ['id' => 'PersonPersonPersonPe01', 'etag' => '"r1b06bce8e58d8d3af975135e2852ad40"', 'name' => 'Greta Sample'], ?array $tool = null, ?array $area = ['id' => 'AreaAreaAreaAreaArea01', 'etag' => '"r583219be29a23f98b9a66ee483107241"', 'name' => 'Main building']): array
     {
         return [
             'id' => A::id($word),
+            'etag' => '"r514a3527f3e29466d1631dde9e0c07cd"',
             'checkedAt' => self::at($ago),
             'allowed' => $allowed,
             'reason' => $reason,
@@ -489,7 +490,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'person' => $person,
             'tool' => $tool,
             'area' => $area,
-            'hardware' => ['id' => A::id('reader'), 'name' => 'Sample reader'],
+            'hardware' => ['id' => A::id('reader'), 'etag' => '"rd0549e97ad831df27b442c27abe9df42"', 'name' => 'Sample reader'],
             'eventRegistrationId' => A::id('registration'),
         ];
     }

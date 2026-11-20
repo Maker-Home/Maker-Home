@@ -22,6 +22,7 @@ use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The tax table as the price quote reads it (docs/design.md PAY-66, PAY-67, PAY-69, PAY-72): a rate
@@ -75,7 +76,7 @@ final class TaxTableTest extends PricingTestCase
         [, $as] = $this->signedIn([Permission::MoneyTaxTableView]);
         $read = collect((array) $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->json('classes'))->firstWhere('key', $class->key);
         $this->assertIsArray($read);
-        $this->assertSame([['name' => 'Sales tax', 'rateMillionths' => 70000, 'startsOn' => $this->fixture->day(0)], ['name' => 'Sales tax', 'rateMillionths' => 80000, 'startsOn' => $this->fixture->day(1)]], $read['taxes']);
+        $this->assertSame([['name' => 'Sales tax', 'rateMillionths' => 70000, 'startsOn' => $this->fixture->day(0)], ['name' => 'Sales tax', 'rateMillionths' => 80000, 'startsOn' => $this->fixture->day(1)]], ApiTestCase::withoutTags($read['taxes']));
         $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
         $this->assertSame([['Sales tax', 80000, 80]], $this->taxesOf($this->quote([$item], $days->today())[0]));
     }

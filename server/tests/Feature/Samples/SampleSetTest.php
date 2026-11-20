@@ -154,7 +154,7 @@ final class SampleSetTest extends ApiTestCase
         $sets = array_map(static fn (object $list): ?string => $list->people_set, $lists);
         ksort($sets);
 
-        $this->assertSame(['Class announcements' => null, 'Front desk' => 'roleHolders', 'Imported announcements' => null, 'Instructors' => 'instructors', 'Laser cutter holders' => 'certificationHolders', 'Members' => 'goodStandingOrGrace', 'Newsletter' => null, 'Old announcements' => null], $sets);
+        $this->assertSame(['Class announcements' => null, 'Front desk' => 'roleHolders', 'Imported announcements' => null, 'Instructors' => 'instructors', 'Laser cutter holders' => 'certificationHolders', 'Members' => 'goodStandingOrGrace', 'Newsletter' => null, 'Old announcements' => null], ApiTestCase::withoutTags($sets));
         foreach (['Newsletter', 'Class announcements'] as $name) {
             $this->assertTrue((bool) $lists[$name]->open_to_public, "{$name} is open to the public.");
             $this->assertSame(12, DB::table('list_subscriptions')->where('mailing_list_id', $lists[$name]->id)->where('way', 'confirmed')->count(), "{$name} has a dozen confirmed addresses.");
@@ -319,7 +319,7 @@ final class SampleSetTest extends ApiTestCase
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'title', 'whoCanCome', 'meetings', 'whole'], array_diff(array_keys($item), ['cancellation']), $item['title']);
+                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_diff(array_keys($item), ['cancellation']), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 

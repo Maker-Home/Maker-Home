@@ -94,7 +94,7 @@ final class MailingListReadersTest extends MailingListsTestCase
                 if ($every && $what === 'retired') {
                     $expected[] = 'retiredAt';
                 }
-                $this->assertSame($expected, array_keys($item), "{$who}: the fields of {$what}.");
+                $this->assertSame($expected, array_keys(self::withoutTags($item)), "{$who}: the fields of {$what}.");
             }
         }
     }

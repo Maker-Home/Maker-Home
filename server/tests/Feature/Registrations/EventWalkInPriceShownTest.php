@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Seams\FakePriceQuotes;
 
 /**
@@ -36,7 +37,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $this->signWaiver($child, $guardian);
         $code = $this->code($event);
         $shown = $this->priceRead($code, $guardian);
-        $this->assertSame(['amount' => 2500, 'currency' => self::CURRENCY], $shown, 'The read prices the guardian, a member.');
+        $this->assertSame(['amount' => 2500, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($shown), 'The read prices the guardian, a member.');
 
         $this->assertPriceChanged(fn (): TestResponse => $this->registerFor($child, $guardian, $event, $code, $shown), $event, $code, 4000);
 
@@ -53,7 +54,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
 
         $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => $shown]), $event, $code, 3100);
 
-        $this->assertSame(['amount' => 3100, 'currency' => self::CURRENCY], $this->priceRead($code, $member), 'Read again, the new amount.');
+        $this->assertSame(['amount' => 3100, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($this->priceRead($code, $member)), 'Read again, the new amount.');
         $this->answered($this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 3100, 'currency' => self::CURRENCY]]), 201, 'the amount equal')->assertJsonPath('charge.amount.amount', 3100);
     }
 
@@ -98,7 +99,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $free = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $member = $this->member();
         $freeCode = $this->code($free);
-        $this->assertSame(['amount' => 0, 'currency' => self::CURRENCY], $this->priceRead($freeCode, $member));
+        $this->assertSame(['amount' => 0, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($this->priceRead($freeCode, $member)));
 
         $quotes->refuseWith(RefusalCode::PriceUnavailable);
         $code = $this->code($priced);
@@ -151,7 +152,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $this->answered($response, 409, 'the amount shown is not what would be charged');
         $this->assertSame('priceChanged', $response->json('error.code'));
         $this->assertSame('This costs $'.number_format($total / 100, 2).'. Check the amount and try again.', $response->json('error.message'));
-        $this->assertSame(['amount' => $total, 'currency' => self::CURRENCY], $response->json('error.total'));
+        $this->assertSame(['amount' => $total, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($response->json('error.total')));
         $this->work();
         $this->assertSame($charges, $this->stored(Charge::class)->count(), 'Nothing is charged.');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nobody is registered.');

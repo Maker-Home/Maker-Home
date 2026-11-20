@@ -105,7 +105,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
      */
     private static function fields(): array
     {
-        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r82c812250e799e697f421529fc8da0a1"', 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
 
         return [$field('locker', 'Locker', 'admin'), $field('pronouns', 'Pronouns', 'name'), $field('skills', 'Skills', 'profile'), $field('tshirt', 'T-shirt size', 'profile')];
     }

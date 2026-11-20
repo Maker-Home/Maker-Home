@@ -126,7 +126,8 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::FOLLOWS, 'system.queue.work']);
         $this->api->answer('GET', '/api/v1/queues/paymentsToRecover/items', 200, A::list([[
-            'id' => A::id('item'), 'queueKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case')],
+            'id' => A::id('item'),
+            'etag' => '"r8f2e07bbede710b45d3e02edac5b420e"', 'queueKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case'), 'etag' => '"rfac824d1565a64f5f4b4c55f243b081a"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null,
         ]]));

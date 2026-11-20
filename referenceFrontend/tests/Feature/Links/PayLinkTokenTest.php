@@ -41,12 +41,12 @@ final class PayLinkTokenTest extends TestCase
 
             return match (true) {
                 str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
-                str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
+                str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'etag' => '"rf0ffe8cc283559f390a94ba96e74e4fd"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
                     'forId' => A::id('membership'), 'words' => 'Monthly membership', 'cause' => 'tryAgainLater', 'standing' => 'waitingOnMember', 'openedAt' => A::MOMENT,
                     'dueOn' => M::DAY, 'owed' => $money,
                     'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Monthly membership', 'owed' => $money]],
                     'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null]),
-                str_ends_with($path, '/checkoutState') => Http::response(['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]),
+                str_ends_with($path, '/checkoutState') => Http::response(['etag' => '"r752106cb687845d52a3e84e707d98977"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
                 default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),

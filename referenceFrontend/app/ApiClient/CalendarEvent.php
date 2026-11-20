@@ -15,6 +15,7 @@ final readonly class CalendarEvent
      * The fields, as the contract names them.
      *
      * @param  string  $id  The event's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
@@ -53,6 +54,7 @@ final readonly class CalendarEvent
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $title,
         public WhoCanCome $whoCanCome,
         public array $meetings,
@@ -101,6 +103,7 @@ final readonly class CalendarEvent
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             meetings: array_map(static fn (mixed $item): CalendarMeeting => CalendarMeeting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
@@ -148,6 +151,7 @@ final readonly class CalendarEvent
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['meetings'] = array_map(static fn (CalendarMeeting $item): array => $item->toArray(), $this->meetings);

@@ -35,6 +35,7 @@ final class CalendarAnswers
             $begins = $starts->modify('+'.(7 * $meeting).' days');
             $times[] = [
                 'id' => A::id($word.'m'.$meeting),
+                'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"',
                 'startsAt' => $begins->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
                 'endsAt' => $begins->modify('+2 hours')->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
                 'day' => $begins->setTimezone(new \DateTimeZone($zone))->format('Y-m-d'),
@@ -43,13 +44,14 @@ final class CalendarAnswers
 
         return self::given(array_replace([
             'id' => A::id($word),
+            'etag' => '"r0e4a98a34a5321ad8d38a3844fa39001"',
             'title' => $title,
             'description' => 'A sample description.',
             'type' => 'class',
-            'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
+            'course' => ['id' => A::id('course'), 'etag' => '"ra0ec854759d61788ed30f63c514af78b"', 'name' => 'Sample course'],
             'categories' => [self::category('category', 'Sample category')],
             'audience' => 'everyone',
-            'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'name' => 'Area one'], 'address' => null, 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"ra7d0a1cdb5d01d10b1fbc6eb116a9f23"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => $times,
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
@@ -121,7 +123,7 @@ final class CalendarAnswers
      */
     public static function category(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name];
+        return ['id' => A::id($word), 'etag' => '"r0e4a98a34a5321ad8d38a3844fa39001"', 'name' => $name];
     }
 
     /**

@@ -15,6 +15,7 @@ final readonly class DiscountCodeClaim
      * The fields, as the contract names them.
      *
      * @param  string  $id  The claim's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $discountCodeId  The id of the code it is a use of.
      * @param  string|null  $payerId  The id of the person who pays; null for a purchase's buyer not yet on record, until the purchase is completed.
      * @param  ClaimingOrderType|string|null  $orderType  The type of the order that claimed it; null for a claim made before claims named their type, which always counts.
@@ -25,6 +26,7 @@ final readonly class DiscountCodeClaim
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $discountCodeId,
         public ?string $payerId,
         public ClaimingOrderType|string|null $orderType,
@@ -45,6 +47,7 @@ final readonly class DiscountCodeClaim
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             discountCodeId: Decode::asString(Decode::field($data, 'discountCodeId')),
             payerId: (Decode::field($data, 'payerId')) === null ? null : Decode::asString(Decode::field($data, 'payerId')),
             orderType: (Decode::field($data, 'orderType')) === null ? null : Decode::caseOrValue(ClaimingOrderType::class, Decode::asString(Decode::field($data, 'orderType'))),
@@ -64,6 +67,7 @@ final readonly class DiscountCodeClaim
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['discountCodeId'] = $this->discountCodeId;
         $fields['payerId'] = $this->payerId;
         $fields['orderType'] = $this->orderType === null ? null : ($this->orderType instanceof ClaimingOrderType ? $this->orderType->value : $this->orderType);

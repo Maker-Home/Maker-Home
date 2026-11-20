@@ -20,6 +20,7 @@ use App\Services\SignIn\PersonalTokenService;
 use App\Support\ActedBy;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
@@ -222,7 +223,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->assertCount(18, $usable);
         $this->assertTrue($usable['everything'] && $usable['membersRead'] && $usable['membersChange'] && $usable['eventsChange'] && $usable['moneyChange']);
         $this->assertFalse($usable['certificationsChange'] || $usable['rolePowers']);
-        $this->assertSame(['scope' => 'moneyRead', 'area' => 'money', 'changes' => false], array_intersect_key((array) $list->json('items.3'), ['scope' => 0, 'area' => 0, 'changes' => 0]));
+        $this->assertSame(['scope' => 'moneyRead', 'area' => 'money', 'changes' => false], ApiTestCase::withoutTags(array_intersect_key((array) $list->json('items.3'), ['scope' => 0, 'area' => 0, 'changes' => 0])));
         $this->assertNotSame('', $list->json('items.3.meaning'));
         $theirs = array_column((array) $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/personalTokenScopes', headers: $asAdmin)->assertStatus(200)->json('items'), 'usable', 'scope');
         $this->assertTrue($theirs['certificationsChange'] && $theirs['rolePowers']);

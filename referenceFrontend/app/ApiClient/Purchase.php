@@ -15,6 +15,7 @@ final readonly class Purchase
      * The fields, as the contract names them.
      *
      * @param  string  $id  The purchase's id, which is no credential.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PurchaseType|string  $type  What it buys.
      * @param  PurchaseState|string  $state  Where it stands, worked out when asked.
      * @param  \DateTimeImmutable  $expiresAt  When it stops being payable; for a seat, when the seat is let go.
@@ -35,6 +36,7 @@ final readonly class Purchase
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PurchaseType|string $type,
         public PurchaseState|string $state,
         public \DateTimeImmutable $expiresAt,
@@ -65,6 +67,7 @@ final readonly class Purchase
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(PurchaseType::class, Decode::asString(Decode::field($data, 'type'))),
             state: Decode::caseOrValue(PurchaseState::class, Decode::asString(Decode::field($data, 'state'))),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
@@ -94,6 +97,7 @@ final readonly class Purchase
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof PurchaseType ? $this->type->value : $this->type);
         $fields['state'] = ($this->state instanceof PurchaseState ? $this->state->value : $this->state);
         $fields['expiresAt'] = Decode::moment($this->expiresAt);

@@ -20,6 +20,7 @@ use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
 use App\Support\Search\SearchDocument;
+use Tests\ApiTestCase;
 
 /**
  * Searching plans, roles, registered clients and plugins (docs/design.md ADM-13, ADM-14), through the
@@ -46,7 +47,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         }
 
         $planLines = $this->linesOf(SearchGroup::Plans, $word, $admin);
-        $this->assertSame([['text' => 'Family '.$word, 'marks' => [['start' => 7, 'length' => strlen($word)]]]], array_column($planLines, 'title'));
+        $this->assertSame([['text' => 'Family '.$word, 'marks' => [['start' => 7, 'length' => strlen($word)]]]], ApiTestCase::withoutTags(array_column($planLines, 'title')));
         $this->assertSame([], $this->linesOf(SearchGroup::Plans, (string) $plan->public_id.'x', $admin), 'A plan is found by name alone.');
         $this->assertSame([$role->public_id], array_column($this->linesOf(SearchGroup::Roles, $word, $admin), 'id'));
         $this->assertSame([[$client->public_id, 'Works', false]], array_map(static fn (array $line): array => [$line['id'], $line['detail']['text'] ?? null, $line['past']], $this->linesOf(SearchGroup::Clients, $word, $admin)));

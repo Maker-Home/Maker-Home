@@ -14,6 +14,7 @@ use App\Models\Payments\Charge;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\PaymentReports\PaymentReportsSettings;
+use Tests\ApiTestCase;
 
 /**
  * What readPayment and the payments' lists answer of a payment a plugin took (docs/design.md PAY-10,
@@ -42,14 +43,14 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $open = (array) $read->json('openRefundOrders');
         $this->assertSame([$waiting->public_id, $confirmed->public_id], array_column($open, 'id'), 'The orders not settled, the oldest first; the lapsed one is settled.');
         $this->assertSame(['awaitingConfirmation', 'ordered'], array_column($open, 'state'));
-        $this->assertSame(['amount' => 500, 'currency' => self::CURRENCY], $open[0]['amount']);
+        $this->assertSame(['amount' => 500, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($open[0]['amount']));
         $this->assertArrayHasKey('orderedAt', $open[0]);
         $this->assertNotContains($lapsed->public_id, array_column($open, 'id'));
 
         $rows = (array) $this->callOperation('GET', '/api/v1/payments?personId='.$paid['payer']->public_id, headers: $as)->assertStatus(200)->json('items');
         $this->assertCount(1, $rows);
         $this->assertSame($paid['charge']->public_id, $rows[0]['chargeId']);
-        $this->assertSame(['id' => $dispute->public_id, 'state' => 'opened'], $rows[0]['dispute']);
+        $this->assertSame(['id' => $dispute->public_id, 'state' => 'opened'], ApiTestCase::withoutTags($rows[0]['dispute']));
         $this->assertArrayNotHasKey('openRefundOrders', $rows[0], 'A row holds no field given by the read alone.');
         $this->assertArrayNotHasKey('companyReference', $rows[0]);
     }

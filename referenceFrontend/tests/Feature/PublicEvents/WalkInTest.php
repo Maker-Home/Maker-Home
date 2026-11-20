@@ -398,7 +398,7 @@ final class WalkInTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->keepCode();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
             'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
         $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
@@ -639,7 +639,8 @@ final class WalkInTest extends PortalTestCase
     private function scriptCode(string $status, array $fields = [], bool $withEvent = true): void
     {
         $this->api->fallback('GET', '/api/v1/eventWalkInCodes/'.$this->codeId, 200, [
-            'id' => $this->codeId, 'eventId' => $this->eventId, 'createdAt' => A::MOMENT,
+            'id' => $this->codeId,
+            'etag' => '"r2b8ec1c6e68e24674eebe4f536840446"', 'eventId' => $this->eventId, 'createdAt' => A::MOMENT,
             'expiresAt' => $this->expiresAt->format('Y-m-d\TH:i:s\Z'), 'status' => $status,
             ...($withEvent && $this->event !== [] ? ['event' => $this->event] : []), ...$fields,
         ]);
@@ -677,7 +678,7 @@ final class WalkInTest extends PortalTestCase
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $short = C::event('event', 'Members night', $starts, ['audience' => 'members', 'whole' => false, 'forWhom' => 'This is for members.']);
-        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, array_intersect_key($short, array_flip(['id', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom'])));
+        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, array_intersect_key($short, array_flip(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom'])));
     }
 
     /**
@@ -686,7 +687,8 @@ final class WalkInTest extends PortalTestCase
     private function savedMethod(): void
     {
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
-            'id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
+            'id' => A::id('method'),
+            'etag' => '"r0ce2fac7cc2be23f3376edbc82bfbd6c"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false,
         ]]));
@@ -726,8 +728,9 @@ final class WalkInTest extends PortalTestCase
         $money = C::money(3500);
 
         return [
-            'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
-            'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
+            'id' => $purchaseId,
+            'etag' => '"rd9a46899b143eb178e9bb43a0bc0f8e3"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
+            'subject' => ['type' => 'event', 'id' => $eventId, 'etag' => '"r9c170f8bec2f53412ec97ad66db2f363"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'classSeat', 'forId' => $eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
@@ -743,7 +746,8 @@ final class WalkInTest extends PortalTestCase
     private static function registration(string $state): array
     {
         return [
-            'id' => A::id('registration'), 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
+            'id' => A::id('registration'),
+            'etag' => '"r6253b01cd5ceecddd77f1d06bd54a427"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,

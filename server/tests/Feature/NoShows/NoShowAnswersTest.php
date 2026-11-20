@@ -16,6 +16,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * What a person meets of their no-shows (docs/design.md EVT-21, POR-8): a registration that is a no-show
@@ -37,7 +38,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $other = $this->onTheAccountOf($person);
 
         $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShowExcuse', null);
-        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], array_diff_key((array) $read->json('noShow'), ['appealUntil' => true]));
+        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], ApiTestCase::withoutTags(array_diff_key((array) $read->json('noShow'), ['appealUntil' => true])));
         $this->assertIsString($read->json('noShow.appealUntil'), 'The person is told until when they may appeal.');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$attended->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow', null);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows', headers: $blocks)->assertStatus(200)->assertJsonPath('items.0.noShow.step', 1);

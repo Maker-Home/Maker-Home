@@ -27,7 +27,7 @@ use Tests\TestCase;
 final class DevBarTest extends TestCase
 {
     /** The organization the public home reads. */
-    private const array ORGANIZATION = ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false];
+    private const array ORGANIZATION = ['etag' => '"r04a6e322c9783cce3bd4d2ed6af06105"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false];
 
     /** The scripted API. */
     private ScriptedApi $api;
@@ -101,7 +101,7 @@ final class DevBarTest extends TestCase
     public function test_the_server_s_id_for_a_call_is_shown_so_its_log_lines_can_be_found(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
-        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, ['status' => 'ok'], ['MH-Request-Id' => 'serverIdOfTheCall']);
+        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, ['etag' => '"r54506b733c22f93dfc50c2b8804c61ef"', 'status' => 'ok'], ['MH-Request-Id' => 'serverIdOfTheCall']);
         $log = $this->app->make(ApiCallLog::class);
         $log->begin([]);
 

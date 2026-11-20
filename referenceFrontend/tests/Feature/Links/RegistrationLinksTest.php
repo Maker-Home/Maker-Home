@@ -179,9 +179,9 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->holdToken('manageRegistration');
         $starts = CarbonImmutable::now('UTC')->addHours(5)->startOfMinute();
         $terms = ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null];
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z')])
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z')])
             ->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), ['terms' => $terms]))
-            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'fullRefundUntil' => $terms['fullRefundUntil']])
+            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'fullRefundUntil' => $terms['fullRefundUntil']])
             ->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), ['terms' => $terms]));
 
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', false);
@@ -191,8 +191,8 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_the_registrations_page_says_what_of_a_canceled_registration_is_not_refunded_yet_and_nothing_where_none_is(): void
     {
         $this->holdToken('manageRegistration');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('canceled'), 'refundOwed' => C::money(2500)])
-            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('canceled'), 'refundOwed' => null]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"ree9399931a9986bc2747330eaeae9096"', ...$this->registration('canceled'), 'refundOwed' => C::money(2500)])
+            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"ree9399931a9986bc2747330eaeae9096"', ...$this->registration('canceled'), 'refundOwed' => null]);
         $this->scriptEvent();
 
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('<p data-testid="manageRefundOwed">$25.00 not refunded yet. The treasurer will refund it.</p>', false);
@@ -203,7 +203,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_the_registrations_page_says_how_many_people_the_person_brings(): void
     {
         $this->holdToken('manageRegistration');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'guestCount' => 2]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'guestCount' => 2]);
         $this->scriptEvent();
 
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder(['Attendees', 'Sample Visitor', 'You and 2 people you are bringing']);
@@ -212,7 +212,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_before_the_address_is_confirmed_the_registrations_page_names_nobody_and_still_cancels(): void
     {
         $this->holdToken('manageRegistration');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'person' => null]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'person' => null]);
         $this->scriptEvent();
 
         $page = $this->get('/registrations/'.$this->registrationId)->assertOk();
@@ -239,8 +239,8 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         $this->holdToken('manageRegistration');
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
-        $later = ['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')];
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'heldUp' => [$later]]);
+        $later = ['id' => A::id('router'), 'etag' => '"r704b8c77c8e5ecf51f3b58dbc1ad4a00"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
         $this->scriptEvent();
 
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder([
@@ -248,7 +248,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'name="cancelLater" value="1"', 'Canceling this one also cancels your registration for Router Table on '.$laterStarts->format('l, F j').'.', 'Cancel both</button>',
         ], false);
 
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'heldUp' => [$later]]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
             ->assertSessionHas('admin.done', 'Your registration is canceled. Your registration for Router Table on '.$laterStarts->format('l, F j').' is canceled too.');
@@ -271,7 +271,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_the_page_offers_no_cancel_where_the_server_says_it_may_not_be_canceled(): void
     {
         $this->holdToken('manageRegistration');
-        $registration = [...$this->registration('confirmed'), 'mayCancel' => false];
+        $registration = ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'mayCancel' => false];
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $registration);
         $this->scriptEvent();
 
@@ -408,7 +408,8 @@ final class RegistrationLinksTest extends PortalTestCase
     private function registration(string $state, ?string $mayCancelUntil = null): array
     {
         return [
-            'id' => $this->registrationId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
+            'id' => $this->registrationId,
+            'etag' => '"re76e320c83437fd074607c89ea4fd5c2"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
             'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,

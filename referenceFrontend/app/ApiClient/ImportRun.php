@@ -15,6 +15,7 @@ final readonly class ImportRun
      * The fields, as the contract names them.
      *
      * @param  string  $id  The run's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
      * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29), and the caller may see their name.
@@ -35,6 +36,7 @@ final readonly class ImportRun
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $pluginId,
         public bool $dryRun,
         public ?string $personId,
@@ -65,6 +67,7 @@ final readonly class ImportRun
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             dryRun: Decode::asBool(Decode::field($data, 'dryRun')),
             personId: (Decode::field($data, 'personId')) === null ? null : Decode::asString(Decode::field($data, 'personId')),
@@ -94,6 +97,7 @@ final readonly class ImportRun
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
         $fields['dryRun'] = $this->dryRun;
         $fields['personId'] = $this->personId;

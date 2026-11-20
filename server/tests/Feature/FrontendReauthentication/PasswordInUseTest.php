@@ -9,6 +9,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Reauthenticating;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Router;
+use Tests\ApiTestCase;
 
 /**
  * The reauthentication for a change of a person's own password or sign-in address also asks the password in use
@@ -58,6 +59,6 @@ final class PasswordInUseTest extends FrontendReauthenticationTestCase
 
         $this->assertSame(['changeOwnPassword', 'requestOwnSignInAddressChange'], array_keys(Reauthenticating::PASSWORD_IN_USE), 'The list names both changes.');
         ksort($asked);
-        $this->assertSame(['changeOwnPassword' => ReauthenticationDeclaration::Each, 'requestOwnSignInAddressChange' => ReauthenticationDeclaration::Each], $asked);
+        $this->assertSame(['changeOwnPassword' => ReauthenticationDeclaration::Each, 'requestOwnSignInAddressChange' => ReauthenticationDeclaration::Each], ApiTestCase::withoutTags($asked));
     }
 }

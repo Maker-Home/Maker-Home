@@ -15,6 +15,7 @@ final readonly class LedgerAdjustment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The adjustment's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  LedgerAdjustmentType|string  $type  A void, or an amount waived.
      * @param  Money  $amount  How much of what the line charges it took off.
      * @param  string  $reason  Why.
@@ -22,6 +23,7 @@ final readonly class LedgerAdjustment
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public LedgerAdjustmentType|string $type,
         public Money $amount,
         public string $reason,
@@ -39,6 +41,7 @@ final readonly class LedgerAdjustment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(LedgerAdjustmentType::class, Decode::asString(Decode::field($data, 'type'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
@@ -55,6 +58,7 @@ final readonly class LedgerAdjustment
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof LedgerAdjustmentType ? $this->type->value : $this->type);
         $fields['amount'] = $this->amount->toArray();
         $fields['reason'] = $this->reason;

@@ -20,6 +20,7 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SettingDeclarations;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
@@ -68,7 +69,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $handedIn->assertStatus(201)->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')
             ->assertJsonPath('hardware.setUpExpiresAt', null)->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null);
-        $this->assertSame(['key', 'hardware'], array_keys((array) $handedIn->json()));
+        $this->assertSame(['key', 'etag', 'hardware'], array_keys((array) $handedIn->json()));
         $this->assertStringContainsString('no-store', (string) $handedIn->headers->get('Cache-Control'));
         $key = (string) $handedIn->json('key');
         $keys = $this->app->make(IntegrationKeyService::class);
@@ -83,7 +84,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertSame(['access.check.start'], $current->json('permissionsHeld'));
         $current->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.name', 'Front door')
             ->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null)->assertJsonPath('hardware.screen.layout', '');
-        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $current->json()));
+        $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $current->json()));
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertStatus(200);
         $this->assertStringNotContainsString($key, (string) $read->getContent(), 'No person is shown the key.');
         $this->assertFalse(TableText::anyHolds(['hardware', 'integration_keys', 'audit_entries', 'audit_sensitive_values', 'jobs'], substr($key, -32)), 'No table holds the key\'s secret.');
@@ -265,7 +266,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
 
-        $this->assertSame(['id' => $record->public_id, 'publicId' => $record->short_code], $read->json('key'));
+        $this->assertSame(['id' => $record->public_id, 'publicId' => $record->short_code], ApiTestCase::withoutTags($read->json('key')));
     }
 
     public function test_the_filters_keep_the_type_and_the_states_and_quiet_is_no_filter(): void

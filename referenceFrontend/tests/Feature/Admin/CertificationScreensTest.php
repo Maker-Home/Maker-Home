@@ -35,7 +35,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'access.record.view', 'access.tool.view', 'access.area.view', 'access.hardware.view',
             'members.person.list', 'system.role.view', 'system.setting.view', 'system.job.view', 'system.log.view']);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
-            self::certification('laser', 'Laser cutter', ['area' => ['id' => A::id('wood'), 'name' => 'Wood shop'], 'validityDays' => 365]),
+            self::certification('laser', 'Laser cutter', ['area' => ['id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop'], 'validityDays' => 365]),
             self::certification('orient', 'Orientation', ['grantedByHand' => false]),
             ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
         ]));
@@ -77,8 +77,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
             'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant'], 'description' => "Safe use of the laser.\nAir assist on.",
-            'course' => ['id' => A::id('basics'), 'name' => 'Laser basics'], 'refresherCourse' => ['id' => A::id('refresh'), 'name' => 'Laser refresher'],
-            'requiredBy' => ['tools' => [['id' => A::id('laserTool'), 'name' => 'Laser cutter one']], 'areas' => [['id' => A::id('wood'), 'name' => 'Wood shop']]],
+            'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'refresherCourse' => ['id' => A::id('refresh'), 'etag' => '"r3ee4f7d5d3132b196b8b35fa56fdd711"', 'name' => 'Laser refresher'],
+            'requiredBy' => ['tools' => [['id' => A::id('laserTool'), 'etag' => '"r158e8521bbae17df59acc2e6f9990172"', 'name' => 'Laser cutter one']], 'areas' => [['id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop']]],
             'requiresIdCheck' => true,
         ]));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
@@ -199,7 +199,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $id = A::id('laser');
         $script = function () use ($id): void {
             $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
-            $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['course' => ['id' => A::id('basics'), 'name' => 'Laser basics']]));
+            $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']]));
             $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current')]));
             $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
             $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
@@ -347,8 +347,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => [
-            ['certification' => ['id' => A::id('cert'), 'name' => 'Laser cutter'], 'required' => true, 'area' => null],
-            ['certification' => ['id' => A::id('orient'), 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'name' => 'Main building']],
+            ['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'etag' => '"r34eab55e5234f89710f40a65c3b5e0e9"', 'name' => 'Main building']],
         ]] + PlaceScreensTest::tool('laser', 'Laser cutter'));
 
         $page = $this->get('/admin/tools/'.$id);
@@ -379,9 +379,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.area.view', 'access.area.manage']);
         $id = A::id('wood');
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'requirements' => [
-            ['certification' => ['id' => A::id('saw'), 'name' => 'Table saw'], 'required' => false, 'area' => null],
-            ['certification' => ['id' => A::id('shop'), 'name' => 'Wood shop safety'], 'required' => true, 'area' => null],
-            ['certification' => ['id' => A::id('orient'), 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'name' => 'Main building']],
+            ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Table saw'], 'required' => false, 'area' => null],
+            ['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Wood shop safety'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'etag' => '"r34eab55e5234f89710f40a65c3b5e0e9"', 'name' => 'Main building']],
         ]] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
 
@@ -397,7 +397,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
         $id = A::id('laser');
-        $tool = ['requirements' => [['certification' => ['id' => A::id('cert'), 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $tool = ['requirements' => [['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, $tool);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
             self::certification('cert', 'Laser cutter'), self::certification('fire', 'Fire safety'), ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
@@ -418,7 +418,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'access.area.manage', 'certifications.certification.view']);
         $id = A::id('main');
-        $area = ['requirements' => [['certification' => ['id' => A::id('shop'), 'name' => 'Shop safety'], 'required' => false, 'area' => null]]] + PlaceScreensTest::area('main', 'Main building');
+        $area = ['requirements' => [['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Shop safety'], 'required' => false, 'area' => null]]] + PlaceScreensTest::area('main', 'Main building');
         $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, $area);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('orient', 'Orientation')]));
 
@@ -560,7 +560,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $id = A::id('laser');
         $page = 'http://localhost/admin/tools/'.$id;
         $none = ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter');
-        $fire = ['requirements' => [['certification' => ['id' => A::id('fire'), 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $fire = ['requirements' => [['certification' => ['id' => A::id('fire'), 'etag' => '"r1e3094d2aad3a1d8bb89ff52aa739287"', 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $none);
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $fire);
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $fire);
@@ -601,7 +601,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
     private static function certification(string $word, string $name, array $fields = []): array
     {
         return $fields + [
-            'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'id' => A::id($word),
+            'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
@@ -624,9 +625,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
     private static function holding(string $word, string $personWord, string $personName, string $certificationWord, string $certificationName, string $state, array $grant = [], ?array $revocation = null, ?array $refresher = null): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($personWord), 'name' => $personName], 'certification' => ['id' => A::id($certificationWord), 'name' => $certificationName],
+            'id' => A::id($word),
+            'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'person' => ['id' => A::id($personWord), 'etag' => '"r7a6afbb2be356b11be866bf8804c06cd"', 'name' => $personName], 'certification' => ['id' => A::id($certificationWord), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'name' => $certificationName],
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => self::day('+20 days'), 'renewableFrom' => self::day('-40 days'), 'renewableUntil' => self::day('+110 days'),
-            'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
+            'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'etag' => '"rdbf954c6734fdfe876312203751f0c1d"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }

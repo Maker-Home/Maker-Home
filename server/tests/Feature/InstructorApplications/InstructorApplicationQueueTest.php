@@ -19,6 +19,7 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use Tests\ApiTestCase;
 
 /**
  * The events role's queue of instructor applications (docs/design.md EVT-41, QUE-2, QUE-3, SEC-10): each
@@ -40,9 +41,9 @@ final class InstructorApplicationQueueTest extends InstructorApplicationsTestCas
         $notNaming = $this->holder([Area::Events->value => Level::Manage]);
 
         $items = $this->items($holder);
-        $this->assertSame(['type' => 'instructorApplication', 'id' => $accepted], $items[$accepted]['record']);
-        $this->assertSame(['id' => $person->public_id, 'name' => $person->display_name], $items[$accepted]['person']);
-        $this->assertSame(['courseName' => $course->name], $items[$accepted]['instructorApplication']);
+        $this->assertSame(['type' => 'instructorApplication', 'id' => $accepted], ApiTestCase::withoutTags($items[$accepted]['record']));
+        $this->assertSame(['id' => $person->public_id, 'name' => $person->display_name], ApiTestCase::withoutTags($items[$accepted]['person']));
+        $this->assertSame(['courseName' => $course->name], ApiTestCase::withoutTags($items[$accepted]['instructorApplication']));
         $this->assertSame([$accepted, $declined, $withdrawn], array_values(array_intersect(array_keys($items), [$accepted, $declined, $withdrawn])), 'Oldest first.');
         $this->assertArrayNotHasKey($accepted, $this->items($notNaming), 'A holder who may not see the person\'s name is not given the item.');
 

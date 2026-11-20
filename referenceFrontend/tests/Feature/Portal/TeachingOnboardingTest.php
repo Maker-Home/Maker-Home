@@ -67,9 +67,10 @@ final class TeachingOnboardingTest extends PortalTestCase
     private function tour(?string $rosterType = 'onboarding', string $starts = '18:00'): array
     {
         $event = C::event(self::CLASS_WORD, 'New member tour', $this->now->setTimeFromTimeString($starts), [
+            'etag' => '"rc7d47662730401311da95934bf234b74"',
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'noShow' => null],
-            'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"ra104dd3e48cad8076d02a86757cd9de6"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 4,
         ]);
 
@@ -88,7 +89,8 @@ final class TeachingOnboardingTest extends PortalTestCase
     private static function registrant(string $word, string $name, ?bool $onboarded, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
+            'id' => A::id($word),
+            'etag' => '"r4f9c153d4b7ab86b926fabfe35e84ff8"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
             ...($onboarded === null ? [] : ['certifications' => ['holdsCertificationsToEnter' => $onboarded]]), ...$fields,
         ];
@@ -107,7 +109,8 @@ final class TeachingOnboardingTest extends PortalTestCase
         $at = $this->now->setTime(11, 2)->format(C::MOMENT);
 
         return [
-            'id' => A::id($word.'C'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name],
+            'id' => A::id($word.'C'),
+            'etag' => '"rf9b4373ec16080d623ab3b06b63de406"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
@@ -142,7 +145,7 @@ final class TeachingOnboardingTest extends PortalTestCase
             self::registrant('hal', 'Hal Here', $shown ? false : null, ['attendance' => 'attended']),
             self::registrant('oli', 'Oli Olsen', $shown ? true : null, ['attendance' => 'attended']),
         ];
-        $checkIns = [$this->checkIn('wes', 'Wes Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]), $this->checkIn('hal', 'Hal Here'), $this->checkIn('oli', 'Oli Olsen')];
+        $checkIns = [$this->checkIn('wes', 'Wes Waiting', ['etag' => '"rb2d3240688c29fd76c112eb5f8c2c541"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]), $this->checkIn('hal', 'Hal Here'), $this->checkIn('oli', 'Oli Olsen')];
 
         return [$registrants, $checkIns];
     }
@@ -238,7 +241,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $this->scriptRoster($this->tour(), [
             self::registrant('wes', 'Wes Waiting', true, ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
             self::registrant('una', 'Una Unsigned', true, ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
-        ], [$this->checkIn('wes', 'Wes Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]);
+        ], [$this->checkIn('wes', 'Wes Waiting', ['etag' => '"rb2d3240688c29fd76c112eb5f8c2c541"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]);
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
 

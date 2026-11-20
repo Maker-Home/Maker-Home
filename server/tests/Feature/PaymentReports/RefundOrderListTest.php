@@ -11,6 +11,7 @@ use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Payments\PaymentsSettings;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * listRefundOrders through the whole API layer (docs/design.md PAY-10, PAY-16, SEC-10, R129, R637): an
@@ -40,7 +41,7 @@ final class RefundOrderListTest extends PaymentReportsTestCase
         $this->assertSame([$sent->public_id, $waiting->public_id, $lapsed->public_id], array_column($all, 'id'), 'The newest first.');
         $this->assertSame(['pending', 'awaitingConfirmation', 'lapsed'], array_column($all, 'state'));
         $this->assertSame([false, false, false], array_column($all, 'stuck'));
-        $this->assertSame(['amount' => 700, 'currency' => self::CURRENCY], $all[0]['amount']);
+        $this->assertSame(['amount' => 700, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($all[0]['amount']));
         $this->assertSame($paid['payer']->public_id, $all[0]['payer']['id']);
         $this->assertSame([$lapsed->public_id], array_column($this->ours($this->list('?state=lapsed', $as), $mine), 'id'));
         $this->assertSame([$waiting->public_id], array_column($this->ours($this->list('?state=awaitingConfirmation', $as), $mine), 'id'));

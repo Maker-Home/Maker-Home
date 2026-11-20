@@ -78,7 +78,7 @@ final class DevBarCallsTest extends TestCase
     public function test_a_call_opened_shows_its_request_and_its_response_and_no_credential_anywhere_it_is_kept_or_drawn(): void
     {
         $this->answers->give(201, ['Content-Type' => 'application/json', 'Set-Cookie' => 'mhOther='.$this->secrets['setCookie'].'; Secure', 'MH-Request-Id' => 'serverIdOfTheCall'],
-            (string) json_encode(['id' => 'NoteId', 'text' => '<script>alert("drawn")</script>', 'grant' => ['accessToken' => $this->secrets['token']]]));
+            (string) json_encode(['id' => 'NoteId', 'etag' => '"ra8c8a2fe229c0764503db6d8937893fc"', 'text' => '<script>alert("drawn")</script>', 'grant' => ['accessToken' => $this->secrets['token']]]));
         $this->calls[] = ['POST', self::PATH, ['limit' => '5', 'secret' => $this->secrets['querySecret']], [
             'note' => 'aVisibleNote',
             'password' => $this->secrets['password'],
@@ -201,7 +201,7 @@ final class DevBarCallsTest extends TestCase
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+            ->always('GET', '/api/v1/organization', 200, ['etag' => '"ra856beffb3057acb98efa5afcc9d15c2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         $this->app->instance(ApiTransport::class, $api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {
             $this->app->make(ApiClient::class)->readOrganization();
@@ -278,7 +278,7 @@ final class DevBarCallsTest extends TestCase
     public function test_outside_development_nothing_is_recorded_nothing_is_kept_and_the_page_does_not_exist(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->answers->give(200, ['Content-Type' => 'application/json'], '{"status":"ok"}');
+        $this->answers->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b\\"","status":"ok"}');
         $this->app->instance(ApiTransport::class, $this->answers);
         Route::middleware('web')->get('/aProductionPage', function (): string {
             $this->app->make(ApiClient::class)->readHealth();

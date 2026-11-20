@@ -14,6 +14,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Support\Badges\BadgeCode;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
@@ -45,8 +46,8 @@ final class BadgeCheckTest extends BadgesTestCase
         $first = $this->check($this->codeOfPhone($phone, $person, 3), $reader);
         $second = $this->check($this->codeOfPhone($phone, $person, 1), $reader);
 
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'New phone enrolled', 'sessionId' => '', 'seconds' => 0], $first->assertStatus(200)->json());
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0], $second->assertStatus(200)->json());
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'New phone enrolled', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($first->assertStatus(200)->json()));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($second->assertStatus(200)->json()));
         $records = $this->recordsAfter($before);
         $this->assertCount(2, $records);
         foreach ($records as $record) {

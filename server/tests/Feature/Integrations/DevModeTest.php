@@ -16,6 +16,7 @@ use App\Services\Integrations\PluginSettingValues;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledPlugin;
 use Psr\Clock\ClockInterface;
+use Tests\ApiTestCase;
 use Tests\Support\Integrations\FakeImportSourcePlugin;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
@@ -47,7 +48,7 @@ final class DevModeTest extends IntegrationsTestCase
             $read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'),
             $read->json('sections.0.settings.devMode'),
         ]);
-        $this->assertSame(['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether every call goes to the test account.', 'secret' => false, 'isSet' => true, 'value' => true, 'changeable' => false], $read->json('sections.0.settings.settings.4'), 'The setting reads as on and is not offered to be changed.');
+        $this->assertSame(['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether every call goes to the test account.', 'secret' => false, 'isSet' => true, 'value' => true, 'changeable' => false], ApiTestCase::withoutTags($read->json('sections.0.settings.settings.4')), 'The setting reads as on and is not offered to be changed.');
     }
 
     public function test_on_a_development_site_the_setting_reads_on_for_the_plugin_whatever_is_stored_and_cannot_be_saved_off(): void

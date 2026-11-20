@@ -15,6 +15,7 @@ final readonly class Blast
      * The fields, as the contract names them.
      *
      * @param  string  $id  The blast's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called, for the admins; no recipient reads it.
      * @param  BlastStatus|string  $status  Where it stands, worked out from its send.
      * @param  list<BlastChannel|string>  $channels  The channels it goes by, in their fixed order.
@@ -34,6 +35,7 @@ final readonly class Blast
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public BlastStatus|string $status,
         public array $channels,
@@ -63,6 +65,7 @@ final readonly class Blast
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             status: Decode::caseOrValue(BlastStatus::class, Decode::asString(Decode::field($data, 'status'))),
             channels: array_map(static fn (mixed $item): BlastChannel|string => Decode::caseOrValue(BlastChannel::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
@@ -91,6 +94,7 @@ final readonly class Blast
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['status'] = ($this->status instanceof BlastStatus ? $this->status->value : $this->status);
         $fields['channels'] = array_map(static fn (BlastChannel|string $item): string => ($item instanceof BlastChannel ? $item->value : $item), $this->channels);

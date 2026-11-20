@@ -23,6 +23,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\JobQueue\WriteThingJob;
@@ -116,7 +117,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
         $this->assertFalse($status->json('database.upToDate'));
         $this->assertSame([1, [$name]], [$status->json('database.waitingCount'), $status->json('database.waiting')]);
-        $this->assertSame([['name' => $name, 'state' => 'waiting', 'upgrade' => null, 'inCode' => true, 'appliedAt' => null, 'stepsState' => null, 'steps' => []]], $waiting->json('items'));
+        $this->assertSame([['name' => $name, 'state' => 'waiting', 'upgrade' => null, 'inCode' => true, 'appliedAt' => null, 'stepsState' => null, 'steps' => []]], ApiTestCase::withoutTags($waiting->json('items')));
         $this->assertNull($waiting->json('nextCursor'));
         $this->assertNotContains($name, array_column((array) $applied->json('items'), 'name'));
     }
@@ -291,7 +292,7 @@ final class ReadSystemStatusTest extends SystemTestCase
         $this->assertFalse($running->json('scheduler.stopped'));
         $this->assertTrue($stopped->json('scheduler.stopped'));
         $this->assertSame($ticked->getTimestamp(), CarbonImmutable::parse((string) $stopped->json('scheduler.lastRunStartedAt'))->getTimestamp());
-        $health->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($health->json()));
     }
 
     public function test_the_queue_is_stuck_once_a_job_has_waited_untaken_for_longer_than_the_health_address_allows(): void
@@ -315,7 +316,7 @@ final class ReadSystemStatusTest extends SystemTestCase
         $this->assertGreaterThan(0, $stuck->json('jobQueue.waitingCount'), 'A stuck queue is never shown with nothing waiting.');
         $this->assertFalse($stuck->json('scheduler.stopped'));
         $this->assertSame($pushedAt->getTimestamp(), CarbonImmutable::parse((string) $stuck->json('jobQueue.oldestWaitingSince'))->getTimestamp());
-        $health->assertExactJson(['status' => 'failing']);
+        $this->assertEquals(['status' => 'failing'], self::withoutTags($health->json()));
     }
 
     /**

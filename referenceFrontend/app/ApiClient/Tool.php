@@ -15,6 +15,7 @@ final readonly class Tool
      * The fields, as the contract names them.
      *
      * @param  string  $id  The tool's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
      * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
@@ -31,6 +32,7 @@ final readonly class Tool
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public ?AreaSummary $area,
         public bool $inService,
@@ -57,6 +59,7 @@ final readonly class Tool
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
@@ -82,6 +85,7 @@ final readonly class Tool
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['area'] = $this->area === null ? null : $this->area->toArray();
         $fields['inService'] = $this->inService;

@@ -92,9 +92,10 @@ final class PersonIdentityCheckTest extends AdminTestCase
     {
         return [
             'id' => substr('Check'.md5($type.$relative), 0, 22),
+            'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"',
             'personId' => self::OTHER,
             'documentType' => $type,
-            'checkedBy' => ['id' => self::CHECKER, 'name' => $checker],
+            'checkedBy' => ['id' => self::CHECKER, 'etag' => '"re79a25f7a192c8a90b878c26a7e30ca5"', 'name' => $checker],
             'checkedAt' => self::at($relative),
         ];
     }

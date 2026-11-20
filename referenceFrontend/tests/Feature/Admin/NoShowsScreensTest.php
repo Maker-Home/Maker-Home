@@ -65,8 +65,9 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     private static function block(string $status = 'pending', array $fields = []): array
     {
         return [
-            'id' => self::BLOCK, 'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'status' => $status,
-            'registration' => ['id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => self::day('-3 days')],
+            'id' => self::BLOCK,
+            'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'status' => $status,
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => self::day('-3 days')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => null, 'endsAt' => self::at('+30 days'),
             'decidedBy' => null, 'decidedAt' => null, 'declineReason' => null, 'endedBy' => null, 'endReason' => null, ...$fields,
         ];
@@ -81,7 +82,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     private static function older(array $fields = []): array
     {
         return self::block('declined', [
-            'id' => self::OLDER, 'registration' => ['id' => self::OLDER_NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Welding basics', 'endsOn' => self::day('-90 days')],
+            'id' => self::OLDER, 'registration' => ['id' => self::OLDER_NO_SHOW, 'etag' => '"r14145c22a643ea46a0290b839eb02515"', 'eventId' => self::EVENT, 'eventTitle' => 'Welding basics', 'endsOn' => self::day('-90 days')],
             'startsAt' => null, 'endsAt' => null, 'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-80 days'), 'declineReason' => 'The class was moved.', ...$fields,
         ]);
     }
@@ -118,10 +119,11 @@ final class NoShowsScreensTest extends EventsScreenTestCase
      * @param  ?array<string, mixed>  $excuse  Its excuse; null for none.
      * @return array<string, mixed>
      */
-    private static function noShow(string $registrationId = self::NO_SHOW, string $title = 'Laser basics', ?string $endsOn = null, array $noShow = [], ?array $block = ['id' => self::BLOCK, 'status' => 'pending'], ?array $excuse = null): array
+    private static function noShow(string $registrationId = self::NO_SHOW, string $title = 'Laser basics', ?string $endsOn = null, array $noShow = [], ?array $block = ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'status' => 'pending'], ?array $excuse = null): array
     {
         return [
-            'registration' => ['id' => $registrationId, 'eventId' => self::EVENT, 'eventTitle' => $title, 'endsOn' => $endsOn ?? self::day('-3 days')],
+            'etag' => '"rb7fe47d67b96c1e6b35b9eebc8bb7524"',
+            'registration' => ['id' => $registrationId, 'etag' => '"r933ec5ba96bf9d2f60c456a755f91cfc"', 'eventId' => self::EVENT, 'eventTitle' => $title, 'endsOn' => $endsOn ?? self::day('-3 days')],
             'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, ...$noShow],
             'noShowExcuse' => $excuse,
             'block' => $block,
@@ -136,7 +138,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     private static function excusedNoShow(): array
     {
         return self::noShow(self::OLDER_NO_SHOW, 'Welding basics', self::day('-90 days'), ['counts' => false, 'step' => null, 'excusedAt' => self::at('-80 days')],
-            ['id' => self::OLDER, 'status' => 'withdrawn'], ['reason' => 'Their car broke down.', 'excusedBy' => A::personSummary('board', 'Sample Board')]);
+            ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'status' => 'withdrawn'], ['reason' => 'Their car broke down.', 'excusedBy' => A::personSummary('board', 'Sample Board')]);
     }
 
     /**
@@ -161,7 +163,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
      */
     private function scriptPerson(?array $blocks, array $noShows = []): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'displayName' => 'Sample Blocked']);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'displayName' => 'Sample Blocked']);
         if ($blocks !== null) {
             $this->api->answer('GET', self::API_NO_SHOWS, 200, A::list($noShows));
             $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list($blocks));
@@ -339,7 +341,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $acknowledged = self::at('-20 days');
         $this->scriptBlock(self::block(), null, [
             self::noShow(noShow: ['step' => 3]),
-            self::noShow('RegistrationRegistra03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'status' => 'declined']),
+            self::noShow('RegistrationRegistra03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'status' => 'declined']),
             self::noShow('RegistrationRegistra04', 'Lathe basics', self::day('-30 days'), ['step' => 1, 'acknowledgedAt' => $acknowledged], null),
             self::noShow('RegistrationRegistra05', 'Router basics', self::day('-60 days'), ['step' => 1], null),
             self::excusedNoShow(),
@@ -404,7 +406,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     public function test_the_persons_card_draws_the_two_tables_with_end_block_on_an_active_block(): void
     {
         $this->holding(...self::EVERY);
-        $this->scriptPerson([self::block('active'), self::older()], [self::noShow(block: ['id' => self::BLOCK, 'status' => 'active']), self::excusedNoShow()]);
+        $this->scriptPerson([self::block('active'), self::older()], [self::noShow(block: ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'status' => 'active']), self::excusedNoShow()]);
 
         $page = $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk();
 
@@ -434,12 +436,12 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
-            ['id' => self::OLDER, 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::OLDER], 'person' => null,
+            ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"'], 'person' => null,
                 'since' => self::at('-2 days'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null],
-            ['id' => self::BLOCK, 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK], 'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'],
+            ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"'], 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'],
                 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null],
         ]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'count' => 2, 'oldestSince' => null]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 2, 'oldestSince' => null]]));
 
         $this->get('/admin/queues/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm', 'A block to approve',
             'href="http://localhost/admin/noShows/'.self::OLDER.'" data-testid="itemLeadsTo">The block</a>', 'Sample Blocked',
@@ -456,7 +458,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.self::PERSON, ['reason' => 'Asked at the desk.', 'idempotencyKey' => str_repeat('r', 32)])->assertRedirect('http://localhost'.$form);
 
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'displayName' => 'Sample Blocked']);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'displayName' => 'Sample Blocked']);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser basics', new \DateTimeImmutable('+10 days'))));
         $this->get($form)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee('Sample Blocked can&#039;t register for classes until Friday, December 18. End their block first, then register them.', false);
     }
@@ -598,8 +600,9 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     private static function registration(): array
     {
         return [
-            'id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
-            'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'name' => 'Sample Blocked'], 'registeredByIntegrationKeyId' => null,
+            'id' => self::NO_SHOW,
+            'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
+            'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => CalendarAnswers::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,

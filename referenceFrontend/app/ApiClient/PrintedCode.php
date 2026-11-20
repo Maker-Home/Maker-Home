@@ -15,12 +15,14 @@ final readonly class PrintedCode
      * The fields, as the contract names them.
      *
      * @param  string  $id  The code's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $label  What the admin called it, such as where it is stuck.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $revokedAt  When it stopped working for good; null while it works.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $label,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $revokedAt,
@@ -37,6 +39,7 @@ final readonly class PrintedCode
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             label: Decode::asString(Decode::field($data, 'label')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             revokedAt: (Decode::field($data, 'revokedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'revokedAt')),
@@ -52,6 +55,7 @@ final readonly class PrintedCode
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['label'] = $this->label;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['revokedAt'] = $this->revokedAt === null ? null : Decode::moment($this->revokedAt);

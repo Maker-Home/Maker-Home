@@ -15,10 +15,12 @@ final readonly class HardwareKeyHandedOut
      * The fields, as the contract names them.
      *
      * @param  string  $key  The hardware's key, which it sends in `MH-Integration-Key` from now on. At least 128 random bits, behind a fixed prefix and the public id. Shown this once and never again: a key the hardware had before is revoked.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Hardware  $hardware  The hardware, as it now stands.
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public Hardware $hardware,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class HardwareKeyHandedOut
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             hardware: Hardware::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
         );
     }
@@ -46,6 +49,7 @@ final readonly class HardwareKeyHandedOut
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['hardware'] = $this->hardware->toArray();
 
         return $fields;

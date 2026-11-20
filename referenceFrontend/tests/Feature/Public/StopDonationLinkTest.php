@@ -51,7 +51,7 @@ final class StopDonationLinkTest extends CheckoutTestCase
      */
     private function donation(string $state = 'active'): array
     {
-        return S::holding('monthlyGift', 'giver', 'Name Never Shown', ['item' => ['id' => A::id('fund'), 'name' => 'Space fund', 'donation' => true], 'unit' => null,
+        return S::holding('monthlyGift', 'giver', 'Name Never Shown', ['item' => ['id' => A::id('fund'), 'etag' => '"rb81e1a4063a02f00cff041d83b2de0a4"', 'name' => 'Space fund', 'donation' => true], 'unit' => null,
             'amount' => S::money(1500), 'state' => $state, 'nextDueOn' => S::day('+9 days')]);
     }
 

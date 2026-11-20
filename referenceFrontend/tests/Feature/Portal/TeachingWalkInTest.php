@@ -83,7 +83,7 @@ final class TeachingWalkInTest extends PortalTestCase
     public function test_add_a_walk_in_is_not_drawn_for_a_person_who_does_not_teach_it_nor_once_attendance_is_submitted(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['instructors' => [['id' => A::id('otherTeacher'), 'name' => 'Other Teacher', 'hasPhoto' => false]]]);
+        $this->scriptClass(['instructors' => [['id' => A::id('otherTeacher'), 'etag' => '"r509a9b13d2645e77ece92ef59fbc5cb4"', 'name' => 'Other Teacher', 'hasPhoto' => false]]]);
         $this->scriptCodes([]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -198,7 +198,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->travelTo($this->now->setTime(18, 30));
-        $other = ['createdBy' => ['id' => A::id('otherTeacher'), 'name' => 'Other Teacher']];
+        $other = ['createdBy' => ['id' => A::id('otherTeacher'), 'etag' => '"r509a9b13d2645e77ece92ef59fbc5cb4"', 'name' => 'Other Teacher']];
         $this->scriptCodes([$this->code('first', 'paying', $other)]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -213,7 +213,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('first', self::SECRET);
-        $this->scriptCodes([$this->code('first', 'used', ['registration' => ['id' => A::id('walkReg'), 'person' => ['id' => A::id('walkPerson'), 'name' => 'Wanda Walker']]])]);
+        $this->scriptCodes([$this->code('first', 'used', ['registration' => ['id' => A::id('walkReg'), 'etag' => '"rfe3b12768ec9c2ee9a48453d31f28e2d"', 'person' => ['id' => A::id('walkPerson'), 'etag' => '"r59913f547d49ce717b95cce05f64d8e1"', 'name' => 'Wanda Walker']]])]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Wanda Walker is on the roster\. Check them in\.</p>#', $html);
@@ -238,7 +238,7 @@ final class TeachingWalkInTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptClass();
-        $other = ['createdBy' => ['id' => A::id('otherTeacher'), 'name' => 'Other Teacher']];
+        $other = ['createdBy' => ['id' => A::id('otherTeacher'), 'etag' => '"r509a9b13d2645e77ece92ef59fbc5cb4"', 'name' => 'Other Teacher']];
         $this->scriptCodes([$this->code('second', 'paying', $other), $this->code('first', 'paying', $other), $this->code('old', 'used', $other)]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -311,7 +311,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('first', self::SECRET);
-        $this->scriptCodes([$this->code('first', 'open', ['createdBy' => ['id' => A::id('otherTeacher'), 'name' => 'Other Teacher']])]);
+        $this->scriptCodes([$this->code('first', 'open', ['createdBy' => ['id' => A::id('otherTeacher'), 'etag' => '"r509a9b13d2645e77ece92ef59fbc5cb4"', 'name' => 'Other Teacher']])]);
 
         $page = $this->get(self::card())->assertOk();
 
@@ -393,7 +393,7 @@ final class TeachingWalkInTest extends PortalTestCase
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null],
-            'instructors' => [['id' => $this->personId, 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             ...$fields,
         ]);
     }
@@ -408,7 +408,8 @@ final class TeachingWalkInTest extends PortalTestCase
         $id = A::id(self::CLASS_WORD);
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
-            'id' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
+            'id' => A::id('amy'),
+            'etag' => '"r38057fbb94a09ea3168885c944b4d910"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rcb90c3b336c72c662f768530fd3d3550"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
@@ -449,9 +450,10 @@ final class TeachingWalkInTest extends PortalTestCase
     private function code(string $word, string $status, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'eventId' => A::id(self::CLASS_WORD), 'createdAt' => $this->now->format(C::MOMENT),
+            'id' => A::id($word),
+            'etag' => '"r82792ccefb06fd15b3b05370ddb60608"', 'eventId' => A::id(self::CLASS_WORD), 'createdAt' => $this->now->format(C::MOMENT),
             'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT), 'status' => $status,
-            'createdBy' => ['id' => $this->personId, 'name' => 'Sample Member'], ...$fields,
+            'createdBy' => ['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member'], ...$fields,
         ];
     }
 

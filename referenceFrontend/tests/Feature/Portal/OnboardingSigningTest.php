@@ -154,7 +154,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver, House rules. Link sent to s•••@e•••.org at 9:58 by Sample Admin.</span>', false)
             ->assertDontSee('data-mh-read-again', false);
 
-        $this->scriptPage([$this->request('typed', 'open', ['delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true, 'createdAt' => $this->now->setTime(10, 5)->format(C::MOMENT)])]);
+        $this->scriptPage([$this->request('typed', 'open', ['etag' => '"r94145f3b28d563a86373b9f54607d907"', 'delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true, 'createdAt' => $this->now->setTime(10, 5)->format(C::MOMENT)])]);
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver, House rules. Link sent to another address at 10:05 by Sample Admin.</span>', false);
     }
 
@@ -296,10 +296,10 @@ final class OnboardingSigningTest extends PortalTestCase
      */
     private function waiver(bool $current): array
     {
-        $signatures = $current ? [['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
+        $signatures = $current ? [['id' => A::id('signature'), 'etag' => '"r5ad0b6768f6d63af4cfcfe5673a4d04c"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
             'place' => 'onboarding', 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false, 'counts' => true]] : [];
 
-        return ['personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
+        return ['etag' => '"rc9304aa5bd67e5e9182b4a852970e285"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
     /**
@@ -313,9 +313,10 @@ final class OnboardingSigningTest extends PortalTestCase
     private function request(string $word, string $status, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
+            'id' => A::id($word),
+            'etag' => '"r5d6d6ddbc933cf4c836af506e862ab4d"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
             'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain'], 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'],
+            'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'etag' => '"r79df3df3f547f6d960bf771ee068dee1"', 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];
     }

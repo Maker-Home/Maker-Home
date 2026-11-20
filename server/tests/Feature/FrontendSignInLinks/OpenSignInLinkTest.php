@@ -10,6 +10,7 @@ use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInPagesNotices;
+use Tests\ApiTestCase;
 
 /**
  * The operation openSignInLink (docs/design.md SEC-20, SEC-32, R96, R191): a sign-in link or a reset
@@ -41,7 +42,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
             'suggestedPasswordLength' => null,
             'secondFactorFirst' => false,
             'openingId' => $openingId,
-        ], $response->json());
+        ], ApiTestCase::withoutTags($response->json()));
         $this->assertNull($this->linkOf($secret)->used_at, 'Opening never acts.');
         $this->assertSame([], $this->openSessionsOf($person));
         $again = $this->pass('openedLinks', ['secret' => $secret], $this->handleOf($response));

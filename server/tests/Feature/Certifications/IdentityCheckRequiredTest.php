@@ -18,6 +18,7 @@ use App\Support\Certifications\CertificationChange;
 use App\Support\Certifications\CertificationFacts;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A certification can require an ID check (docs/design.md CERT-15, CERT-1, CERT-4, MEM-18): it says so
@@ -56,7 +57,7 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
         $refused = $this->grant($admin['headers'], $person, $required)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
 
         $name = $this->stored(Certification::class)->where('public_id', $required)->sole()->name;
-        $this->assertSame([['id' => $required, 'name' => $name]], $refused->json('error.certifications'));
+        $this->assertSame([['id' => $required, 'name' => $name]], ApiTestCase::withoutTags($refused->json('error.certifications')));
         $this->assertStringContainsString('ID must be checked', (string) $refused->json('error.message'));
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
         $this->grant($admin['headers'], $person, $plain)->assertStatus(200);

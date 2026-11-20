@@ -67,7 +67,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_end_block_is_offered_only_while_the_block_holds_and_a_decided_appeal_offers_nothing(): void
     {
         $this->holding(...self::EVERY);
-        $this->scriptAppeal(self::appeal(['block' => ['id' => self::BLOCK, 'status' => 'pending']]));
+        $this->scriptAppeal(self::appeal(['block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'pending']]));
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
         $this->assertStringNotContainsString('data-testid="appealEndBlock"', $head);
         $this->assertStringContainsString('data-testid="appealDecline"', $head);
@@ -140,7 +140,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
         $this->call('PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
-        $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'status' => 'ended']]));
+        $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'ended']]));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The block was ended, so the appeal is granted.', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
 
         $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
@@ -173,10 +173,10 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_tables_read_appealed_for_a_no_show_whose_appeal_waits_and_lead_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'displayName' => 'Sample Appealing']);
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'displayName' => 'Sample Appealing']);
         $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([
-            self::noShow(['appeal' => ['id' => self::APPEAL, 'status' => 'pending']]),
-            self::noShow(['appeal' => ['id' => 'AppealAppealAppealAp02', 'status' => 'declined']], 'RegistrationRegistra02'),
+            self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => 'pending']]),
+            self::noShow(['appeal' => ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'status' => 'declined']], 'RegistrationRegistra02'),
         ]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
@@ -191,10 +191,10 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null];
         $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
-            ['id' => self::APPEAL, 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL], 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], ...$item],
-            ['id' => 'AppealAppealAppealAp02', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02'], 'person' => null, ...$item],
+            ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
+            ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
         ]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'count' => 2, 'oldestSince' => null]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null]]));
 
         $this->get('/admin/queues/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
             'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppealAppealAppealAp02"', 'Appeal',
@@ -209,7 +209,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private function scriptAppeal(array $appeal): void
     {
         $this->api->answer('GET', self::API_APPEAL, 200, $appeal);
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'status' => $appeal['status']]])]));
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => $appeal['status']]])]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
     }
 
@@ -223,10 +223,11 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private static function appeal(array $fields = []): array
     {
         return [
-            'id' => self::APPEAL, 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'],
-            'registration' => ['id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'id' => self::APPEAL,
+            'etag' => '"r43b818c843acb011d0606f455de827a1"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'],
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down on the way.', 'appealedAt' => self::at('-1 day'),
-            'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'status' => 'active'], ...$fields,
+            'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'], ...$fields,
         ];
     }
 
@@ -240,10 +241,11 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private static function noShow(array $noShow = [], string $registrationId = self::NO_SHOW): array
     {
         return [
-            'registration' => ['id' => $registrationId, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'etag' => '"rcbf06270196a96df08857b7d5b672848"',
+            'registration' => ['id' => $registrationId, 'etag' => '"r08180b4e42774d5974ec2e2d7e7f825c"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
             'noShowExcuse' => null,
-            'block' => ['id' => self::BLOCK, 'status' => 'active'],
+            'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'],
         ];
     }
 
@@ -255,8 +257,9 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private static function block(): array
     {
         return [
-            'id' => self::BLOCK, 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], 'status' => 'active',
-            'registration' => ['id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'id' => self::BLOCK,
+            'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'status' => 'active',
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => self::at('-2 days'), 'endsAt' => self::at('+28 days'),
             'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-2 days'), 'declineReason' => null, 'endedBy' => null, 'endReason' => null,
         ];
@@ -280,8 +283,9 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private static function excusedRegistration(): array
     {
         return [
-            'id' => self::NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
-            'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'id' => self::NO_SHOW,
+            'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
+            'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => self::at('-1 minute')], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,

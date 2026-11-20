@@ -15,12 +15,14 @@ final readonly class Plugin
      * The fields, as the contract names them.
      *
      * @param  string  $id  Its id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The name in its manifest.
      * @param  Capability|string  $capability  The capability it implements.
      * @param  list<PluginSection>  $sections  The sections of its page the caller may be shown, in order: `settings`, then `facts`, then its capability's own. The list of plugins gives no `facts`, which only a plugin's own read gives.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public Capability|string $capability,
         public array $sections,
@@ -37,6 +39,7 @@ final readonly class Plugin
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             capability: Decode::caseOrValue(Capability::class, Decode::asString(Decode::field($data, 'capability'))),
             sections: array_map(static fn (mixed $item): PluginSection => PluginSection::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'sections'))),
@@ -52,6 +55,7 @@ final readonly class Plugin
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['capability'] = ($this->capability instanceof Capability ? $this->capability->value : $this->capability);
         $fields['sections'] = array_map(static fn (PluginSection $item): array => $item->toArray(), $this->sections);

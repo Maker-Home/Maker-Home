@@ -26,6 +26,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Badges\PhoneKey;
 
@@ -390,7 +391,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
 
         $this->assertCount(1, $found);
         $this->assertSame($admin->public_id, $found[0]['actor']['personId'] ?? null);
-        $this->assertSame(['type' => 'signInSession', 'id' => $session->public_id, 'name' => $name], $found[0]['record']);
+        $this->assertSame(['type' => 'signInSession', 'id' => $session->public_id, 'name' => $name], ApiTestCase::withoutTags($found[0]['record']));
     }
 
     /**

@@ -40,7 +40,7 @@ final class ChannelsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->api->answer('GET', self::CHANNELS, 200, A::list([
             self::channel('members', 'members', ['set' => 'goodStandingOrGrace', 'record' => null], private: true, syncedAt: A::MOMENT),
-            self::channel('plan', 'monthly', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'name' => 'Monthly plan']], removesPeople: false, problem: 'The chat service did not answer. The next run tries again.'),
+            self::channel('plan', 'monthly', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']], removesPeople: false, problem: 'The chat service did not answer. The next run tries again.'),
             self::channel('gone', 'old-role', ['set' => 'roleHolders', 'record' => null]),
             self::channel('other', 'helpers', ['set' => 'instructors', 'record' => null]),
         ], 'nextPage'));
@@ -117,8 +117,8 @@ final class ChannelsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $page = url('/admin/channels');
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-        $this->api->answer('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'name' => 'Monthly plan']]));
-        $this->api->answer('GET', self::CHANNELS, 200, A::list([self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'name' => 'Monthly plan']])]));
+        $this->api->answer('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']]));
+        $this->api->answer('GET', self::CHANNELS, 200, A::list([self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']])]));
 
         $this->call('POST', '/admin/channels', ['channel' => 'existing', 'place' => A::id('chatPlugin').':C0TALK', 'set' => 'onPlan', 'planId' => A::id('monthly'), 'roleId' => A::id('front'), IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
@@ -258,12 +258,12 @@ final class ChannelsScreensTest extends AdminScreenTestCase
     private function scriptChoices(): void
     {
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list([
-            ['set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
-            ['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
-            ['set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
+            ['etag' => '"r39e81ac4d303a6e9f1e4f0dd0a0e5298"', 'set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
+            ['etag' => '"rc07e42e5e79b62de356f3ea6a21edc1d"', 'set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
+            ['etag' => '"rf6b95ffc0cc224c256dbcac8980909d0"', 'set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
         ]));
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([
-            ['id' => A::id('monthly'), 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
+            ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
                 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT],
         ]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
@@ -277,10 +277,10 @@ final class ChannelsScreensTest extends AdminScreenTestCase
     private static function sets(): array
     {
         return [
-            ['set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
-            ['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
-            ['set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
-            ['set' => 'instructors', 'recordType' => null, 'words' => 'instructors'],
+            ['etag' => '"r39e81ac4d303a6e9f1e4f0dd0a0e5298"', 'set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
+            ['etag' => '"rc07e42e5e79b62de356f3ea6a21edc1d"', 'set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
+            ['etag' => '"rf6b95ffc0cc224c256dbcac8980909d0"', 'set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
+            ['etag' => '"rbd51165ec69a254bf533cd0894180052"', 'set' => 'instructors', 'recordType' => null, 'words' => 'instructors'],
         ];
     }
 
@@ -299,7 +299,8 @@ final class ChannelsScreensTest extends AdminScreenTestCase
     private static function channel(string $word, string $name, array $peopleSet, bool $private = false, bool $removesPeople = true, ?string $syncedAt = null, ?string $problem = null): array
     {
         return [
-            'id' => A::id($word), 'pluginId' => A::id('chatPlugin'), 'place' => 'C0'.strtoupper($word), 'name' => $name, 'private' => $private, 'peopleSet' => $peopleSet,
+            'id' => A::id($word),
+            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0'.strtoupper($word), 'name' => $name, 'private' => $private, 'peopleSet' => $peopleSet,
             'removesPeople' => $removesPeople, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];
     }
@@ -316,6 +317,6 @@ final class ChannelsScreensTest extends AdminScreenTestCase
      */
     private static function chat(string $place, string $name, ?string $automaticChannelId = null, bool $private = false, string $plugin = 'chatPlugin'): array
     {
-        return ['pluginId' => A::id($plugin), 'place' => $place, 'name' => $name, 'private' => $private, 'automaticChannelId' => $automaticChannelId];
+        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'pluginId' => A::id($plugin), 'place' => $place, 'name' => $name, 'private' => $private, 'automaticChannelId' => $automaticChannelId];
     }
 }

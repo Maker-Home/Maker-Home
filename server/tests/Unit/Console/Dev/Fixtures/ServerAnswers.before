@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+final class SampleOperationTest extends ApiTestCase
+{
+    public function test_the_operation(): void
+    {
+        $response = $this->callOperation('GET', '/api/v1/tools/toolOne');
+
+        $this->assertSame(['id', 'name'], array_keys($response->json()));
+        $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], $response->json());
+        $this->assertSame(['items', 'nextCursor'], array_keys($response->json()));
+        foreach ($response->json('items') as $row) {
+            $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], $row);
+        }
+        $hooks = $this->announced('tool.changed');
+        $this->assertSame([['toolId' => 'toolOne']], $hooks);
+    }
+}

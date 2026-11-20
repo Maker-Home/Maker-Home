@@ -14,6 +14,7 @@ final readonly class ListNeighbors
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ListNeighbor|null  $previous  The record just before it that is in the list now; null at the start.
      * @param  ListNeighbor|null  $next  The record just after it that is in the list now; null at the end.
      * @param  int|null  $place  Its place in the list, from 1; null where it is no longer in the list, where it stands past the count's limit of 10,000, or where the list cannot be counted, as a list kept to one standing cannot.
@@ -22,6 +23,7 @@ final readonly class ListNeighbors
      * @param  bool  $inList  Whether the record is in the list now. A record worked out of its list keeps its place by its own values of the order, and its neighbors are those in the list now.
      */
     public function __construct(
+        public string $etag,
         public ?ListNeighbor $previous,
         public ?ListNeighbor $next,
         public ?int $place,
@@ -40,6 +42,7 @@ final readonly class ListNeighbors
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             previous: (Decode::field($data, 'previous')) === null ? null : ListNeighbor::fromArray(Decode::asObject(Decode::field($data, 'previous'))),
             next: (Decode::field($data, 'next')) === null ? null : ListNeighbor::fromArray(Decode::asObject(Decode::field($data, 'next'))),
             place: (Decode::field($data, 'place')) === null ? null : Decode::asInt(Decode::field($data, 'place')),
@@ -57,6 +60,7 @@ final readonly class ListNeighbors
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['previous'] = $this->previous === null ? null : $this->previous->toArray();
         $fields['next'] = $this->next === null ? null : $this->next->toArray();
         $fields['place'] = $this->place;

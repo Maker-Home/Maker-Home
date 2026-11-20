@@ -15,11 +15,13 @@ final readonly class SchedulableCourse
      * The fields, as the contract names them.
      *
      * @param  string  $id  The course's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name, which is the title of every class of it.
      * @param  int|null  $lengthSeconds  How long a meeting of it lasts, in seconds, so a meeting sent with its start alone ends then; null where the course states none, and a meeting is then sent with its end.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public ?int $lengthSeconds,
     ) {}
@@ -35,6 +37,7 @@ final readonly class SchedulableCourse
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             lengthSeconds: (Decode::field($data, 'lengthSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'lengthSeconds')),
         );
@@ -49,6 +52,7 @@ final readonly class SchedulableCourse
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['lengthSeconds'] = $this->lengthSeconds;
 

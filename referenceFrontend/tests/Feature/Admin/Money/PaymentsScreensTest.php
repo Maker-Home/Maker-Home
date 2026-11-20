@@ -162,7 +162,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_payment_with_an_open_dispute_offers_no_refund_and_says_why(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['chargeId' => A::id('charge'), 'dispute' => ['id' => A::id('dispute'), 'state' => 'opened']]));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['chargeId' => A::id('charge'), 'dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'opened']]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -397,7 +397,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_money_given_back_outside_is_recorded_with_its_day_and_the_dispute_it_answers(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['dispute' => ['id' => A::id('dispute'), 'state' => 'lost']]));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'lost']]));
         $form = $this->get('/admin/payments/'.A::id('payment').'/outsideRefund');
         $form->assertSeeInOrder(['Record a refund made outside', 'Amount refunded, in USD', 'At most $50.00', 'Refund date', 'Reason', 'The dispute it answers', 'None', 'The dispute of this payment']);
 
@@ -484,10 +484,10 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
             'chargeId' => A::id('charge'),
-            'dispute' => ['id' => A::id('dispute'), 'state' => 'won'],
+            'dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'won'],
             'openRefundOrders' => [
-                ['id' => A::id('waiting'), 'state' => 'awaitingConfirmation', 'amount' => M::money(1500), 'orderedAt' => A::MOMENT],
-                ['id' => A::id('sent'), 'state' => 'pending', 'amount' => M::money(500), 'orderedAt' => A::MOMENT],
+                ['id' => A::id('waiting'), 'etag' => '"ra807bf3b9e09b716b23fc2f7b5c6c84d"', 'state' => 'awaitingConfirmation', 'amount' => M::money(1500), 'orderedAt' => A::MOMENT],
+                ['id' => A::id('sent'), 'etag' => '"rf57d1f15f664c4aad95f99be23e54080"', 'state' => 'pending', 'amount' => M::money(500), 'orderedAt' => A::MOMENT],
             ],
         ]));
 
@@ -565,7 +565,8 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', '/api/v1/queues/paymentsWithNoMember/items', 200, A::list([[
-            'id' => A::id('item'), 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment')],
+            'id' => A::id('item'),
+            'etag' => '"r02a14b729eda00de5eca29689255fa5b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment'), 'etag' => '"ra1482a6269c30d8d78393c88af8ae7a9"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null,
         ]]));
@@ -580,7 +581,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
             'awaitingDecision' => true, 'leftAsCredit' => M::money(4000), 'paidLines' => [],
-            'purchase' => ['id' => A::id('purchase'), 'type' => 'eventRegistration', 'subject' => ['type' => 'event', 'id' => A::id('event'), 'name' => 'Intro to welding'],
+            'purchase' => ['id' => A::id('purchase'), 'etag' => '"rb63ac3588b01ceb6ab5c45dbe90c148b"', 'type' => 'eventRegistration', 'subject' => ['type' => 'event', 'id' => A::id('event'), 'etag' => '"r3121bf603d1ef46dc12687da59bc963c"', 'name' => 'Intro to welding'],
                 'state' => 'unfulfilled', 'unfulfilledReason' => 'The last seat was taken while the card was charged.'],
         ]));
 
@@ -608,13 +609,13 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $form->assertSee('Settle the charge of $18.00 for Intro to welding')->assertSeeInOrder(['It was charged', 'Nothing was charged']);
 
         $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
-        $this->sendThroughReauthentication('POST', $path, 200, [...$charge, 'state' => 'succeeded', 'payer' => A::personSummary('buyer', 'New Buyer'), 'paymentId' => A::id('payment'), 'settledAt' => A::MOMENT],
+        $this->sendThroughReauthentication('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'succeeded', 'payer' => A::personSummary('buyer', 'New Buyer'), 'paymentId' => A::id('payment'), 'settledAt' => A::MOMENT],
             '/admin/charges/'.A::id('charge').'/settle', 'POST', '/admin/charges/'.A::id('charge').'/handSettlement',
             ['outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('k', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
         $this->assertSame(['outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('The charge is recorded as paid, and its payment is on the ledger.', session('admin.done'));
 
-        $this->api->answer('POST', $path, 200, [...$charge, 'state' => 'failed', 'failureReason' => 'companyFault', 'settledAt' => A::MOMENT]);
+        $this->api->answer('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'failed', 'failureReason' => 'companyFault', 'settledAt' => A::MOMENT]);
         $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'notTaken', 'idempotencyKey' => str_repeat('j', 32)])
             ->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[2]['body']);

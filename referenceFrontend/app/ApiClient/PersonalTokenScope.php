@@ -14,6 +14,7 @@ final readonly class PersonalTokenScope
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Scope|string  $scope  The value.
      * @param  Area|string|null  $area  The area it is for; null for everything and for the admin work.
      * @param  bool  $changes  Whether it changes what its area holds as well as reading it.
@@ -21,6 +22,7 @@ final readonly class PersonalTokenScope
      * @param  string  $meaning  What it lets a script do.
      */
     public function __construct(
+        public string $etag,
         public Scope|string $scope,
         public Area|string|null $area,
         public bool $changes,
@@ -38,6 +40,7 @@ final readonly class PersonalTokenScope
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             scope: Decode::caseOrValue(Scope::class, Decode::asString(Decode::field($data, 'scope'))),
             area: (Decode::field($data, 'area')) === null ? null : Decode::caseOrValue(Area::class, Decode::asString(Decode::field($data, 'area'))),
             changes: Decode::asBool(Decode::field($data, 'changes')),
@@ -54,6 +57,7 @@ final readonly class PersonalTokenScope
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['scope'] = ($this->scope instanceof Scope ? $this->scope->value : $this->scope);
         $fields['area'] = $this->area === null ? null : ($this->area instanceof Area ? $this->area->value : $this->area);
         $fields['changes'] = $this->changes;

@@ -12,6 +12,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
@@ -69,7 +70,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->assertIsArray($items);
         $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
         $this->assertCount(1, $mine);
-        $this->assertSame([$due, ['id' => $payer->public_id, 'name' => $payer->display_name], 2500], [$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount']]);
+        $this->assertSame([$due, ['id' => $payer->public_id, 'name' => $payer->display_name], 2500], ApiTestCase::withoutTags([$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount']]));
         $this->assertArrayNotHasKey('payerPersonId', $mine[0]);
         $this->assertSame([false, []], [$mine[0]['things'][0]['renewsByInvoice'], $mine[0]['things'][0]['renewalHoldReasons']]);
 
@@ -107,7 +108,7 @@ final class BillingOperationsTest extends BillingTestCase
         $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&until='.$today, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
         $this->assertIsArray($rows);
         $mine = array_values(array_filter($rows, static fn (array $row): bool => $row['chargeId'] === $charge->public_id));
-        $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'charged', 'succeeded'], [$mine[0]['payer'], $mine[0]['outcome'], $mine[0]['chargeState']]);
+        $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'charged', 'succeeded'], ApiTestCase::withoutTags([$mine[0]['payer'], $mine[0]['outcome'], $mine[0]['chargeState']]));
         [, $unnamed] = $this->signedIn([Permission::MoneyBillingView]);
         $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&until='.$today, headers: $unnamed)->assertStatus(200)->json('items');
         $this->assertIsArray($rows);

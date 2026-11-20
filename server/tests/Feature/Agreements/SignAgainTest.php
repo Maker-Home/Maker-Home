@@ -19,6 +19,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A new version of an agreement that requires everyone to sign again (docs/design.md AGR-3, AGR-8, P6):
@@ -241,25 +242,25 @@ final class SignAgainTest extends AgreementsTestCase
         $this->book->publish($agreement, 'The third text.', $thirdDay);
         [, $admin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
 
-        $this->assertSame(['current' => false, 'signAgainBy' => null], $this->listed($nothing, $agreement, $admin));
-        $this->assertSame(['current' => true, 'signAgainBy' => $secondDay], $this->listed($earlier, $agreement, $admin), 'Of two days ahead, the earlier.');
-        $this->assertSame(['current' => true, 'signAgainBy' => $thirdDay], $this->listed($newer, $agreement, $admin));
+        $this->assertSame(['current' => false, 'signAgainBy' => null], ApiTestCase::withoutTags($this->listed($nothing, $agreement, $admin)));
+        $this->assertSame(['current' => true, 'signAgainBy' => $secondDay], ApiTestCase::withoutTags($this->listed($earlier, $agreement, $admin)), 'Of two days ahead, the earlier.');
+        $this->assertSame(['current' => true, 'signAgainBy' => $thirdDay], ApiTestCase::withoutTags($this->listed($newer, $agreement, $admin)));
         [, $asGuardian] = $this->signedIn(person: $guardian);
-        $this->assertSame(['current' => true, 'signAgainBy' => $secondDay], $this->listed($minor, $agreement, $asGuardian), 'The guardian is given the child\'s.');
+        $this->assertSame(['current' => true, 'signAgainBy' => $secondDay], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asGuardian)), 'The guardian is given the child\'s.');
         [, $stranger] = $this->signedIn();
         $this->callOperation('GET', "/api/v1/people/{$earlier->public_id}/agreements", headers: $stranger)->assertStatus(404);
 
         $this->travelTo($this->edgeOf($secondDay)['first']);
         [, $admin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
-        $this->assertSame(['current' => false, 'signAgainBy' => $secondDay], $this->listed($earlier, $agreement, $admin), 'The day is given after it has come.');
-        $this->assertSame(['current' => true, 'signAgainBy' => $thirdDay], $this->listed($newer, $agreement, $admin));
+        $this->assertSame(['current' => false, 'signAgainBy' => $secondDay], ApiTestCase::withoutTags($this->listed($earlier, $agreement, $admin)), 'The day is given after it has come.');
+        $this->assertSame(['current' => true, 'signAgainBy' => $thirdDay], ApiTestCase::withoutTags($this->listed($newer, $agreement, $admin)));
         $this->sign($agreement, $earlier);
-        $this->assertSame(['current' => true, 'signAgainBy' => null], $this->listed($earlier, $agreement, $admin), 'Signing the newest leaves no day.');
+        $this->assertSame(['current' => true, 'signAgainBy' => null], ApiTestCase::withoutTags($this->listed($earlier, $agreement, $admin)), 'Signing the newest leaves no day.');
 
         $self = $this->people->withSignIn();
         $this->sign($agreement, $self);
         [, $asSelf] = $this->signedIn(person: $self);
-        $this->assertSame(['current' => true, 'signAgainBy' => null], $this->listed($self, $agreement, $asSelf), 'The person themselves is given theirs.');
+        $this->assertSame(['current' => true, 'signAgainBy' => null], ApiTestCase::withoutTags($this->listed($self, $agreement, $asSelf)), 'The person themselves is given theirs.');
     }
 
     /**

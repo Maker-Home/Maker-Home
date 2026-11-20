@@ -15,6 +15,7 @@ final readonly class CertificationGrant
      * The fields, as the contract names them.
      *
      * @param  string  $id  The grant's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  GrantMethod|string  $method  How it was made.
      * @param  PersonSummary|null  $grantedBy  Who granted it; null where nobody on record did, as for an import, or the caller may not see that person's name.
      * @param  string|null  $grantedByIntegrationKeyId  The integration key that granted it, where a key did; null otherwise. Given only to a caller who may see integration keys.
@@ -25,6 +26,7 @@ final readonly class CertificationGrant
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public GrantMethod|string $method,
         public ?PersonSummary $grantedBy,
         public ?string $grantedByIntegrationKeyId,
@@ -45,6 +47,7 @@ final readonly class CertificationGrant
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             method: Decode::caseOrValue(GrantMethod::class, Decode::asString(Decode::field($data, 'method'))),
             grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
             grantedByIntegrationKeyId: ($data['grantedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['grantedByIntegrationKeyId'] ?? null),
@@ -64,6 +67,7 @@ final readonly class CertificationGrant
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['method'] = ($this->method instanceof GrantMethod ? $this->method->value : $this->method);
         $fields['grantedBy'] = $this->grantedBy === null ? null : $this->grantedBy->toArray();
         $fields['grantedByIntegrationKeyId'] = $this->grantedByIntegrationKeyId;

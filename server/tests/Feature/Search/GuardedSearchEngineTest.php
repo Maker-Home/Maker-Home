@@ -19,6 +19,7 @@ use App\Support\Search\SearchSettings;
 use App\Support\Search\SearchWeight;
 use App\Support\Search\SearchWritten;
 use App\Support\Settings\SettingChecks;
+use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Search\FakeSearchEngine;
 use Tests\Support\Search\FakeSearchEngineState;
@@ -63,7 +64,7 @@ final class GuardedSearchEngineTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $found);
         $this->assertSame(RefusalCode::Unavailable, $found->code);
         $this->assertSame(GuardedSearchEngine::NOT_WORKING, $found->message);
-        $this->assertSame([['level' => 'error', 'message' => 'The search engine failed a call', 'context' => ['call' => 'find', 'thrown' => \RuntimeException::class]]], $this->log->entries(), 'One error, by the call and the throw\'s class alone.');
+        $this->assertSame([['level' => 'error', 'message' => 'The search engine failed a call', 'context' => ['call' => 'find', 'thrown' => \RuntimeException::class]]], ApiTestCase::withoutTags($this->log->entries()), 'One error, by the call and the throw\'s class alone.');
     }
 
     public function test_a_throw_that_holds_the_words_and_the_key_puts_neither_in_the_log_nor_in_the_refusal(): void

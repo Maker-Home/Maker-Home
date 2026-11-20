@@ -15,6 +15,7 @@ final readonly class IdentityCheck
      * The fields, as the contract names them.
      *
      * @param  string  $id  The check's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  Whose document it was.
      * @param  IdentityDocumentType|string  $documentType  The type of document.
      * @param  PersonSummary|null  $checkedBy  Who looked at it; null where an integration key recorded it. Left out where the caller may not see their name.
@@ -23,6 +24,7 @@ final readonly class IdentityCheck
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $personId,
         public IdentityDocumentType|string $documentType,
         public ?PersonSummary $checkedBy,
@@ -41,6 +43,7 @@ final readonly class IdentityCheck
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             documentType: Decode::caseOrValue(IdentityDocumentType::class, Decode::asString(Decode::field($data, 'documentType'))),
             checkedBy: ($data['checkedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['checkedBy'] ?? null)),
@@ -58,6 +61,7 @@ final readonly class IdentityCheck
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['personId'] = $this->personId;
         $fields['documentType'] = ($this->documentType instanceof IdentityDocumentType ? $this->documentType->value : $this->documentType);
         $fields['checkedBy'] = $this->checkedBy === null ? null : $this->checkedBy->toArray();

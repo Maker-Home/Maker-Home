@@ -15,11 +15,13 @@ final readonly class SignatureRequestEvent
      * The fields, as the contract names them.
      *
      * @param  string  $id  The event's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title.
      * @param  \DateTimeImmutable  $startsAt  When the meeting the person waits at starts.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $title,
         public \DateTimeImmutable $startsAt,
     ) {}
@@ -35,6 +37,7 @@ final readonly class SignatureRequestEvent
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
         );
@@ -49,6 +52,7 @@ final readonly class SignatureRequestEvent
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['startsAt'] = Decode::moment($this->startsAt);
 

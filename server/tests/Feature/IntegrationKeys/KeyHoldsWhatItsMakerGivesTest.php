@@ -22,6 +22,7 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\Hooks\FixedHostResolver;
 
@@ -137,7 +138,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
             ['stated_address' => null, 'address_vouched_by' => 'none', 'vouching_integration_key_id' => null],
             ['stated_address' => null, 'address_vouched_by' => 'none', 'vouching_integration_key_id' => null],
             ['stated_address' => '198.51.100.77', 'address_vouched_by' => 'frontendKey', 'vouching_integration_key_id' => $frontend['id']],
-        ], $vouched);
+        ], ApiTestCase::withoutTags($vouched));
         $this->callOperation('POST', '/api/v1/frontendSignIns/passwords', null, [...$this->withKey($global['key']), ...$stated])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
     }

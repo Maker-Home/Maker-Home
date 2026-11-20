@@ -149,6 +149,6 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
      */
     private static function state(bool $setUp, bool $working, bool $rebuilding, array $groups): array
     {
-        return ['setUp' => $setUp, 'working' => $working, 'rebuilding' => $rebuilding, 'groups' => $groups];
+        return ['etag' => '"r168110e8dfc71424a58f7690babf160a"', 'setUp' => $setUp, 'working' => $working, 'rebuilding' => $rebuilding, 'groups' => $groups];
     }
 }

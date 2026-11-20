@@ -36,7 +36,7 @@ final class BlockAddressTest extends RateLimitsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'range', 'reason', 'blockedByPersonId', 'createdAt', 'endsAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'range', 'reason', 'blockedByPersonId', 'createdAt', 'endsAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('range', $network.'.0/24')
             ->assertJsonPath('reason', 'A burst of refused sign-ins.')
             ->assertJsonPath('blockedByPersonId', $adminId->value)

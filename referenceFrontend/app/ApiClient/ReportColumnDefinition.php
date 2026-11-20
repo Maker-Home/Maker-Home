@@ -15,6 +15,7 @@ final readonly class ReportColumnDefinition
      * The fields, as the contract names them.
      *
      * @param  string  $key  Its key, as a cell's `column` names it.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its heading.
      * @param  ReportColumnType|string  $type  What each cell holds.
      * @param  VisibilityClass|string|null  $visibility  The class of a person's field it shows: a cell is empty for a person on whom the caller does not see that class. Null for a column that shows nothing of a person.
@@ -22,6 +23,7 @@ final readonly class ReportColumnDefinition
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public string $title,
         public ReportColumnType|string $type,
         public VisibilityClass|string|null $visibility,
@@ -39,6 +41,7 @@ final readonly class ReportColumnDefinition
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             type: Decode::caseOrValue(ReportColumnType::class, Decode::asString(Decode::field($data, 'type'))),
             visibility: (Decode::field($data, 'visibility')) === null ? null : Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'visibility'))),
@@ -55,6 +58,7 @@ final readonly class ReportColumnDefinition
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['type'] = ($this->type instanceof ReportColumnType ? $this->type->value : $this->type);
         $fields['visibility'] = $this->visibility === null ? null : ($this->visibility instanceof VisibilityClass ? $this->visibility->value : $this->visibility);

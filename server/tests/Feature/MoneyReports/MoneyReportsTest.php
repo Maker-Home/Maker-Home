@@ -39,6 +39,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Tests\ApiTestCase;
 use Tests\Feature\Ledger\LedgerTestCase;
 
 /**
@@ -81,7 +82,7 @@ final class MoneyReportsTest extends LedgerTestCase
             'agedReceivables' => [Permission::MoneyInvoiceList, true, true],
             'refundsAndDisputes' => [Permission::MoneyPaymentList, true, false],
             'accountingExport' => [Permission::MoneyAccountingExport, true, false],
-        ], $found, 'What is owed by age reads every charging line ever raised, so it is heavy.');
+        ], ApiTestCase::withoutTags($found), 'What is owed by age reads every charging line ever raised, so it is heavy.');
     }
 
     public function test_the_accounting_file_shows_the_payment_companys_reference_under_the_class_the_payments_own_read_gives_it(): void
@@ -299,7 +300,7 @@ final class MoneyReportsTest extends LedgerTestCase
         ], $this->table(IncomeByTypeReport::class, $first, $second));
 
         $totals = $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $second));
-        $this->assertSame(['received' => [15000], 'refunded' => [5300], 'net' => [9700]], array_map(self::amounts(...), $totals), 'The payments, the refunds, and one less the other.');
+        $this->assertSame(['received' => [15000], 'refunded' => [5300], 'net' => [9700]], ApiTestCase::withoutTags(array_map(self::amounts(...), $totals)), 'The payments, the refunds, and one less the other.');
     }
 
     public function test_a_line_paid_in_parts_gives_each_tax_its_share_to_the_minor_unit(): void
@@ -340,7 +341,7 @@ final class MoneyReportsTest extends LedgerTestCase
             [null, null, null, null, self::TAX, '7%', 700, 234],
         ], $this->table(SalesTaxReport::class, $day, $day));
         $totals = array_map(self::amounts(...), $this->app->make(SalesTaxReport::class)->moneyTotals($this->periodQuery($day, $day)));
-        $this->assertSame(['sales' => [25000], 'salesRefunded' => [3336], 'taxCollected' => [1300], 'taxRefunded' => [234]], $totals);
+        $this->assertSame(['sales' => [25000], 'salesRefunded' => [3336], 'taxCollected' => [1300], 'taxRefunded' => [234]], ApiTestCase::withoutTags($totals));
         $income = array_map(self::amounts(...), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($day, $day)));
         $this->assertSame([26300 - 3570], $income['net'], 'Sales and tax less what went back are income by type\'s net: no credit was left.');
     }

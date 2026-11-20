@@ -15,6 +15,7 @@ final readonly class LegacySubscription
      * The fields, as the contract names them.
      *
      * @param  string  $id  The subscription's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The plugin whose payment company runs it.
      * @param  string|null  $companyReference  The payment company's own id for it; null until a notice of it gives one.
      * @param  string|null  $payerEmail  The payer's email address at the payment company; null where none is known.
@@ -37,6 +38,7 @@ final readonly class LegacySubscription
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $pluginId,
         public ?string $companyReference,
         public ?string $payerEmail,
@@ -69,6 +71,7 @@ final readonly class LegacySubscription
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             companyReference: (Decode::field($data, 'companyReference')) === null ? null : Decode::asString(Decode::field($data, 'companyReference')),
             payerEmail: (Decode::field($data, 'payerEmail')) === null ? null : Decode::asString(Decode::field($data, 'payerEmail')),
@@ -100,6 +103,7 @@ final readonly class LegacySubscription
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
         $fields['companyReference'] = $this->companyReference;
         $fields['payerEmail'] = $this->payerEmail;

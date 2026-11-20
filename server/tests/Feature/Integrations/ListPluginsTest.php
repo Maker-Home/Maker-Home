@@ -7,6 +7,7 @@ namespace Tests\Feature\Integrations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
+use Tests\ApiTestCase;
 
 /**
  * The operation listPlugins (docs/design.md INT-2, ADM-4, R575, SEC-6): every plugin whose folder is in
@@ -42,7 +43,7 @@ final class ListPluginsTest extends IntegrationsTestCase
             ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk', 'changeable' => true],
             ['key' => 'endpoint', 'type' => 'address', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
             ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-        ], $section['settings']);
+        ], ApiTestCase::withoutTags($section['settings']));
         $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $section['incomingWebhookAddress']);
         $tiny = $items->firstWhere('name', 'TinyEcho');
         $this->assertIsArray($tiny);

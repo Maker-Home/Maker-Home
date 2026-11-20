@@ -77,7 +77,7 @@ final class CheckoutSessionsTest extends TestCase
     {
         $this->checkouts->keep(self::kept('checkoutOne'));
         $this->checkouts->forget('checkoutOne');
-        $this->session->put(CheckoutSessions::SESSION, ['bad' => ['id' => 'bad', 'secret' => 7], 'worse' => 'text']);
+        $this->session->put(CheckoutSessions::SESSION, ['bad' => ['id' => 'bad', 'etag' => '"r772bb54821e933fb7e0af181f375ed49"', 'secret' => 7], 'worse' => 'text']);
 
         $this->assertNull($this->checkouts->find('checkoutOne'));
         $this->assertNull($this->checkouts->find('bad'));

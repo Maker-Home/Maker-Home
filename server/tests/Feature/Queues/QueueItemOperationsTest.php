@@ -21,6 +21,7 @@ use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 
 /**
  * The operations listQueueItems, takeQueueItem, releaseQueueItem and addQueueItemNote (docs/design.md
@@ -51,8 +52,8 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertArrayNotHasKey($grownUp->public_id, $withMinor);
         $item = $withMinor[$minor->public_id];
         $this->assertSame('guardianMissing', $item['queueKey']);
-        $this->assertSame(['type' => 'person', 'id' => $minor->public_id], $item['record']);
-        $this->assertSame(['id' => $minor->public_id, 'name' => $minor->display_name], $item['person'], 'An item that is given names its person.');
+        $this->assertSame(['type' => 'person', 'id' => $minor->public_id], ApiTestCase::withoutTags($item['record']));
+        $this->assertSame(['id' => $minor->public_id, 'name' => $minor->display_name], ApiTestCase::withoutTags($item['person']), 'An item that is given names its person.');
         $this->assertNull($item['takenBy']);
         $this->assertSame([], $item['notes']);
         $this->assertArrayNotHasKey($minor->public_id, $withGuardian);

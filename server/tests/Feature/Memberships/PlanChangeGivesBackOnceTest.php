@@ -50,6 +50,7 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
+use Tests\ApiTestCase;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Memberships\ShownPlanChange;
@@ -96,7 +97,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
 
             $whole = $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2500, 'The whole term.', ActedBy::system());
             $this->assertInstanceOf(Refusal::class, $whole);
-            $this->assertSame([RefusalCode::NothingOwed, ['amount' => 'At most '.(2500 - $credited).'.']], [$whole->code, $whole->fields], "A void of the whole term's line is refused with what is left, for {$way}.");
+            $this->assertSame([RefusalCode::NothingOwed, ['amount' => 'At most '.(2500 - $credited).'.']], ApiTestCase::withoutTags([$whole->code, $whole->fields]), "A void of the whole term's line is refused with what is left, for {$way}.");
             $this->assertStringContainsString('a later line gave back', $whole->message);
             $orders = $this->app->make(RefundOrders::class);
             $order = $orders->order($term['payment'], new Money(2500, self::CURRENCY), null, 'The whole term.', ActedBy::person($term['admin']));

@@ -32,6 +32,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
@@ -227,7 +228,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame($admin->public_id, $read->actor_person_id);
         $changes = json_decode((string) $read->changes, true);
         $this->assertIsArray($changes);
-        $this->assertSame([['field' => 'included', 'after' => 'messages,agreements,identityChecks']], array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes));
+        $this->assertSame([['field' => 'included', 'after' => 'messages,agreements,identityChecks']], ApiTestCase::withoutTags(array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes)));
     }
 
     public function test_a_call_with_both_includes_counts_once_against_the_limit(): void

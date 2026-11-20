@@ -14,6 +14,7 @@ final readonly class Migration
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The migration's name, its file name without the extension.
      * @param  MigrationState|string  $state  Whether it has applied or waits.
      * @param  int|null  $upgrade  The number of the upgrade that applied it; null while it waits.
@@ -23,6 +24,7 @@ final readonly class Migration
      * @param  list<MigrationStep>  $steps  Its deferred steps in order, then its cleanup; empty where it has none.
      */
     public function __construct(
+        public string $etag,
         public string $name,
         public MigrationState|string $state,
         public ?int $upgrade,
@@ -42,6 +44,7 @@ final readonly class Migration
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             state: Decode::caseOrValue(MigrationState::class, Decode::asString(Decode::field($data, 'state'))),
             upgrade: (Decode::field($data, 'upgrade')) === null ? null : Decode::asInt(Decode::field($data, 'upgrade')),
@@ -60,6 +63,7 @@ final readonly class Migration
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['state'] = ($this->state instanceof MigrationState ? $this->state->value : $this->state);
         $fields['upgrade'] = $this->upgrade;

@@ -17,6 +17,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Includes\Included;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Feature\People\PeopleOperationsTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Includes\RecordPermissionsByKey;
@@ -136,7 +137,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
         $this->assertSame([
             ['level' => 'error', 'message' => 'An include failed and is left out', 'context' => ['include' => 'first', 'fault' => \RuntimeException::class]],
             ['level' => 'error', 'message' => 'An include failed and is left out', 'context' => ['include' => 'second', 'fault' => 'App\Support\Refusal:notFound']],
-        ], $this->log->entries());
+        ], ApiTestCase::withoutTags($this->log->entries()));
         $this->assertStringNotContainsString('secret', (string) json_encode($this->log->entries()));
     }
 

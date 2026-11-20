@@ -14,12 +14,14 @@ final readonly class BillingUpcomingRenewal
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $dueOn  The day it falls due, `Y-m-d`.
      * @param  PersonSummary|null  $payer  Who pays, named whole; null where the caller may not be given that person.
      * @param  list<BillingDueThing>  $things  What falls due, in the order it would be invoiced.
      * @param  Money  $listTotal  What it comes to at list price, before any discount or tax: a held renewal is left out, since it will not be invoiced on the day while it is held.
      */
     public function __construct(
+        public string $etag,
         public string $dueOn,
         public ?PersonSummary $payer,
         public array $things,
@@ -36,6 +38,7 @@ final readonly class BillingUpcomingRenewal
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             dueOn: Decode::asString(Decode::field($data, 'dueOn')),
             payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             things: array_map(static fn (mixed $item): BillingDueThing => BillingDueThing::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'things'))),
@@ -51,6 +54,7 @@ final readonly class BillingUpcomingRenewal
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['dueOn'] = $this->dueOn;
         $fields['payer'] = $this->payer === null ? null : $this->payer->toArray();
         $fields['things'] = array_map(static fn (BillingDueThing $item): array => $item->toArray(), $this->things);

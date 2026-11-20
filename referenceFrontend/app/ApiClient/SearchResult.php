@@ -15,12 +15,14 @@ final readonly class SearchResult
      * The fields, as the contract names them.
      *
      * @param  string  $id  The record's id, as its own operation takes it.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  MarkedText  $title  What names the record.
      * @param  MarkedText|null  $detail  A short detail beside it; null where there is none.
      * @param  bool  $past  Whether the record is past: canceled, over, retired, voided, refunded, revoked or off. A client draws it greyed.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public MarkedText $title,
         public ?MarkedText $detail,
         public bool $past,
@@ -37,6 +39,7 @@ final readonly class SearchResult
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             title: MarkedText::fromArray(Decode::asObject(Decode::field($data, 'title'))),
             detail: (Decode::field($data, 'detail')) === null ? null : MarkedText::fromArray(Decode::asObject(Decode::field($data, 'detail'))),
             past: Decode::asBool(Decode::field($data, 'past')),
@@ -52,6 +55,7 @@ final readonly class SearchResult
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['title'] = $this->title->toArray();
         $fields['detail'] = $this->detail === null ? null : $this->detail->toArray();
         $fields['past'] = $this->past;

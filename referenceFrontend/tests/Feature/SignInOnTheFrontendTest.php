@@ -327,6 +327,7 @@ final class SignInOnTheFrontendTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
         $this->api->answer('GET', self::CURRENT_TOKEN, 200, [
+            'etag' => '"ra66878937808b105b9989496b97ae93f"',
             'personId' => 'PersonId00000000000001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'SignInSessionId0000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,
@@ -415,7 +416,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->overHttp();
         Http::fake([
             self::TOKEN_ADDRESS => Http::response(['error' => 'slow_down', 'error_description' => 'Too many calls.'], 429, ['Retry-After' => '30']),
-            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+            'https://api.mh.test/api/v1/health' => Http::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]),
         ]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
         $this->app->make('session.store')->start();
@@ -432,7 +433,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->overHttp();
         Http::fake([
             self::TOKEN_ADDRESS => Http::response(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401),
-            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+            'https://api.mh.test/api/v1/health' => Http::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]),
         ]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
         $this->app->make('session.store')->start();
@@ -465,7 +466,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->overHttp();
         Http::fake([
             self::TOKEN_ADDRESS => Http::response(['error' => 'slow_down', 'error_description' => 'Too many calls.'], 429, ['Retry-After' => '30']),
-            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+            'https://api.mh.test/api/v1/health' => Http::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]),
         ]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
         $this->app->make('session.store')->start();
@@ -491,7 +492,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->overHttp();
         Http::fake([
             self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'newToken', 'refresh_token' => 'newRenewal']),
-            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+            'https://api.mh.test/api/v1/health' => Http::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]),
         ]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
         $this->app->make('session.store')->start();
@@ -662,7 +663,7 @@ final class SignInOnTheFrontendTest extends TestCase
     {
         Http::fake([
             self::TOKEN_ADDRESS => Http::sequence()->push(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'newToken', 'refresh_token' => 'newRenewal']),
-            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+            'https://api.mh.test/api/v1/health' => Http::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []]),
         ]);
         Route::middleware('web')->get('/callsTheApi', function (): string {
             $this->app->make(ApiClient::class)->readHealth();

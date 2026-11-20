@@ -14,12 +14,14 @@ final readonly class CheckoutState
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CheckoutGuardState|string  $state  Open, asking a challenge first, or paused.
      * @param  CheckoutChallenge|null  $challenge  The challenge to show, while one is asked; null otherwise.
      * @param  \DateTimeImmutable|null  $pausedAt  When the pause that holds began; null when none holds, as when checkout is paused only because no challenge can be shown.
      * @param  CheckoutGuardPauseCause|string|null  $pauseCause  What made the pause that holds; null when none holds.
      */
     public function __construct(
+        public string $etag,
         public CheckoutGuardState|string $state,
         public ?CheckoutChallenge $challenge,
         public ?\DateTimeImmutable $pausedAt,
@@ -36,6 +38,7 @@ final readonly class CheckoutState
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             state: Decode::caseOrValue(CheckoutGuardState::class, Decode::asString(Decode::field($data, 'state'))),
             challenge: (Decode::field($data, 'challenge')) === null ? null : CheckoutChallenge::fromArray(Decode::asObject(Decode::field($data, 'challenge'))),
             pausedAt: (Decode::field($data, 'pausedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'pausedAt')),
@@ -51,6 +54,7 @@ final readonly class CheckoutState
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['state'] = ($this->state instanceof CheckoutGuardState ? $this->state->value : $this->state);
         $fields['challenge'] = $this->challenge === null ? null : $this->challenge->toArray();
         $fields['pausedAt'] = $this->pausedAt === null ? null : Decode::moment($this->pausedAt);

@@ -47,8 +47,9 @@ final class PlanPeopleTest extends PortalTestCase
         return [
             'people' => [['person' => A::personSummary('child', 'Robin Example'), 'ageBand' => 0, 'state' => 'linkSent']],
             'invitations' => [[
-                'id' => A::id('invitation'), 'membershipId' => A::id('membershipgood'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
-                'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
+                'id' => A::id('invitation'),
+                'etag' => '"r646847659376ac9947621919115813fe"', 'membershipId' => A::id('membershipgood'), 'legalName' => 'Sam Example', 'email' => 'sam@example.org',
+                'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'etag' => '"r346b4022060fd0a6901673e27f2d5927"', 'name' => 'Family'],
                 'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => null,
             ]],
         ] + self::membershipAnswer('good', 'Family');
@@ -61,7 +62,7 @@ final class PlanPeopleTest extends PortalTestCase
      */
     private static function plan(): array
     {
-        return ['id' => A::id('plan'), 'name' => 'Family', 'price' => ['amount' => 6000, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 4,
+        return ['id' => A::id('plan'), 'etag' => '"r346b4022060fd0a6901673e27f2d5927"', 'name' => 'Family', 'price' => ['amount' => 6000, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 4,
             'gracePeriodSeconds' => 604800, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 

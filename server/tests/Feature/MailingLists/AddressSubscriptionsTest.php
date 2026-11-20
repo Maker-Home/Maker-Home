@@ -37,7 +37,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
 
         $read = $this->callOperation('GET', '/api/v1/addressSubscriptions', headers: $token)->assertStatus(200);
         $read->assertJsonPath('address', $address->address);
-        $this->assertSame(['address', 'unsubscribedFromEveryList', 'lists'], array_keys((array) $read->json()));
+        $this->assertSame(['etag', 'address', 'unsubscribedFromEveryList', 'lists'], array_keys((array) $read->json()));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/listSubscriptions', headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');

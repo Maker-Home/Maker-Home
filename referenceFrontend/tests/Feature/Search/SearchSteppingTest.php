@@ -58,7 +58,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_persons_page_opened_from_a_search_steps_to_the_neighbors_the_server_answers_and_draws_no_place(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'name' => 'Before Sample'], ['id' => self::ME, 'name' => 'After Sample']));
+        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'etag' => '"rc62850491e201d1bae5fc8980c18eebf"', 'name' => 'Before Sample'], ['id' => self::ME, 'etag' => '"r0567f60752e525b4d654564251238925"', 'name' => 'After Sample']));
 
         $html = (string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=3')->assertOk()->getContent();
 
@@ -87,7 +87,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_result_no_longer_among_the_lines_says_so_and_next_keeps_its_place(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'name' => 'Before Sample'], ['id' => self::ME, 'name' => 'After Sample'], false));
+        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'etag' => '"rc62850491e201d1bae5fc8980c18eebf"', 'name' => 'Before Sample'], ['id' => self::ME, 'etag' => '"r0567f60752e525b4d654564251238925"', 'name' => 'After Sample'], false));
 
         $steps = self::stepping((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=3')->assertOk()->getContent());
 
@@ -162,7 +162,7 @@ final class SearchSteppingTest extends AdminTestCase
      */
     private static function neighbors(?array $previous, ?array $next, bool $inList = true): array
     {
-        return ['previous' => $previous, 'next' => $next, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => $inList];
+        return ['etag' => '"r1c14bd9724288648b5d8c1ff5cc0cd45"', 'previous' => $previous, 'next' => $next, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => $inList];
     }
 
     /**

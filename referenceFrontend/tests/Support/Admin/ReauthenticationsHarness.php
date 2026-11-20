@@ -132,7 +132,7 @@ final class ReauthenticationsHarness
      */
     public static function begun(string $id = self::REAUTHENTICATION_ID, ?int $expiresAt = null, array $ways = ['authenticatorCode', 'recoveryCode']): string
     {
-        return (string) json_encode(['id' => $id, 'action' => 'Do the sample action.', 'records' => ['Sample record'], 'ways' => $ways, 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', $expiresAt ?? time() + 300)]);
+        return (string) json_encode(['id' => $id, 'etag' => '"r7404846c6f4fc944c9878e7fa372c742"', 'action' => 'Do the sample action.', 'records' => ['Sample record'], 'ways' => $ways, 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', $expiresAt ?? time() + 300)]);
     }
 
     /**
@@ -150,6 +150,6 @@ final class ReauthenticationsHarness
      */
     public static function token(): string
     {
-        return (string) json_encode(['personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false]);
+        return (string) json_encode(['etag' => '"r51a426dca66dfeaebeb0b1781f972539"', 'personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false]);
     }
 }

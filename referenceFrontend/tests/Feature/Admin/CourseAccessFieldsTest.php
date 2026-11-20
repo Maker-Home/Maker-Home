@@ -52,7 +52,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
-        $access = ['areas' => [['id' => A::id('shop'), 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'name' => 'Laser cutter'], 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false];
+        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser cutter'], 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
@@ -101,7 +101,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     public function test_an_admin_who_may_not_see_areas_or_tools_has_both_lists_disabled_with_their_places_kept(): void
     {
         $this->manageCourses();
-        $access = ['areas' => [['id' => A::id('shop'), 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true];
+        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
@@ -148,7 +148,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
      */
     private static function course(array $fields = []): array
     {
-        return [...[
+        return ['etag' => '"r3af261c0f037f7fb8e0a16e7b56638c0"', ...[
             'id' => self::COURSE,
             'name' => 'Safety class one',
             'description' => '',

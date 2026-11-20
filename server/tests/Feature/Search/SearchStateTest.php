@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Jobs\Search\RebuildSearch;
 use App\Services\Search\SearchCopy;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * How search stands, and ordering the copy rebuilt, for an admin (docs/design.md ADM-13, R602): the read
@@ -33,7 +34,7 @@ final class SearchStateTest extends SearchTestCase
         $this->assertSame(['setUp' => true, 'working' => true, 'rebuilding' => false, 'groups' => [
             ['group' => 'people', 'records' => 3, 'documents' => 2],
             ['group' => 'events', 'records' => 1, 'documents' => 1],
-        ]], $state->json());
+        ]], ApiTestCase::withoutTags($state->json()));
         $this->assertSame('no-store', $state->headers->get('Cache-Control'));
     }
 
@@ -46,9 +47,9 @@ final class SearchStateTest extends SearchTestCase
         $this->engine->breakDown();
         $down = $this->callOperation('GET', '/api/v1/searchState', null, $admin)->assertStatus(200);
 
-        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => 0], ['group' => 'events', 'records' => 0, 'documents' => 0]], $unmade->json('groups'));
+        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => 0], ['group' => 'events', 'records' => 0, 'documents' => 0]], ApiTestCase::withoutTags($unmade->json('groups')));
         $this->assertSame([true, false], [$down->json('setUp'), $down->json('working')]);
-        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => null], ['group' => 'events', 'records' => 0, 'documents' => null]], $down->json('groups'), 'A down engine says no documents.');
+        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => null], ['group' => 'events', 'records' => 0, 'documents' => null]], ApiTestCase::withoutTags($down->json('groups')), 'A down engine says no documents.');
     }
 
     public function test_where_search_is_not_set_up_the_state_says_so_and_a_rebuild_is_refused_and_nothing_is_pushed(): void

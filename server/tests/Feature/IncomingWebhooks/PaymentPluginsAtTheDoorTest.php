@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Plugins\AffiniPay\Tests\AffiniPayHarness;
 use Plugins\PayPal\Tests\PayPalHarness;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 
 /**
  * The payment plugins' calls nobody has proven, through the real door (docs/design.md SEC-26, OPS-13,
@@ -58,7 +59,7 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
         $this->assertSame([['waiting', false, true], ['waiting', false, true]], array_map(static fn (\stdClass $row): array => [$row->state, (bool) $row->proven, (bool) $row->counted], $rows), 'Each is stored to be asked back, and counted against its address as it is stored.');
         $this->assertSame(
             [['id' => 'evt_cardlike', 'type' => 'transaction.completed'], ['id' => 'evt_too_large', 'type' => 'transaction.completed']],
-            array_map(fn (\stdClass $row): mixed => json_decode((string) $this->keptBody($row), true), $rows),
+            ApiTestCase::withoutTags(array_map(fn (\stdClass $row): mixed => json_decode((string) $this->keptBody($row), true), $rows)),
             'Nothing of a stranger\'s event is kept but its id and type.',
         );
         $this->assertStringNotContainsString('4242424242424242', (string) json_encode($rows));

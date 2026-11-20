@@ -23,7 +23,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, [...self::course(self::COURSE, 'Sample course'), 'materialsFee' => ['amount' => 1250, 'currency' => 'USD'], 'seats' => null, 'nonmemberPrice' => null]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'materialsFee' => ['amount' => 1250, 'currency' => 'USD'], 'seats' => null, 'nonmemberPrice' => null]);
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit');
 
@@ -54,7 +54,7 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_schedule_a_class_shows_the_courses_facts_prices_and_seats_read_only_and_asks_none_of_them(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, [...self::course(self::COURSE, 'Sample course'), 'description' => "What the course teaches.\n", 'categories' => [['id' => self::CATEGORY, 'name' => 'Sample category']]]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'description' => "What the course teaches.\n", 'categories' => [['id' => self::CATEGORY, 'etag' => '"r2a5c3bc58f0d08a33370f33289c032d8"', 'name' => 'Sample category']]]);
         $this->scriptChoices();
 
         $page = $this->get('/admin/events/new?course='.self::COURSE);

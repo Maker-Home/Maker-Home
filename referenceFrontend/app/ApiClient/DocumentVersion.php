@@ -14,6 +14,7 @@ final readonly class DocumentVersion
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $documentId  The document's id.
      * @param  int  $number  Its number, from 1, one more than the version before.
      * @param  string  $title  The title it gave the document.
@@ -26,6 +27,7 @@ final readonly class DocumentVersion
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      */
     public function __construct(
+        public string $etag,
         public string $documentId,
         public int $number,
         public string $title,
@@ -48,6 +50,7 @@ final readonly class DocumentVersion
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             documentId: Decode::asString(Decode::field($data, 'documentId')),
             number: Decode::asInt(Decode::field($data, 'number')),
             title: Decode::asString(Decode::field($data, 'title')),
@@ -69,6 +72,7 @@ final readonly class DocumentVersion
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['documentId'] = $this->documentId;
         $fields['number'] = $this->number;
         $fields['title'] = $this->title;

@@ -202,6 +202,7 @@ final class PasskeysTest extends PortalTestCase
     private function scriptFactors(array $passkeys): void
     {
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, [
+            'etag' => '"r78a795859c6e7d5e77c370c8b73f6553"',
             'authenticators' => [],
             'passkeys' => $passkeys,
             'unusedRecoveryCodes' => $passkeys === [] ? 0 : 10,
@@ -220,7 +221,7 @@ final class PasskeysTest extends PortalTestCase
      */
     private static function passkey(string $word, string $name, string $origin, bool $worksHere): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'origin' => $origin, 'worksHere' => $worksHere, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
+        return ['id' => A::id($word), 'etag' => '"r985048d42afe19020b15682a3f8448e6"', 'name' => $name, 'origin' => $origin, 'worksHere' => $worksHere, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
     }
 
     /**

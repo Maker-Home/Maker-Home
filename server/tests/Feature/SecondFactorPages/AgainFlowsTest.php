@@ -20,6 +20,7 @@ use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Http\Request;
+use Tests\ApiTestCase;
 use Tests\Support\Events\ClassTaught;
 
 /**
@@ -131,7 +132,7 @@ final class AgainFlowsTest extends FlowsTestCase
             $this->assertSame(SecondFactorAgainState::Ask, $begun->state);
             $this->assertSame([AuthenticationWay::Password], $begun->ways);
             $this->assertSame(RefusalCode::Malformed, $wrong->refusal?->code);
-            $this->assertSame(['password' => 'That is not your password.'], $wrong->refusal->fields);
+            $this->assertSame(['password' => 'That is not your password.'], ApiTestCase::withoutTags($wrong->refusal->fields));
             $this->assertTrue($given->given);
             $renewed = $this->stored($session)->provenAt(SignInFactor::DevelopmentSignIn);
             $this->assertNotNull($renewed);

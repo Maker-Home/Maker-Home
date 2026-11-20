@@ -312,7 +312,7 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_the_persons_page_steps_through_the_list_with_the_same_filters_and_order_and_shows_its_place_and_the_way_back(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(['id' => self::THIRD, 'name' => 'Before Sample'], null, 12, 143));
+        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'Before Sample'], null, 12, 143));
         $from = '/admin/people?standing=lapsed&sort=-displayName&cursor=pageTwo';
 
         $page = $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($from))->assertOk();
@@ -330,8 +330,8 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_past_the_counts_limit_the_place_says_more_than_and_a_person_no_longer_in_the_list_says_so(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'name' => 'After Sample'], 7, 10000, true));
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'name' => 'After Sample'], 3, 9, false, false));
+        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'After Sample'], 7, 10000, true));
+        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'After Sample'], 3, 9, false, false));
 
         $many = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople')->getContent();
         $gone = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople%3Fsuspended%3Dno')->getContent();
@@ -423,7 +423,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private static function neighbors(?array $previous, ?array $next, int $place, int $total, bool $more = false, bool $inList = true): array
     {
-        return ['previous' => $previous, 'next' => $next, 'place' => $place, 'total' => $total, 'totalIsMore' => $more, 'inList' => $inList];
+        return ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => $previous, 'next' => $next, 'place' => $place, 'total' => $total, 'totalIsMore' => $more, 'inList' => $inList];
     }
 
     /**

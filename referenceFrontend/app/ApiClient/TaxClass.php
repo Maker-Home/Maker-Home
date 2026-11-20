@@ -15,6 +15,7 @@ final readonly class TaxClass
      * The fields, as the contract names them.
      *
      * @param  string  $key  The key it is named by.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name.
      * @param  bool  $taxed  Whether the lines in it are taxed.
      * @param  string|null  $advisedBy  On whose advice it was set; null where nobody's was given.
@@ -23,6 +24,7 @@ final readonly class TaxClass
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public string $name,
         public bool $taxed,
         public ?string $advisedBy,
@@ -41,6 +43,7 @@ final readonly class TaxClass
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             taxed: Decode::asBool(Decode::field($data, 'taxed')),
             advisedBy: (Decode::field($data, 'advisedBy')) === null ? null : Decode::asString(Decode::field($data, 'advisedBy')),
@@ -58,6 +61,7 @@ final readonly class TaxClass
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['taxed'] = $this->taxed;
         $fields['advisedBy'] = $this->advisedBy;

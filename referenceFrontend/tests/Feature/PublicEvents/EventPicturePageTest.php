@@ -54,7 +54,7 @@ final class EventPicturePageTest extends PortalTestCase
      */
     private static function forMembers(): array
     {
-        return [...self::openNight(true), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]]];
+        return ['etag' => '"r4f185399d15e262846057410bb924e57"', ...self::openNight(true), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]]];
     }
 
     public function test_the_events_page_draws_the_picture_under_its_title_with_its_open_graph_tags(): void
@@ -77,9 +77,10 @@ final class EventPicturePageTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.A::id('openNight'), 200, self::openNight(false));
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $this->api->answer('GET', '/api/v1/events/'.A::id('members'), 200, [
-            'id' => A::id('members'), 'title' => 'Members night',
+            'id' => A::id('members'),
+            'etag' => '"rc37b0703050106ea07c80b55affac81e"', 'title' => 'Members night',
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'meetings' => [['id' => A::id('meeting'), 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
+            'meetings' => [['id' => A::id('meeting'), 'etag' => '"r7f80c1291bb206a6b2958258800607a2"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
             'whole' => false, 'forWhom' => 'This is for members.',
         ]);
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));

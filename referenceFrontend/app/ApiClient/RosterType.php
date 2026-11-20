@@ -15,10 +15,12 @@ final readonly class RosterType
      * The fields, as the contract names them.
      *
      * @param  string  $key  The key a course stores, 1 to 64 letters and digits.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What a person reads, as "Standard roster".
      */
     public function __construct(
         public string $key,
+        public string $etag,
         public string $name,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class RosterType
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
         );
     }
@@ -46,6 +49,7 @@ final readonly class RosterType
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
 
         return $fields;

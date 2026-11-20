@@ -46,7 +46,7 @@ final class AnswerSchemaCheckTest extends TestCase
         $sketch['dueOn'] = CarbonImmutable::now()->format('Y').'-02-30';
         $sketch['type'] = 'lost';
         $sketch['tags'][0]['extra'] = true;
-        $sketch['owner'] = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person', 'email' => 'not an address'];
+        $sketch['owner'] = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'name' => 'Example Person', 'email' => 'not an address'];
 
         $this->assertSame([
             'body: has no title',
@@ -132,8 +132,8 @@ final class AnswerSchemaCheckTest extends TestCase
     private function sketch(): array
     {
         return [
-            'id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'title' => 'Title', 'note' => null, 'type' => 'draft', 'createdAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'),
-            'dueOn' => CarbonImmutable::now()->toDateString(), 'tags' => [['label' => 'one', 'weight' => 1]], 'labels' => ['a'], 'owner' => null, 'views' => 0,
+            'id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'title' => 'Title', 'note' => null, 'type' => 'draft', 'createdAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'),
+            'dueOn' => CarbonImmutable::now()->toDateString(), 'tags' => [['etag' => '"r0123456789abcdef0123456789abcdef"', 'label' => 'one', 'weight' => 1]], 'labels' => ['a'], 'owner' => null, 'views' => 0,
             'ratio' => 1.0, 'shared' => false, 'parentId' => null, 'counts' => ['hall' => 2], 'extras' => ['any' => ['thing']], 'setting' => 0.5,
         ];
     }

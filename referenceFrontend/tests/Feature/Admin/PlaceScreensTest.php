@@ -30,9 +30,9 @@ final class PlaceScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.outOfService.mark']);
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([
-            self::tool('laser', 'Laser cutter', area: ['id' => A::id('room'), 'name' => 'Wood room']),
+            self::tool('laser', 'Laser cutter', area: ['id' => A::id('room'), 'etag' => '"rad38e41605690354a151393a0970d92f"', 'name' => 'Wood room']),
             ['inService' => false, 'outOfServiceReason' => 'Blade being replaced', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Table saw'),
-            ['inService' => false, 'outOfServiceReason' => 'Dust collector off', 'outOfServiceSince' => self::moment(), 'outOfServiceInheritedFrom' => ['id' => A::id('wood'), 'name' => 'Wood shop']] + self::tool('planer', 'Planer'),
+            ['inService' => false, 'outOfServiceReason' => 'Dust collector off', 'outOfServiceSince' => self::moment(), 'outOfServiceInheritedFrom' => ['id' => A::id('wood'), 'etag' => '"r1825b69abd6c32e96d5fe87cd2786a82"', 'name' => 'Wood shop']] + self::tool('planer', 'Planer'),
             ['retiredAt' => self::moment()] + self::tool('old', 'Old drill'),
         ]));
 
@@ -77,15 +77,15 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.area.view', 'access.area.manage', 'access.outOfService.mark', 'system.role.view']);
         $address = ['lines' => ['1 Main Street'], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00001', 'country' => 'US'];
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([
-            self::area('room', 'Wood room', parent: 'wood', address: $address, addressFrom: ['id' => A::id('main'), 'name' => 'Main building'], markFrom: ['id' => A::id('wood'), 'name' => 'Wood shop']),
-            ['inService' => false, 'outOfServiceReason' => 'Dust collector off', 'outOfServiceSince' => self::moment()] + self::area('wood', 'Wood shop', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'name' => 'Main building']),
+            self::area('room', 'Wood room', parent: 'wood', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building'], markFrom: ['id' => A::id('wood'), 'etag' => '"r1825b69abd6c32e96d5fe87cd2786a82"', 'name' => 'Wood shop']),
+            ['inService' => false, 'outOfServiceReason' => 'Dust collector off', 'outOfServiceSince' => self::moment()] + self::area('wood', 'Wood shop', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building']),
             self::area('main', 'Main building', address: $address),
-            self::area('class', 'Classroom', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'name' => 'Main building']),
+            self::area('class', 'Classroom', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building']),
             self::area('shed', 'Shed'),
         ]));
         $this->api->answer('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('wood')]]],
-            ['person' => A::personSummary('ada', 'Ada Admin'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
+            ['etag' => '"r1c1fcee11929c9928e3f0cfd69804305"', 'person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('wood')]]],
+            ['etag' => '"r6aad85f178c74ece10fb0f94b1ceea3e"', 'person' => A::personSummary('ada', 'Ada Admin'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
 
         $page = $this->get('/admin/areas');
@@ -109,12 +109,12 @@ final class PlaceScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'access.tool.view', 'access.hardware.view', 'access.outOfService.mark', 'system.role.view']);
         $id = A::id('wood');
-        $wood = ['inService' => false, 'outOfServiceReason' => 'Power cut', 'outOfServiceSince' => self::moment(), 'outOfServiceInheritedFrom' => ['id' => A::id('main'), 'name' => 'Main building'], 'hardware' => []] + self::area('wood', 'Wood shop', parent: 'main');
+        $wood = ['inService' => false, 'outOfServiceReason' => 'Power cut', 'outOfServiceSince' => self::moment(), 'outOfServiceInheritedFrom' => ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building'], 'hardware' => []] + self::area('wood', 'Wood shop', parent: 'main');
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, $wood);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main'), self::area('room', 'Wood room', parent: 'wood'), self::area('bench', 'Bench', parent: 'room')]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Table saw', area: ['id' => $id, 'name' => 'Wood shop']), self::tool('planer', 'Planer', area: ['id' => A::id('room'), 'name' => 'Wood room'])]));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Table saw', area: ['id' => $id, 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop']), self::tool('planer', 'Planer', area: ['id' => A::id('room'), 'etag' => '"rad38e41605690354a151393a0970d92f"', 'name' => 'Wood room'])]));
         $this->api->answer('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([
-            ['person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('main')]]],
+            ['etag' => '"r1c1fcee11929c9928e3f0cfd69804305"', 'person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('main')]]],
         ]));
 
         $page = $this->get('/admin/areas/'.$id);
@@ -170,7 +170,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_the_pages_of_tools_and_areas_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
-        $tool = ['hardware' => [], 'requirements' => [['certification' => ['id' => A::id('cert'), 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + self::tool('laser', 'Laser cutter');
+        $tool = ['hardware' => [], 'requirements' => [['certification' => ['id' => A::id('cert'), 'etag' => '"ra322dfb8d2fbc8bf3239903efd153e92"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + self::tool('laser', 'Laser cutter');
         $areas = A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main')]);
         $script = function () use ($tool, $areas): void {
             $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
@@ -363,8 +363,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('front');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['location' => ['type' => 'area', 'id' => A::id('door'), 'name' => 'Main building']] + self::piece('front', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter', ['id' => A::id('door'), 'name' => 'Main building'])]));
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['location' => ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Main building']] + self::piece('front', 'Door reader'));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter', ['id' => A::id('door'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Main building'])]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('door', 'Main building')]));
 
         $form = $this->get('/admin/hardware/'.$id.'/location');
@@ -372,7 +372,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', '<label class="form-label" for="moveLocation">Location</label>', 'None', 'Main building</option>', "\u{00A0}\u{00A0}\u{00A0}Laser cutter (tool)</option>"], false);
         $form->assertSee('value="area:'.A::id('door').'" selected', false);
-        $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
+        $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
         $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser')], 'setHardwareLocation', ['hardwareId' => $id])
             ->assertRedirect('/admin/hardware');
         $this->assertSame(['type' => 'tool', 'id' => A::id('laser')], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location')[1]['body']);
@@ -384,7 +384,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
     public function test_the_hardware_page_says_a_piece_is_out_of_service_with_the_reason(): void
     {
         $this->signInHolding(['access.hardware.view']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'tool', 'id' => A::id('laser'), 'name' => 'Laser cutter'], 'inService' => false, 'outOfServiceReason' => 'Lens cracked'] + self::piece('front', 'Laser reader')]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter'], 'inService' => false, 'outOfServiceReason' => 'Lens cracked'] + self::piece('front', 'Laser reader')]));
 
         $page = $this->get('/admin/hardware');
 
@@ -402,7 +402,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
     public static function tool(string $word, string $name, ?array $area = null): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'area' => $area, 'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'outOfServiceInheritedFrom' => null,
+            'id' => A::id($word),
+            'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'area' => $area, 'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'outOfServiceInheritedFrom' => null,
             'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }
@@ -421,7 +422,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
     public static function area(string $word, string $name, ?string $parent = null, ?array $address = null, ?array $addressFrom = null, ?array $markFrom = null): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'parent' => $parent === null ? null : ['id' => A::id($parent), 'name' => ucfirst($parent)],
+            'id' => A::id($word),
+            'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'parent' => $parent === null ? null : ['id' => A::id($parent), 'etag' => '"ra47cf0e5b40af1b21ea8e9848e598129"', 'name' => ucfirst($parent)],
             'address' => $address, 'addressInheritedFrom' => $addressFrom,
             'inService' => $markFrom === null, 'outOfServiceReason' => $markFrom === null ? null : 'Dust collector off', 'outOfServiceSince' => $markFrom === null ? null : self::moment(), 'outOfServiceInheritedFrom' => $markFrom,
             'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
@@ -470,7 +472,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
     private static function piece(string $word, string $name): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => self::moment(), 'type' => 'reader', 'credentialTypes' => ['printedCode', 'badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
+            'id' => A::id($word),
+            'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => self::moment(), 'type' => 'reader', 'credentialTypes' => ['printedCode', 'badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
             'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'key' => null, 'addedBy' => null,
         ];

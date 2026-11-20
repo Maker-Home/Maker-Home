@@ -30,6 +30,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use Tests\ApiTestCase;
 use Tests\Support\Backups\SlowBackupDestination;
 use Tests\Support\FakeActorContext;
 
@@ -70,7 +71,7 @@ final class BackupScheduleTest extends BackupsTestCase
             ['type' => 'backup', 'contents' => 'auditTrail', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['type' => 'backup', 'contents' => 'storedFiles', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['type' => 'restoreTest', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
-        ], $made);
+        ], ApiTestCase::withoutTags($made));
         $this->assertTrue($this->log->has('error', 'The last good backup is older than the setting allows'));
     }
 

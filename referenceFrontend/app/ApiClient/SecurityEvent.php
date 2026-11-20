@@ -15,6 +15,7 @@ final readonly class SecurityEvent
      * The fields, as the contract names them.
      *
      * @param  string  $id  The item's id, as the queue names it.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  SecurityEventType|string  $type  What was refused.
      * @param  string|null  $rateLimitClass  A key of the rate limit class catalogue, for a limit; null otherwise.
      * @param  CountedBy|string|null  $countedBy  What the limit counts, for a limit; null otherwise.
@@ -25,6 +26,7 @@ final readonly class SecurityEvent
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public SecurityEventType|string $type,
         public ?string $rateLimitClass,
         public CountedBy|string|null $countedBy,
@@ -45,6 +47,7 @@ final readonly class SecurityEvent
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(SecurityEventType::class, Decode::asString(Decode::field($data, 'type'))),
             rateLimitClass: (Decode::field($data, 'rateLimitClass')) === null ? null : Decode::asString(Decode::field($data, 'rateLimitClass')),
             countedBy: (Decode::field($data, 'countedBy')) === null ? null : Decode::caseOrValue(CountedBy::class, Decode::asString(Decode::field($data, 'countedBy'))),
@@ -64,6 +67,7 @@ final readonly class SecurityEvent
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof SecurityEventType ? $this->type->value : $this->type);
         $fields['rateLimitClass'] = $this->rateLimitClass;
         $fields['countedBy'] = $this->countedBy === null ? null : ($this->countedBy instanceof CountedBy ? $this->countedBy->value : $this->countedBy);

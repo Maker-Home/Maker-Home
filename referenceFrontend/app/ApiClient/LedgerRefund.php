@@ -15,6 +15,7 @@ final readonly class LedgerRefund
      * The fields, as the contract names them.
      *
      * @param  string  $id  The refund's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Money  $amount  What it gave back in all, tax included: of the lines, of the payment's credit, and what neither could take.
      * @param  string  $reason  Why.
      * @param  \DateTimeImmutable  $createdAt  When it was recorded.
@@ -24,6 +25,7 @@ final readonly class LedgerRefund
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public Money $amount,
         public string $reason,
         public \DateTimeImmutable $createdAt,
@@ -43,6 +45,7 @@ final readonly class LedgerRefund
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
@@ -61,6 +64,7 @@ final readonly class LedgerRefund
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['amount'] = $this->amount->toArray();
         $fields['reason'] = $this->reason;
         $fields['createdAt'] = Decode::moment($this->createdAt);

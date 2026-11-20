@@ -59,7 +59,7 @@ final class FieldPresenceTest extends TestCase
         $credit = new SketchCredit('Title', new SketchOwner($drawer, 'Drawer', 'drawer@example.org'), new SketchOwner($reviewer, 'Reviewer', null), new SketchOwner($helper, 'Helper', null));
 
         $this->assertSame(['title', 'drawer', 'reviewer'], $schemas['sketchCredit']['required'], 'A field of a resource that is not a person\'s is required, a nullable one too, but for one that may be left out.');
-        $this->assertSame(['id', 'name'], $schemas['sketchOwner']['required'], 'A field of a person\'s record is required only where it is always there.');
+        $this->assertSame(['id', 'etag', 'name'], $schemas['sketchOwner']['required'], 'A field of a person\'s record is required only where it is always there.');
 
         $written = 0;
         foreach ([[[]], [[$drawer, VisibilityClass::Name]], [[$drawer, VisibilityClass::Name, VisibilityClass::Profile], [$reviewer, VisibilityClass::Name], [$helper, VisibilityClass::Name]]] as $seen) {

@@ -10,6 +10,7 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\ApiTestCase;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
@@ -58,7 +59,7 @@ final class NoClaimingMigrationTest extends MembershipsTestCase
                 'rolePermissionApart' => [$old['apart']],
                 'setting' => [$old['setting']],
                 'signInLink' => [$old['claimLink']],
-            ], $deleted, 'Each record of claiming is deleted through the audit trail, as the system\'s doing.');
+            ], ApiTestCase::withoutTags($deleted), 'Each record of claiming is deleted through the audit trail, as the system\'s doing.');
             $this->assertSame(1, DB::table('sign_in_links')->where('public_id', $old['otherLink'])->count(), 'A link of another type stays.');
             $this->assertSame(1, DB::table('role_permissions_apart')->where('public_id', $old['otherApart'])->count(), 'Another permission held apart stays.');
             $this->assertSame(0, DB::table('jobs')->whereIn('id', $old['jobs'])->count(), 'The waiting jobs of claiming go.');

@@ -172,7 +172,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
             self::mailingList('retired', 'Old list', 3, ['retiredAt' => A::MOMENT]),
             self::mailingList('imported', 'Imported announcements', 120, ['inCharge' => 'source']),
         ]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => []]]));
+        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'etag' => '"re217dd9fb0209f45dab81694c9617a18"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => []]]));
 
         $page = $this->get('/admin/blasts/new');
 
@@ -510,9 +510,10 @@ final class BlastsScreensTest extends AdminScreenTestCase
     private static function blast(array $fields = []): array
     {
         return [
-            'id' => self::BLAST, 'name' => 'Spring open house', 'status' => 'draft', 'channels' => ['email'],
+            'id' => self::BLAST,
+            'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Spring open house', 'status' => 'draft', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six <sharp>.'], 'shortVersion' => ['body' => 'Open house tonight at six.'],
-            'lists' => [['id' => A::id('members'), 'name' => 'Members']], 'sharedPlaces' => [],
+            'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'sharedPlaces' => [],
             'sendAt' => null, 'sendOrderedBy' => null, 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [], 'createdAt' => A::MOMENT, 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]],
             ...$fields,
@@ -564,7 +565,8 @@ final class BlastsScreensTest extends AdminScreenTestCase
     private static function mailingList(string $word, string $name, int $size, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => 'A list.', 'takesSignUps' => false, 'type' => 'subscribed', 'openToPublic' => false,
+            'id' => A::id($word),
+            'etag' => '"r0a283d7eafd57568596add29f6308802"', 'name' => $name, 'description' => 'A list.', 'takesSignUps' => false, 'type' => 'subscribed', 'openToPublic' => false,
             'inCharge' => 'system', 'size' => $size, 'createdAt' => A::MOMENT, ...$fields,
         ];
     }

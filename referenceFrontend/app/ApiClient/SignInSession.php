@@ -15,6 +15,7 @@ final readonly class SignInSession
      * The fields, as the contract names them.
      *
      * @param  string  $id  The session's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $device  A few words naming the device and browser.
      * @param  \DateTimeImmutable  $firstSeenAt  When it was signed in.
      * @param  \DateTimeImmutable  $lastUsedAt  When it was last used.
@@ -22,6 +23,7 @@ final readonly class SignInSession
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $device,
         public \DateTimeImmutable $firstSeenAt,
         public \DateTimeImmutable $lastUsedAt,
@@ -39,6 +41,7 @@ final readonly class SignInSession
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             device: Decode::asString(Decode::field($data, 'device')),
             firstSeenAt: Decode::asMoment(Decode::field($data, 'firstSeenAt')),
             lastUsedAt: Decode::asMoment(Decode::field($data, 'lastUsedAt')),
@@ -55,6 +58,7 @@ final readonly class SignInSession
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['device'] = $this->device;
         $fields['firstSeenAt'] = Decode::moment($this->firstSeenAt);
         $fields['lastUsedAt'] = Decode::moment($this->lastUsedAt);

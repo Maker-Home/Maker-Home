@@ -56,7 +56,7 @@ abstract class AdminTestCase extends TestCase
     private function freshApi(): void
     {
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         $this->app->instance(ApiTransport::class, $this->api);
@@ -102,6 +102,7 @@ abstract class AdminTestCase extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
+            'etag' => '"r6d73549a04af20d32ca36d82f949f66a"',
             'personId' => self::ME,
             'personName' => AdminScreenTestCase::ACCOUNT_NAME,
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
@@ -119,7 +120,7 @@ abstract class AdminTestCase extends TestCase
             'schedulesClasses' => false,
             'onFamilyAccount' => false, 'member' => false,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false]);
     }
 
     /**
@@ -209,6 +210,7 @@ abstract class AdminTestCase extends TestCase
     {
         return [
             'id' => $id,
+            'etag' => '"r0024204e8560936eef9b5d4c5f915194"',
             'displayName' => 'Sample Person',
             'legalName' => 'Sample Person',
             'email' => 'sample@example.org',
@@ -244,6 +246,7 @@ abstract class AdminTestCase extends TestCase
     {
         return [
             'id' => $id,
+            'etag' => '"r0024204e8560936eef9b5d4c5f915194"',
             'name' => 'Sample plan',
             'price' => ['amount' => 2500, 'currency' => 'USD'],
             'term' => 'monthly',
@@ -269,8 +272,9 @@ abstract class AdminTestCase extends TestCase
     {
         return [
             'id' => $id,
-            'person' => ['id' => self::OTHER, 'name' => 'Sample Person'],
-            'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'],
+            'etag' => '"r0024204e8560936eef9b5d4c5f915194"',
+            'person' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Person'],
+            'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r0d74609254833564eb64100cd5eaad8c"', 'name' => 'Sample plan'],
             'householdId' => null,
             'startedOn' => self::on('-10 days'),
             'paidThrough' => self::on('+20 days'),

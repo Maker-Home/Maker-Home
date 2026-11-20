@@ -15,6 +15,7 @@ final readonly class CheckoutsCheckout
      * The fields, as the contract names them.
      *
      * @param  string  $id  The checkout's id, which is no credential.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CheckoutsState|string  $state  Where it stands: open waits for the payer's entry, and pending is not yet settled.
      * @param  CheckoutPurpose|string  $purpose  What it is for.
      * @param  string|null  $purchaseId  The purchase it pays; null for one of invoices or one that only saves a method.
@@ -29,6 +30,7 @@ final readonly class CheckoutsCheckout
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public CheckoutsState|string $state,
         public CheckoutPurpose|string $purpose,
         public ?string $purchaseId,
@@ -53,6 +55,7 @@ final readonly class CheckoutsCheckout
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             state: Decode::caseOrValue(CheckoutsState::class, Decode::asString(Decode::field($data, 'state'))),
             purpose: Decode::caseOrValue(CheckoutPurpose::class, Decode::asString(Decode::field($data, 'purpose'))),
             purchaseId: (Decode::field($data, 'purchaseId')) === null ? null : Decode::asString(Decode::field($data, 'purchaseId')),
@@ -76,6 +79,7 @@ final readonly class CheckoutsCheckout
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['state'] = ($this->state instanceof CheckoutsState ? $this->state->value : $this->state);
         $fields['purpose'] = ($this->purpose instanceof CheckoutPurpose ? $this->purpose->value : $this->purpose);
         $fields['purchaseId'] = $this->purchaseId;

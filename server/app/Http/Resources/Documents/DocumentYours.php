@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Documents;
 
+use App\Support\Contract\Derived;
+
 /**
  * What a document is to the caller (docs/design.md CNT-1, CNT-7): whether they may change it.
  */
@@ -15,5 +17,5 @@ final readonly class DocumentYours
      *                           be signed is written by whoever manages agreements, and by nobody else; any other,
      *                           by whoever manages documents.
      */
-    public function __construct(public bool $mayChange) {}
+    public function __construct(#[Derived] public bool $mayChange) {}
 }

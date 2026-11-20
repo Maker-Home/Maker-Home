@@ -43,7 +43,7 @@ final class OnboardingTest extends PortalTestCase
      */
     private static function row(string $word, string $displayName, ?string $legalName = null): array
     {
-        return ['id' => A::id($word), 'displayName' => $displayName, 'legalName' => $legalName ?? $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
+        return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $legalName ?? $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
     }
 
     public function test_the_menu_draws_onboarding_after_teaching_and_greys_it_on_the_offline_page(): void

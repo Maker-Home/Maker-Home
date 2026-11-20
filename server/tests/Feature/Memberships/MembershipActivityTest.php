@@ -37,6 +37,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
@@ -87,10 +88,10 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertSame([MembershipActivity::Lapsed, MembershipActivity::Started], $this->whats($lines));
         $this->assertEquals($this->startOf(-24), $lines[0]->at, 'The first day past five days of grace.');
         $this->assertSame($this->period($membership)->public_id, $lines[0]->recordId->value);
-        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], $lines[0]->facts);
+        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], ApiTestCase::withoutTags($lines[0]->facts));
         $this->assertEquals($this->startOf(-60), $lines[1]->at);
         $this->assertSame($membership->public_id, $lines[1]->recordId->value);
-        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], $lines[1]->facts);
+        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], ApiTestCase::withoutTags($lines[1]->facts));
     }
 
     public function test_no_lapse_while_a_later_span_covers_the_day_and_none_before_its_moment(): void
@@ -174,7 +175,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertSame(MembershipActivity::PlanChanged, $lines[0]->what);
         $this->assertEquals($this->startOf(0), $lines[0]->at);
         $this->assertSame($change->public_id, $lines[0]->recordId->value);
-        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $to->public_id, 'plan' => $to->name, 'fromPlan' => $from->name, 'toPlan' => $to->name], $lines[0]->facts);
+        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $to->public_id, 'plan' => $to->name, 'fromPlan' => $from->name, 'toPlan' => $to->name], ApiTestCase::withoutTags($lines[0]->facts));
     }
 
     public function test_a_households_membership_starts_for_a_person_on_the_day_their_place_began(): void

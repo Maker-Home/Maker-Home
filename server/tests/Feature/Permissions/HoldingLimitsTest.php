@@ -35,6 +35,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\Api\Operations\ReadSampleStatus;
 use Tests\Support\Permissions\SentToLists;
 use Tests\Support\Permissions\SwitchedRolePowers;
@@ -261,8 +262,8 @@ final class HoldingLimitsTest extends PermissionsTestCase
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions?limit=200', headers: $this->signedIn($person))->assertStatus(200)->json('items');
         $byKey = array_column($items, null, 'permission');
-        $this->assertSame([$limit, ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $byKey[Permission::MessagesBlastSend->value]['limitedTo'] ?? null);
-        $this->assertSame([['id' => $role->public_id, 'name' => $role->name]], $byKey[Permission::MessagesBlastSend->value]['roles']);
+        $this->assertSame([$limit, ['type' => 'mailingList', 'recordId' => $this->lists[1]]], ApiTestCase::withoutTags($byKey[Permission::MessagesBlastSend->value]['limitedTo'] ?? null));
+        $this->assertSame([['id' => $role->public_id, 'name' => $role->name]], ApiTestCase::withoutTags($byKey[Permission::MessagesBlastSend->value]['roles']));
         $this->assertArrayNotHasKey(Permission::MessagesBlastView->value, $byKey, 'A permission never limited is not given by a limited holding.');
         $this->assertSame(2, DB::table('role_grants')->where('person_id', $person->id)->whereNotNull('limit_type')->count());
         $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $given->json('id'))->first();

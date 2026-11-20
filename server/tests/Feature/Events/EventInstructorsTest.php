@@ -159,7 +159,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->assertArrayNotHasKey('instructors', (array) $short->json());
         $this->assertStringNotContainsString('Casey Example', (string) $short->getContent());
         $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
-        $this->assertSame($named, $listed->json('items.0.instructors'));
+        $this->assertSame($named, self::withoutTags($listed->json('items.0.instructors')));
         $this->callOperation('GET', '/api/v1/events/'.$this->aClass($category)->public_id)->assertStatus(200)->assertJsonPath('instructors', []);
     }
 

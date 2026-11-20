@@ -28,7 +28,7 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
 
         $response->assertStatus(201)->assertJsonPath('printedCode.label', 'Sample tag')->assertJsonPath('printedCode.revokedAt', null);
         $this->assertSame(['printedCode', 'code', 'qrCode'], array_keys((array) $response->json()));
-        $this->assertSame(['id', 'label', 'createdAt', 'revokedAt'], array_keys((array) $response->json('printedCode')));
+        $this->assertSame(['id', 'etag', 'label', 'createdAt', 'revokedAt'], array_keys((array) $response->json('printedCode')));
         $code = (string) $response->json('code');
         $this->assertSame(47, strlen($code));
         $this->assertMatchesRegularExpression('/^mhc_[0-9A-Za-z]{43}$/', $code);
@@ -71,7 +71,7 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
         $next = $this->callOperation('GET', $this->codesOf($person).'?limit=1&cursor='.urlencode((string) $response->json('nextCursor')), headers: $as);
         $next->assertStatus(200)->assertJsonPath('items.0.id', $older->code->public_id)->assertJsonPath('nextCursor', null);
         $this->assertNotNull($next->json('items.0.revokedAt'));
-        $this->assertSame(['id', 'label', 'createdAt', 'revokedAt'], array_keys((array) $next->json('items.0')));
+        $this->assertSame(['id', 'etag', 'label', 'createdAt', 'revokedAt'], array_keys((array) $next->json('items.0')));
         foreach ([$response, $next] as $page) {
             $this->assertStringNotContainsString($older->text->text(), (string) $page->getContent());
             $this->assertStringNotContainsString($newer->text->text(), (string) $page->getContent());

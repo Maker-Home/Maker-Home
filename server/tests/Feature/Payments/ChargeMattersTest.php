@@ -23,6 +23,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
+use Tests\ApiTestCase;
 
 /**
  * Only the treasurer raises an invoice by hand, since every line of one carries a typed amount, and an
@@ -159,7 +160,7 @@ final class ChargeMattersTest extends PaymentsTestCase
             // A member's own: no role gives it, and an admin it charges another person's method for asks the
             // item's matter beside it, as the items' own test of a household shows.
             'takeItem' => ['members.recurringItem.take'],
-        ], $holders);
+        ], ApiTestCase::withoutTags($holders));
     }
 
     /**

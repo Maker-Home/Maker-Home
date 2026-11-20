@@ -24,6 +24,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -130,7 +131,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
 
         $this->assertSame([CertificationActivity::Revoked, CertificationActivity::Renewed, CertificationActivity::Granted], array_map(static fn (ActivityLine $line): \BackedEnum => $line->what, $lines));
         $this->assertSame([$first->json('id'), $renewal->json('lastGrant.id'), $first->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
-        $this->assertSame(['certificationId' => $id, 'certification' => (string) $first->json('certification.name'), 'method' => 'hand'], $lines[2]->facts);
+        $this->assertSame(['certificationId' => $id, 'certification' => (string) $first->json('certification.name'), 'method' => 'hand'], ApiTestCase::withoutTags($lines[2]->facts));
         $after = $source->lines($person, ActivityBound::afterLine($lines[0]->at, $lines[0]->recordId), 1);
         $this->assertSame([$renewal->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $after));
         $this->assertSame([], $source->lines($this->people->person(), ActivityBound::newest(), 10));

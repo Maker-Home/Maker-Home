@@ -15,6 +15,7 @@ final readonly class ItemIncludedUnit
      * The fields, as the contract names them.
      *
      * @param  string  $id  The row's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  IncludedUnitType|string  $type  What the units are included with; the property it names carries that record.
      * @param  int  $units  How many units, one or more.
      * @param  PlanSummary|null  $plan  The plan that includes them, for the type `plan`; left out for any other type.
@@ -23,6 +24,7 @@ final readonly class ItemIncludedUnit
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public IncludedUnitType|string $type,
         public int $units,
         public ?PlanSummary $plan,
@@ -41,6 +43,7 @@ final readonly class ItemIncludedUnit
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(IncludedUnitType::class, Decode::asString(Decode::field($data, 'type'))),
             units: Decode::asInt(Decode::field($data, 'units')),
             plan: ($data['plan'] ?? null) === null ? null : PlanSummary::fromArray(Decode::asObject($data['plan'] ?? null)),
@@ -58,6 +61,7 @@ final readonly class ItemIncludedUnit
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof IncludedUnitType ? $this->type->value : $this->type);
         $fields['units'] = $this->units;
         $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();

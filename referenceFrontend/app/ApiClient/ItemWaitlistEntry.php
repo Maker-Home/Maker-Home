@@ -15,6 +15,7 @@ final readonly class ItemWaitlistEntry
      * The fields, as the contract names them.
      *
      * @param  string  $id  The entry's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ItemSummary  $item  The item it waits for.
      * @param  PersonSummary  $person  Whose it is.
      * @param  ItemWaitlistEntryState|string  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is no longer offered; offered, while its offer's time is ahead; waiting.
@@ -27,6 +28,7 @@ final readonly class ItemWaitlistEntry
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public ItemSummary $item,
         public PersonSummary $person,
         public ItemWaitlistEntryState|string $state,
@@ -49,6 +51,7 @@ final readonly class ItemWaitlistEntry
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             item: ItemSummary::fromArray(Decode::asObject(Decode::field($data, 'item'))),
             person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             state: Decode::caseOrValue(ItemWaitlistEntryState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -70,6 +73,7 @@ final readonly class ItemWaitlistEntry
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['item'] = $this->item->toArray();
         $fields['person'] = $this->person->toArray();
         $fields['state'] = ($this->state instanceof ItemWaitlistEntryState ? $this->state->value : $this->state);

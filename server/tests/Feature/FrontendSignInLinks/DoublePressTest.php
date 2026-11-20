@@ -9,6 +9,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * A double press is one press (docs/design.md SEC-20, R96): a second press of a link moments later, with
@@ -32,7 +33,7 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
 
         foreach ([$first, $withNew, $withOld] as $answer) {
             $answer->assertStatus(200);
-            $this->assertSame(['state' => 'signedIn'], $answer->json());
+            $this->assertSame(['state' => 'signedIn'], ApiTestCase::withoutTags($answer->json()));
         }
         $stranger->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
         $this->assertCount(1, $this->openSessionsOf($person), 'The second presses started nothing new.');

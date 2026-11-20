@@ -15,6 +15,7 @@ final readonly class SavedView
      * The fields, as the contract names them.
      *
      * @param  string  $id  Its id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reportKey  The report it is a view of.
      * @param  string  $name  Its name.
      * @param  string|null  $groupBy  The column its rows are grouped by; null for none.
@@ -28,6 +29,7 @@ final readonly class SavedView
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $reportKey,
         public string $name,
         public ?string $groupBy,
@@ -51,6 +53,7 @@ final readonly class SavedView
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             reportKey: Decode::asString(Decode::field($data, 'reportKey')),
             name: Decode::asString(Decode::field($data, 'name')),
             groupBy: (Decode::field($data, 'groupBy')) === null ? null : Decode::asString(Decode::field($data, 'groupBy')),
@@ -73,6 +76,7 @@ final readonly class SavedView
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['reportKey'] = $this->reportKey;
         $fields['name'] = $this->name;
         $fields['groupBy'] = $this->groupBy;

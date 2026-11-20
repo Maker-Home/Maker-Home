@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 
 /**
  * The answers that say where a permission comes from name a certification beside the roles
@@ -39,12 +40,12 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $rows = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $own)->assertStatus(200));
         $both = $rows[Permission::MembersPersonList->value];
         $this->assertCount(1, $both['roles'], 'A permission given by both lists both.');
-        $this->assertSame([['certificationId' => $everywhere->public_id, 'name' => $everywhere->name, 'within' => 'everywhere', 'countsUntil' => $until, 'lastUsedAt' => null]], $both['certifications']);
+        $this->assertSame([['certificationId' => $everywhere->public_id, 'name' => $everywhere->name, 'within' => 'everywhere', 'countsUntil' => $until, 'lastUsedAt' => null]], ApiTestCase::withoutTags($both['certifications']));
         $this->assertSame([], $both['limitedTo']);
         $within = $rows[Permission::CertificationsHoldingGrant->value];
         $this->assertSame([], $within['roles'], 'A permission only a certification gives has no roles.');
-        $this->assertSame([['certificationId' => $teaching->public_id, 'name' => $teaching->name, 'within' => 'course', 'countsUntil' => null, 'lastUsedAt' => null]], $within['certifications']);
-        $this->assertSame([['type' => 'course', 'recordId' => $course->public_id]], $within['limitedTo'], 'The course it is given within is in the limits.');
+        $this->assertSame([['certificationId' => $teaching->public_id, 'name' => $teaching->name, 'within' => 'course', 'countsUntil' => null, 'lastUsedAt' => null]], ApiTestCase::withoutTags($within['certifications']));
+        $this->assertSame([['type' => 'course', 'recordId' => $course->public_id]], ApiTestCase::withoutTags($within['limitedTo']), 'The course it is given within is in the limits.');
 
         $this->powers->live = true;
         $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList));
@@ -63,7 +64,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
 
         $holders = $this->holdersOf(Permission::MembersPersonList, $as);
         $this->assertSame([], $holders[$alone->public_id]['roles']);
-        $this->assertSame([['certificationId' => $certification->public_id, 'name' => $certification->name, 'within' => 'everywhere', 'countsUntil' => null, 'lastUsedAt' => null]], $holders[$alone->public_id]['certifications']);
+        $this->assertSame([['certificationId' => $certification->public_id, 'name' => $certification->name, 'within' => 'everywhere', 'countsUntil' => null, 'lastUsedAt' => null]], ApiTestCase::withoutTags($holders[$alone->public_id]['certifications']));
         $this->assertCount(1, $holders[$both->public_id]['roles']);
         $this->assertSame($certification->public_id, $holders[$both->public_id]['certifications'][0]['certificationId']);
     }

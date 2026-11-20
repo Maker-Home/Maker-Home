@@ -26,6 +26,7 @@ use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\StaticSettings;
@@ -200,8 +201,8 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
 
         $row = $this->rows($plugin)[0];
-        $this->assertSame(['x-test-type' => 'refund'], json_decode((string) $row->headers, true));
-        $this->assertSame([['idempotencyKey' => $row->public_id, 'headers' => ['x-test-type' => 'refund']]], $this->script->handed[$plugin->name()]);
+        $this->assertSame(['x-test-type' => 'refund'], ApiTestCase::withoutTags(json_decode((string) $row->headers, true)));
+        $this->assertSame([['idempotencyKey' => $row->public_id, 'headers' => ['x-test-type' => 'refund']]], ApiTestCase::withoutTags($this->script->handed[$plugin->name()]));
     }
 
     public function test_the_daily_purge_removes_the_calls_that_are_done_with_past_the_days_kept_and_nothing_else(): void

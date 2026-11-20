@@ -22,6 +22,7 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
@@ -187,7 +188,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $responses = $contract['paths']['/api/v1/people/{personId}/signInAddressChanges']['post']['responses'];
 
         $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight'], $responses['409']['x-refusalCodes'] ?? null);
-        $this->assertSame(['$ref' => '#/components/responses/unavailable'], $responses['503'] ?? null, 'Its 503 is the shared answer whose one code is unavailable.');
+        $this->assertSame(['$ref' => '#/components/responses/unavailable'], ApiTestCase::withoutTags($responses['503'] ?? null), 'Its 503 is the shared answer whose one code is unavailable.');
         $this->assertSame(['unavailable'], $contract['components']['responses']['unavailable']['x-refusalCodes']);
     }
 

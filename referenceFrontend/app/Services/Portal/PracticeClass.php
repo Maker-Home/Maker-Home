@@ -147,10 +147,10 @@ final readonly class PracticeClass
         $lines = $this->lines();
 
         return new CalendarEvent(
-            id: self::ID, title: self::TITLE, whoCanCome: new WhoCanCome(EventAudience::Everyone, []), meetings: [$meeting], whole: true,
+            id: self::ID, etag: self::practiceTag('event'), title: self::TITLE, whoCanCome: new WhoCanCome(EventAudience::Everyone, []), meetings: [$meeting], whole: true,
             cancellation: null, forWhom: null, description: null, type: null, course: null, categories: null, place: null, registration: null,
             seats: null, prices: null, priceFor: null, asks: null, waiverAsked: true, dateOfBirthAsked: null, over: false, move: null, terms: null,
-            yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::CERTIFICATION)], waitlistMode: null, instructors: null,
+            yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::practiceTag('certification'), self::CERTIFICATION)], waitlistMode: null, instructors: null,
             registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)), rosterType: 'standard',
             attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null, picture: null,
         );
@@ -166,7 +166,7 @@ final readonly class PracticeClass
         $lines = array_filter($this->lines(), static fn (RosterLine $line): bool => $line->checkedInAt !== null);
 
         return new CalendarMeeting(
-            self::ID, $starts, $starts->modify(self::HOURS), $starts->setTimezone($this->organization->zone())->format('Y-m-d'),
+            self::ID, self::practiceTag('meeting'), $starts, $starts->modify(self::HOURS), $starts->setTimezone($this->organization->zone())->format('Y-m-d'),
             count($lines), count(array_filter($this->lines(), static fn (RosterLine $line): bool => $line->noShow)),
             array_sum(array_map(static fn (RosterLine $line): int => $line->guestsPresent ?? 0, $lines)),
         );
@@ -787,5 +787,16 @@ final readonly class PracticeClass
     private function now(): \DateTimeImmutable
     {
         return \DateTimeImmutable::createFromInterface($this->clock->now());
+    }
+
+    /**
+     * The version tag of a record of the practice class, as every record the API answers carries one: an
+     * HTTP entity-tag made from what the record is, its quotes included.
+     *
+     * @param  string  $record  Which record of the practice class.
+     */
+    private static function practiceTag(string $record): string
+    {
+        return '"r'.substr(hash('sha256', self::ID.' '.$record), 0, 32).'"';
     }
 }

@@ -15,6 +15,7 @@ final readonly class ScheduledJob
      * The fields, as the contract names them.
      *
      * @param  string|null  $id  The id of a job a person scheduled; null for a built-in job.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $job  The job's key.
      * @param  bool  $builtIn  Whether it is built in.
      * @param  Schedule|string  $schedule  When it runs.
@@ -27,6 +28,7 @@ final readonly class ScheduledJob
      */
     public function __construct(
         public ?string $id,
+        public string $etag,
         public string $job,
         public bool $builtIn,
         public Schedule|string $schedule,
@@ -49,6 +51,7 @@ final readonly class ScheduledJob
     {
         return new self(
             id: (Decode::field($data, 'id')) === null ? null : Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             job: Decode::asString(Decode::field($data, 'job')),
             builtIn: Decode::asBool(Decode::field($data, 'builtIn')),
             schedule: Decode::caseOrValue(Schedule::class, Decode::asString(Decode::field($data, 'schedule'))),
@@ -70,6 +73,7 @@ final readonly class ScheduledJob
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['job'] = $this->job;
         $fields['builtIn'] = $this->builtIn;
         $fields['schedule'] = ($this->schedule instanceof Schedule ? $this->schedule->value : $this->schedule);

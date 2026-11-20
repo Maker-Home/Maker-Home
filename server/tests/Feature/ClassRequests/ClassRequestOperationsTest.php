@@ -15,6 +15,7 @@ use App\Services\ClassRequests\ClassRequests;
 use App\Services\Courses\Courses;
 use App\Support\ClassRequests\ClassRequestSettings;
 use Carbon\CarbonImmutable;
+use Tests\ApiTestCase;
 
 /**
  * The operations of class requests (docs/design.md EVT-17, P12, SEC-10, SEC-17): asking for a course or
@@ -146,7 +147,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
 
         $this->assertNotNull($entry);
         $this->assertSame(HookName::ClassRequestCreated, $entry->hook);
-        $this->assertSame(['suggestion' => true], $entry->onlyWhen);
+        $this->assertSame(['suggestion' => true], ApiTestCase::withoutTags($entry->onlyWhen));
         $this->assertSame(['events'], $entry->startingRoleKeys);
         $this->assertSame('classRequestId', $entry->namesRecord);
     }
@@ -217,7 +218,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested.'?reason=Again', headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
 
         $this->assertSame(1, $this->sendNotices());
-        $this->assertSame([['course' => 'Resin casting', 'reason' => 'We have no room for resin.']], $this->noticesTo(ClassRequestNotices::CLOSED, $person));
+        $this->assertSame([['course' => 'Resin casting', 'reason' => 'We have no room for resin.']], ApiTestCase::withoutTags($this->noticesTo(ClassRequestNotices::CLOSED, $person)));
         $this->assertCount(1, $this->hooksAbout(HookName::ClassRequestClosed, $suggested));
         $this->assertSame([], $this->hooksAbout(HookName::ClassRequestClosed, $mine));
         $stored = $this->request($suggested);

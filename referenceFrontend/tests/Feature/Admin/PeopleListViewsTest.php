@@ -284,7 +284,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertStringNotContainsString('data-testid="savedViews"', $page, 'The header offers no Saved views.');
         $this->assertStringNotContainsString('>Save view</a>', $page);
 
-        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, ['id' => 'RunRunRunRunRunRunRun01', 'reportKey' => 'peopleList', 'state' => 'waiting', 'from' => '2030-01-15', 'to' => '2030-01-15', 'comparePrevious' => false, 'groupBy' => null, 'parameters' => ['search' => 'ada'], 'sort' => '-createdAt', 'createdAt' => self::at('now'), 'finishedAt' => null, 'result' => null]);
+        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, ['id' => 'RunRunRunRunRunRunRun01', 'etag' => '"rdb5dfcf9b308c8b16229c2348b98eb3d"', 'reportKey' => 'peopleList', 'state' => 'waiting', 'from' => '2030-01-15', 'to' => '2030-01-15', 'comparePrevious' => false, 'groupBy' => null, 'parameters' => ['search' => 'ada'], 'sort' => '-createdAt', 'createdAt' => self::at('now'), 'finishedAt' => null, 'result' => null]);
         $this->post('/admin/reports/peopleList/export', ['parameters' => ['search' => 'ada', 'suspended' => 'true'], 'sort' => '-createdAt', 'list' => '/admin/people'])->assertStatus(303);
 
         $this->assertSame(['sort' => '-createdAt', 'parameters' => ['search' => 'ada', 'suspended' => 'true']], $this->api->callsTo('POST', '/api/v1/reports/peopleList/runs')[0]['body']);
@@ -360,9 +360,10 @@ final class PeopleListViewsTest extends AdminTestCase
     private static function savedView(string $id, string $name, array $parameters, ?string $sort, bool $mine, ?string $by = null, bool $shared = true): array
     {
         return [
-            'id' => $id, 'reportKey' => 'peopleList', 'name' => $name, 'groupBy' => null,
+            'id' => $id,
+            'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => $name, 'groupBy' => null,
             'parameters' => $parameters === [] ? new \stdClass : $parameters, 'sort' => $sort, 'shared' => $shared,
-            'madeBy' => $mine ? ['id' => self::ME, 'name' => 'Account Holder'] : ($by === null ? null : ['id' => self::THIRD, 'name' => $by]),
+            'madeBy' => $mine ? ['id' => self::ME, 'etag' => '"r0d033ce70c1d04f3704a4cd5c94a6cf8"', 'name' => 'Account Holder'] : ($by === null ? null : ['id' => self::THIRD, 'etag' => '"rbe216f9b67f4382395bb35081061df61"', 'name' => $by]),
             'yours' => ['mayChange' => $mine], 'createdAt' => self::at('-2 days'), 'updatedAt' => self::at('-1 day'),
         ];
     }

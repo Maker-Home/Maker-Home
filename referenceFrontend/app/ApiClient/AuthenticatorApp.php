@@ -15,11 +15,13 @@ final readonly class AuthenticatorApp
      * The fields, as the contract names them.
      *
      * @param  string  $id  The app's id, which removing it names.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the person calls it, such as the phone it is on.
      * @param  \DateTimeImmutable  $createdAt  When it was set up.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public string $name,
         public \DateTimeImmutable $createdAt,
     ) {}
@@ -35,6 +37,7 @@ final readonly class AuthenticatorApp
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
         );
@@ -49,6 +52,7 @@ final readonly class AuthenticatorApp
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['createdAt'] = Decode::moment($this->createdAt);
 

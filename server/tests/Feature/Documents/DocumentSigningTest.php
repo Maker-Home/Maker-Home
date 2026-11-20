@@ -10,6 +10,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * Whether a document must be signed (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6): an admin who manages agreements
@@ -210,7 +211,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
             $this->assertSame([$plain->public_id], $this->ofOurs('/api/v1/documents?signing=false&limit=200', $headers, $ours));
         }
         $listed = $this->rowsOfOurs('/api/v1/documents?limit=200', $member, $ours);
-        $this->assertSame(['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30], $listed[$agreement->public_id]['signing']);
+        $this->assertSame(['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30], ApiTestCase::withoutTags($listed[$agreement->public_id]['signing']));
         $this->assertNull($listed[$plain->public_id]['signing']);
     }
 

@@ -46,7 +46,8 @@ final class ItemAnswers
     public static function item(string $word, string $name, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
+            'id' => A::id($word),
+            'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
             'offered' => true, 'prices' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)], 'pictures' => [],
             'units' => 10, 'freeUnits' => 3, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
@@ -63,7 +64,7 @@ final class ItemAnswers
      */
     public static function term(string $word, string $term, int $cents, bool $offered = true): array
     {
-        return ['id' => A::id($word), 'term' => $term, 'price' => self::money($cents), 'offered' => $offered];
+        return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'term' => $term, 'price' => self::money($cents), 'offered' => $offered];
     }
 
     /**
@@ -76,7 +77,7 @@ final class ItemAnswers
      */
     public static function unit(string $word, string $itemWord, array $fields = []): array
     {
-        return ['id' => A::id($word), 'itemId' => A::id($itemWord), 'number' => '14', 'location' => 'Rack B', 'held' => false, 'retiredAt' => null,
+        return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'itemId' => A::id($itemWord), 'number' => '14', 'location' => 'Rack B', 'held' => false, 'retiredAt' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
     }
 
@@ -92,9 +93,10 @@ final class ItemAnswers
     public static function holding(string $word, string $holderWord, string $holderName, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'holder' => A::personSummary($holderWord, $holderName), 'payer' => A::personSummary($holderWord, $holderName),
-            'item' => ['id' => A::id('tote'), 'name' => 'Storage tote', 'donation' => false], 'term' => 'monthly', 'amount' => self::money(500),
-            'unit' => ['id' => A::id('unit'), 'number' => '14', 'location' => 'Rack B'], 'state' => 'active',
+            'id' => A::id($word),
+            'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'holder' => A::personSummary($holderWord, $holderName), 'payer' => A::personSummary($holderWord, $holderName),
+            'item' => ['id' => A::id('tote'), 'etag' => '"r98722a02cfd2ae5ea040b00767701797"', 'name' => 'Storage tote', 'donation' => false], 'term' => 'monthly', 'amount' => self::money(500),
+            'unit' => ['id' => A::id('unit'), 'etag' => '"r2c563ce828141ae4bdccba9a5cc7c3b5"', 'number' => '14', 'location' => 'Rack B'], 'state' => 'active',
             'startedOn' => self::day('-14 days'), 'paidThrough' => self::day('+16 days'), 'nextDueOn' => self::day('+17 days'), 'endingAskedAt' => null, 'unitReleasedAt' => null,
             'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
             'includedWith' => null, 'graceEndsOn' => self::day('+30 days'), 'renewable' => false, ...$fields,
@@ -110,7 +112,7 @@ final class ItemAnswers
      */
     public static function plan(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'price' => self::money(2500), 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 14 * 86400,
+        return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'price' => self::money(2500), 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 14 * 86400,
             'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
@@ -123,7 +125,7 @@ final class ItemAnswers
      */
     public static function includedWithPlan(string $word, string $name): array
     {
-        return ['type' => 'plan', 'plan' => ['id' => A::id($word), 'name' => $name]];
+        return ['type' => 'plan', 'plan' => ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name]];
     }
 
     /**
@@ -136,7 +138,7 @@ final class ItemAnswers
      */
     public static function includedWith(string $type, string $word, string $name): array
     {
-        return ['type' => $type, $type => ['id' => A::id($word), 'name' => $name]];
+        return ['type' => $type, $type => ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name]];
     }
 
     /**
@@ -149,7 +151,7 @@ final class ItemAnswers
      */
     public static function certification(string $word, string $name, ?string $retiredAt = null): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+        return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'],
             'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
@@ -165,7 +167,7 @@ final class ItemAnswers
      */
     public static function charge(string $state, string $payerWord, ?string $reason = null): array
     {
-        return ['id' => A::id('charge'), 'payer' => A::personSummary($payerWord, 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => self::money(250),
+        return ['id' => A::id('charge'), 'etag' => '"r2fee38783d9f256ca6563fb641a5f9c2"', 'payer' => A::personSummary($payerWord, 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => self::money(250),
             'description' => 'Storage tote', 'lines' => [], 'paymentMethodId' => A::id('method'), 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null, 'purchaseId' => null];
     }

@@ -8,6 +8,7 @@ use App\Enums\AuditAction;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 
 /**
  * The database change that keeps no image of an identity document
@@ -57,7 +58,7 @@ final class NoIdentityDocumentImageMigrationTest extends IdentityChecksTestCase
                 'notificationWording' => [$old['wording']],
                 'rolePermissionApart' => $aparts,
                 'setting' => [$old['setting']],
-            ], $deleted, 'Each record an image left is deleted through the audit trail, as the system\'s doing.');
+            ], ApiTestCase::withoutTags($deleted), 'Each record an image left is deleted through the audit trail, as the system\'s doing.');
             $this->assertSame(1, DB::table('role_permissions_apart')->where('public_id', $old['otherApart'])->count(), 'Another permission held apart stays.');
             $hooks = json_decode((string) DB::table('webhook_subscriptions')->where('public_id', $old['subscription'])->value('hooks'), true, 4, JSON_THROW_ON_ERROR);
             $this->assertSame(['person.created'], $hooks, 'The subscription keeps its other hooks.');

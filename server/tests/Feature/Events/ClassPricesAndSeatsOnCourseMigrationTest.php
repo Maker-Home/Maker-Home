@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
@@ -96,16 +97,16 @@ final class ClassPricesAndSeatsOnCourseMigrationTest extends TestCase
                 }
             }
             $publicId = static fn (string $key): string => (string) DB::table('events')->where('id', $made[$key])->value('public_id');
-            $this->assertSame(['memberPrice' => ['class' => 3000, 'course' => 2500]], $logged[$publicId('bothClass')] ?? null);
-            $this->assertSame(['seats' => ['class' => null, 'course' => 8]], $logged[$publicId('courseOnlyClass')] ?? null);
-            $this->assertSame(['memberPrice' => ['class' => 1000, 'course' => 1500], 'nonmemberPrice' => ['class' => 2000, 'course' => 2500], 'seats' => ['class' => 4, 'course' => 5]], $logged[$publicId('olderClass')] ?? null);
-            $this->assertSame(['materialsFee' => ['class' => null, 'course' => 300], 'lengthSeconds' => ['class' => null, 'course' => 3600]], $logged[$publicId('latestClass')] ?? null);
+            $this->assertSame(['memberPrice' => ['class' => 3000, 'course' => 2500]], ApiTestCase::withoutTags($logged[$publicId('bothClass')] ?? null));
+            $this->assertSame(['seats' => ['class' => null, 'course' => 8]], ApiTestCase::withoutTags($logged[$publicId('courseOnlyClass')] ?? null));
+            $this->assertSame(['memberPrice' => ['class' => 1000, 'course' => 1500], 'nonmemberPrice' => ['class' => 2000, 'course' => 2500], 'seats' => ['class' => 4, 'course' => 5]], ApiTestCase::withoutTags($logged[$publicId('olderClass')] ?? null));
+            $this->assertSame(['materialsFee' => ['class' => null, 'course' => 300], 'lengthSeconds' => ['class' => null, 'course' => 3600]], ApiTestCase::withoutTags($logged[$publicId('latestClass')] ?? null));
             foreach (['latestCanceled', 'nobodyRegisters', 'quietClass', 'quietNone'] as $quiet) {
                 $this->assertArrayNotHasKey($publicId($quiet), $logged, $quiet.' is no difference.');
             }
             // The run's database holds other tests' classes too: the count is of every class that differed.
             $counted = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['message'] === 'Classes now read their prices, materials fee, length and seats from their course'));
-            $this->assertSame([['level' => 'info', 'message' => $counted[0]['message'] ?? '', 'context' => ['classesThatDiffered' => count($logged)]]], $counted);
+            $this->assertSame([['level' => 'info', 'message' => $counted[0]['message'] ?? '', 'context' => ['classesThatDiffered' => count($logged)]]], ApiTestCase::withoutTags($counted));
             $this->assertGreaterThanOrEqual(4, count($logged));
 
             $connection = DB::connection();

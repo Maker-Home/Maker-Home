@@ -195,7 +195,7 @@ final class CourseChannelScreensTest extends AdminScreenTestCase
     private function scriptForm(): void
     {
         $this->api->fallback('GET', '/api/v1/chatChannels', 200, A::list([
-            ['pluginId' => A::id('chatPlugin'), 'place' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'automaticChannelId' => null],
+            ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'automaticChannelId' => null],
         ]));
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course()]));
@@ -209,8 +209,8 @@ final class CourseChannelScreensTest extends AdminScreenTestCase
     private static function sets(): array
     {
         return [
-            ['set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
-            ['set' => 'completedCourse', 'recordType' => 'course', 'words' => 'the people who completed one course'],
+            ['etag' => '"rf040e7c00ed6ed447163fe1e5dbac6b4"', 'set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
+            ['etag' => '"r40bce31639fc5671c0a549b404cfd9e3"', 'set' => 'completedCourse', 'recordType' => 'course', 'words' => 'the people who completed one course'],
         ];
     }
 
@@ -222,7 +222,8 @@ final class CourseChannelScreensTest extends AdminScreenTestCase
     private static function course(): array
     {
         return [
-            'id' => A::id('course'), 'name' => 'Laser cutting', 'description' => '', 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'id' => A::id('course'),
+            'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting', 'description' => '', 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'waiverAsked' => false, 'rosterType' => 'standard', 'rosterTypeDeclared' => true,
@@ -245,8 +246,9 @@ final class CourseChannelScreensTest extends AdminScreenTestCase
     private static function channel(string $word, string $name, bool $private = false, ?string $syncedAt = null, ?string $problem = null): array
     {
         return [
-            'id' => A::id($word), 'pluginId' => A::id('chatPlugin'), 'place' => 'C0'.strtoupper($word), 'name' => $name, 'private' => $private,
-            'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('course'), 'name' => 'Laser cutting']],
+            'id' => A::id($word),
+            'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0'.strtoupper($word), 'name' => $name, 'private' => $private,
+            'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('course'), 'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting']],
             'removesPeople' => false, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];
     }

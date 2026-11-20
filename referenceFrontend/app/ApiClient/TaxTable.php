@@ -14,10 +14,12 @@ final readonly class TaxTable
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  list<TaxClass>  $classes  Every class, by its key.
      * @param  list<LineTypeTaxClass>  $lineTypes  Every type of line, in the catalogue's order.
      */
     public function __construct(
+        public string $etag,
         public array $classes,
         public array $lineTypes,
     ) {}
@@ -32,6 +34,7 @@ final readonly class TaxTable
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             classes: array_map(static fn (mixed $item): TaxClass => TaxClass::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'classes'))),
             lineTypes: array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'lineTypes'))),
         );
@@ -45,6 +48,7 @@ final readonly class TaxTable
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['classes'] = array_map(static fn (TaxClass $item): array => $item->toArray(), $this->classes);
         $fields['lineTypes'] = array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->lineTypes);
 

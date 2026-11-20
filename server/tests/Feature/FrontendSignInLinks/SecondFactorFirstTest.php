@@ -8,6 +8,7 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
+use Tests\ApiTestCase;
 
 /**
  * The second factor before anything is given (docs/design.md SEC-2, R141): a sign-in link pressed by a
@@ -28,7 +29,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $pressed = $this->press($handle);
 
         $pressed->assertStatus(200);
-        $this->assertSame(['state' => 'secondFactorNeeded'], $pressed->json());
+        $this->assertSame(['state' => 'secondFactorNeeded'], ApiTestCase::withoutTags($pressed->json()));
         $this->assertSame([], $this->openSessionsOf($made['person']), 'No sign-in session is started before the second factor.');
     }
 
@@ -42,7 +43,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $waits = $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->handleOf($opened));
 
         $waits->assertStatus(200);
-        $this->assertSame(['state' => 'secondFactorNeeded'], $waits->json());
+        $this->assertSame(['state' => 'secondFactorNeeded'], ApiTestCase::withoutTags($waits->json()));
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD), 'Nothing changed.');
         $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at, 'The link stays unused.');
         $this->assertSame([], $this->openSessionsOf($made['person']));
@@ -66,7 +67,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
 
         $this->assertTrue($done, 'The factor was set up between the questions and the press.');
         $answered->assertStatus(200);
-        $this->assertSame(['state' => 'secondFactorNeeded'], $answered->json());
+        $this->assertSame(['state' => 'secondFactorNeeded'], ApiTestCase::withoutTags($answered->json()));
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD), 'The password is not changed before the factor is given.');
         $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at, 'The link stays unused.');
         $this->assertSame([], $this->openSessionsOf($person));

@@ -15,10 +15,12 @@ final readonly class LedgerPaymentDispute
      * The fields, as the contract names them.
      *
      * @param  string  $id  The dispute's id.
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PaymentDisputeState|string  $state  Where it stands now, as the payment company's newest report of it says.
      */
     public function __construct(
         public string $id,
+        public string $etag,
         public PaymentDisputeState|string $state,
     ) {}
 
@@ -33,6 +35,7 @@ final readonly class LedgerPaymentDispute
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
+            etag: Decode::asString(Decode::field($data, 'etag')),
             state: Decode::caseOrValue(PaymentDisputeState::class, Decode::asString(Decode::field($data, 'state'))),
         );
     }
@@ -46,6 +49,7 @@ final readonly class LedgerPaymentDispute
     {
         $fields = [];
         $fields['id'] = $this->id;
+        $fields['etag'] = $this->etag;
         $fields['state'] = ($this->state instanceof PaymentDisputeState ? $this->state->value : $this->state);
 
         return $fields;

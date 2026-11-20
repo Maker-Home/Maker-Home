@@ -141,7 +141,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
                 $response = $this->add($membership, $this->person(0, $email), $as);
             });
             $this->assertInstanceOf(TestResponse::class, $response);
-            $adds[] = [$response->getStatusCode(), self::shapeOf((array) $response->json()), $response->headers->get('Cache-Control'), $writes];
+            $adds[] = [$response->getStatusCode(), self::shapeOf((array) self::withoutTags($response->json())), $response->headers->get('Cache-Control'), $writes];
             $id = (string) $response->json('people.0.person.id');
             $child = $this->stored(Person::class)->where('public_id', $id)->sole();
             $holds[] = $this->app->make(SignInAddresses::class)->of($child)?->value;
@@ -151,7 +151,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
                 $sent = $this->callOperation('POST', $this->peoplePath($membership).'/'.$id.'/setUpLinks', [], $as);
             });
             $this->assertInstanceOf(TestResponse::class, $sent);
-            $again[] = [$sent->getStatusCode(), self::shapeOf((array) $sent->json()), $writes];
+            $again[] = [$sent->getStatusCode(), self::shapeOf((array) self::withoutTags($sent->json())), $writes];
             $links[] = count($this->setUpLinksQueued()) - $before;
         }
 
@@ -191,7 +191,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
                 $this->assertInstanceOf(TestResponse::class, $sent);
                 $this->sendSetUpLinks($id);
                 $seen[] = [
-                    $sent->getStatusCode(), self::shapeOf((array) $sent->json()), $writes,
+                    $sent->getStatusCode(), self::shapeOf((array) self::withoutTags($sent->json())), $writes,
                     count($this->setUpLinksQueued()) - $links,
                     array_map(static fn (array $hook): string => $hook[0]->value, array_slice($this->hooks->announced, $hooks)),
                     count(array_filter($notifier->sent, static fn (array $message): bool => $message['target']->recipient->email === $mailbox)),

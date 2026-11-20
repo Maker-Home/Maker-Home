@@ -10,6 +10,7 @@ use App\Services\Channels\ChannelSyncs;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
@@ -34,7 +35,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $second = $this->callOperation('POST', '/api/v1/automaticChannels', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(['id', 'pluginId', 'place', 'name', 'private', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'etag', 'pluginId', 'place', 'name', 'private', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
         $first->assertJsonPath('pluginId', $chat->id->value)->assertJsonPath('place', $place)->assertJsonPath('name', $this->fake->places[$place]['name'])
             ->assertJsonPath('peopleSet', ['set' => 'roleHolders', 'record' => ['id' => $role->public_id, 'name' => $role->name]])
             ->assertJsonPath('removesPeople', true)->assertJsonPath('syncedAt', null)->assertJsonPath('problem', null);
@@ -66,7 +67,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $made = $this->made($as, $body)->assertStatus(201)->assertJsonPath('name', $name)->assertJsonPath('private', true)
             ->assertJsonPath('peopleSet', ['set' => 'goodStandingOrGrace', 'record' => null]);
 
-        $this->assertSame(['name' => $name, 'private' => true, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]], $this->fake->places[(string) $made->json('place')]);
+        $this->assertSame(['name' => $name, 'private' => true, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]], ApiTestCase::withoutTags($this->fake->places[(string) $made->json('place')]));
         $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelNameTaken');
     }
 
@@ -185,7 +186,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
             foreach ((array) $page->json('items') as $item) {
                 $this->assertIsArray($item);
                 $seen[$item['place']] = $item['automaticChannelId'];
-                $this->assertSame(['pluginId', 'place', 'name', 'private', 'automaticChannelId'], array_keys($item));
+                $this->assertSame(['etag', 'pluginId', 'place', 'name', 'private', 'automaticChannelId'], array_keys($item));
             }
             $cursor = $page->json('nextCursor');
             if ($cursor === null) {
