@@ -183,22 +183,22 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 **Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
-**Who:** a new member and the person who brings them on, who holds the Membership role (`design.md` PRM-3) or the orientation course's instructor certification where it carries the steps (MEM-22, W-132). **Starts when:** the tour of the space is over, or during it. The tour is a class of an Onboarding course, registered for as any class, and its roster has no mark of completion (MEM-5). Orientation is done in the onboarding tool (MEM-22).
-1. At the tour's class, its instructor checks the member in on the class's page, which shows the class's people as the card does, with "Onboarded" beside those who already are for a holder of the steps, and Onboard, or Open once onboarded, opens the member's steps, with a link back to the class, for a holder of the steps, through the Membership role or the orientation course's instructor certification (POR-12, MEM-22). Otherwise the person who brings the member on opens Onboarding in the member's menu. They find the member by their name, by a scan of the member's own code, or in the list of the people still waiting: members in good standing who do not yet hold the orientation certification, newest first.
+**Who:** a new member and the person who brings them on, who holds the Membership role (`design.md` PRM-3) or is an instructor of the orientation course whose instructor certification carries the steps (MEM-22, W-132). **Starts when:** the tour of the space is over, or during it. The tour is a class of an Onboarding course, registered for as any class, and its roster has no mark of completion (MEM-5). Orientation is done in the onboarding tool (MEM-22).
+1. At the tour's class, its instructor checks the member in on the class's page, which shows the class's people as the card does, with "Onboarded" beside those who have completed the course, and Onboard, or Open once onboarded, opens the member's steps, with a link back to the class, for a holder of any step's permission, through the Membership role or the course's instructor certification (POR-12, MEM-22). Otherwise the person who brings the member on opens Onboarding in the member's menu. An instructor sees their students (POR-12). They find the member by their name, by a scan of the member's own code, or in the list of the people still waiting, newest first: for an instructor, the course's members who have not completed it, and for a holder of the Membership role, the members in good standing who do not hold what entering requires (EVT-1).
 2. Opening the member shows the steps in order, each marked as done or not. First the agreements: the member signs on their own phone, from a code on the screen or a link sent to their email, or a paper one is recorded. Where the member's age is not on record, the step first asks 18 or older or under 18, and saves the answer. A member under 18 signs their own part on the phone, and a parent or guardian standing there signs theirs in any name they type (AGR-8).
 3. The member shows their ID, and proof of a local address if the ID does not show it. The person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on it is locked, and only an admin who may correct names changes it, with a reason (MEM-13).
-4. They tell the member that this is their private photo, not their public one, seen only by admins and instructors, and take it. It is asked for and not required.
+4. Then the fields the course lists for its instructors to set (EVT-1). They tell the member that the private photo is not their public one, seen only by admins and instructors, and confirm it from the one the member gave or take a new one. It is asked for and not required. They confirm or change the date of birth and the emergency contact with the member.
 5. Once the hackerspace's hardware reads cards, a holder of the permission to assign a card scans a blank one to assign it to the member, here or on the member's admin page. Its number is kept in one form, with leading zeros dropped and letters as capitals, and a card whose number in that form is already assigned is refused (ACC-6). An instructor who does not hold it sees the step drawn disabled (ACC-18). The member is told on every channel they have that a card was assigned.
-6. The last step grants the certifications that entering requires and the member does not hold, the "Orientation" certification among them, after the person confirms it is them. It requires an ID check (CERT-15), so it is refused for a member whose check is not on record.
+6. The last step grants what the course grants and the member does not hold, the "Orientation" certification, after the person confirms it is them. Started by a holder of the Membership role outside a course, it grants the certifications that entering requires and the member does not hold. It requires an ID check (CERT-15), so it is refused for a member whose check is not on record.
 7. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
 8. The member installs the portal and puts the badge on their phone (W-25).
 9. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); no certification is required to enter (nobody is marked onboarded, and the list of people waiting says why it is empty); the card is already assigned to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is assigned: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is assigned beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The onboarding tool is built (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo, the card step and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). The tour's class opens a member's steps from its roster, the step asks the age where none is on record, and a member under 18 signs both parts here. The card step is part of onboarding only where the hardware reads cards. The orientation given as a video is W-128.
+The onboarding tool is built (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo, the card step and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). The tour's class opens a member's steps from its roster, the step asks the age where none is on record, and a member under 18 signs both parts here. The card step is part of onboarding only where the hardware reads cards. Not built yet: an instructor's students, Waiting and the grant by the course, and the course's fields as steps (EVT-1, MEM-22). The orientation given as a video is W-128.
 
-**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, EVT-1, POR-12, AGR-5, AGR-7, AGR-8, POR-4, CERT-3, CERT-11, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, QUE-3.
+**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, EVT-1, POR-12, AGR-5, AGR-7, AGR-8, POR-4, CERT-3, CERT-11, CERT-15, ACC-6, ACC-18, PRM-3, PRM-5, PRM-15, NTF-9, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
@@ -774,7 +774,7 @@ A course's name, description, prices, materials fee, length and seats are built 
 **Who:** a new member, and a person who may record ID checks. **Starts when:** the hackerspace gives its orientation as an online course, and a new member has joined.
 1. The member takes the orientation's online course in their own time: they watch its video, and pass its quiz where it has one (W-37).
 2. The course is completed. The orientation certification requires an ID check (CERT-15). Where the member's check is on record, the certification is granted at once. Where it is not, the completion is kept, and the member's portal says the one thing still ahead: their ID is checked in person, with when and where.
-3. The member comes in. A person who may record ID checks checks the document, records its type, takes the orientation photo, and a holder of the permission to assign a card assigns the access card (W-3, steps 3, 4 and 5).
+3. The member comes in. A person who may record ID checks checks the document, records its type, takes the private photo, and a holder of the permission to assign a card assigns the access card (W-3, steps 3, 4 and 5).
 4. The certification is granted the moment the check is recorded. The building requires it, so its doors now accept the member.
 
 **Ends with:** a member with access who never came to an orientation in person.
@@ -804,19 +804,19 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 
 ### W-132 Setting up a trained orientation instructor
 **Who:** a system admin, a holder of the Membership role, and the person who is to bring new members on. **Starts when:** the hackerspace wants people outside the membership team to onboard new members.
-1. A system admin opens the orientation course's instructor certification and attaches the permissions of onboarding's steps to it, signing apart: the grant within its course, and the ID check and the photo for any new member. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
+1. A system admin sets the orientation course's roster scope to Members who have not completed the course (EVT-1), lists the private photo, the date of birth and the emergency contact among its editable fields, and attaches to its instructor certification, within its course, the ID check, reading checks, `members.courseField.set` and the grant. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
 2. A holder of the Membership role opens the orientation course and adds the person to its instructors, which grants the certification (CERT-11). Anyone who does not hold the steps through a role is refused, and so is the person adding themselves (PRM-7).
 3. The person sets up a second factor before those permissions start (SEC-2).
-4. The person onboards new members, at a class of the orientation course or with the tool started by itself (W-3).
+4. The person onboards the course's students, the members who have not completed it, at a class of the orientation course or with the tool started by itself (W-3).
 5. Before the certification runs out, the person is told what stops with it (CERT-8), and renews it as any certification is renewed (W-36).
 6. If it runs out, the steps are refused to them at the next call, in words that say so, and come back when it is renewed (CERT-6). Taking them off the course's instructors ends it at once (CERT-11).
 
-**Ends with:** an instructor of the orientation course who onboards new members for as long as the certification counts.
+**Ends with:** an instructor who onboards the course's students for as long as the certification counts.
 **Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
 
-A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). Not built yet: the screen of step 1, the steps the orientation course's certification gives in onboarding (MEM-22), and the course's page saying that an instructor is no longer certified (CERT-11).
+A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). Not built yet: the screen of step 1, the roster scope and the editable fields (EVT-1), a certification's permissions reaching the course's students (PRM-5, MEM-22), and the course's page saying that an instructor is no longer certified (CERT-11).
 
-**Needs:** PRM-3, PRM-5, PRM-7, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
+**Needs:** EVT-1, PRM-3, PRM-5, PRM-7, PRM-15, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
 
 ## Events and classes
 
@@ -1522,15 +1522,15 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 ### W-112 Someone tries codes at a reader
 **Who:** the system; admins when the alert comes. **Starts when:** a reader keeps sending codes that belong to nobody: someone is holding made-up codes to its scanner, or is using its key from inside the building.
 1. Each unknown code is refused, and is a failure of that reader's key. A refusal for a person's standing is not a failure.
-2. Twenty failures in a minute stop that reader for the rest of the minute: every call of its key is answered as over the limit, a member's included. Admins are alerted. No other door is touched.
+2. Past forty failures in a minute, or sixty checks, that reader is stopped for the rest of the minute: every check of its key is answered as over the limit, a member's included, and none of them is written in the access record (ACC-13). Admins are alerted once for the minute. No other door is touched.
 3. Admins decide what to do. Revoking the key, if it may have been taken, is a person's step (W-70).
 4. The reader is answered again when the minute ends.
 
-The failure limit is built for every class. At the access check, an unknown code counted as a failure and the numbers of a reader are not built yet: today the access check counts its calls by the key alone, at 600 a minute (W-116).
+That is built (`design.md` SEC-7).
 
-**Ends with:** a guesser held to twenty tries a minute at one door, and every other door answering as before.
+**Ends with:** a guesser held to forty tries a minute at one door, and every other door answering as before.
 **Goes wrong:** the code is of a type that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody, and a failure); the codes being guessed are class passes (a failure like any other unknown code).
-**Needs:** ACC-24, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
+**Needs:** ACC-13, ACC-24, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
 ### W-115 Something has gone wrong: the one-step responses
 **Who:** a system admin. Four of the responses are made on the server, by a system admin who has a shell there. **Starts when:** there is a sign that a credential, a key, a plugin or the server is in the wrong hands, or that the system is under attack.
