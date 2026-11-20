@@ -35,6 +35,9 @@ use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentTransaction;
+use App\Contracts\Capabilities\PaymentTransactionPage;
+use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
@@ -95,7 +98,7 @@ use Psr\Clock\ClockInterface;
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
  */
-final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PluginFactReporter, WebhookReceiver
+final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PaymentTransactionReporter, PluginFactReporter, WebhookReceiver
 {
     /** The setting that holds the secret its calls are signed with. */
     public const string SECRET_SETTING = 'signingSecret';
@@ -693,6 +696,51 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             static fn (PaymentOutsidePayment $payment): bool => ($payment->at >= $request->from && $payment->at < $request->until)
                 || ($payment->changedAt !== null && $payment->at < $request->from && $payment->changedAt >= $request->from && $payment->changedAt < $request->until),
         )), null);
+    }
+
+    /**
+     * The charges and refunds its company made in a period, in its company's order, a page of the limit
+     * asked at a time. A refusal with code `unavailable` or `settingsNeeded` where its company is told to
+     * answer one (`answersWrong['readTransactions']`), or where the script says so; with code `malformed`
+     * for a cursor it did not give. Told `repeatsAcrossPages`, each page after the first begins with the
+     * last transaction of the page before, as a company whose list moved under its pages does; told
+     * `includesEnd`, a period also lists what was made at its end, as a company whose dates take in both
+     * ends does.
+     *
+     * @param  PaymentPeriodRequest  $request  The period and the page.
+     */
+    #[\Override]
+    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
+    {
+        $this->script->before($this->context->name, 'readTransactions');
+        if (! $this->company->has(PaymentAbility::ReportsTransactions)) {
+            return $this->refused(PaymentAbility::ReportsTransactions->value);
+        }
+        if ($this->script->refuses($this->context->name, 'readTransactions')) {
+            return new Refusal(RefusalCode::Malformed, 'The company will not list its transactions now.', 'The fake was told to refuse reading its transactions.');
+        }
+        $wrong = $this->company->answersWrong['readTransactions'] ?? null;
+        if ($wrong === 'unavailable') {
+            return new Refusal(RefusalCode::Unavailable, 'The period is read once its payments have settled.', 'The fake was told to answer that it cannot be read now.');
+        }
+        if ($wrong === 'settingsNeeded') {
+            return new Refusal(RefusalCode::SettingsNeeded, 'Enter the account\'s secret key in the plugin\'s settings.', 'The fake was told to answer that an admin must act.');
+        }
+        $offset = 0;
+        if ($request->page->cursor !== null) {
+            if (preg_match('/^transactions-from-(\d+)\z/', $request->page->cursor, $found) !== 1) {
+                return new Refusal(RefusalCode::Malformed, 'This page of transactions was not asked for here.', 'The fake did not give that cursor.');
+            }
+            $offset = (int) $found[1];
+        }
+        $inPeriod = array_values(array_filter(
+            $this->company->transactions,
+            static fn (PaymentTransaction $transaction): bool => $transaction->at >= $request->from && ($transaction->at < $request->until || ($wrong === 'includesEnd' && $transaction->at->format('U.u') === $request->until->format('U.u'))),
+        ));
+        $start = $wrong === 'repeatsAcrossPages' && $offset > 0 ? $offset - 1 : $offset;
+        $next = $start + $request->page->limit;
+
+        return new PaymentTransactionPage(array_slice($inPeriod, $start, $request->page->limit), $next < count($inPeriod) ? 'transactions-from-'.$next : null);
     }
 
     /**

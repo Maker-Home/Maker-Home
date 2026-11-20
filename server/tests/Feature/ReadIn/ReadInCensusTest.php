@@ -6,6 +6,7 @@ namespace Tests\Feature\ReadIn;
 
 use App\Enums\WorkingTable;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\ReadIn\CompanyTransaction;
 use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\OutsideSaleRefund;
 use App\Models\ReadIn\Payout;
@@ -17,16 +18,17 @@ use Tests\TestCase;
 /**
  * The read-in part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; a payout adds up and is
- * read once for its plugin, a charge once in its payout, a sale taken outside once for its plugin; and its
- * marks are a working table, not a record.
+ * read once for its plugin, a charge once in its payout, a sale taken outside once for its plugin, and a
+ * payment company's transaction once for its plugin and kept as written; and its marks are a working table,
+ * not a record.
  */
 final class ReadInCensusTest extends TestCase
 {
     /** The part's records. */
-    private const array MODELS = [Payout::class, PayoutCharge::class, OutsideSale::class, OutsideSaleRefund::class];
+    private const array MODELS = [Payout::class, PayoutCharge::class, OutsideSale::class, OutsideSaleRefund::class, CompanyTransaction::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['payouts', 'payout_charges', 'outside_sales', 'outside_sale_refunds'];
+    private const array TABLES = ['payouts', 'payout_charges', 'outside_sales', 'outside_sale_refunds', 'company_transactions'];
 
     public function test_every_read_in_model_declares_every_column_and_reference(): void
     {
@@ -62,5 +64,11 @@ final class ReadInCensusTest extends TestCase
         foreach ([OutsideSale::class, OutsideSaleRefund::class] as $model) {
             $this->assertContains(KeptAsWritten::class, class_uses($model), 'A sale and its refunds are never changed.');
         }
+    }
+
+    public function test_a_company_s_transaction_is_read_once_for_its_plugin_and_kept_as_written(): void
+    {
+        $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'company_transactions')->where('indexdef', 'like', '%UNIQUE%(plugin_id, company_reference)%')->count());
+        $this->assertContains(KeptAsWritten::class, class_uses(CompanyTransaction::class), 'A transaction read in is never changed.');
     }
 }

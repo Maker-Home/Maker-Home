@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Capabilities\PaymentTransaction;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -125,6 +126,12 @@ final class FakePaymentCompany
     public array $outside = [];
 
     /**
+     * @var list<PaymentTransaction> The charges and refunds it made, one by one, in its order, as it
+     *                               lists them a page of the limit asked at a time.
+     */
+    public array $transactions = [];
+
+    /**
      * @var array<string, string> What a call of its plugin answers wrongly, by the call's name, for a
      *                            test of the guard: `amount` (another amount), `held` (a checkout's
      *                            charge held and not taken), `method` (a method saved that nobody asked
@@ -135,7 +142,11 @@ final class FakePaymentCompany
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
      *                            database failed under it and it kept going, as a careless plugin might),
      *                            of a read of a charge or of payouts, `unavailable` (it cannot be asked now), of payouts,
-     *                            `unavailableAfterFirstPage` (it no longer takes a cursor),
+     *                            `unavailableAfterFirstPage` (it no longer takes a cursor), of
+     *                            transactions (`readTransactions`), `unavailable`, `settingsNeeded` (an
+     *                            admin must act), `repeatsAcrossPages` (each page after the first
+     *                            begins with the last of the page before) or `includesEnd` (a period
+     *                            lists what was made at its end too),
      *                            of asking back, `unnamed` (a call proven with no sender's id for it),
      *                            of a checkout completed again, `savesAgain` (a method saved anew where
      *                            the one it saved was removed), of a refund, `byCompanyIdAlone` or

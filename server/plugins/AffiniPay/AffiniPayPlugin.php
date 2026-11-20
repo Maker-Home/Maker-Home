@@ -16,9 +16,12 @@ use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
+use App\Contracts\Capabilities\PaymentTransactionPage;
+use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\PluginCache;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
@@ -93,10 +96,12 @@ use Psr\Log\LoggerInterface;
  * gateway's copy reports, never the caller's ({@see GatewayEvent}), for the core to take. A 404 is
  * believed to say that the gateway has no such thing only when its body is the gateway's own and names
  * `resource_not_found`; any other is the gateway out of reach, and nothing is read as none from it. The listing of the cards saved in the account is written apart ({@see SavedCards}), and
- * adopting them is not declared until it is proven (MIG-10, MIG-12). No card number, token, key or call
- * body is ever logged.
+ * adopting them is not declared until it is proven (MIG-10, MIG-12). The account's charges and refunds are
+ * listed one by one for the reconciliation, a period at a time ({@see TransactionReading}), since the
+ * gateway reports no payout to the bank and no fee. No card number, token, key or call body is ever
+ * logged.
  */
-final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader, PaymentInterface, WebhookReceiver
+final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentTransactionReporter, WebhookReceiver
 {
     /** The gateway's hosted fields, at the version the plugin's script is written for. */
     public const string FIELDS_SCRIPT = 'https://cdn.affinipay.com/hostedfields/1.5.3/fieldGen_1.5.3.js';
@@ -485,6 +490,22 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
 
         return ($charge['status'] ?? null) !== 'VOIDED' && $standing['outcome'] === PaymentOutcome::Succeeded && $standing['captured']
             && $standing['amount']->amount === $request->charged->amount && $standing['amount']->currency === $request->charged->currency;
+    }
+
+    /**
+     * Read one page of the charges and refunds the gateway made over a period, one by one, with the
+     * settings read once for the call ({@see TransactionReading}).
+     *
+     * @param  PaymentPeriodRequest  $request  The period and the page.
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit.
+     * @throws PluginNonsense When a record it lists is not of its reference's form.
+     */
+    #[\Override]
+    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
+    {
+        return (new TransactionReading($this->api, $this->clock, $this->log))->page($request, AffiniPaySettings::read($this->context->settings));
     }
 
     /**

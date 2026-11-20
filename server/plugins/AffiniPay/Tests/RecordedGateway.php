@@ -16,7 +16,9 @@ use Psr\Clock\ClockInterface;
  * The payment gateway as its API reference documents it, faked in Laravel's HTTP client and kept in
  * memory: the merchant (`GET /v1/merchant`), charges (`POST /v1/charges`) and their refunds, transactions
  * read by id and by `source_id`, saved cards (made from a one-time token, read, listed and filtered by
- * `reference`, deleted) and events (`GET /v1/events/{id}`). Every call is made with the secret key as the
+ * `reference`, deleted), events (`GET /v1/events/{id}`) and the search of transactions (`GET
+ * /v1/transactions`, by `start_date` and `end_date`, a page at a time, in the order of `created`, at most
+ * the size a test sets a page). Every call is made with the secret key as the
  * HTTP Basic user and no password, and any other key is answered 401 `not_authorized`. A refusal is the
  * reference's body, `messages` each with a `code`, at the status the reference gives for that code; a
  * second transaction under one `source_id` is 409 `resource_exists`. The account takes US dollars alone:
@@ -46,7 +48,9 @@ use Psr\Clock\ClockInterface;
  * `merchant_accounts` on the merchant; a transaction read by its id (`GET /v1/transactions/{id}`) and a
  * card read by its id (`GET /v1/cards/{id}`); that the list of cards is filtered by `reference`; that an
  * event is answered by its id with its record as it stood when the event was made, and not as the record
- * now stands; that every transaction names its `currency`, and the currency codes; a card's `reference` of
+ * now stands; that every transaction names its `currency`, and the currency codes; whether the search's
+ * dates are inclusive (played here as including both ends), that its paging by page number is steady, and
+ * what it answers a key without the right to search (played here as 403); a card's `reference` of
  * at most 64 characters; the frame host of the hosted fields and the host their script calls to make a
  * token, which the hosted fields page does not name ({@see AffiniPayPlugin::checkoutHosts()}); and every
  * answer at 429.
@@ -87,6 +91,12 @@ final class RecordedGateway
 
     /** The currency every transaction made from now on is answered in; an empty text for none named; null for the one asked. */
     public ?string $currencyAnswered = null;
+
+    /** Whether the search of transactions answers every transaction, whatever its dates. */
+    public bool $searchDatesIgnored = false;
+
+    /** The most transactions the search answers a page, whatever size is asked; null for the size asked. */
+    public ?int $searchPageSizeServed = null;
 
     /** The merchant's card account, the one a charge goes to when it names none. */
     public const string ACCOUNT_ID = 'acct_1aB2cD3e';
@@ -201,6 +211,20 @@ final class RecordedGateway
     public function answerSourceWith(string $sourceId, string $transactionId): void
     {
         $this->bySource[$sourceId] = $transactionId;
+    }
+
+    /**
+     * Keep a transaction as a test writes it whole, as one made in the gateway's dashboard, by another
+     * application or long ago is: its id given where it names none, and its fields as written.
+     *
+     * @param  array<string, mixed>  $transaction  The transaction.
+     * @return array<string, mixed>
+     */
+    public function keep(array $transaction): array
+    {
+        $id = is_string($transaction['id'] ?? null) ? $transaction['id'] : $this->newId('txn');
+
+        return $this->transactions[$id] = ['id' => $id, ...$transaction];
     }
 
     /**
@@ -365,6 +389,7 @@ final class RecordedGateway
         $body = $request->isJson() ? $request->data() : [];
 
         $answer = match (true) {
+            $route === 'GET /v1/transactions' => $this->search($query),
             $route === 'GET /v1/merchant' => self::json(array_filter([...['id' => 'merch_1aB2cD3e', 'name' => 'A sample merchant', 'status' => 'ACTIVE', 'test_mode' => true, 'merchant_accounts' => [['id' => self::ACCOUNT_ID, 'name' => 'Operating', 'currency' => 'USD']]], ...$this->merchantChanges], static fn (mixed $value): bool => $value !== null)),
             $route === 'GET /v1/transactions/source-id' => $this->bySourceAnswer(is_string($query['id'] ?? null) ? $query['id'] : ''),
             $route === 'POST /v1/charges' => $this->charged($body),
@@ -569,6 +594,27 @@ final class RecordedGateway
         $size = min(100, max(1, (int) ($query['page_size'] ?? 20)));
 
         return self::json(['page' => $page, 'page_size' => $size, 'total_entries' => count($cards), 'results' => array_slice($cards, ($page - 1) * $size, $size)]);
+    }
+
+    /**
+     * The answer to a search of transactions: those created from `start_date` to `end_date`, both ends
+     * included, in the order of `created`, a page at a time.
+     *
+     * @param  array<array-key, mixed>  $query  The request's query.
+     */
+    private function search(array $query): mixed
+    {
+        $from = is_string($query['start_date'] ?? null) ? $query['start_date'] : null;
+        $until = is_string($query['end_date'] ?? null) ? $query['end_date'] : null;
+        $found = array_values(array_filter(
+            $this->transactions,
+            fn (array $transaction): bool => $this->searchDatesIgnored || (($from === null || strcmp((string) $transaction['created'], $from) >= 0) && ($until === null || strcmp((string) $transaction['created'], $until) <= 0)),
+        ));
+        usort($found, static fn (array $one, array $other): int => strcmp((string) $one['created'], (string) $other['created']) ?: strcmp((string) $one['id'], (string) $other['id']));
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $size = min(100, max(1, (int) ($query['page_size'] ?? 20)), $this->searchPageSizeServed ?? 100);
+
+        return self::json(['page' => $page, 'page_size' => $size, 'total_entries' => count($found), 'results' => array_slice($found, ($page - 1) * $size, $size)]);
     }
 
     /**

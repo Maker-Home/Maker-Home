@@ -6,8 +6,10 @@ namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
+use App\Jobs\ReadIn\ReadCompanyTransactions;
 use App\Jobs\ReadIn\ReadOutsideSales;
 use App\Jobs\ReadIn\ReadPayouts;
+use App\Services\ReadIn\CompanyTransactionsTable;
 use App\Services\ReadIn\OutsideSalesReport;
 use App\Services\ReadIn\OutsideSalesTable;
 use App\Services\ReadIn\PayoutReconciliationReport;
@@ -24,22 +26,26 @@ use Illuminate\Support\ServiceProvider;
  * report, read in by the system. The payouts each payment plugin that reports them paid out, with the
  * charges each carried, and the reconciliation that sets them beside the ledger; and the sales taken at
  * each payment company that reports them outside this system, such as at its own register, with what was
- * given back of each, written to this part's own tables and never to the ledger. Each is read daily from
- * where the last read stopped. Nothing here writes to the ledger or changes anybody's standing.
+ * given back of each, written to this part's own tables and never to the ledger; and the charges and
+ * refunds, one by one, of each payment company that lists them, for one that reports no payout. Each is
+ * read daily from where the last read stopped. Nothing here writes to the ledger or changes anybody's
+ * standing.
  *
- * It registers the jobs that read the payouts and the sales, so a person may schedule them or run them by
- * hand, schedules each daily, adds the two reports of the reconciliation and the report of the sales to the
+ * It registers the jobs that read the payouts, the sales and the transactions, so a person may schedule
+ * them or run them by hand, schedules each daily, adds the two reports of the reconciliation and the report of the sales to the
  * catalogue of reports, and registers the part's holder of references to people, for a merge.
  */
 final class ReadInServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the guard that asks whether the sales' tables are there, once for the process.
+     * Bind the guards that ask whether the sales' tables and the transactions' table are there, once for
+     * the process.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(OutsideSalesTable::class);
+        $this->app->singleton(CompanyTransactionsTable::class);
     }
 
     /**
@@ -50,9 +56,11 @@ final class ReadInServiceProvider extends ServiceProvider
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(ReadPayouts::class);
         $jobs->register(ReadOutsideSales::class);
+        $jobs->register(ReadCompanyTransactions::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(ReadPayouts::class)->name(ReadPayouts::key())->daily();
             $schedule->job(ReadOutsideSales::class)->name(ReadOutsideSales::key())->daily();
+            $schedule->job(ReadCompanyTransactions::class)->name(ReadCompanyTransactions::key())->daily();
         });
 
         $definitions = $this->app->make(ReportDefinitions::class);

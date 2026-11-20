@@ -27,6 +27,7 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
@@ -809,6 +810,7 @@ abstract class PaymentInterfaceConformance extends TestCase
             PaymentAbility::ReceivesHandedOverMethods->value => static fn (): mixed => $plugin instanceof PaymentMethodReceiver ? $plugin->readHandedOverMethod('undeclared') : null,
             PaymentAbility::ReportsSettlements->value => static fn (): mixed => $plugin instanceof PaymentSettlementReporter ? $plugin->readSettlements($period) : null,
             PaymentAbility::ReportsOutsidePayments->value => static fn (): mixed => $plugin instanceof PaymentOutsideReporter ? $plugin->readOutsidePayments($period) : null,
+            PaymentAbility::ReportsTransactions->value => static fn (): mixed => $plugin instanceof PaymentTransactionReporter ? $plugin->readTransactions($period) : null,
             PaymentAbility::EndsSubscriptions->value => static fn (): mixed => $plugin instanceof PaymentSubscriptionEnder ? $plugin->endSubscription('undeclared') : null,
         ];
         foreach ($calls as $ability => $call) {

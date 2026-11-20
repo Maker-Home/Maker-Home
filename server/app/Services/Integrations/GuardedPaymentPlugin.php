@@ -30,6 +30,8 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentTransactionPage;
+use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
@@ -420,6 +422,26 @@ final readonly class GuardedPaymentPlugin
             'paymentInterface.readOutsidePayments',
             static fn (): PaymentOutsidePage|Refusal => $inner->readOutsidePayments($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentOutsidePage && count($answer->payments) <= $request->page->limit,
+        );
+    }
+
+    /**
+     * Read a page of the charges and refunds a payment company made, one by one, guarded. It is handed as
+     * every read is, to a plugin kept for history alone.
+     *
+     * @param  PaymentPeriodRequest  $request  The period and the page.
+     *
+     * @throws \LogicException When the plugin does not declare that it reports its transactions.
+     */
+    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
+    {
+        $inner = $this->demand(PaymentAbility::ReportsTransactions, PaymentTransactionReporter::class);
+
+        /** @var PaymentTransactionPage|Refusal */
+        return $this->asked(
+            'paymentInterface.readTransactions',
+            static fn (): PaymentTransactionPage|Refusal => $inner->readTransactions($request),
+            static fn (mixed $answer): bool => $answer instanceof PaymentTransactionPage && count($answer->transactions) <= $request->page->limit,
         );
     }
 

@@ -147,7 +147,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
 
     public function test_a_plugin_that_does_not_report_sales_taken_outside_or_is_not_in_use_is_not_asked(): void
     {
-        $abilities = array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsOutsidePayments);
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsOutsidePayments));
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->payments(state: PluginState::Off);
         $installed = $this->now();

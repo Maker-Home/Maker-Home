@@ -38,6 +38,7 @@ final readonly class IntegrationWords
         'reportsSubscriptions' => 'Reports the subscriptions it runs itself',
         'endsSubscriptions' => 'Ends a subscription it runs itself',
         'reportsOutsidePayments' => 'Reports sales taken outside MakerHome, such as at its register',
+        'reportsTransactions' => 'Lists its charges and refunds one by one',
     ];
 
     /** What a messages plugin can do, by the value the API sends. */
