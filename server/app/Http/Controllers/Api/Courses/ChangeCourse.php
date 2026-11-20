@@ -59,7 +59,7 @@ final readonly class ChangeCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->change(Caller::of($request), CourseForAudience::courseOf($courseId), $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds());
+        $course = $this->courses->change(Caller::of($request), CourseForAudience::courseOf($courseId), $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

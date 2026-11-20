@@ -1028,8 +1028,8 @@ final class StoreScreensTest extends AdminScreenTestCase
         $personId = A::id('member');
         $page = url('/admin/people/'.$personId);
         $noPhoto = A::refusal('notFound', 'There is no such photo.');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, $noPhoto);
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, $noPhoto);
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => null]);

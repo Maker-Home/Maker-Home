@@ -3,8 +3,8 @@
     ($photo, a data: address the page's policy allows), with Change the photo, which opens its form's own
     page in a modal, and Remove the photo, an "are you sure"; or, with none, Add a photo. A read of the
     photo the API refused ($photoRefused) or a removal it refused is drawn in the card. Under it, where
-    the organization has one, their orientation photo ($orientationPhoto, a data: address alike), labeled,
-    with nothing to press, or the API's refusal of its read ($orientationPhotoRefused); with none, nothing. Then their values
+    the organization has one, their private photo ($privatePhoto, a data: address alike), labeled,
+    with nothing to press, or the API's refusal of its read ($privatePhotoRefused); with none, nothing. Then their values
     of the fields the organization defines for itself ($fieldValues), with Edit, which opens its form's
     own page in a modal. The two cards are the parts ShowProfile::PHOTO and ShowProfile::FIELDS, which
     their forms' saves, and Remove the photo, redraw in place (public/assets/parts.js).
@@ -31,12 +31,12 @@
             <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.photo.edit') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::PHOTO }}">Add a photo</a></x-slot:action>
         </x-empty>
     @endif
-    @if ($orientationPhotoRefused !== null)
-        <x-refusal :refusal="$orientationPhotoRefused" />
-    @elseif ($orientationPhoto !== null)
-        <figure class="mt-3 mb-0" data-testid="orientationPhoto">
-            <figcaption class="form-label">Orientation photo</figcaption>
-            <img class="mh-orientation-photo" src="{{ $orientationPhoto }}" alt="Your orientation photo">
+    @if ($privatePhotoRefused !== null)
+        <x-refusal :refusal="$privatePhotoRefused" />
+    @elseif ($privatePhoto !== null)
+        <figure class="mt-3 mb-0" data-testid="privatePhoto">
+            <figcaption class="form-label">Private photo</figcaption>
+            <img class="mh-private-photo" src="{{ $privatePhoto }}" alt="Your private photo">
         </figure>
     @endif
 </x-card>

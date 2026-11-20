@@ -35,7 +35,7 @@ final readonly class Person
      * @param  bool|null  $under18  Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read.
      * @param  string|null  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
      * @param  bool|null  $secondFactorSetUp  Whether the person has a second factor set up.
-     * @param  OrientationPhoto|null  $orientationPhoto  The orientation photo on record: when it was taken and by whom; null where there is none.
+     * @param  PrivatePhoto|null  $privatePhoto  The private photo on record: when it was taken and by whom; null where there is none.
      * @param  string|null  $householdId  The household the person is in.
      * @param  bool|null  $suspended  Whether the person is suspended now.
      * @param  Standing|string|null  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
@@ -81,7 +81,7 @@ final readonly class Person
         public ?bool $under18,
         public ?string $signInAddress,
         public ?bool $secondFactorSetUp,
-        public ?OrientationPhoto $orientationPhoto,
+        public ?PrivatePhoto $privatePhoto,
         public ?string $householdId,
         public ?bool $suspended,
         public Standing|string|null $standing,
@@ -137,7 +137,7 @@ final readonly class Person
             under18: ($data['under18'] ?? null) === null ? null : Decode::asBool($data['under18'] ?? null),
             signInAddress: ($data['signInAddress'] ?? null) === null ? null : Decode::asString($data['signInAddress'] ?? null),
             secondFactorSetUp: ($data['secondFactorSetUp'] ?? null) === null ? null : Decode::asBool($data['secondFactorSetUp'] ?? null),
-            orientationPhoto: ($data['orientationPhoto'] ?? null) === null ? null : OrientationPhoto::fromArray(Decode::asObject($data['orientationPhoto'] ?? null)),
+            privatePhoto: ($data['privatePhoto'] ?? null) === null ? null : PrivatePhoto::fromArray(Decode::asObject($data['privatePhoto'] ?? null)),
             householdId: ($data['householdId'] ?? null) === null ? null : Decode::asString($data['householdId'] ?? null),
             suspended: ($data['suspended'] ?? null) === null ? null : Decode::asBool($data['suspended'] ?? null),
             standing: ($data['standing'] ?? null) === null ? null : Decode::caseOrValue(Standing::class, Decode::asString($data['standing'] ?? null)),
@@ -192,7 +192,7 @@ final readonly class Person
         $fields['under18'] = $this->under18;
         $fields['signInAddress'] = $this->signInAddress;
         $fields['secondFactorSetUp'] = $this->secondFactorSetUp;
-        $fields['orientationPhoto'] = $this->orientationPhoto === null ? null : $this->orientationPhoto->toArray();
+        $fields['privatePhoto'] = $this->privatePhoto === null ? null : $this->privatePhoto->toArray();
         $fields['householdId'] = $this->householdId;
         $fields['suspended'] = $this->suspended;
         $fields['standing'] = $this->standing === null ? null : ($this->standing instanceof Standing ? $this->standing->value : $this->standing);

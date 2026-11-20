@@ -20,6 +20,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Courses\CourseCertificationChoice;
 use App\Support\Courses\CourseChange;
+use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccess;
 use App\Support\PublicId;
@@ -65,6 +66,8 @@ final readonly class CourseCertifications
      * @param  PermissionAnswer  $permissions  Whether the caller may manage certifications, and reaches one.
      * @param  CertificationLimits  $limits  Which certifications a caller sees.
      * @param  CertificationHoldings  $holdings  Which a person holds that count.
+     * @param  CourseEditableFieldChecks  $editableChecks  Whether the caller may send a list of the fields instructors may set.
+     * @param  CourseEditableFields  $editable  Writes that list.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -74,6 +77,8 @@ final readonly class CourseCertifications
         private PermissionAnswer $permissions,
         private CertificationLimits $limits,
         private CertificationHoldings $holdings,
+        private CourseEditableFieldChecks $editableChecks,
+        private CourseEditableFields $editable,
     ) {}
 
     /**
@@ -84,11 +89,12 @@ final readonly class CourseCertifications
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
      * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
-     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, or what {@see Courses::create()} refuses.
+     * @param  ?list<EditableFieldItem>  $editableFields  The fields its instructors may set for its students, as sent; null where not sent.
+     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses, or what {@see Courses::create()} refuses.
      */
-    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
+    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null): Course|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds, $editableFields): Course|Refusal {
             $choice = $this->choose($caller, null, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -97,11 +103,18 @@ final readonly class CourseCertifications
             if ($scope !== null) {
                 return $scope;
             }
+            $editable = $editableFields === null ? null : $this->editableChecks->checked($caller, null, $editableFields);
+            if ($editable instanceof Refusal) {
+                return $editable;
+            }
             $made = $this->courses->create($course, $access);
             if ($made instanceof Refusal) {
                 return $made;
             }
             $this->set($made, $choice);
+            if ($editable !== null) {
+                $this->editable->set($made, $editable);
+            }
 
             return $made;
         });
@@ -116,12 +129,13 @@ final readonly class CourseCertifications
      * @param  ?EventAccess  $access  What a class's registrations open from now, its places found; null where not sent.
      * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
-     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, or what {@see Courses::change()} refuses; nothing
-     *                        of the change is made where either refuses.
+     * @param  ?list<EditableFieldItem>  $editableFields  The fields its instructors may set for its students, whole, as sent; null where not sent.
+     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses, or what {@see Courses::change()} refuses; nothing
+     *                        of the change is made where any refuses.
      */
-    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
+    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null): Course|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds, $editableFields): Course|Refusal {
             $choice = $this->choose($caller, $course, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -130,11 +144,18 @@ final readonly class CourseCertifications
             if ($scope !== null) {
                 return $scope;
             }
+            $editable = $editableFields === null ? null : $this->editableChecks->checked($caller, $course, $editableFields);
+            if ($editable instanceof Refusal) {
+                return $editable;
+            }
             $changed = $this->courses->change($course, $change, $access);
             if ($changed instanceof Refusal) {
                 return $changed;
             }
             $this->set($changed, $choice);
+            if ($editable !== null) {
+                $this->editable->set($changed, $editable);
+            }
 
             return $changed;
         });

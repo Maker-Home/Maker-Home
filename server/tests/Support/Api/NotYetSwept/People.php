@@ -21,6 +21,7 @@ final class People
         'mergePeopleWithSignIn',
         'reinstatePerson',
         'removeGuardian',
+        'setPersonCourseFields',
         'setPersonLegalName',
         'suspendPerson',
     ];

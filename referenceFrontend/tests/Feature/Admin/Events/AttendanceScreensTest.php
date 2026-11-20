@@ -509,22 +509,22 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
     public function test_the_admins_sheet_draws_no_check_id_and_no_photo_and_their_old_addresses_are_not_found(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MembersIdentityCheckRecord, PermissionKey::MembersOrientationPhotoSet);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MembersIdentityCheckRecord, PermissionKey::MembersPrivatePhotoSet);
         $this->scriptGuests();
         $this->scriptGuests();
         $this->scriptGuests();
 
-        $this->get(self::roster())->assertOk()->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/orientationPhoto', false);
+        $this->get(self::roster())->assertOk()->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
         foreach (['amy', 'bob'] as $who) {
             $this->get(self::person($who))->assertOk()->assertDontSeeText('Check ID')->assertDontSeeText('Photo')
-                ->assertDontSee('/identityCheck', false)->assertDontSee('/orientationPhoto', false);
+                ->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
         }
         $before = count($this->api->callsBesideTheOrganization());
         $this->get(self::person('amy').'/identityCheck')->assertNotFound();
-        $this->get(self::person('amy').'/orientationPhoto')->assertNotFound();
+        $this->get(self::person('amy').'/privatePhoto')->assertNotFound();
         // A form sent to an address no route has is answered as any such address is: not allowed.
         $this->post(self::person('amy').'/identityCheck', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('g', 32)])->assertStatus(405);
-        $this->put(self::person('amy').'/orientationPhoto', [])->assertStatus(405);
+        $this->put(self::person('amy').'/privatePhoto', [])->assertStatus(405);
         $this->assertCount($before, $this->api->callsBesideTheOrganization(), 'The old addresses call nothing.');
     }
 

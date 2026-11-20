@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\RemoveGuardian;
+use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AnswerStatus;
@@ -89,6 +90,15 @@ Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke
 Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
+]);
+// A student's fields that their course lists, set by an instructor of it: the one decider of a course's fields reaches the
+// person for any field (R129), and the operation asks it again for the course named and each field sent.
+Route::patch('/people/{personId}/courseFields', [SetPersonCourseFields::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersCourseFieldSet),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 // Only a caller who lists every person compares records, which the operation asks: an instructor's students are no list to compare.

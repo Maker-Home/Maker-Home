@@ -6,7 +6,7 @@ namespace Tests\Feature\Directory;
 
 use App\Contracts\People\PersonPhotoFiles;
 use App\Models\Files\StoredFile;
-use App\Services\People\PersonOrientationPhotos;
+use App\Services\People\PersonPrivatePhotos;
 use App\Support\Files\FileRefused;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +14,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The orientation photo and the reader the other parts take make the file store only when a file is asked
+ * The private photo and the reader the other parts take make the file store only when a file is asked
  * for (docs/design.md MEM-13, SEC-17): one made before a storage plugin was put in use keeps a photo with
  * that plugin and gives it back, as a worker that ran before an admin switched one on would.
  */
@@ -31,7 +31,7 @@ final class PhotoStoreInUseLaterTest extends MembershipsTestCase
 
     public function test_a_storage_plugin_put_in_use_after_the_photo_services_were_made_is_used_by_them(): void
     {
-        $orientation = $this->app->make(PersonOrientationPhotos::class);
+        $orientation = $this->app->make(PersonPrivatePhotos::class);
         $reader = $this->app->make(PersonPhotoFiles::class);
         $person = $this->people->person();
         $this->placeLocalStorage();

@@ -31,7 +31,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     /** The fields of every class a person sees of themselves: all but what admins record. */
     private const array OWN_FIELDS = [
         'id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
-        'inChargeElsewhere', 'importedAt', 'hasPhoto', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'orientationPhoto', 'householdId', 'suspended', 'standing',
+        'inChargeElsewhere', 'importedAt', 'hasPhoto', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'privatePhoto', 'householdId', 'suspended', 'standing',
         'plan', 'paidThrough', 'registrationBlockedUntil', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance',
     ];
 

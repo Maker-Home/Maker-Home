@@ -80,6 +80,7 @@ final readonly class AuditPath
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
      * @param  DeleteGuards  $deleteGuards  What must hold before a record of a type is deleted.
      * @param  MigrationWindow  $migrations  Whether a database migration runs now, which alone records a rename.
+     * @param  RequestReach  $reach  How the request reached its records, which each change entry and each recorded reading names.
      */
     public function __construct(
         private ActorContext $actors,
@@ -88,6 +89,7 @@ final readonly class AuditPath
         private NamedLock $locks,
         private DeleteGuards $deleteGuards,
         private MigrationWindow $migrations,
+        private RequestReach $reach,
     ) {}
 
     /**
@@ -259,6 +261,7 @@ final readonly class AuditPath
         if ($changes === []) {
             return null;
         }
+        $reached = self::facts($this->reach->factsFor($actor));
         if ($action === AuditAction::Updated) {
             $written = array_map(static fn (PendingChange $change): string => $change->field, $changes);
             // A column written with another is named wherever that one changed, unchanged or not, where the
@@ -293,8 +296,67 @@ final readonly class AuditPath
             $record->auditRecordType(),
             (string) AuditValue::of(($stored ?? $attributes)['public_id'] ?? null),
             $table,
-            $changes,
+            [...$changes, ...$reached],
         );
+    }
+
+    /**
+     * Record that some fields of a record were set to the values they already held (AUD-1): an entry of
+     * the type `change` and the action `updated`, by whoever is acting, naming each field with its stored
+     * value before and after, the same, and how the request was reached ({@see RequestReach}). A set that
+     * changes nothing otherwise writes no entry; this is for a set whose being made is itself the fact,
+     * as an instructor confirming a value on record is. The values are read from the stored row, never
+     * from the model. It is written at commit like any other entry.
+     *
+     * @param  Model  $model  The record, which implements {@see AuditedRecord}, saved.
+     * @param  list<string>  $columns  The columns set, each declared.
+     *
+     * @throws AuditPathViolation Outside a transaction, with nobody acting, for a model that is not a record, or for a column it does not declare.
+     */
+    public function recordUnchanged(Model $model, array $columns): void
+    {
+        $record = $this->recordOf($model);
+        $connection = $this->connectionOf($model);
+        $actor = $this->requireContext($connection);
+        $publicId = $model->getAttribute('public_id');
+        if (! is_string($publicId) || $publicId === '') {
+            throw new AuditPathViolation($model::class.' was set without its public id, so its entry could not name the record.');
+        }
+        $classes = $record::auditClasses();
+        $key = $model->getKey();
+        if (! is_int($key) && ! is_string($key)) {
+            throw new AuditPathViolation($model::class.' was set without its row key, so the stored row cannot be read.');
+        }
+        $stored = $this->lockedRow($connection, $this->tableOf($model), $model->getKeyName(), $key, AuditAction::Updated);
+        $changes = [];
+        foreach ($columns as $column) {
+            if (! isset($classes[$column])) {
+                throw new AuditPathViolation($model::class.' declares no audit class for '.$column.' (AUD-9).');
+            }
+            $value = AuditValue::of($stored[$column] ?? null);
+            $changes[] = new PendingChange(Str::camel($column), $classes[$column], true, $value, true, $value);
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryType::Change,
+            AuditAction::Updated,
+            $actor,
+            $this->now(),
+            $record->auditRecordType(),
+            $publicId,
+            $this->tableOf($model),
+            [...$changes, ...self::facts($this->reach->factsFor($actor))],
+        ));
+    }
+
+    /**
+     * Facts as an entry carries them: each a field with no value before.
+     *
+     * @param  array<string, string>  $facts  The facts, by camelCase name.
+     * @return list<PendingChange>
+     */
+    private static function facts(array $facts): array
+    {
+        return array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts));
     }
 
     /**
@@ -450,8 +512,8 @@ final readonly class AuditPath
      * Record that a record was read where its reading is recorded (AUD-2), such as an admin opening
      * another person's record: an entry of the type `sensitiveRead`, by whoever is acting, naming the
      * record and no field or value, and, as ordinary facts beside it, what else the caller names, such as
-     * the includes given with it (R579). It is written at commit like any other entry, so a read whose
-     * call is refused or fails records nothing.
+     * the includes given with it (R579), and how the request reached the record ({@see RequestReach}). It
+     * is written at commit like any other entry, so a read whose call is refused or fails records nothing.
      *
      * @param  Model  $model  The record read, which implements {@see AuditedRecord}.
      * @param  array<string, string>  $facts  Other facts of the reading, by camelCase name; none by default.
@@ -475,7 +537,7 @@ final readonly class AuditPath
             $record->auditRecordType(),
             $publicId,
             $this->tableOf($model),
-            array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts)),
+            self::facts([...$facts, ...$this->reach->factsFor($actor)]),
         ));
     }
 
@@ -514,7 +576,7 @@ final readonly class AuditPath
             $this->tableOf($model),
             [
                 new PendingChange($field, AuditClass::Ordinary, $before !== null, $before, true, $after),
-                ...array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts)),
+                ...self::facts([...$facts, ...$this->reach->factsFor($actor)]),
             ],
         ));
     }

@@ -9,6 +9,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HoldingsCache;
 use App\Contracts\Permissions\KeyPermissions;
@@ -126,6 +127,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(LimitedReach::class, PermissionFunction::class);
         $this->app->singleton(StandingPermissions::class, PermissionFunction::class);
         $this->app->singleton(TaughtRecords::class, PermissionFunction::class);
+        $this->app->singleton(CourseFieldDecider::class, PermissionFunction::class);
         $this->app->singleton(StudentReach::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
         $this->app->singletonIf(ScopeSubjects::class, NoScopeSubjects::class);

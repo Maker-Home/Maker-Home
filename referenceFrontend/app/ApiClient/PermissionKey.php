@@ -82,7 +82,8 @@ enum PermissionKey: string
     case MembersProfileFieldManage = 'members.profileField.manage';
     case MembersDirectoryOwn = 'members.directory.own';
     case MembersDirectorySearch = 'members.directory.search';
-    case MembersOrientationPhotoSet = 'members.orientationPhoto.set';
+    case MembersPrivatePhotoSet = 'members.privatePhoto.set';
+    case MembersCourseFieldSet = 'members.courseField.set';
     case MembersRecurringItemView = 'members.recurringItem.view';
     case MembersRecurringItemList = 'members.recurringItem.list';
     case MembersRecurringItemTake = 'members.recurringItem.take';

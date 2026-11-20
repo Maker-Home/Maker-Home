@@ -35,9 +35,9 @@ use Illuminate\Http\Response;
  * AGR-7), and their ID checks (MEM-18), each of which the answer says whether this caller may be given. Every membership ever held
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
- * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's orientation photo
- * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people and the record
- * says there is one (`orientationPhoto`), and drawn into the page as the member's own photo is
+ * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's private photo
+ * (readPersonPrivatePhoto, MEM-13, MEM-18) is read where the caller may read people and the record
+ * says there is one (`privatePhoto`), and drawn into the page as the member's own photo is
  * ({@see PictureData}). The person's own photo (readPersonPhoto, MEM-13), part of their profile, is read
  * where the read gave their contact details, which are of the same class, and says they have one
  * (`hasPhoto`), and drawn into the Details card alike. Where the record says there is no photo, none is
@@ -90,8 +90,8 @@ final readonly class ShowPerson
     /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
     public const string IDENTITY = 'identityChecks personHead';
 
-    /** Add a photo and Replace: the Orientation photo card. */
-    public const string PHOTO = 'personOrientationPhoto';
+    /** Add a photo and Replace: the Private photo card. */
+    public const string PHOTO = 'personPrivatePhoto';
 
     /** Record a paper waiver and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';
@@ -186,7 +186,7 @@ final readonly class ShowPerson
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $ownRecord,
             'personPhoto' => $person->contactPoints !== null ? $this->personPhoto($person) : null,
-            'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($person) : null,
+            'privatePhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->privatePhoto($person) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
@@ -249,7 +249,7 @@ final readonly class ShowPerson
             'mayReviewMerge' => $this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn),
             'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect),
             'mayUpdate' => $this->access->holds(PermissionKey::MembersPersonUpdate),
-            'maySetPhoto' => $this->access->holds(PermissionKey::MembersOrientationPhotoSet),
+            'maySetPhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
             'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
             'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemAssign),
@@ -280,19 +280,19 @@ final readonly class ShowPerson
     }
 
     /**
-     * The person's orientation photo as its card draws it: the picture as a `data:` address, false where
+     * The person's private photo as its card draws it: the picture as a `data:` address, false where
      * the record says there is none, or the refusal of its read fit to show.
      *
      * @param  Person  $person  The person, as read.
      */
-    private function orientationPhoto(Person $person): string|false|ShownRefusal
+    private function privatePhoto(Person $person): string|false|ShownRefusal
     {
-        if ($person->orientationPhoto === null) {
+        if ($person->privatePhoto === null) {
             return false;
         }
-        $photo = $this->api->readPersonOrientationPhoto($person->id);
+        $photo = $this->api->readPersonPrivatePhoto($person->id);
 
-        return $photo instanceof FileAnswer ? PictureData::of($photo) ?? false : $this->refusals->forPerson($photo, 'readPersonOrientationPhoto');
+        return $photo instanceof FileAnswer ? PictureData::of($photo) ?? false : $this->refusals->forPerson($photo, 'readPersonPrivatePhoto');
     }
 
     /**

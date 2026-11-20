@@ -21,7 +21,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\IdentityChecks\IdentityChecks;
-use App\Services\People\PersonOrientationPhotos;
+use App\Services\People\PersonPrivatePhotos;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Refusal;
@@ -35,7 +35,7 @@ use Tests\Support\Files\LocalStorageInTest;
 
 /**
  * A class whose course grants a certification that requires an ID check (docs/design.md CERT-15, MEM-18,
- * EVT-9, EVT-11, MEM-13). Its roster has no ID check step: an ID check is recorded, and an orientation photo
+ * EVT-9, EVT-11, MEM-13). Its roster has no ID check step: an ID check is recorded, and a private photo
  * kept, on the person's own page by an admin whose role gives it, and never by an instructor of the class,
  * their personal token, a key, an admin who only takes attendance, a guardian or the person themselves. The two paths of the step that was are
  * not found for every caller. A mark of completion is refused, in words for a caller who may not record a
@@ -61,17 +61,17 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $teacher = $this->member(null);
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
-        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPrivatePhotoSet, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
 
         foreach (['an instructor of the class' => $this->live($teacher), 'an admin who holds both' => $admin, 'nobody signed in' => []] as $who => $as) {
             $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value])->assertStatus(404);
-            $this->callOperationWithBody('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/orientationPhoto', self::png(), 'image/png', $as)->assertStatus(404);
+            $this->callOperationWithBody('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/privatePhoto', self::png(), 'image/png', $as)->assertStatus(404);
             $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $registration->person_id)->count(), "{$who} records nothing.");
         }
-        $this->assertNull($this->app->make(PersonOrientationPhotos::class)->fileOf($this->personOf($registration)));
+        $this->assertNull($this->app->make(PersonPrivatePhotos::class)->fileOf($this->personOf($registration)));
     }
 
-    public function test_only_a_role_records_a_check_or_keeps_an_orientation_photo_for_a_person_on_a_roster(): void
+    public function test_only_a_role_records_a_check_or_keeps_an_private_photo_for_a_person_on_a_roster(): void
     {
         [$event] = $this->orientation();
         $teacher = $this->member(null);
@@ -93,17 +93,17 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
 
         foreach ($refused as $who => [$as, $subject]) {
             $this->assertSame(403, $this->recordCheck($subject, $as)->status(), "{$who} records no check.");
-            $this->assertSame(403, $this->keepPhoto($subject, $as)->status(), "{$who} keeps no orientation photo.");
+            $this->assertSame(403, $this->keepPhoto($subject, $as)->status(), "{$who} keeps no private photo.");
         }
         foreach ([$person, $minor] as $subject) {
             $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $subject->id)->count());
-            $this->assertNull($this->app->make(PersonOrientationPhotos::class)->fileOf($subject));
+            $this->assertNull($this->app->make(PersonPrivatePhotos::class)->fileOf($subject));
         }
-        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
         $this->recordCheck($person, $admin)->assertStatus(201);
         $this->keepPhoto($person, $admin)->assertStatus(200);
         $this->assertSame(1, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count(), 'A role gives the check.');
-        $this->assertNotNull($this->app->make(PersonOrientationPhotos::class)->fileOf($person), 'A role gives the photo.');
+        $this->assertNotNull($this->app->make(PersonPrivatePhotos::class)->fileOf($person), 'A role gives the photo.');
     }
 
     public function test_a_mark_is_refused_until_an_admin_records_the_check_and_the_roster_says_nothing_of_it(): void
@@ -387,7 +387,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
     }
 
     /**
-     * Keep a person's orientation photo on their own page.
+     * Keep a person's private photo on their own page.
      *
      * @param  Person  $person  The person.
      * @param  array<string, string>  $as  The caller's headers.
@@ -395,7 +395,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
      */
     private function keepPhoto(Person $person, array $as): TestResponse
     {
-        return $this->callOperationWithBody('PUT', '/api/v1/people/'.$person->public_id.'/orientationPhoto', self::png(), 'image/png', $as);
+        return $this->callOperationWithBody('PUT', '/api/v1/people/'.$person->public_id.'/privatePhoto', self::png(), 'image/png', $as);
     }
 
     /**

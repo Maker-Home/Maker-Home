@@ -34,7 +34,7 @@ final class OnboardingPersonTest extends PortalTestCase
 
     /** What a person who onboards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
-        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
+        'members.identityCheck.record', 'members.privatePhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
 
     /** A picture's bytes. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
@@ -67,7 +67,7 @@ final class OnboardingPersonTest extends PortalTestCase
             'email' => 'sam@example.org',
             'phone' => '+15555550142',
             'legalNameLocked' => false,
-            'orientationPhoto' => null,
+            'privatePhoto' => null,
             'standing' => 'good',
             'guardians' => [],
             'included' => ['agreements' => A::list($agreements), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings)],
@@ -141,7 +141,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->signInAsMember(permissions: $permissions);
         $this->api->answer('GET', self::PERSON, 200, $person);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list($required ? [$this->orientationCertification()] : []));
-        $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'photo.png');
     }
 
     /**
@@ -154,7 +154,7 @@ final class OnboardingPersonTest extends PortalTestCase
         return $this->now->setTimeFromTimeString($time)->format('Y-m-d\TH:i:s\Z');
     }
 
-    public function test_with_no_orientation_photo_the_head_reads_the_persons_own_photo_only_where_the_record_says_there_is_one(): void
+    public function test_with_no_private_photo_the_head_reads_the_persons_own_photo_only_where_the_record_says_there_is_one(): void
     {
         $this->scriptPage(self::newMember(fields: ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE.'own', 'image/png', 'photo.png');
@@ -167,21 +167,21 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE.'own').'"', $with);
         $this->assertStringNotContainsString('<img', $without);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The record says there is none the second time, so none is asked for.');
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'));
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/privatePhoto'));
     }
 
     public function test_the_page_reads_the_person_once_with_what_the_steps_need_and_draws_both_names_the_photo_and_the_standing_and_nothing_else(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin']]]));
+        $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin']]]));
 
         $page = $this->get(self::PAGE);
         self::assertPortalPage($page);
 
         $this->assertSame(['include' => 'agreements,identityChecks,accessCards,certificationHoldings,signatureRequests'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['requiredToEnter' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'));
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/photo'), 'The own photo is read only where there is no orientation photo.');
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/privatePhoto'));
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/photo'), 'The own photo is read only where there is no private photo.');
         $head = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::HEAD);
         $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $head);
         $this->assertStringContainsString('data-testid="onboardingDisplayName">Sam</p>', $head);
@@ -204,7 +204,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="stepIdentityLine">Not checked yet.</span>', $steps);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/identityChecks/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepIdentityAction">Check ID</a>', $steps);
         $this->assertStringContainsString('data-testid="stepPhotoLine">Not taken yet. It is not required.</span>', $steps);
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientationPhoto/edit" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepPhotoAction">Take photo</a>', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/privatePhoto/edit" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepPhotoAction">Take photo</a>', $steps);
         $this->assertStringContainsString('data-testid="stepOrientationLine">Not granted yet.</span>', $steps);
         $this->assertStringContainsString('disabled="" title="'.ShowOnboardingPerson::CHECK_ID_FIRST.'" data-testid="stepOrientationAction">Grant', $steps, 'Grant waits on the ID check.');
     }
@@ -217,7 +217,7 @@ final class OnboardingPersonTest extends PortalTestCase
             [self::waiver(true, [self::signature('onboarding', $this->today('09:58')), self::signature('paper', $earlier)])],
             [['id' => A::id('check'), 'etag' => '"r328760fd25306d446c5f8f4b93899a08"', 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense', 'checkedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'checkedAt' => $earlier]],
             [$this->orientationHolding($this->today('10:06'))],
-            ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => null]],
+            ['privatePhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => null]],
         ));
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
@@ -466,17 +466,17 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
 
-        $form = $this->get(self::PAGE.'/orientationPhoto/edit');
+        $form = $this->get(self::PAGE.'/privatePhoto/edit');
         self::assertPortalPage($form);
         $form->assertSee('capture="environment"', false)->assertSee('enctype="multipart/form-data"', false)->assertSee('/assets/camera.js?v=', false);
         $form->assertSee('Tell the member before you take it: this is their private photo, not their public one. Only admins and instructors see it.');
 
-        $this->api->answer('PUT', self::PERSON.'/orientationPhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => $this->today('11:45')]);
-        $this->call('POST', self::PAGE.'/orientationPhoto', ['_method' => 'PUT'], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
+        $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => $this->today('11:45')]);
+        $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT'], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
-        $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/orientationPhoto')[0]['body']);
-        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member']]]));
+        $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
+        $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member']]]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::HEAD_AND_STEPS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
         $this->assertStringContainsString('data-testid="onboardingPicture"', $parts[ShowOnboardingPerson::HEAD]);

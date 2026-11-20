@@ -217,7 +217,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(1, $instructor->units);
     }
 
-    public function test_the_orientation_course_shows_its_instructors_the_members_not_completed_and_a_member_with_no_role_guides_it(): void
+    public function test_the_orientation_course_shows_its_instructors_the_members_not_completed_lists_their_fields_and_a_member_with_no_role_guides_it(): void
     {
         $course = DB::table('courses')->where('name', SampleSetWords::COURSES[CertificationSamples::ORIENTATION_COURSE][0])->sole();
         $certification = DB::table('certifications')->where('id', $course->instructor_certification_id)->sole();
@@ -230,7 +230,8 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(['notCompleted', 'onboarding'], [$course->roster_scope, $course->roster_type]);
         $this->assertSame(['Orientation'], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
         $this->assertSame(['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'edit', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], $levels);
-        $this->assertEqualsCanonicalizing([Permission::MembersIdentityCheckRecord->value, Permission::MembersIdentityCheckView->value], DB::table('certification_permissions_apart')->where('certification_id', $certification->id)->pluck('permission')->all());
+        $this->assertEqualsCanonicalizing([Permission::MembersCourseFieldSet->value, Permission::MembersIdentityCheckRecord->value, Permission::MembersIdentityCheckView->value], DB::table('certification_permissions_apart')->where('certification_id', $certification->id)->pluck('permission')->all());
+        $this->assertSame(['privatePhoto', 'dateOfBirth', 'emergencyContact'], DB::table('course_editable_fields')->where('course_id', $course->id)->orderBy('position')->pluck('field')->all(), 'Its instructors take the private photo and confirm the date of birth and the emergency contact.');
         $this->assertSame('course', $certification->permissions_within);
         $this->assertTrue(DB::table('certification_holdings')->where('certification_id', $certification->id)->where('person_id', $guide->id)->whereNull('revoked_at')->exists(), 'The guide is one of its instructors.');
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $guide->id)->count(), 'The guide holds no role.');
@@ -247,7 +248,7 @@ final class SampleSetTest extends ApiTestCase
         $after = $this->counts();
         $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
         $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
-        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'documents', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'settings', 'suspensions'] as $table) {
+        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'course_editable_fields', 'plans', 'agreements', 'agreement_signatures', 'documents', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'settings', 'suspensions'] as $table) {
             $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
         }
     }

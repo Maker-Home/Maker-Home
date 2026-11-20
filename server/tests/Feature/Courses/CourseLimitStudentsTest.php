@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
  * comes with it, nor anything the certification does not carry, and revoking it ends every step at the next
  * call. A role held limited to the course by a person who is no instructor of it reaches nobody by the four
  * permissions about a person; held by the guide, it reaches their students. The photo step is not
- * exercised: the orientation photo's permission is not limited to a course. The clock stands still.
+ * exercised: the private photo's permission is not limited to a course. The clock stands still.
  */
 final class CourseLimitStudentsTest extends StudentsTestCase
 {

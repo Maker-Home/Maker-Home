@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\People\RetiredProfileFieldUses;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\Person;
@@ -43,11 +44,13 @@ final readonly class ProfileFields
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The time now.
+     * @param  RetiredProfileFieldUses  $uses  What else names a field, told as it is retired: the courses' lists of the fields their instructors may set.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
+        private RetiredProfileFieldUses $uses,
     ) {}
 
     /**
@@ -141,6 +144,7 @@ final readonly class ProfileFields
                 $value->delete();
                 $removed++;
             }
+            $this->uses->retired($stored);
 
             return $removed;
         });
@@ -154,6 +158,18 @@ final readonly class ProfileFields
     public function find(string $key): ?ProfileField
     {
         return ProfileField::query()->where('key', $key)->whereNull('retired_at')->first();
+    }
+
+    /**
+     * The fields in use among some keys, in their key order; a key of a field retired or never made is
+     * left out.
+     *
+     * @param  list<string>  $keys  The keys.
+     * @return list<ProfileField>
+     */
+    public function inUseByKeys(array $keys): array
+    {
+        return $keys === [] ? [] : array_values(ProfileField::query()->whereIn('key', array_values(array_unique($keys)))->whereNull('retired_at')->orderBy('key')->get()->all());
     }
 
     /**
@@ -207,14 +223,15 @@ final readonly class ProfileFields
      * @param  Person  $person  The person.
      * @param  list<ProfileFieldValueToSet>  $values  The values.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
+     * @param  list<string>  $listed  The keys of the fields the caller may set beyond those classes, as a course they teach the person in lists them (EVT-1).
      * @return true|Refusal A refusal with code `malformed` naming, by its place in the list, each value of
      *                      a field not in use, of a class the caller does not see, or named twice;
      *                      `notFound` where the person was merged into another while the call waited
      *                      for the lock (MEM-14).
      */
-    public function set(Person $person, array $values, array $seen): true|Refusal
+    public function set(Person $person, array $values, array $seen, array $listed = []): true|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($person, $values, $seen): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $values, $seen, $listed): true|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }
@@ -227,7 +244,7 @@ final readonly class ProfileFields
                     $problems["values.{$index}.fieldKey"] = 'This field is named twice.';
                 } elseif ($field === null) {
                     $problems["values.{$index}.fieldKey"] = 'No field in use has this key.';
-                } elseif (! in_array($field->visibility->visibilityClass(), $seen, true)) {
+                } elseif (! in_array($field->visibility->visibilityClass(), $seen, true) && ! in_array($field->key, $listed, true)) {
                     $problems["values.{$index}.fieldKey"] = 'This field is not one you may set for this person.';
                 } else {
                     $fields[$index] = $field;
@@ -243,6 +260,17 @@ final readonly class ProfileFields
 
             return true;
         });
+    }
+
+    /**
+     * A person's stored value of a field, or null where they have none.
+     *
+     * @param  Person  $person  The person.
+     * @param  ProfileField  $field  The field.
+     */
+    public function valueOf(Person $person, ProfileField $field): ?ProfileFieldValue
+    {
+        return ProfileFieldValue::query()->where('person_id', $person->id)->where('profile_field_id', $field->id)->first();
     }
 
     /**

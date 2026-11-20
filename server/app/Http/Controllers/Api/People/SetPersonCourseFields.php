@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\People;
+
+use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\CourseFieldDecider;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Courses\InstructorEditableField;
+use App\Http\Requests\People\SetPersonCourseFieldsRequest;
+use App\Http\Resources\People\Person;
+use App\Models\People\Person as PersonRecord;
+use App\Services\Courses\Courses;
+use App\Services\People\CourseFieldSets;
+use App\Services\People\PersonViews;
+use App\Support\Api\Caller;
+use App\Support\Courses\EditableFieldItem;
+use App\Support\People\ImportCharge;
+use App\Support\Refusal;
+
+/**
+ * Set a student's fields through their course (docs/design.md EVT-1, MEM-13, AGE-1, PRM-5): the date of
+ * birth, the emergency contact and values of the organization's fields, each only where the course named
+ * lists it, the person is the caller's student through it, and the caller holds members.courseField.set
+ * within it, as the one decider answers ({@see CourseFieldDecider}). Each is set through its own set's
+ * service and rules, and audited as that field's change, naming the course. Nobody sets their own: the
+ * decider gives nothing for the caller's own record, so it is refused as a field not theirs to set. A set
+ * equal to the value stored is taken and kept in the person's history as a set with no difference. A
+ * person the caller may not see is not found before this is reached (R129).
+ */
+final readonly class SetPersonCourseFields
+{
+    /**
+     * @param  CourseFieldDecider  $decider  Which fields the caller may set of the person through the course.
+     * @param  CourseFieldSets  $sets  Sets them.
+     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge of the person's details.
+     * @param  PermissionAnswer  $permissions  The classes of the person's fields the caller sees.
+     * @param  PersonViews  $views  Reads what the answer says.
+     * @param  Courses  $courses  The course named.
+     */
+    public function __construct(
+        private CourseFieldDecider $decider,
+        private CourseFieldSets $sets,
+        private ContactDetailsCharge $charge,
+        private PermissionAnswer $permissions,
+        private PersonViews $views,
+        private Courses $courses,
+    ) {}
+
+    /**
+     * Set them.
+     *
+     * @param  SetPersonCourseFieldsRequest  $request  The course and the fields.
+     * @param  PersonRecord  $personId  The person the path names.
+     * @return Person|Refusal A refusal with code `permissionMissing` naming members.courseField.set for a
+     *                        field the course does not list, a person who is not the caller's student
+     *                        through it, a course not theirs, or the caller's own record;
+     *                        `inChargeElsewhere` for a date of birth while the import source keeps the
+     *                        details; `malformed` for a value of a field not in use or named twice.
+     */
+    public function __invoke(SetPersonCourseFieldsRequest $request, PersonRecord $personId): Person|Refusal
+    {
+        $caller = Caller::of($request);
+        $course = $this->courses->record($request->course());
+        $reach = $this->decider->courseFields($caller, $personId, $course === null ? 0 : $course->id);
+        $sent = [];
+        if ($request->setsDateOfBirth()) {
+            $sent['dateOfBirth'] = new EditableFieldItem(InstructorEditableField::DateOfBirth);
+        }
+        if ($request->setsEmergencyContact()) {
+            $sent['emergencyContact'] = new EditableFieldItem(InstructorEditableField::EmergencyContact);
+        }
+        foreach ($request->profileFieldValues() as $index => $value) {
+            $sent["profileFields.{$index}.fieldKey"] = new EditableFieldItem(InstructorEditableField::ProfileField, $value->fieldKey);
+        }
+        $refused = [];
+        foreach ($sent as $field => $item) {
+            if (! $reach->givesItem($item)) {
+                $refused[$field] = 'Your course does not let you set this field for this person.';
+            }
+        }
+        if ($course === null || $refused !== []) {
+            return new Refusal(
+                RefusalCode::PermissionMissing,
+                'You can only set the fields your course lists, for the people you teach in it.',
+                'The caller does not hold '.Permission::MembersCourseFieldSet->value.' within the course named for this person and each field sent.',
+                $course === null ? ['course' => 'You do not teach this person in this course.'] : $refused,
+                permission: Permission::MembersCourseFieldSet,
+            );
+        }
+        if ($request->setsDateOfBirth() && $this->charge->isInChargeElsewhere($personId)) {
+            return ImportCharge::refusal();
+        }
+        $set = $this->sets->set(
+            $personId,
+            $request->setsDateOfBirth(),
+            $request->dateOfBirth(),
+            $request->setsEmergencyContact(),
+            $request->emergencyContact(),
+            $request->profileFieldValues(),
+            $this->permissions->visibleClasses($caller, $personId->publicId()),
+            $reach->profileFieldKeys(),
+        );
+
+        return $set instanceof Refusal ? $set : Person::of($this->views->of($set, $caller));
+    }
+}

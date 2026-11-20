@@ -22,7 +22,7 @@ use Tests\TestCase;
  * the API faked by answers shaped as the contract describes them, by method and path. What the
  * person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted by
  * {@see holding()}, which also scripts the organization, whose time zone ({@see ZONE}) times are shown in.
- * A person's record says by default that they have no photo and no orientation photo, so a page reads none.
+ * A person's record says by default that they have no photo and no private photo, so a page reads none.
  */
 abstract class AdminTestCase extends TestCase
 {

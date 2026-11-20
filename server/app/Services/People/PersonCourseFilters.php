@@ -8,6 +8,8 @@ use App\Contracts\Courses\CourseStudents;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Courses\RosterScope;
 use App\Models\Courses\Course;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
@@ -31,13 +33,35 @@ final readonly class PersonCourseFilters
      * @param  CourseCertifications  $certifications  What it grants.
      * @param  CourseStudents  $students  The people its instructors would see, and who completed it.
      * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what it grants.
+     * @param  PersonListSight  $sight  Whether the caller may see standing, for a course that tells it.
      */
     public function __construct(
         private Courses $courses,
         private CourseCertifications $certifications,
         private CourseStudents $students,
         private PermissionAnswer $permissions,
+        private PersonListSight $sight,
     ) {}
+
+    /**
+     * Why a caller who lists every person may not name a course: its roster scope is `notCompleted`, so its
+     * people are, beside its registrants, the members in good standing alone, which tells who is in good
+     * standing; it asks what a filter on standing asks, as the list of people asks it. A course that keeps
+     * to its registrants asks nothing more. An instructor reaching only their students is not asked it.
+     *
+     * @param  Caller  $caller  A caller who lists every person.
+     * @param  ?Course  $course  The course named; null for none.
+     * @return ?Refusal A refusal with code `permissionMissing` naming the permission that shows standing, or `secondFactorNeeded`; null where it may be named.
+     */
+    public function standingRefusal(Caller $caller, ?Course $course): ?Refusal
+    {
+        if ($course === null || $course->rosterScope() !== RosterScope::NotCompleted) {
+            return null;
+        }
+        $may = $this->sight->mayRead($caller, [VisibilityClass::Account]);
+
+        return $may === true ? null : $may;
+    }
 
     /**
      * The course named, retired or not; null where none was.

@@ -15,9 +15,9 @@ final class KitPhotoFieldTest extends TestCase
 {
     public function test_the_field_is_the_one_a_form_sends_and_the_camera_part_under_it_fills_it(): void
     {
-        $html = (string) $this->blade('<x-photo-field id="samplePhoto" name="photo" label="Orientation photo" testid="sampleCamera" camera="environment" required />');
+        $html = (string) $this->blade('<x-photo-field id="samplePhoto" name="photo" label="Private photo" testid="sampleCamera" camera="environment" required />');
 
-        $this->assertStringContainsString('<label class="form-label required" for="samplePhoto">Orientation photo</label>', $html);
+        $this->assertStringContainsString('<label class="form-label required" for="samplePhoto">Private photo</label>', $html);
         $this->assertMatchesRegularExpression('#<input type="file" class="form-control" id="samplePhoto" name="photo"\s+accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="samplePhoto-hint"\s+required\s+data-mh-picture data-mh-picture-bytes="10000000" data-mh-picture-side="8192">#', $html, 'The field is a picture field, with the limits of a person\'s photo.');
         $this->assertSame(1, preg_match_all('#<input type="file"[^>]* name="#', $html), 'The camera\'s own field has no name, so the form sends one file.');
         $this->assertSame(1, preg_match('#<div class="mt-3" data-mh-camera="samplePhoto" data-testid="sampleCamera" hidden>(.*)</div>#s', $html, $found), 'The camera\'s part is drawn hidden and names the field it fills.');

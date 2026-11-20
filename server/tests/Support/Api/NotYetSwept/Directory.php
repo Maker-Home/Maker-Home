@@ -17,8 +17,8 @@ final class Directory
         'createProfileField',
         'removePersonPhoto',
         'retireProfileField',
-        'setPersonOrientationPhoto',
         'setPersonPhoto',
+        'setPersonPrivatePhoto',
         'setPersonProfileFields',
     ];
 }

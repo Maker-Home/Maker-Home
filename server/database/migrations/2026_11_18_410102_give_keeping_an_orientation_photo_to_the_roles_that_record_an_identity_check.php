@@ -43,10 +43,10 @@ return new class extends Migration
             $holdings = app(RoleHoldings::class);
             foreach ($holdings->inUse()->whereNotNull('starting_key')->orderBy('id')->get() as $role) {
                 $carried = $holdings->apartOf([$role])[$role->id] ?? [];
-                if (in_array(Permission::MembersOrientationPhotoSet, $carried, true) || ! in_array(Permission::MembersIdentityCheckRecord, $holdings->gives($role), true)) {
+                if (in_array(Permission::MembersPrivatePhotoSet, $carried, true) || ! in_array(Permission::MembersIdentityCheckRecord, $holdings->gives($role), true)) {
                     continue;
                 }
-                $changed = $roles->change($role, null, null, [...$carried, Permission::MembersOrientationPhotoSet], ActedBy::system());
+                $changed = $roles->change($role, null, null, [...$carried, Permission::MembersPrivatePhotoSet], ActedBy::system());
                 if ($changed instanceof Refusal) {
                     throw new LogicException("The role {$role->starting_key} was not given keeping an orientation photo: {$changed->devMessage}");
                 }

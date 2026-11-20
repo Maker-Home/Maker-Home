@@ -48,6 +48,12 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $other = $this->person();
 
         foreach (LevelPermissions::givenByAnyRole() as $permission) {
+            // A permission given only within a limit gives nothing held everywhere, the global admin's included.
+            if ($permission->givenOnlyWithinLimit()) {
+                $this->assertInstanceOf(Refusal::class, $answers->holdsForEveryRecord($caller, $permission), $permission->value);
+
+                continue;
+            }
             $this->assertTrue($answers->forOperation($caller, $permission), $permission->value);
             $this->assertTrue($answers->holdsForEveryRecord($caller, $permission), $permission->value);
         }
@@ -72,7 +78,8 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $admin = $this->person();
         $role = $this->role([], [Permission::SystemGlobalAdmin]);
         $this->give($admin, $role);
-        $every = LevelPermissions::givenByAnyRole();
+        // A permission given only within a limit gives nothing held everywhere, so no role held everywhere names it.
+        $every = array_values(array_filter(LevelPermissions::givenByAnyRole(), static fn (Permission $permission): bool => ! $permission->givenOnlyWithinLimit()));
 
         $held = $this->app->make(StandingPermissions::class)->heldApartFromRecords($this->callerOf($admin));
         $this->assertSame([], array_values(array_udiff($every, $held, static fn (Permission $a, Permission $b): int => strcmp($a->value, $b->value))), 'What the signed-in person holds, which the frontend reads, is every permission.');

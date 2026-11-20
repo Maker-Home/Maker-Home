@@ -24,7 +24,7 @@ final readonly class Registrant
      * @param  \DateTimeImmutable|null  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
      * @param  \DateTimeImmutable|null  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
-     * @param  bool  $hasPhoto  Whether their photo is given, read by its own operation: only for a registration confirmed, of a person with an orientation photo or one they gave.
+     * @param  bool  $hasPhoto  Whether their photo is given, read by its own operation: only for a registration confirmed, of a person with a private photo or one they gave.
      * @param  Attendance|string|null  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  \DateTimeImmutable|null  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  \DateTimeImmutable|null  $completedAt  When they were marked completed; null for not marked.

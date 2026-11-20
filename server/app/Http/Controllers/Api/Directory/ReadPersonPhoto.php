@@ -57,7 +57,8 @@ final readonly class ReadPersonPhoto
             $download = $this->photos->shownDownload($personId);
             // Recorded as any other reader's reading of the photo is, naming the courses it was reached through.
             if ($download instanceof StoredFileDownload) {
-                $this->readings->record($caller, $personId, [VisibilityClass::Profile], throughCourses: $this->students->coursesThrough($caller, $personId));
+                $this->students->noteCoursesThrough($caller, $personId);
+                $this->readings->record($caller, $personId, [VisibilityClass::Profile]);
             }
 
             return $download;

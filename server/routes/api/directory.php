@@ -3,7 +3,7 @@
 /*
  * The operations of the directory tag (docs/design.md MEM-13, DIR-1 to DIR-4): the fields the
  * organization defines, which anyone may read and an admin who manages them makes, changes and retires;
- * a person's values of them, the photo they give and the one taken at orientation; a person's own choices for the member directory; and the
+ * a person's values of them, the photo they give and the private one the organization takes in person; a person's own choices for the member directory; and the
  * directory itself, searched and read by members in good standing or grace. Loaded under /api/v1 in the
  * api group.
  */
@@ -22,13 +22,13 @@ use App\Http\Controllers\Api\Directory\ListProfileFields;
 use App\Http\Controllers\Api\Directory\ReadDirectoryEntry;
 use App\Http\Controllers\Api\Directory\ReadDirectoryListing;
 use App\Http\Controllers\Api\Directory\ReadDirectoryPhoto;
-use App\Http\Controllers\Api\Directory\ReadPersonOrientationPhoto;
 use App\Http\Controllers\Api\Directory\ReadPersonPhoto;
+use App\Http\Controllers\Api\Directory\ReadPersonPrivatePhoto;
 use App\Http\Controllers\Api\Directory\RemovePersonPhoto;
 use App\Http\Controllers\Api\Directory\RetireProfileField;
 use App\Http\Controllers\Api\Directory\SearchDirectory;
-use App\Http\Controllers\Api\Directory\SetPersonOrientationPhoto;
 use App\Http\Controllers\Api\Directory\SetPersonPhoto;
+use App\Http\Controllers\Api\Directory\SetPersonPrivatePhoto;
 use App\Http\Controllers\Api\Directory\SetPersonProfileFields;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -102,17 +102,18 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 
-// Taken at orientation by an admin who met the person, by a role alone, never by a key or a personal token, and never by
-// the person themselves; nothing removes it. Its answer is the person's record, given only to a caller who may see their name.
-Route::put('/people/{personId}/orientationPhoto', [SetPersonOrientationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersOrientationPhotoSet),
+// Taken in person by the organization: by a role that gives it, or by an instructor whose student the person is through a
+// course that lists it (members.courseField.set within that course), and never by the person themselves; nothing removes it.
+// Its answer is the person's record, given only to a caller who may see their name.
+Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersPrivatePhotoSet),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::FileRefused, RefusalCode::Unavailable),
 ]);
 // The person's own, or an admin's who sees their record; anyone else is answered not found (R129).
-Route::get('/people/{personId}/orientationPhoto', [ReadPersonOrientationPhoto::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

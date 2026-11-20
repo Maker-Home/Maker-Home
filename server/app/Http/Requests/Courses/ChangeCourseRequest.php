@@ -10,6 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Courses\CourseChange;
+use App\Support\Courses\EditableFieldItem;
 use App\Support\EventGround\EventAccessInput;
 use Illuminate\Validation\Validator;
 
@@ -37,6 +38,9 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
+#[Describes(CourseFields::EDITABLE_WORDS.' Left out, it is unchanged.', field: 'instructorEditableFields', checkedBeyondRules: true)]
+#[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
+#[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
 #[Describes(CourseFields::GRANTED_WORDS.' Left out, it is unchanged.', field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS.' Left out, it is unchanged.', field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -128,6 +132,16 @@ final class ChangeCourseRequest extends ApiRequest
     public function grantedCertificationIds(): ?array
     {
         return CourseFields::certificationIds($this, 'grantedCertificationIds');
+    }
+
+    /**
+     * The fields its instructors may set for its students, whole, as sent; null where they were not sent.
+     *
+     * @return ?list<EditableFieldItem>
+     */
+    public function editableFields(): ?array
+    {
+        return CourseFields::editableFields($this);
     }
 
     /**

@@ -15,7 +15,7 @@
         <x-onboarding id="sampleOnboarding" :done="2" :of="5" :level="3" testid="sampleOnboarding">
             <x-onboarding.step id="sampleStepAgreements" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Waiver signed at 9:58, on their phone" testid="sampleStepAgreements" />
             <x-onboarding.step id="sampleStepIdentity" :mark="\App\Enums\OnboardingMark::ToDo" title="ID and legal name" line="Not checked yet." action="Check ID" :href="$form" testid="sampleStepIdentity" />
-            <x-onboarding.step id="sampleStepPhoto" :mark="\App\Enums\OnboardingMark::Done" title="Orientation photo" line="Photo taken at 10:03 by Sample Staff" action="Replace" :href="$form" :permitted="false" testid="sampleStepPhoto" />
+            <x-onboarding.step id="sampleStepPhoto" :mark="\App\Enums\OnboardingMark::Done" title="Private photo" line="Photo taken at 10:03 by Sample Staff" action="Replace" :href="$form" :permitted="false" testid="sampleStepPhoto" />
             <x-onboarding.step id="sampleStepCard" :mark="\App\Enums\OnboardingMark::ToDo" title="Access card" action="Assign card" :href="$form" refusal="This person is a child on a plan who has never signed in, so they get no card." testid="sampleStepCard" />
             <x-onboarding.step id="sampleStepOrientation" :mark="\App\Enums\OnboardingMark::ToDo" title="Orientation" action="Grant" :href="$form" waits-on="Check the ID first." testid="sampleStepOrientation" />
         </x-onboarding>

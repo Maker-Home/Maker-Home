@@ -65,7 +65,7 @@ final readonly class SamplePerson
      * @param  int  $noShows  How many classes they missed.
      * @param  bool  $inCredit  Whether they are in credit.
      * @param  bool  $inSmall  Whether the small set holds them.
-     * @param  bool  $orientationPhoto  Whether an admin took their orientation photo.
+     * @param  bool  $privatePhoto  Whether an admin took their private photo.
      */
     public function __construct(
         public int $number,
@@ -91,7 +91,7 @@ final readonly class SamplePerson
         public int $noShows = 0,
         public bool $inCredit = false,
         public bool $inSmall = false,
-        public bool $orientationPhoto = false,
+        public bool $privatePhoto = false,
     ) {}
 
     /**

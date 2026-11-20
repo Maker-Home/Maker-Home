@@ -35,7 +35,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
     /** What a person who onboards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
-        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
+        'members.identityCheck.record', 'members.privatePhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
 
     /** Now: noon of today, where the organization is. */
     private CarbonImmutable $now;
@@ -222,7 +222,7 @@ final class OnboardingGrantTest extends PortalTestCase
     private function newMember(array $holdings, array $checks = []): array
     {
         return self::personAnswer(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => $checks !== [], 'orientationPhoto' => null, 'standing' => 'good', 'guardians' => [],
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => $checks !== [], 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
             'included' => ['agreements' => A::list([]), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings), 'signatureRequests' => A::list([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],
             'includeWaiting' => [],

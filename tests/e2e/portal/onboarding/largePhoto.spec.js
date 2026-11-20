@@ -20,15 +20,15 @@ test('a phone\'s photo is made smaller before it is sent, and is saved', async (
     await openPage(page, `/portal/onboarding/${person.publicId}`);
 
     await page.getByTestId('stepPhotoAction').click();
-    const form = page.getByTestId('modalDialog').getByTestId('orientationPhotoForm');
+    const form = page.getByTestId('modalDialog').getByTestId('privatePhotoForm');
     await expect(form).toBeVisible();
-    const field = form.getByLabel('Orientation photo');
+    const field = form.getByLabel('Private photo');
     const photo = await makePicture(page, { name: 'camera.jpg', type: 'image/jpeg', width: 4000, height: 3000, bytes: 6_000_000 });
 
     await field.setInputFiles(photo);
     await expect.poll(async () => (await heldIn(field))?.type).toBe('image/jpeg');
     const [sending] = await Promise.all([
-        page.waitForRequest((one) => one.method() === 'POST' && one.url().endsWith(`/portal/onboarding/${person.publicId}/orientationPhoto`)),
+        page.waitForRequest((one) => one.method() === 'POST' && one.url().endsWith(`/portal/onboarding/${person.publicId}/privatePhoto`)),
         form.getByRole('button', { name: 'Save' }).click(),
     ]);
 

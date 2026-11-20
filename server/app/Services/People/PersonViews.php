@@ -19,11 +19,14 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\StudentReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Notifications\Channel;
+use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -33,10 +36,11 @@ use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
 use App\Support\People\AgeOnRecord;
 use App\Support\People\GuardianView;
-use App\Support\People\OrientationPhotoView;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
+use App\Support\People\PrivatePhotoView;
 use App\Support\People\ReachablePoint;
+use App\Support\Permissions\CourseFieldReach;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -62,7 +66,7 @@ use Psr\Clock\ClockInterface;
  * class, and a page reads it in one statement for everyone on it. Whether a person is under 18 is the one rule's answer
  * (AGR-8), read for a page in at most one statement. Whether a person's legal name is locked
  * is derived from the checks on record (MEM-13), and a page reads it in one statement too. When and by
- * whom each orientation photo was taken is read for a page in two statements: the photos, and the people
+ * whom each private photo was taken is read for a page in two statements: the photos, and the people
  * who took them. Whether a person has given a photo is read for a page in one statement, by the rule the
  * directory follows ({@see PersonPhotoFiles::givenHolders()}); who is told it is the answer writer's, by
  * the class the photo's purpose declares.
@@ -71,8 +75,9 @@ use Psr\Clock\ClockInterface;
  *
  * What a person's answer gives beyond the classes the caller sees is read here too (EVT-1): to an
  * instructor whose student the person is, whether they gave a photo, and read alone the record of their
- * orientation photo; and read alone, the legal name to a caller who may record the person's ID check, which
- * accepts it (MEM-18). A page reads the classes its caller sees of each person in one pass, with whose
+ * private photo; and read alone, the legal name to a caller who may record the person's ID check, which
+ * accepts it (MEM-18); and read alone, to an instructor who may set a field a course lists for the person,
+ * that field's value and nothing else of its class (EVT-1). A page reads the classes its caller sees of each person in one pass, with whose
  * instructor the caller is, and reads nothing more of a person whose name alone the caller sees, so such a
  * page costs the same however many people it holds.
  */
@@ -97,11 +102,12 @@ final readonly class PersonViews
      * @param  RegistrationBlocks  $blocks  The blocks from registering that hold now.
      * @param  ClockInterface  $clock  The time now.
      * @param  LegalNameLocks  $locks  Whose legal names are locked.
-     * @param  PersonOrientationPhotos  $orientationPhotos  When and by whom each orientation photo was taken.
+     * @param  PersonPrivatePhotos  $privatePhotos  When and by whom each private photo was taken.
      * @param  Minors  $minors  Whether a person is under 18, the one place it is decided.
      * @param  IntegrationKeyService  $keys  The integration key that suspended a person, where a key did.
      * @param  PersonPhotoFiles  $photos  Who has given a photo.
      * @param  StudentReach  $students  Whose instructor the caller is, who is given what a roster shows of them.
+     * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
      */
     public function __construct(
         private PersonRecords $people,
@@ -122,11 +128,12 @@ final readonly class PersonViews
         private RegistrationBlocks $blocks,
         private ClockInterface $clock,
         private LegalNameLocks $locks,
-        private PersonOrientationPhotos $orientationPhotos,
+        private PersonPrivatePhotos $privatePhotos,
         private Minors $minors,
         private IntegrationKeyService $keys,
         private PersonPhotoFiles $photos,
         private StudentReach $students,
+        private CourseFieldDecider $courseFields,
     ) {}
 
     /**
@@ -145,14 +152,31 @@ final readonly class PersonViews
         $visible = $this->permissions->visibleClasses($caller, $person->publicId());
         // Whether the person is the caller's student is asked only where it could give a field the caller does not see anyway.
         $asStudent = ! (in_array(VisibilityClass::Profile, $visible, true) && in_array(VisibilityClass::SignIn, $visible, true));
-        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'orientationPhoto'] : [];
+        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'privatePhoto'] : [];
         // Asked only of a caller who does not see the legal name anyway, so a read stamps no role as used for it.
         if (! in_array(VisibilityClass::Profile, $visible, true)
             && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckRecord, $person) === true) {
             $beyond[] = 'legalName';
         }
+        // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
+        $unseen = array_filter([VisibilityClass::Age, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));
+        $listed = $unseen !== [] ? $this->courseFields->courseFields($caller, $person) : CourseFieldReach::none();
+        if ($listed->gives(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Age, $visible, true)) {
+            $beyond[] = 'dateOfBirth';
+        }
+        if ($listed->gives(InstructorEditableField::EmergencyContact) && ! in_array(VisibilityClass::Profile, $visible, true)) {
+            $beyond[] = 'emergencyContact';
+        }
+        $whole = $this->wholeFields->of($person, $caller, $listed->profileFieldKeys());
+        foreach ($whole->listed as $field) {
+            $beyond[] = match ($field->visibility) {
+                ProfileFieldVisibility::Name => 'nameFields',
+                ProfileFieldVisibility::Profile => 'profileFields',
+                ProfileFieldVisibility::Admin => 'adminFields',
+            };
+        }
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->orientationPhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), isset($this->photos->givenHolders([$person->id])[$person->id]), null, $beyond);
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), isset($this->photos->givenHolders([$person->id])[$person->id]), null, $beyond);
     }
 
     /**
@@ -185,7 +209,7 @@ final readonly class PersonViews
         $blocked = $this->blockedUntil($people);
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $locked = $this->locks->lockedOf($keys);
-        $photos = $this->orientationPhotos->viewsOf($keys);
+        $photos = $this->privatePhotos->viewsOf($keys);
         $given = $this->photos->givenHolders($keys);
         $ages = $this->minors->agesOnRecord($people);
         $students = $people === [] ? [] : array_flip($this->students->studentsAmong($caller, $people));
@@ -244,13 +268,13 @@ final readonly class PersonViews
      * @param  ?PersonWhole  $whole  What their own read says beyond a row; null for a row.
      * @param  ?\DateTimeImmutable  $blockedUntil  When the block from registering that holds now ends; null where none holds.
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name.
-     * @param  ?OrientationPhotoView  $orientationPhoto  Their orientation photo on record; null where there is none.
+     * @param  ?PrivatePhotoView  $privatePhoto  Their private photo on record; null where there is none.
      * @param  ?bool  $under18  Whether they are under 18 now; null where nothing says how old they are.
      * @param  bool  $hasPhoto  Whether they have given a photo.
      * @param  ?list<VisibilityClass>  $classesSeen  The classes the caller sees of them, read with a page; null where the answer writer asks.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?OrientationPhotoView $orientationPhoto, ?bool $under18, bool $hasPhoto, ?array $classesSeen, array $seenBeyondClass): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, bool $hasPhoto, ?array $classesSeen, array $seenBeyondClass): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -284,7 +308,7 @@ final readonly class PersonViews
             $whole,
             $blockedUntil,
             $legalNameLocked,
-            $orientationPhoto,
+            $privatePhoto,
             $this->keys->publicIdOf($suspension?->suspended_by_integration_key_id),
             $hasPhoto,
             $classesSeen,

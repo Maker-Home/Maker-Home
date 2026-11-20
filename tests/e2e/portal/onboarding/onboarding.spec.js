@@ -1,6 +1,6 @@
 // Onboarding a new member on a phone (docs/design.md MEM-22, MEM-13, MEM-18, POR-12): an admin who may
 // record an ID check finds a person by a name typed on the first page, opens them, checks their ID with
-// the legal name corrected, and takes their orientation photo, each form in the modal and each save drawn
+// the legal name corrected, and takes their private photo, each form in the modal and each save drawn
 // in place. A second admin who opens the same person then sees both steps done, with who did each. The
 // person's legal name, as corrected, is read back through the API. The page passes the accessibility
 // check and does not scroll sideways at 360 pixels.
@@ -48,9 +48,9 @@ test('a person found by name has their ID checked with the legal name corrected 
     await expect(page.getByTestId('stepIdentityLine')).toHaveText(/^ID checked at \d{1,2}:\d{2} by .+ · Driving license$/);
 
     await page.getByTestId('stepPhotoAction').click();
-    const photo = modal.getByTestId('orientationPhotoForm');
+    const photo = modal.getByTestId('privatePhotoForm');
     await expect(photo).toBeVisible();
-    await photo.getByLabel('Orientation photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL });
+    await photo.getByLabel('Private photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL });
     await photo.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notices')).toContainText('Photo saved.');

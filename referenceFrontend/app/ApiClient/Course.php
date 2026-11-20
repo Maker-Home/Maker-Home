@@ -30,6 +30,7 @@ final readonly class Course
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
      * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  RosterScope|string  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
+     * @param  list<EditableField>  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, in the order they are shown; none where it lists none, as a course starts.
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
@@ -61,6 +62,7 @@ final readonly class Course
         public string $rosterType,
         public bool $rosterTypeDeclared,
         public RosterScope|string $rosterScope,
+        public array $instructorEditableFields,
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,
@@ -102,6 +104,7 @@ final readonly class Course
             rosterType: Decode::asString(Decode::field($data, 'rosterType')),
             rosterTypeDeclared: Decode::asBool(Decode::field($data, 'rosterTypeDeclared')),
             rosterScope: Decode::caseOrValue(RosterScope::class, Decode::asString(Decode::field($data, 'rosterScope'))),
+            instructorEditableFields: array_map(static fn (mixed $item): EditableField => EditableField::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'instructorEditableFields'))),
             grantedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
             refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
             requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
@@ -142,6 +145,7 @@ final readonly class Course
         $fields['rosterType'] = $this->rosterType;
         $fields['rosterTypeDeclared'] = $this->rosterTypeDeclared;
         $fields['rosterScope'] = ($this->rosterScope instanceof RosterScope ? $this->rosterScope->value : $this->rosterScope);
+        $fields['instructorEditableFields'] = array_map(static fn (EditableField $item): array => $item->toArray(), $this->instructorEditableFields);
         $fields['grantedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->grantedCertifications);
         $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
         $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);

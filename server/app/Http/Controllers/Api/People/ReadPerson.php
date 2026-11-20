@@ -57,8 +57,10 @@ final readonly class ReadPerson
         $caller = Caller::of($request);
         $id = $personId->publicId();
         $included = $request->sentInclude() ? $this->includes->read($caller, $personId, $id, $request->includes()) : null;
+        // The view is built first: building it notes each course a listed field was reached through, which the reading then names.
+        $view = $this->views->of($personId, $caller);
         $this->readings->record($caller, $personId, $this->permissions->visibleClasses($caller, $id), $included?->givenNames() ?? []);
 
-        return Person::of($this->views->of($personId, $caller), $included);
+        return Person::of($view, $included);
     }
 }

@@ -225,7 +225,7 @@ final class TeachingTest extends PortalTestCase
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'waiverAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'needsMoreInstructors' => false, 'nextClass' => null,
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'needsMoreInstructors' => false, 'nextClass' => null,
             'yours' => ['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => ['active' => true], 'instructorApplication' => null, 'mayApply' => false],
             'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]]));
@@ -663,9 +663,9 @@ final class TeachingTest extends PortalTestCase
 
         $page = $this->get(self::card())->assertOk();
 
-        $page->assertSeeText('Amy Arrived')->assertDontSeeText('ID')->assertDontSeeText('Photo')->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/orientationPhoto', false);
+        $page->assertSeeText('Amy Arrived')->assertDontSeeText('ID')->assertDontSeeText('Photo')->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
         $this->get(self::person('amy').'/identityCheck')->assertNotFound();
-        $this->get(self::person('amy').'/orientationPhoto')->assertNotFound();
+        $this->get(self::person('amy').'/privatePhoto')->assertNotFound();
     }
 
     public function test_the_summary_counts_the_guests_coming_and_then_those_here_and_the_rows_say_theirs(): void

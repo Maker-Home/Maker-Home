@@ -22,6 +22,7 @@ use App\Services\Audit\ChangeActivitySource;
 use App\Services\Audit\ChangedRecordsSeam;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Audit\RequestReach;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
@@ -66,6 +67,7 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(StatementClassifier::class);
         $this->app->singleton(AuditFingerprinter::class);
         $this->app->singleton(AuditPath::class);
+        $this->app->singleton(RequestReach::class);
         $this->app->singleton(AuditChainWriter::class);
         $this->app->singleton(AuditTrailColumns::class);
         $this->app->singleton(PersonFieldRecords::class);

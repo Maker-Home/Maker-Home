@@ -210,7 +210,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->get('/admin/store/recurring/'.$id)->assertSee('data-testid="recurringIncluded">Included with the role Shop steward<', false);
 
         $personId = A::id('member');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, A::refusal('notFound', 'There is no such photo.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
             S::holding('holding', 'member', 'Sample Member', ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')]),
@@ -225,7 +225,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.recurringItem.view']);
         $personId = A::id('member');
         $noPhoto = A::refusal('notFound', 'There is no such photo.');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, $noPhoto);
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
             S::holding('holding', 'member', 'Sample Member', ['includedWith' => S::includedWithPlan('supporting', 'Supporting')]),

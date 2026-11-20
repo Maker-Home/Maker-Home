@@ -1048,7 +1048,7 @@ final readonly class ApiClient
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $course  Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference.
+     * @param  string|null  $course  Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference. A course whose roster scope is `notCompleted` tells who is in good standing, so a caller who lists every person names it only where they may see standing (the permission a person's membership asks for every person), or it is refused with permissionMissing naming it; its instructors are not asked it.
      * @param  bool|null  $courseCompleted  Only people who have, or have not, completed the course `course` names: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. Sent without `course` it is refused with malformed. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -1193,6 +1193,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Set a student's fields through their course.
+     *
+     * `PATCH /api/v1/people/{personId}/courseFields`, permission members.courseField.set.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  SetPersonCourseFieldsRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonCourseFields(string $personId, SetPersonCourseFieldsRequest $body): Person|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/people/{personId}/courseFields', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Correct or remove a person's date of birth.
      *
      * `PUT /api/v1/people/{personId}/dateOfBirth`, permission members.person.correct.
@@ -1307,7 +1327,7 @@ final readonly class ApiClient
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $course  Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference.
+     * @param  string|null  $course  Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference. A course whose roster scope is `notCompleted` tells who is in good standing, so it is named only by a caller who may see standing (the permission a person's membership asks for every person), or it is refused with permissionMissing naming it.
      * @param  bool|null  $courseCompleted  Only people who have, or have not, completed the course `course` names: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. Sent without `course` it is refused with malformed. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6208,47 +6228,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Read a person's orientation photo, as the file.
-     *
-     * `GET /api/v1/people/{personId}/orientationPhoto`, permission members.person.view.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPersonOrientationPhoto(string $personId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/orientationPhoto', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * Keep a person's orientation photo, in place of the one they had.
-     *
-     * `PUT /api/v1/people/{personId}/orientationPhoto`, permission members.orientationPhoto.set.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $file  The file's bytes, sent as they are.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPersonOrientationPhoto(string $personId, string $file): PersonPhoto|Refusal
-    {
-        $headers = [];
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/orientationPhoto', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PersonPhoto::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read a person's photo, as the file.
      *
      * `GET /api/v1/people/{personId}/photo`, permission members.person.view.
@@ -6306,6 +6285,47 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * Read a person's private photo, as the file.
+     *
+     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.person.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonPrivatePhoto(string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/privatePhoto', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Keep a person's private photo, in place of the one they had.
+     *
+     * `PUT /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.set.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonPrivatePhoto(string $personId, string $file): PersonPhoto|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/privatePhoto', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonPhoto::fromArray(Decode::asObject($response->object()));
     }
 
     /**

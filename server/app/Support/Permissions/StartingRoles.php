@@ -19,7 +19,7 @@ use App\Enums\Catalogue\Permission;
  * admin for a person who holds a role (MEM-21); revoking another person's phone enrolled for the badge,
  * which goes with unbinding a card, and assigning and unassigning an access card, to the membership
  * role, which binds cards for anyone (ACC-18); recording an identity check, and keeping a person's
- * orientation photo, to each role that holds members at edit, the system admin, the board, the membership
+ * private photo, to each role that holds members at edit, the system admin, the board, the membership
  * and employee roles, since the two are one step of bringing a member on (MEM-18); reading the identity
  * checks to each role, since each holds members at view; setting how the instructors of a class are paid to
  * the events role and the treasurer (INS-3); deciding a block from registering for missed classes,
@@ -107,14 +107,14 @@ final class StartingRoles
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::SystemCallerAddressState,
                 Permission::SystemSignInPass,
-                Permission::MembersOrientationPhotoSet,
+                Permission::MembersPrivatePhotoSet,
                 Permission::MembersIdentityCheckRecord,
                 Permission::MembersIdentityCheckView,
             ]),
             self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'manage', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
-                Permission::MembersOrientationPhotoSet,
+                Permission::MembersPrivatePhotoSet,
                 Permission::MembersIdentityCheckRecord,
                 Permission::MembersIdentityCheckView,
                 Permission::EventsRegistrationBlockDecide,
@@ -124,7 +124,7 @@ final class StartingRoles
                 Permission::AccessBadgeEnrollmentRevoke,
                 Permission::AccessAccessCardAssign,
                 Permission::AccessAccessCardUnassign,
-                Permission::MembersOrientationPhotoSet,
+                Permission::MembersPrivatePhotoSet,
                 Permission::MembersIdentityCheckRecord,
                 Permission::MembersIdentityCheckView,
             ]),
@@ -141,7 +141,7 @@ final class StartingRoles
             ]),
             self::role('Employee', 'edit', 'view', 'edit', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
-                Permission::MembersOrientationPhotoSet,
+                Permission::MembersPrivatePhotoSet,
                 Permission::MembersIdentityCheckRecord,
                 Permission::MembersIdentityCheckView,
             ]),

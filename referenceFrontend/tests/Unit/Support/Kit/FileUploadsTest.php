@@ -21,10 +21,10 @@ final class FileUploadsTest extends TestCase
         'Admin/Events/EventPictureInput.php',
         'Admin/People/AttachScan.php',
         'Admin/People/RecordPaperSignature.php',
-        'Admin/People/SetOrientationPhoto.php',
         'Admin/People/SetPersonPhoto.php',
+        'Admin/People/SetPrivatePhoto.php',
         'Admin/Store/AddItemPicture.php',
-        'Portal/Onboarding/SetOrientationPhoto.php',
+        'Portal/Onboarding/SetPrivatePhoto.php',
         'Portal/Profile/SetPhoto.php',
     ];
 

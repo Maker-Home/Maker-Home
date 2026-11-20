@@ -21,6 +21,7 @@ use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationPermissions;
 use App\Services\Certifications\Certifications;
+use App\Services\Certifications\CertificationSources;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
@@ -168,8 +169,11 @@ final readonly class CertificationSamples implements SampleChapter
      */
     public const array GUIDE_LEVELS = ['certifications' => Level::Edit];
 
-    /** The permissions apart it carries within the course: recording and reading a person's ID checks. */
-    public const array GUIDE_APART = [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView];
+    /**
+     * The permissions apart it carries within the course: recording and reading a person's ID checks, and
+     * setting the fields the course lists for its students.
+     */
+    public const array GUIDE_APART = [Permission::MembersCourseFieldSet, Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView];
 
     /** The note of a sample grant. */
     private const string NOTE = 'Checked one to one at the machine.';
@@ -190,6 +194,7 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  PlaceAgeLines  $ageLines  Puts the age lines on the sample tools.
      * @param  CourseInstructors  $courseInstructors  Puts the sample guide on the orientation course's instructors.
      * @param  CertificationPermissions  $permissions  Sets what that course's instructor certification carries.
+     * @param  CertificationSources  $sources  What the orientation's instructor certification carries apart, read before it is set again.
      */
     public function __construct(
         private AccessBenchFixture $bench,
@@ -204,6 +209,7 @@ final readonly class CertificationSamples implements SampleChapter
         private PlaceAgeLines $ageLines,
         private CourseInstructors $courseInstructors,
         private CertificationPermissions $permissions,
+        private CertificationSources $sources,
     ) {}
 
     /**
@@ -399,7 +405,9 @@ final readonly class CertificationSamples implements SampleChapter
         }
         $course->refresh();
         $certification = $course->instructor_certification_id === null ? null : ($this->certifications->byKeys([$course->instructor_certification_id])[$course->instructor_certification_id] ?? null);
-        if ($certification === null || $certification->retired_at !== null || $this->permissions->carries($certification)) {
+        // A certification set by an earlier load, before it carried setting a course's fields, is set again.
+        $carried = $certification === null ? 0 : count(array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? []), array_map(static fn (Permission $permission): string => $permission->value, self::GUIDE_APART)));
+        if ($certification === null || $certification->retired_at !== null || ($this->permissions->carries($certification) && $carried === count(self::GUIDE_APART))) {
             return 0;
         }
         $levels = [];

@@ -20,15 +20,15 @@ use Illuminate\Http\Request;
 
 /**
  * Read the photo of a person registered for an event, as the roster shows it (docs/design.md POR-12,
- * MEM-13, EVT-11): their orientation photo, or where there is none the one they gave, as an attachment
+ * MEM-13, EVT-11): their private photo, or where there is none the one they gave, as an attachment
  * that nothing along the way may keep. It is given to a caller who reads the event's roster, an admin
  * who holds that over the event or an instructor of the event, and only for a registration that is
  * confirmed: one awaiting payment or canceled is not found. An instructor is given every person on the
  * roster; anyone else only a person whose name they may see, as the roster gives them
  * ({@see RosterReach::shown()}). An instructor is given a student's photos by the person's own reads too
  * (EVT-1). A person with
- * no photo is not found too, the same in every case. Where it gives the orientation photo, the reading is
- * recorded as the orientation photo's own read records it (AUD-2).
+ * no photo is not found too, the same in every case. Where it gives the private photo, the reading is
+ * recorded as the private photo's own read records it (AUD-2).
  */
 final readonly class ReadEventRegistrationPhoto
 {
@@ -36,7 +36,7 @@ final readonly class ReadEventRegistrationPhoto
      * @param  PersonPhotoFiles  $photos  Gives the photo.
      * @param  CheckIns  $checkIns  The event of the registration.
      * @param  RosterReach  $reach  Whether the caller is given the person.
-     * @param  SensitiveReads  $readings  Records the reading of an orientation photo.
+     * @param  SensitiveReads  $readings  Records the reading of a private photo.
      */
     public function __construct(
         private PersonPhotoFiles $photos,
@@ -66,9 +66,9 @@ final readonly class ReadEventRegistrationPhoto
             return $withheld;
         }
         $key = $eventRegistrationId->person_id;
-        $orientation = isset($this->photos->orientationHolders([$key])[$key]);
+        $privatePhoto = isset($this->photos->privatePhotoHolders([$key])[$key]);
         $download = $this->photos->rosterDownload($key);
-        if ($orientation && $download instanceof StoredFileDownload) {
+        if ($privatePhoto && $download instanceof StoredFileDownload) {
             $this->readings->record(Caller::of($request), $this->reach->personOf($eventRegistrationId), [VisibilityClass::Admin]);
         }
 

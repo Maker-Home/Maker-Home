@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * photo a class's page shows beside each instructor's name, so a person signing up sees who teaches it.
  * It is given to every caller who may read the event whole, signed in or not, for each person named on
  * the event as one who teaches it, as the page names them: an event nobody registers for here, a canceled
- * one and a class over and submitted among them. It is never the orientation photo. A draft, a private
+ * one and a class over and submitted among them. It is never the private photo. A draft, a private
  * event, an event for members to a caller outside its audience, a person not named on it and an
  * instructor who gave no photo are all not found, the same in every case.
  */

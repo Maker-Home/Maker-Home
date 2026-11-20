@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -35,6 +36,7 @@ final readonly class PersonWhole
      * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name, which decides who gave a role is named.
      * @param  ?PayerBalance  $balance  What they owe and have in credit; null where it was not worked out.
      * @param  ?NoShowWarningView  $noShowWarning  Their warning for a missed class not acknowledged; null for none, and where it was not worked out.
+     * @param  list<ProfileField>  $listed  The organization's fields whose class the caller does not see that they are given the values of all the same, as a course they teach the person in lists them (EVT-1).
      */
     public function __construct(
         public array $worked,
@@ -48,7 +50,47 @@ final readonly class PersonWhole
         public \Closure $nameable,
         public ?PayerBalance $balance,
         public ?NoShowWarningView $noShowWarning = null,
+        public array $listed = [],
     ) {}
+
+    /**
+     * Whether a value of the organization's field is given: its class was worked out, or it is listed.
+     *
+     * @param  ProfileField  $field  The field.
+     */
+    public function givesValueOf(ProfileField $field): bool
+    {
+        if ($this->has($field->visibility->visibilityClass())) {
+            return true;
+        }
+        foreach ($this->listed as $listed) {
+            if ($listed->id === $field->id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the values of one visibility of the organization's fields are given: the class was worked
+     * out, or a field of it is listed.
+     *
+     * @param  ProfileFieldVisibility  $visibility  The visibility.
+     */
+    public function givesValuesOf(ProfileFieldVisibility $visibility): bool
+    {
+        if ($this->has($visibility->visibilityClass())) {
+            return true;
+        }
+        foreach ($this->listed as $listed) {
+            if ($listed->visibility === $visibility) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /**
      * Whether the fields of a class were worked out.

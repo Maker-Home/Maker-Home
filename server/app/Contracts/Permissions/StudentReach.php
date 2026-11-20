@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Permissions;
 
 use App\Models\People\Person;
+use App\Services\Audit\RequestReach;
 use App\Support\Api\Caller;
 use App\Support\Courses\StudentSet;
 use App\Support\Refusal;
@@ -38,12 +39,12 @@ interface StudentReach
     public function studentsAmong(Caller $caller, array $people): array;
 
     /**
-     * The courses through which a person is the caller's student now, by their public ids, for a record of
-     * the reading to name: none where the caller reaches them through no course.
+     * Note, for the request's audit entries ({@see RequestReach}), the courses through
+     * which a person is the caller's student now, so a recorded reading of them names those courses;
+     * nothing where the caller reaches them through no course.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Person  $person  The person.
-     * @return list<string>
      */
-    public function coursesThrough(Caller $caller, Person $person): array;
+    public function noteCoursesThrough(Caller $caller, Person $person): void;
 }

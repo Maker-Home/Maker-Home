@@ -498,12 +498,21 @@ enum Permission: string
     case MembersDirectorySearch = 'members.directory.search';
 
     /**
-     * Keep a person's orientation photo, taken at orientation, in place of the one before. Apart. Nothing
+     * Keep a person's private photo, taken by the organization in person, in place of the one before. Apart. Nothing
      * removes one. A role or a certification gives it by name.
      *
      * @see docs/design.md MEM-13, MEM-18
      */
-    case MembersOrientationPhotoSet = 'members.orientationPhoto.set';
+    case MembersPrivatePhotoSet = 'members.privatePhoto.set';
+
+    /**
+     * Set a student's fields that their course lists: the fields of a person a course lets its instructors
+     * set for its students. Apart. Held only within a course, where it reaches the holder's students
+     * through that course and the fields that course lists; held anywhere else, it gives nothing.
+     *
+     * @see docs/design.md EVT-1, MEM-13, PRM-5
+     */
+    case MembersCourseFieldSet = 'members.courseField.set';
 
     // The services part.
 
@@ -1813,7 +1822,8 @@ enum Permission: string
             self::MembersProfileFieldManage,
             self::MembersDirectoryOwn,
             self::MembersDirectorySearch,
-            self::MembersOrientationPhotoSet => Area::Members,
+            self::MembersPrivatePhotoSet => Area::Members,
+            self::MembersCourseFieldSet => Area::Members,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -2091,7 +2101,8 @@ enum Permission: string
             self::MembersProfileFieldManage => Level::Manage,
             self::MembersDirectoryOwn,
             self::MembersDirectorySearch => Level::None,
-            self::MembersOrientationPhotoSet => null,
+            self::MembersPrivatePhotoSet => null,
+            self::MembersCourseFieldSet => null,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -2472,7 +2483,7 @@ enum Permission: string
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             // The identity checks part: a person sees their own checks, and records none. Recording one, and
-            // keeping an orientation photo, is given by a role or a certification that carries it by name.
+            // keeping a private photo, is given by a role or a certification that carries it by name.
             self::MembersIdentityCheckView => [Relationship::Own],
             default => [],
         };
@@ -2563,6 +2574,8 @@ enum Permission: string
             // The identity checks part: listing reads whose checks they are; recording reads nothing.
             self::MembersIdentityCheckView => true,
             self::MembersIdentityCheckRecord => false,
+            // A course's fields: its holder reads the present value of each field they may set.
+            self::MembersCourseFieldSet => true,
             // The registrations part: a registration names its person, and so does the roster attendance is
             // taken on.
             self::EventsRegistrationView,
@@ -2642,6 +2655,16 @@ enum Permission: string
     }
 
     /**
+     * Whether the permission is given only within a limit, and held for every record gives nothing (PRM-5):
+     * a course's fields, which are read from the course a holding is limited to, so there is nothing to
+     * reach without one.
+     */
+    public function givenOnlyWithinLimit(): bool
+    {
+        return $this === self::MembersCourseFieldSet;
+    }
+
+    /**
      * The types of record a holding of the permission may be limited to, so that the holder has it only
      * for that one record (PRM-5, R190): sending may be limited to one mailing list. Empty where a
      * holding of it is never limited.
@@ -2666,6 +2689,8 @@ enum Permission: string
             // The identity checks part: the same, for recording and reading a person's checks (MEM-18).
             self::MembersIdentityCheckRecord,
             self::MembersIdentityCheckView => [HoldingLimitType::Course],
+            // A course's fields: held only within a course, whose list says which fields (EVT-1).
+            self::MembersCourseFieldSet => [HoldingLimitType::Course],
             // The hardware part: an area's steward keeps the hardware of their area (D126, D284).
             self::AccessHardwareView,
             self::AccessHardwareManage => [HoldingLimitType::Area],

@@ -58,6 +58,10 @@ final readonly class ReadPersonNeighbors
         if ($course instanceof Refusal) {
             return $course;
         }
+        $standing = $this->courses->standingRefusal($caller, $course);
+        if ($standing !== null) {
+            return $standing;
+        }
         $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $course, $request->courseCompleted(), null);
         if ($filter instanceof Refusal) {
             return $filter;

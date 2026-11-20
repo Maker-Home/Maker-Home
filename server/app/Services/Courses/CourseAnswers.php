@@ -13,6 +13,7 @@ use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\Course as CourseAnswer;
 use App\Http\Resources\Courses\CoursePicture;
+use App\Http\Resources\Courses\EditableField;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Memberships\Money;
@@ -36,7 +37,7 @@ use App\Support\Memberships\Money as MoneyValue;
  * among them, its next class, and what it is to the caller's own person (EVT-17). A caller who holds
  * neither the permission to read nor to manage every course reads it as one who can come to it, and is
  * given what it grants and requires as a class of it names them to anyone (CERT-3, CERT-5). A page is read
- * together, one query for its lines, one for its categories, four for the places its classes open, two for
+ * together, one query for its lines, one for the fields each lets its instructors set, one for its categories, four for the places its classes open, two for
  * its certifications and two more for such a reader, two for its next classes and a few for the caller's
  * requests, however many courses it holds. The demand for each is worked out in one statement more, and
  * only for the courses the caller may be given it of: every one, to a caller who reads the demand for
@@ -66,6 +67,7 @@ final readonly class CourseAnswers
      * @param  CourseInstructorCheck  $listed  The courses on whose list of instructors the caller's person is, and whether they are active for each.
      * @param  RosterTypes  $rosterTypes  Whether each one's roster type is declared.
      * @param  CoursePictures  $pictures  Each one's picture.
+     * @param  CourseEditableFields  $editable  The fields each lets its instructors set.
      */
     public function __construct(
         private Courses $courses,
@@ -84,6 +86,7 @@ final readonly class CourseAnswers
         private CourseInstructorCheck $listed,
         private RosterTypes $rosterTypes,
         private CoursePictures $pictures,
+        private CourseEditableFields $editable,
     ) {}
 
     /**
@@ -101,6 +104,7 @@ final readonly class CourseAnswers
         $everyCourse = $this->readsEveryCourse($caller);
         $toAnyone = $everyCourse ? null : [$this->certifications->grantedOf($keys), $this->certifications->requiredOf($keys)];
         $lines = $this->courses->linesOf($courses);
+        $editable = $this->editable->listsOf($keys);
         $categoryKeys = $this->courses->categoryKeysOf($courses);
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
         $stored = $this->courses->accessOf($courses);
@@ -145,6 +149,7 @@ final readonly class CourseAnswers
                 $rosterType,
                 $this->rosterTypes->isDeclared($rosterType),
                 $course->rosterScope(),
+                array_map(EditableField::of(...), $editable[$course->id] ?? []),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['granted'] : $toAnyone[0][$course->id] ?? []),
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),

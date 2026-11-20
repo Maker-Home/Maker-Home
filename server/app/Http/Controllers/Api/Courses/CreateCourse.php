@@ -54,7 +54,7 @@ final readonly class CreateCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds());
+        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

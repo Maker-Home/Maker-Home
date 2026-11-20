@@ -13,9 +13,9 @@ use App\Services\Directory\DirectoryReferenceHolder;
 use App\Services\Files\StoredFiles;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotoFileReader;
 use App\Services\People\PersonPhotos;
+use App\Services\People\PersonPrivatePhotos;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
 use App\Services\People\TakenColumns;
@@ -58,7 +58,7 @@ final class DirectoryServiceProvider extends ServiceProvider
         // The two below make the file store only when a file is asked for, so a part that takes them as it
         // is made never makes the store early.
         $this->app->singleton(TakenColumns::class);
-        $this->app->singleton(PersonOrientationPhotos::class, static fn (Application $app): PersonOrientationPhotos => new PersonOrientationPhotos(
+        $this->app->singleton(PersonPrivatePhotos::class, static fn (Application $app): PersonPrivatePhotos => new PersonPrivatePhotos(
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(TakenColumns::class),
@@ -68,7 +68,7 @@ final class DirectoryServiceProvider extends ServiceProvider
         ));
         $this->app->singleton(PersonPhotoFiles::class, static fn (Application $app): PersonPhotoFileReader => new PersonPhotoFileReader(
             static fn (): PersonPhotos => $app->make(PersonPhotos::class),
-            static fn (): PersonOrientationPhotos => $app->make(PersonOrientationPhotos::class),
+            static fn (): PersonPrivatePhotos => $app->make(PersonPrivatePhotos::class),
         ));
         $this->app->singleton(DirectoryListings::class);
     }
@@ -86,7 +86,7 @@ final class DirectoryServiceProvider extends ServiceProvider
             $checks->add($declaration->name, SettingChecks::atLeast(1));
         }
         $this->app->make(FilePurposes::class)->declare(PersonPhotos::purpose());
-        $this->app->make(FilePurposes::class)->declare(PersonOrientationPhotos::purpose());
+        $this->app->make(FilePurposes::class)->declare(PersonPrivatePhotos::purpose());
 
         $this->app->make(PathRecords::class)->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('profileFieldKey', 'The key of a field in use.', pattern: ProfileFieldPathResolver::KEY_PATTERN, maxLength: ProfileFieldPathResolver::KEY_MAX_LENGTH);

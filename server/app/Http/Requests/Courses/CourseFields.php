@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
+use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Directory\ProfileFieldRules;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\OneLine;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Courses\CourseEditableFields;
+use App\Support\Courses\EditableFieldItem;
 use App\Support\Events\RosterType;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
@@ -64,6 +68,15 @@ final class CourseFields
     /** What the roster scope sent says: in the contract. */
     public const string ROSTER_SCOPE_WORDS = 'Whom its classes\' instructors see: `registered`, the people registered for the classes they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.person.list for every person too, or it is refused with permissionMissing and nothing is changed; and a course that grants no certification is refused it with courseGrantsNothing. A course that later grants nothing reads as `registered`.';
 
+    /** What the list of the fields instructors may edit says: in the contract. */
+    public const string EDITABLE_WORDS = 'The fields of a person its classes\' instructors may set for their students, whole, in the order they are shown, up to 20; empty for none, which a course starts with. Each is a person\'s own field (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization\'s fields (`profileField`, with its `profileFieldKey`). A field named twice is refused with malformed, and one of the organization\'s fields not in use with unknownReference. Each field added asks the caller, for every person, the permission that field\'s own set asks (members.privatePhoto.set; members.person.correct for the date of birth; members.person.update for the emergency contact and the organization\'s fields), or it is refused with permissionMissing naming it and nothing is changed. Removing one asks nothing more.';
+
+    /** What an item's field says. */
+    public const string EDITABLE_FIELD_WORDS = 'The field.';
+
+    /** What an item's key says. */
+    public const string EDITABLE_KEY_WORDS = 'The key of the organization\'s field: sent exactly where the field is `profileField`, or the item is refused with malformed.';
+
     /** The three price fields. */
     public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
 
@@ -98,6 +111,10 @@ final class CourseFields
             'grantedCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'requiredCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_REQUIRED],
             'requiredCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
+            CourseEditableFields::FIELD => ['sometimes', 'list', 'max:'.CourseEditableFields::MOST],
+            CourseEditableFields::FIELD.'.*' => ['array'],
+            CourseEditableFields::FIELD.'.*.field' => ['required', 'string', Rule::enum(InstructorEditableField::class)],
+            CourseEditableFields::FIELD.'.*.profileFieldKey' => ['sometimes', 'string', ProfileFieldRules::KEY_PATTERN],
             ...WhoCanComeFields::rules(false),
             ...EventAccessFields::rules(true),
         ];
@@ -121,8 +138,68 @@ final class CourseFields
                 }
             },
             WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($request),
+            CourseEditableFields::FIELD => self::editableAfter($request),
             EventAccessFields::FIELD.'.tools' => EventAccessFields::after($request, true),
         ];
+    }
+
+    /**
+     * The check of the list of the fields instructors may edit that the rules cannot state: an item names
+     * its organization's field exactly where its field is `profileField`, and no item is named twice.
+     *
+     * @param  ApiRequest  $request  The request, its input as sent.
+     * @return \Closure(Validator): void
+     */
+    public static function editableAfter(ApiRequest $request): \Closure
+    {
+        $items = $request->input(CourseEditableFields::FIELD);
+
+        return static function (Validator $validator) use ($items): void {
+            if (! is_array($items) || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $seen = [];
+            foreach (array_values($items) as $index => $item) {
+                $field = is_array($item) ? InstructorEditableField::tryFrom((string) ($item['field'] ?? '')) : null;
+                if ($field === null) {
+                    continue;
+                }
+                $key = $item['profileFieldKey'] ?? null;
+                if (($field === InstructorEditableField::ProfileField) !== is_string($key)) {
+                    $validator->errors()->add(CourseEditableFields::FIELD.".{$index}.profileFieldKey", 'A key is sent exactly for one of the organization\'s fields.');
+
+                    continue;
+                }
+                $identity = (new EditableFieldItem($field, is_string($key) ? $key : null))->identity();
+                if (isset($seen[$identity])) {
+                    $validator->errors()->add(CourseEditableFields::FIELD.".{$index}", 'This field is named twice.');
+                }
+                $seen[$identity] = true;
+            }
+        };
+    }
+
+    /**
+     * The list of the fields instructors may edit, as validated; null where it was not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     * @return ?list<EditableFieldItem>
+     */
+    public static function editableFields(ApiRequest $request): ?array
+    {
+        $items = $request->validated(CourseEditableFields::FIELD);
+        if (! is_array($items)) {
+            return null;
+        }
+        $list = [];
+        foreach ($items as $item) {
+            if (is_array($item)) {
+                $key = $item['profileFieldKey'] ?? null;
+                $list[] = new EditableFieldItem(InstructorEditableField::from((string) $item['field']), is_string($key) ? $key : null);
+            }
+        }
+
+        return $list;
     }
 
     /**

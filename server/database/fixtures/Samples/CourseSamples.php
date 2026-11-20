@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
+use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
+use App\Services\Courses\CourseEditableFields;
 use App\Services\Courses\Courses;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money;
@@ -39,14 +42,25 @@ final readonly class CourseSamples implements SampleChapter
     private const array ROSTER_SCOPES = ['newMemberOrientation' => RosterScope::NotCompleted];
 
     /**
+     * The fields of a person each course lets its instructors set for its students, by its key in
+     * {@see SampleSetWords::COURSES}: the orientation's take the private photo and confirm the date of
+     * birth and the emergency contact (EVT-1).
+     *
+     * @var array<string, list<InstructorEditableField>>
+     */
+    private const array EDITABLE_FIELDS = ['newMemberOrientation' => [InstructorEditableField::PrivatePhoto, InstructorEditableField::DateOfBirth, InstructorEditableField::EmergencyContact]];
+
+    /**
      * @param  Courses  $courses  The courses.
      * @param  SampleEventsFound  $found  The set's events there already.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  CourseEditableFields  $editable  The fields each course lets its instructors set.
      */
     public function __construct(
         private Courses $courses,
         private SampleEventsFound $found,
         private SettingsReader $settings,
+        private CourseEditableFields $editable,
     ) {}
 
     /**
@@ -99,6 +113,7 @@ final readonly class CourseSamples implements SampleChapter
         foreach (SampleSetWords::COURSES as $key => [$name, $description, $member, $nonmember, $materials, $minutes, $seats, $lines]) {
             if (isset($byName[$name])) {
                 $context->courses[$key] = $byName[$name];
+                $this->listEditable($key, $this->courses->record($byName[$name]->id));
 
                 continue;
             }
@@ -119,10 +134,27 @@ final readonly class CourseSamples implements SampleChapter
                 throw new \LogicException("The sample course {$name} was refused: {$course->devMessage}");
             }
             $context->courses[$key] = $this->courses->find($course->public_id) ?? throw new \LogicException('A course made is found.');
+            $this->listEditable($key, $course);
             $made++;
         }
 
         return $made;
+    }
+
+    /**
+     * Give a course the fields the set lets its instructors set, where it lists none yet, so a course an
+     * admin changed keeps its own list and a second load writes nothing.
+     *
+     * @param  string  $key  The course's key in {@see SampleSetWords::COURSES}.
+     * @param  ?Course  $course  The course; null where it is not found.
+     */
+    private function listEditable(string $key, ?Course $course): void
+    {
+        $fields = self::EDITABLE_FIELDS[$key] ?? [];
+        if ($fields === [] || $course === null || ($this->editable->listsOf([$course->id])[$course->id] ?? []) !== []) {
+            return;
+        }
+        $this->editable->set($course, array_map(static fn (InstructorEditableField $field): array => [new EditableFieldItem($field), null], $fields));
     }
 
     /**

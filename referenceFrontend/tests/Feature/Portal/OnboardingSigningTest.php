@@ -36,7 +36,7 @@ final class OnboardingSigningTest extends PortalTestCase
 
     /** What a person who onboards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
-        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
+        'members.identityCheck.record', 'members.privatePhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
 
     /** The secret the server gives with a code made. */
     private const string SECRET = 'Sg7Rt2Lp9Qz4Xv6Nb1Hc8Jd3Fs5Gm0Ya2Ue7Ko4Wi9';
@@ -276,7 +276,7 @@ final class OnboardingSigningTest extends PortalTestCase
     private function newMember(array $requests, array $fields = [], ?array $agreements = null): array
     {
         return self::personAnswer(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'orientationPhoto' => null,
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'privatePhoto' => null,
             'standing' => 'good', 'guardians' => [],
             'included' => [
                 'agreements' => A::list($agreements ?? [$this->waiver(false), ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'title' => 'House rules'] + $this->waiver(false)]),

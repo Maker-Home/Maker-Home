@@ -11,6 +11,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\People\ProfileField;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\Ledger\LedgerReader;
@@ -63,12 +64,14 @@ final readonly class PersonWholeFields
     ) {}
 
     /**
-     * The whole fields of one person the caller sees.
+     * The whole fields of one person the caller sees, and the values of the organization's fields the
+     * caller is given beyond their classes: those a course they teach the person in lists (EVT-1).
      *
      * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
+     * @param  list<string>  $listedKeys  The keys of the organization's fields the caller is given beyond their classes.
      */
-    public function of(Person $person, Caller $caller): PersonWhole
+    public function of(Person $person, Caller $caller, array $listedKeys = []): PersonWhole
     {
         $seen = $this->permissions->visibleClasses($caller, $person->publicId());
         $sees = static fn (VisibilityClass $class): bool => in_array($class, $seen, true);
@@ -86,10 +89,12 @@ final readonly class PersonWholeFields
             }
         }
         $worked = array_values(array_filter([...self::PROFILE_CLASSES, VisibilityClass::Account, VisibilityClass::Roles, VisibilityClass::Money], $sees));
+        // A field listed beyond the classes is one whose class the caller does not see; the rest they see whole.
+        $listed = array_values(array_filter($listedKeys === [] ? [] : $this->fields->inUseByKeys($listedKeys), static fn (ProfileField $field): bool => ! $sees($field->visibility->visibilityClass())));
 
         return new PersonWhole(
             $worked,
-            array_filter(self::PROFILE_CLASSES, $sees) === [] ? [] : $this->fields->valuesOf($person),
+            array_filter(self::PROFILE_CLASSES, $sees) === [] && $listed === [] ? [] : $this->fields->valuesOf($person),
             $household,
             $payer,
             $people,
@@ -99,6 +104,7 @@ final readonly class PersonWholeFields
             $nameable,
             $sees(VisibilityClass::Money) ? $this->ledger->balance($person) : null,
             $sees(VisibilityClass::Account) ? $this->warningOf($person) : null,
+            $listed,
         );
     }
 

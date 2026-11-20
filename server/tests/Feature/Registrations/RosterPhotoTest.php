@@ -19,8 +19,8 @@ use App\Models\Registrations\Registration;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
-use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
+use App\Services\People\PersonPrivatePhotos;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
@@ -35,7 +35,7 @@ use Tests\Support\Files\LocalStorageInTest;
 
 /**
  * The photos a class's roster and its page are given (docs/design.md POR-12, MEM-13, EVT-11, PRM-15,
- * SEC-10). The roster's photo of a person is their orientation photo, or where there is none the one they
+ * SEC-10). The roster's photo of a person is their private photo, or where there is none the one they
  * gave, given to an admin who reads the roster and to an instructor of that class, only for a
  * registration confirmed, and the list says of each row whether it is given. It is the one way an
  * instructor is given a person's photo, and only while their second factor is live and never with a
@@ -44,8 +44,8 @@ use Tests\Support\Files\LocalStorageInTest;
  * member, an adult of the person's household and a guardian are answered as for an id that names nobody,
  * and a visitor is refused, and so is an instructor once their right over the class has ended. A caller
  * who does not teach the class is given only a person whose name they may see, and each read of an
- * orientation photo is recorded. A class's page says of each person named on it whether they gave a
- * photo, and gives it, never their orientation photo, to every caller who may read the class whole.
+ * private photo is recorded. A class's page says of each person named on it whether they gave a
+ * photo, and gives it, never their private photo, to every caller who may read the class whole.
  */
 final class RosterPhotoTest extends RegistrationsTestCase
 {
@@ -59,22 +59,22 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->placeLocalStorage();
     }
 
-    public function test_an_admin_who_reads_the_roster_is_given_the_orientation_photo_or_else_the_one_given_and_the_list_says_which(): void
+    public function test_an_admin_who_reads_the_roster_is_given_the_private_photo_or_else_the_one_given_and_the_list_says_which(): void
     {
         [$event] = $this->twoClasses();
         [$admin, $as] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
         [$both, $givenOnly, $none, $unpaid] = [$this->people->person(), $this->people->person(), $this->people->person(), $this->people->person()];
-        $orientation = $this->orientationPhoto($both);
+        $privatePhoto = $this->privatePhoto($both);
         $this->givenPhoto($both);
         $given = $this->givenPhoto($givenOnly);
-        $this->orientationPhoto($unpaid);
+        $this->privatePhoto($unpaid);
         $rows = [];
         foreach ([$both, $givenOnly, $none] as $person) {
             $rows[$person->id] = $this->registrations->byAdmin($event, $person, $admin);
         }
         $rows[$unpaid->id] = $this->registrations->byAdmin($event, $unpaid, $admin, withoutCharge: false);
 
-        $this->assertSame($orientation, $this->photoOf($rows[$both->id], $as)->assertStatus(200)->streamedContent());
+        $this->assertSame($privatePhoto, $this->photoOf($rows[$both->id], $as)->assertStatus(200)->streamedContent());
         $this->assertSame($given, $this->photoOf($rows[$givenOnly->id], $as)->assertStatus(200)->streamedContent());
         $this->photoOf($rows[$none->id], $as)->assertStatus(404);
         $this->photoOf($rows[$unpaid->id], $as)->assertStatus(404);
@@ -93,9 +93,9 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->teach($event, [$teacher]);
         $as = $this->live($teacher);
         [$confirmed, $unpaid, $canceled] = [$this->people->person(), $this->people->person(), $this->people->person()];
-        $picture = $this->orientationPhoto($confirmed);
-        $this->orientationPhoto($unpaid);
-        $this->orientationPhoto($canceled);
+        $picture = $this->privatePhoto($confirmed);
+        $this->privatePhoto($unpaid);
+        $this->privatePhoto($canceled);
         $ofConfirmed = $this->registrations->byAdmin($event, $confirmed, $admin);
         $ofUnpaid = $this->registrations->byAdmin($event, $unpaid, $admin, withoutCharge: false);
         $ofCanceled = $this->registrations->byAdmin($event, $canceled, $admin);
@@ -106,9 +106,9 @@ final class RosterPhotoTest extends RegistrationsTestCase
         foreach (['waiting to be paid' => $ofUnpaid, 'canceled' => $ofCanceled] as $which => $registration) {
             $this->assertSame($unknown->getContent(), $this->photoOf($registration, $as)->assertStatus(404)->getContent(), "A registration {$which} is answered as one that is not there.");
         }
-        foreach (['orientationPhoto', 'photo'] as $tail) {
+        foreach (['privatePhoto', 'photo'] as $tail) {
             // The person's own reads give it to the instructor of a class the person is registered for, their student.
-            $this->callOperation('GET', '/api/v1/people/'.$confirmed->public_id.'/'.$tail, headers: $as)->assertStatus($tail === 'orientationPhoto' ? 200 : 404);
+            $this->callOperation('GET', '/api/v1/people/'.$confirmed->public_id.'/'.$tail, headers: $as)->assertStatus($tail === 'privatePhoto' ? 200 : 404);
         }
     }
 
@@ -118,8 +118,8 @@ final class RosterPhotoTest extends RegistrationsTestCase
         [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
         ['adult' => $adult, 'payer' => $payer] = $this->fixture->family();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(16);
-        $this->orientationPhoto($adult);
-        $this->orientationPhoto($minor);
+        $this->privatePhoto($adult);
+        $this->privatePhoto($minor);
         $ofAdult = $this->registrations->byAdmin($event, $adult, $admin);
         $ofMinor = $this->registrations->byAdmin($event, $minor, $admin);
         $other = $this->people->withSignIn();
@@ -152,7 +152,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->teach($event, [$teacher]);
         $asTeacher = $this->live($teacher);
         $person = $this->people->person();
-        $picture = $this->orientationPhoto($person);
+        $picture = $this->privatePhoto($person);
         $registration = $this->registrations->byAdmin($event, $person, $admin);
         $eventsAdmin = $this->people->withSignIn();
         $asEventsAdmin = $this->live($eventsAdmin);
@@ -180,7 +180,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $person = $this->people->person();
-        $this->orientationPhoto($person);
+        $this->privatePhoto($person);
         $registration = $this->registrations->byAdmin($event, $person, $admin);
 
         $this->photoOf($registration, $this->callers->signedIn($teacher, secondFactor: false)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
@@ -189,15 +189,15 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
     }
 
-    public function test_a_class_page_gives_each_instructors_own_photo_to_whoever_reads_it_whole_and_never_the_orientation_photo(): void
+    public function test_a_class_page_gives_each_instructors_own_photo_to_whoever_reads_it_whole_and_never_the_private_photo(): void
     {
         [$event] = $this->twoClasses();
         $givingTeacher = $this->people->person();
         $orientedTeacher = $this->people->person();
         $notTeaching = $this->people->person();
         $given = $this->givenPhoto($givingTeacher);
-        $this->orientationPhoto($givingTeacher);
-        $this->orientationPhoto($orientedTeacher);
+        $this->privatePhoto($givingTeacher);
+        $this->privatePhoto($orientedTeacher);
         $this->givenPhoto($notTeaching);
         $this->teach($event, [$givingTeacher, $orientedTeacher]);
         $forMembers = $this->membersClass(price: 0);
@@ -208,7 +208,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->json('instructors') as $instructor) {
             $instructors[$instructor['id']] = $instructor['hasPhoto'];
         }
-        $this->assertSame([true, false], [$instructors[$givingTeacher->public_id], $instructors[$orientedTeacher->public_id]], 'Whether each gave a photo; the orientation photo counts for nothing here.');
+        $this->assertSame([true, false], [$instructors[$givingTeacher->public_id], $instructors[$orientedTeacher->public_id]], 'Whether each gave a photo; the private photo counts for nothing here.');
         $this->assertSame($given, $this->instructorPhoto($event, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor is given it.');
         $this->instructorPhoto($event, $orientedTeacher, [])->assertStatus(404);
         $this->instructorPhoto($event, $notTeaching, [])->assertStatus(404);
@@ -216,12 +216,12 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
     }
 
-    public function test_a_caller_who_does_not_teach_the_class_is_given_only_a_person_whose_name_they_may_see_and_each_read_of_an_orientation_photo_is_recorded(): void
+    public function test_a_caller_who_does_not_teach_the_class_is_given_only_a_person_whose_name_they_may_see_and_each_read_of_an_private_photo_is_recorded(): void
     {
         [$event] = $this->twoClasses();
         [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
         [$oriented, $giving] = [$this->people->person(), $this->people->person()];
-        $this->orientationPhoto($oriented);
+        $this->privatePhoto($oriented);
         $this->givenPhoto($giving);
         $ofOriented = $this->registrations->byAdmin($event, $oriented, $admin);
         $ofGiving = $this->registrations->byAdmin($event, $giving, $admin);
@@ -235,11 +235,11 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertSame($unknown->getContent(), $this->photoOf($ofOriented, $blind)->assertStatus(404)->getContent(), 'A person whose name the caller may not see is answered as an id that names nobody.');
         $this->assertSame(0, $reads($oriented));
         $this->photoOf($ofOriented, $sees)->assertStatus(200);
-        $this->assertSame(1, $reads($oriented), 'An admin\'s read of an orientation photo is recorded.');
+        $this->assertSame(1, $reads($oriented), 'An admin\'s read of a private photo is recorded.');
         $this->photoOf($ofOriented, $this->live($teacher))->assertStatus(200);
         $this->assertSame(2, $reads($oriented), 'An instructor\'s read of it is recorded too.');
         $this->photoOf($ofGiving, $sees)->assertStatus(200);
-        $this->assertSame(0, $reads($giving), 'The photo a person gave is no orientation photo.');
+        $this->assertSame(0, $reads($giving), 'The photo a person gave is no private photo.');
     }
 
     public function test_the_roster_photo_is_not_given_once_the_instructors_right_over_the_class_has_ended(): void
@@ -249,7 +249,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $person = $this->people->person();
-        $this->orientationPhoto($person);
+        $this->privatePhoto($person);
         $registration = $this->registrations->byAdmin($event, $person, $admin);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $this->travelTo($meeting->ends_at->addMinute());
@@ -358,14 +358,14 @@ final class RosterPhotoTest extends RegistrationsTestCase
     }
 
     /**
-     * Keep an orientation photo for a person through the service.
+     * Keep a private photo for a person through the service.
      *
      * @param  Person  $person  The person.
      * @return string Its bytes.
      */
-    private function orientationPhoto(Person $person): string
+    private function privatePhoto(Person $person): string
     {
-        return $this->kept(fn (\SplFileObject $file): StoredFile|FileRefused|Refusal => $this->app->make(PersonOrientationPhotos::class)->put($person, $file));
+        return $this->kept(fn (\SplFileObject $file): StoredFile|FileRefused|Refusal => $this->app->make(PersonPrivatePhotos::class)->put($person, $file));
     }
 
     /**

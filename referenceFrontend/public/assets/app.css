@@ -4343,10 +4343,10 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     margin-bottom: 0.5rem;
 }
 
-/* ---------- A person's photos: the orientation photo and an instructor's small photo ---------- */
+/* ---------- A person's photos: the private photo and an instructor's small photo ---------- */
 
-/* The orientation photo, on the admin's person page and the member's profile: at most 12rem wide. */
-.mh-orientation-photo {
+/* The private photo, on the admin's person page and the member's profile: at most 12rem wide. */
+.mh-private-photo {
     display: block;
     max-width: min(100%, 12rem);
     height: auto;

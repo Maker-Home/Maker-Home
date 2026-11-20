@@ -23,17 +23,17 @@ final class OnboardingPhotoNotArrivedTest extends PortalTestCase
 
     public function test_a_photo_too_large_for_php_is_said_not_to_have_arrived_beside_the_field_and_is_not_sent(): void
     {
-        $this->signInAsMember(permissions: ['members.person.view', 'members.orientationPhoto.set']);
+        $this->signInAsMember(permissions: ['members.person.view', 'members.privatePhoto.set']);
         $chosen = UploadedFile::fake()->createWithContent('photo.jpg', 'partial');
         $tooLarge = new UploadedFile($chosen->getPathname(), 'photo.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
         $words = $this->app->make(FileUploads::class)->notArrived();
 
-        $this->call('POST', self::PAGE.'/orientationPhoto', ['_method' => 'PUT'], [], ['photo' => $tooLarge])
-            ->assertRedirect(self::PAGE.'/orientationPhoto/edit');
+        $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT'], [], ['photo' => $tooLarge])
+            ->assertRedirect(self::PAGE.'/privatePhoto/edit');
 
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/people/'.self::NEW_MEMBER.'/orientationPhoto'));
-        $html = (string) $this->get(self::PAGE.'/orientationPhoto/edit')->assertOk()->getContent();
-        $this->assertStringContainsString('<div class="invalid-feedback" id="orientationPhoto-file-error">'.e($words).'</div>', $html);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/people/'.self::NEW_MEMBER.'/privatePhoto'));
+        $html = (string) $this->get(self::PAGE.'/privatePhoto/edit')->assertOk()->getContent();
+        $this->assertStringContainsString('<div class="invalid-feedback" id="privatePhoto-file-error">'.e($words).'</div>', $html);
         $this->assertStringNotContainsString('Take a photo, or choose one.', $html);
         $this->assertStringContainsString('enctype="multipart/form-data" data-mh-file-not-arrived="'.e($words).'"', $html);
     }

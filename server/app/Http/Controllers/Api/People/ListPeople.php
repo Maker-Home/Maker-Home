@@ -65,7 +65,9 @@ final readonly class ListPeople
      * @return Page<Person>|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                              field the caller may not see, `secondFactorNeeded` where only their
      *                              roles would let them see it and those powers are not live,
-     *                              `unknownReference` naming `course` for a course not on record, or
+     *                              `unknownReference` naming `course` for a course not on record,
+     *                              `permissionMissing` for a course whose roster scope is `notCompleted`
+     *                              named by a caller who lists everyone and may not see standing, or
      *                              `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListPeopleRequest $request): Page|Refusal
@@ -86,6 +88,12 @@ final readonly class ListPeople
         $course = $this->courses->course($request->courseId());
         if ($course instanceof Refusal) {
             return $course;
+        }
+        // A course whose instructors see the members not completed tells who is in good standing, so a caller who lists
+        // everyone names it only where they may see standing; its instructors see those members by its setting.
+        $standing = $among === null ? $this->courses->standingRefusal($caller, $course) : null;
+        if ($standing !== null) {
+            return $standing;
         }
         if ($among !== null && $course !== null) {
             $among = $this->students->studentsOf($caller, $course->id);

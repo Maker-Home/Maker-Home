@@ -79,7 +79,7 @@ final class IdentityCheckApartMigrationTest extends PermissionsTestCase
                 $subjects['starting role '.$definition->name] = [$this->holderOf($role), $role->levels()];
             }
             foreach (Level::cases() as $level) {
-                $role = $this->role(['members' => $level->value, 'events' => 'view'], [Permission::MembersOrientationPhotoSet]);
+                $role = $this->role(['members' => $level->value, 'events' => 'view'], [Permission::MembersPrivatePhotoSet]);
                 $subjects['a role at '.$level->value] = [$this->holderOf($role), $role->levels()];
                 $certification = $this->certificationAt($level);
                 $subjects['a certification at '.$level->value] = [$this->holderOfCertification($certification), $certification->levels()];

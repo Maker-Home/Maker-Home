@@ -23,8 +23,8 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Directory\DirectoryListings;
 use App\Services\Notifications\NotificationPreferenceBook;
 use App\Services\People\PersonListing;
-use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
+use App\Services\People\PersonPrivatePhotos;
 use App\Services\People\ProfileFields;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -54,7 +54,7 @@ use Database\Fixtures\SampleAdminFixture;
  * they sign the liability waiver, a guardian for a young person, and a member the member agreement, but
  * for six. Six sign in with the sample admin's password, five members hold a starting role, forty are in
  * the directory with values of the organization's profile fields, ten of them with a photo, five have the
- * photo an admin took at orientation and twenty changed a notification preference. Three members are
+ * private photo the organization took in person and twenty changed a notification preference. Three members are
  * suspended part way through the walk. A person who is there already is left as they are, but for what an earlier load did not make.
  * At the end of each load it makes the second sample sign-in where they are not there yet, a member of
  * Regular Monthly who signed both agreements ({@see SampleAdminFixture::sampleMembership()}), so a
@@ -79,7 +79,7 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  DirectoryListings  $directory  The directory.
      * @param  ProfileFields  $fields  The values of the profile fields.
      * @param  PersonPhotos  $photos  The photos.
-     * @param  PersonOrientationPhotos  $orientationPhotos  The orientation photos.
+     * @param  PersonPrivatePhotos  $privatePhotos  The private photos.
      * @param  NotificationCatalogue  $notices  The notifications a person chooses for.
      * @param  NotificationPreferenceBook  $preferences  Their choices.
      * @param  AgreementDocuments  $agreements  The current version of each agreement.
@@ -101,7 +101,7 @@ final readonly class PeopleSamples implements SampleChapter
         private DirectoryListings $directory,
         private ProfileFields $fields,
         private PersonPhotos $photos,
-        private PersonOrientationPhotos $orientationPhotos,
+        private PersonPrivatePhotos $privatePhotos,
         private NotificationCatalogue $notices,
         private NotificationPreferenceBook $preferences,
         private AgreementDocuments $agreements,
@@ -325,11 +325,11 @@ final readonly class PeopleSamples implements SampleChapter
             $this->list($sample, $person);
         }
         // Kept where a store of files is in use, as the photo a person gives is; left out where none is.
-        if ($sample->orientationPhoto) {
+        if ($sample->privatePhoto) {
             $picture = new \SplTempFileObject;
-            $picture->fwrite((string) base64_decode(SampleSetWords::ORIENTATION_PHOTO_BASE64, true));
+            $picture->fwrite((string) base64_decode(SampleSetWords::PRIVATE_PHOTO_BASE64, true));
             $picture->rewind();
-            $this->orientationPhotos->put($person, $picture);
+            $this->privatePhotos->put($person, $picture);
         }
 
         return $person;

@@ -9,8 +9,8 @@ use App\Enums\Courses\RosterScope;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
+use App\Services\People\PersonPrivatePhotos;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Api\RecordTag;
@@ -24,7 +24,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * What an instructor reads of a student by the relationship `student` alone (docs/design.md EVT-1,
  * PRM-15, MEM-13, SEC-10): the person's id, display name, whether they gave a photo and the record of
- * their orientation photo, and nothing else of the member roll; the legal name only to a caller who may
+ * their private photo, and nothing else of the member roll; the legal name only to a caller who may
  * record their ID check; both photos. A person who is no student is not found. The relationship holds only
  * while the second factor is live, for a personal token of the instructor too, and never for a key the
  * instructor made. The clock stands still in each test.
@@ -34,7 +34,7 @@ final class StudentReadsTest extends StudentsTestCase
     use LocalStorageInTest;
 
     /** The fields of a person given by the relationship alone, read alone. */
-    private const array READ_ALONE = ['displayName', 'etag', 'hasPhoto', 'id', 'nameFields', 'orientationPhoto'];
+    private const array READ_ALONE = ['displayName', 'etag', 'hasPhoto', 'id', 'nameFields', 'privatePhoto'];
 
     #[\Override]
     protected function setUp(): void
@@ -48,7 +48,7 @@ final class StudentReadsTest extends StudentsTestCase
     public function test_a_students_read_gives_the_four_fields_and_the_legal_name_only_with_the_id_check_permission(): void
     {
         [$instructor, $student] = $this->taughtStudent();
-        $this->orientationPhoto($student);
+        $this->privatePhoto($student);
 
         $read = $this->readPerson($student, $this->live($instructor))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json();
         $this->assertIsArray($read);
@@ -56,7 +56,7 @@ final class StudentReadsTest extends StudentsTestCase
         sort($keys);
         $this->assertSame(self::READ_ALONE, $keys, 'Nothing else of the member roll.');
         $this->assertSame([$student->public_id, $student->display_name], [$read['id'], $read['displayName']]);
-        $this->assertNotNull($read['orientationPhoto'], 'The record of the orientation photo.');
+        $this->assertNotNull($read['privatePhoto'], 'The record of the private photo.');
         $this->assertSame((new RecordTag)->tag(array_diff_key($read, ['etag' => true]), false), $read['etag'], 'The tag is made from the fields the instructor is given and from no other.');
 
         $this->give($instructor, [Permission::MembersIdentityCheckRecord]);
@@ -97,15 +97,15 @@ final class StudentReadsTest extends StudentsTestCase
     {
         [$instructor, $student] = $this->taughtStudent();
         $other = $this->member(null);
-        $orientation = $this->orientationPhoto($student);
+        $privatePhoto = $this->privatePhoto($student);
         $given = $this->givenPhoto($student);
-        $this->orientationPhoto($other);
+        $this->privatePhoto($other);
         $this->givenPhoto($other);
         $as = $this->live($instructor);
 
-        $this->assertSame($orientation, $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/orientationPhoto', headers: $as)->assertStatus(200)->streamedContent());
+        $this->assertSame($privatePhoto, $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/privatePhoto', headers: $as)->assertStatus(200)->streamedContent());
         $this->assertSame($given, $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/photo', headers: $as)->assertStatus(200)->streamedContent());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/orientationPhoto', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/privatePhoto', headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/photo', headers: $as)->assertStatus(404);
     }
 
@@ -120,14 +120,14 @@ final class StudentReadsTest extends StudentsTestCase
         $canceled = $this->registered($event, $gone);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($canceled, ActedBy::person($gone), false, 'Cannot come.'));
         foreach ([$student, $gone] as $person) {
-            $this->orientationPhoto($person);
+            $this->privatePhoto($person);
             $this->givenPhoto($person);
         }
         $as = $this->live($instructor);
         $readings = static fn (): array => DB::table('audit_entries')->where('record_public_id', $student->public_id)->where('type', 'sensitiveRead')->orderBy('id')->pluck('changes')->all();
         $before = count($readings());
 
-        foreach (['orientationPhoto', 'photo'] as $photo) {
+        foreach (['privatePhoto', 'photo'] as $photo) {
             $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/'.$photo, headers: $as)->assertStatus(200);
         }
 
@@ -137,7 +137,7 @@ final class StudentReadsTest extends StudentsTestCase
             $this->assertStringContainsString('throughCourses', (string) $changes);
             $this->assertStringContainsString($course->public_id, (string) $changes, 'It names the course the student was reached through.');
         }
-        foreach (['orientationPhoto', 'photo'] as $photo) {
+        foreach (['privatePhoto', 'photo'] as $photo) {
             $this->callOperation('GET', '/api/v1/people/'.$gone->public_id.'/'.$photo, headers: $as)->assertStatus(404);
         }
         $this->readPerson($gone, $as)->assertStatus(404);
@@ -160,14 +160,14 @@ final class StudentReadsTest extends StudentsTestCase
     }
 
     /**
-     * Keep an orientation photo for a person.
+     * Keep a private photo for a person.
      *
      * @param  Person  $person  The person.
      * @return string Its bytes.
      */
-    private function orientationPhoto(Person $person): string
+    private function privatePhoto(Person $person): string
     {
-        return $this->kept(fn (\SplFileObject $file): StoredFile|FileRefused|Refusal => $this->app->make(PersonOrientationPhotos::class)->put($person, $file));
+        return $this->kept(fn (\SplFileObject $file): StoredFile|FileRefused|Refusal => $this->app->make(PersonPrivatePhotos::class)->put($person, $file));
     }
 
     /**

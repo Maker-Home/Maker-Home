@@ -42,13 +42,13 @@ use Psr\Clock\ClockInterface;
  * AGR-5, AGR-6, CERT-15, ACC-18, POR-12), made for a phone held beside them. It reads the person once with the
  * records the steps need (`readPerson` with their agreements, their ID checks, their access cards, their
  * certifications and their signature requests), what
- * entering requires (`listCertifications` with `requiredToEnter`), and their orientation photo, or their
+ * entering requires (`listCertifications` with `requiredToEnter`), and their private photo, or their
  * own photo where they have none, drawn inline.
  *
  * The head ({@see self::HEAD}) shows the photo, the display name, the legal name beside it where the two
  * differ, since the ID check compares it with the ID, and the standing; nothing else of the record is
  * drawn. Under it the steps ({@see self::STEPS}), each read from its record, so a second admin sees what
- * the first did: the agreements, the ID check with the legal name, the orientation photo, the access
+ * the first did: the agreements, the ID check with the legal name, the private photo, the access
  * card where the organization's hardware reads cards (`readOrganization`'s `readsAccessCards`, through
  * {@see OrganizationTime}, which reads it once a request) and, where entering requires any certification,
  * the orientation that grants it. A step left out is not counted in "{n} of {m} done". A step whose record the read does
@@ -329,7 +329,7 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * Step 3, the orientation photo: done where one is on record, though it is not required. Its button
+     * Step 3, the private photo: done where one is on record, though it is not required. Its button
      * takes one, or replaces the one on record.
      *
      * @param  Person  $person  The person, as read.
@@ -339,14 +339,14 @@ final readonly class ShowOnboardingPerson
      */
     private function photo(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
-        $photo = $person->orientationPhoto;
+        $photo = $person->privatePhoto;
 
         return [
             'mark' => $photo === null ? OnboardingMark::ToDo : OnboardingMark::Done,
             'line' => $photo === null ? 'Not taken yet. It is not required.' : 'Photo taken '.OnboardingWords::when($photo->takenAt, $now, $zone).OnboardingWords::by($photo->takenBy),
             'action' => $photo === null ? 'Take photo' : 'Replace',
-            'href' => $this->urls->route('portal.onboarding.orientationPhoto.edit', ['personId' => $person->id]),
-            'permitted' => $this->caller->holds(PermissionKey::MembersOrientationPhotoSet),
+            'href' => $this->urls->route('portal.onboarding.privatePhoto.edit', ['personId' => $person->id]),
+            'permitted' => $this->caller->holds(PermissionKey::MembersPrivatePhotoSet),
         ];
     }
 
@@ -448,7 +448,7 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * The picture of the head as a `data:` address: the orientation photo where one is on record, else the
+     * The picture of the head as a `data:` address: the private photo where one is on record, else the
      * person's own photo where the record says they have one (`hasPhoto`); null where neither is given.
      *
      * @param  Person  $person  The person, as read.
@@ -456,7 +456,7 @@ final readonly class ShowOnboardingPerson
     private function picture(Person $person): ?string
     {
         $file = match (true) {
-            $person->orientationPhoto !== null => $this->api->readPersonOrientationPhoto($person->id),
+            $person->privatePhoto !== null => $this->api->readPersonPrivatePhoto($person->id),
             $person->hasPhoto === true => $this->api->readPersonPhoto($person->id),
             default => null,
         };

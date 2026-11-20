@@ -281,7 +281,7 @@ final readonly class RegistrationAnswers
     /**
      * The roster of an event, in the order given: who is registered, with whether they are current in its
      * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
-     * with an orientation photo or one they gave), whether they attended and when they were last checked
+     * with a private photo or one they gave), whether they attended and when they were last checked
      * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
      * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the

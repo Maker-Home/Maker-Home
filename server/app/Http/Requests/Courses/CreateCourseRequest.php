@@ -8,10 +8,12 @@ use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Services\Courses\CourseEditableFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccessInput;
 use App\Support\Events\RosterTypes;
@@ -43,6 +45,9 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[InputDefault('rosterType', RosterTypes::STANDARD)]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS.' Left out, it starts `registered`.', field: 'rosterScope')]
+#[Describes(CourseFields::EDITABLE_WORDS.' Left out, it lists none.', field: 'instructorEditableFields', checkedBeyondRules: true)]
+#[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
+#[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -77,13 +82,14 @@ final class CreateCourseRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: no band is given two lines, and no tool is named twice.
+     * The checks the rules cannot state: no band is given two lines, no tool is named twice, and the list of
+     * the fields instructors may edit names each once, with its key exactly where it needs one.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true)];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this)];
     }
 
     /**
@@ -116,6 +122,16 @@ final class CreateCourseRequest extends ApiRequest
     public function grantedCertificationIds(): ?array
     {
         return CourseFields::certificationIds($this, 'grantedCertificationIds');
+    }
+
+    /**
+     * The fields its instructors may set for its students, as sent; null where they were not sent.
+     *
+     * @return ?list<EditableFieldItem>
+     */
+    public function editableFields(): ?array
+    {
+        return CourseFields::editableFields($this);
     }
 
     /**

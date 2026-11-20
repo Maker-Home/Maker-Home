@@ -46,7 +46,8 @@ use App\Support\PublicId;
  * row is built without them, so each is null here where it was not read: in a row, and for a class the
  * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`. An
  * instructor whose student the person is sees their name, whether they gave a photo and, read alone, their
- * orientation photo's record, and nothing else by that (EVT-1).
+ * private photo's record, and nothing else by that (EVT-1); one who may set a field a course lists for
+ * them is given, read alone, that field's present value and no other field of its class.
  */
 final readonly class Person implements PersonRecordSight, RowAnswer
 {
@@ -83,7 +84,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?PostalAddress $postalAddress;
 
     /** @var ?EmergencyContact Who to call in an emergency. */
-    #[Visibility(VisibilityClass::Profile)]
+    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.set within that course).')]
     public ?EmergencyContact $emergencyContact;
 
     /** @var list<ContactPoint> Each way the person can be reached and whether it works. Derived. */
@@ -113,7 +114,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public bool $hasPhoto;
 
     /** @var ?string The day of birth. */
-    #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)]
+    #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.set within that course).')]
     public ?string $dateOfBirth;
 
     /** @var ?StatedAge The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22). */
@@ -133,10 +134,10 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public bool $secondFactorSetUp;
 
     // Of the class the person sees of themselves and an admin who looks people up sees of anyone, so it
-    // is given to exactly those whom readPersonOrientationPhoto gives the picture.
-    /** @var ?OrientationPhoto The orientation photo on record: when it was taken and by whom; null where there is none. */
+    // is given to exactly those whom readPersonPrivatePhoto gives the picture.
+    /** @var ?PrivatePhoto The private photo on record: when it was taken and by whom; null where there is none. */
     #[Visibility(VisibilityClass::SignIn)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it.')]
-    public ?OrientationPhoto $orientationPhoto;
+    public ?PrivatePhoto $privatePhoto;
 
     /** @var ?PublicId The household the person is in. */
     #[Visibility(VisibilityClass::Account)]
@@ -183,11 +184,11 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?array $nameFields;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order. */
-    #[Visibility(VisibilityClass::Profile)] #[ReadAlone]
+    #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.set within that course): then it holds the values of the fields so listed alone.')]
     public ?array $profileFields;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order. */
-    #[Visibility(VisibilityClass::Admin)] #[ReadAlone]
+    #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.set within that course): then it holds the values of the fields so listed alone.')]
     public ?array $adminFields;
 
     /** @var bool Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read. */
@@ -269,7 +270,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->under18 = $view->under18;
         $this->signInAddress = $view->signInAddress;
         $this->secondFactorSetUp = $view->secondFactorSetUp;
-        $this->orientationPhoto = OrientationPhoto::of($view->orientationPhoto);
+        $this->privatePhoto = PrivatePhoto::of($view->privatePhoto);
         $this->householdId = $view->householdId;
         $this->suspended = $view->suspension !== null;
         $this->standing = $view->standing;
@@ -284,11 +285,14 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $whole = $view->whole;
         $values = [ProfileFieldVisibility::Name->value => [], ProfileFieldVisibility::Profile->value => [], ProfileFieldVisibility::Admin->value => []];
         foreach ($whole === null ? [] : $whole->profileValues as [$field, $value]) {
-            $values[$field->visibility->value][] = new ProfileFieldValue($field->key, $field->name, $value->value);
+            // A value of a class not seen is given only where a course the caller teaches the person in lists its field.
+            if ($whole !== null && $whole->givesValueOf($field)) {
+                $values[$field->visibility->value][] = new ProfileFieldValue($field->key, $field->name, $value->value);
+            }
         }
-        $this->nameFields = $whole?->has(VisibilityClass::Name) === true ? $values[ProfileFieldVisibility::Name->value] : null;
-        $this->profileFields = $whole?->has(VisibilityClass::Profile) === true ? $values[ProfileFieldVisibility::Profile->value] : null;
-        $this->adminFields = $whole?->has(VisibilityClass::Admin) === true ? $values[ProfileFieldVisibility::Admin->value] : null;
+        $this->nameFields = $whole?->givesValuesOf(ProfileFieldVisibility::Name) === true ? $values[ProfileFieldVisibility::Name->value] : null;
+        $this->profileFields = $whole?->givesValuesOf(ProfileFieldVisibility::Profile) === true ? $values[ProfileFieldVisibility::Profile->value] : null;
+        $this->adminFields = $whole?->givesValuesOf(ProfileFieldVisibility::Admin) === true ? $values[ProfileFieldVisibility::Admin->value] : null;
         $household = $whole?->household;
         $payer = $whole?->householdPayer;
         $this->household = $whole === null || $household === null || $payer === null ? null : Household::of($household->publicId(), $payer, $whole->householdPeople, $whole->householdPlan, $person);

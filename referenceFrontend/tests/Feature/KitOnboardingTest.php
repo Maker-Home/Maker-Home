@@ -68,7 +68,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_button_the_person_lacks_the_permission_for_is_drawn_disabled_with_the_kits_sentence(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepPhoto" mark="done" title="Orientation photo" action="Replace" href="/portal/onboarding/aPerson/photo" :permitted="false" />');
+        $html = (string) $this->blade('<x-onboarding.step id="stepPhoto" mark="done" title="Private photo" action="Replace" href="/portal/onboarding/aPerson/photo" :permitted="false" />');
 
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="'.NoPermission::WORDS.'" data-testid="onboardingStepAction">Replace<span class="visually-hidden">, '.NoPermission::WORDS.'</span></button>', $html);
         $this->assertStringNotContainsString('href="/portal/onboarding/aPerson/photo"', $html, 'It cannot be followed.');
@@ -137,7 +137,7 @@ final class KitOnboardingTest extends TestCase
             'data-testid="sampleOnboardingCount">2 of 5 done</p>',
             'data-testid="sampleStepAgreements"', 'Done: ', 'Agreements', 'Waiver signed at 9:58, on their phone',
             'data-testid="sampleStepIdentity"', 'To do: ', 'ID and legal name', 'Not checked yet.', '<a class="btn btn-primary" href="'.$form.'" data-testid="sampleStepIdentityAction">Check ID</a>',
-            'data-testid="sampleStepPhoto"', 'Done: ', 'Orientation photo', 'Photo taken at 10:03 by Sample Staff', 'disabled title="'.NoPermission::WORDS.'" data-testid="sampleStepPhotoAction">Replace',
+            'data-testid="sampleStepPhoto"', 'Done: ', 'Private photo', 'Photo taken at 10:03 by Sample Staff', 'disabled title="'.NoPermission::WORDS.'" data-testid="sampleStepPhotoAction">Replace',
             'data-testid="sampleStepCard"', 'To do: ', 'Access card', 'This person is a child on a plan who has never signed in, so they get no card.', 'data-testid="sampleStepCardAction">Assign card</a>',
             'data-testid="sampleStepOrientation"', 'To do: ', 'Orientation', 'disabled title="Check the ID first." data-testid="sampleStepOrientationAction">Grant',
         ]);

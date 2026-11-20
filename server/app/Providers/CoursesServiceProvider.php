@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Certifications\NewlyCertified;
+use App\Contracts\Courses\CourseFieldLists;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\People\RetiredProfileFieldUses;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 use App\Services\Courses\CourseActiveInstructorReferenceHolder;
 use App\Services\Courses\CourseActiveInstructors;
 use App\Services\Courses\CourseActiveInstructorsTable;
 use App\Services\Courses\CourseClassChanges;
+use App\Services\Courses\CourseEditableFields;
 use App\Services\Courses\CourseInstructorCheck;
 use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\CoursePicturePathResolver;
@@ -74,6 +77,9 @@ final class CoursesServiceProvider extends ServiceProvider
             $app->make(CourseClassChanges::class),
             $app->make(CoursePicturesTable::class),
         ));
+        $this->app->singleton(CourseEditableFields::class);
+        $this->app->singleton(CourseFieldLists::class, CourseEditableFields::class);
+        $this->app->singleton(RetiredProfileFieldUses::class, CourseEditableFields::class);
     }
 
     /**

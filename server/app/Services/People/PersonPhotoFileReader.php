@@ -12,8 +12,8 @@ use App\Support\Refusal;
 
 /**
  * A person's two photos as the other parts give them (docs/design.md MEM-13, EVT-11, POR-12), read from
- * the photo a person gives ({@see PersonPhotos}) and the orientation photo
- * ({@see PersonOrientationPhotos}). Each is made when a photo is first asked for, never when this reader is
+ * the photo a person gives ({@see PersonPhotos}) and the private photo
+ * ({@see PersonPrivatePhotos}). Each is made when a photo is first asked for, never when this reader is
  * made, so a part that takes the reader, such as the events' answers, does not make the file store as it is
  * made, and the store is made when a file is asked for, with the storage plugin in use then.
  */
@@ -21,11 +21,11 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
 {
     /**
      * @param  \Closure(): PersonPhotos  $given  Makes the photo a person gives, when first asked.
-     * @param  \Closure(): PersonOrientationPhotos  $orientation  Makes the orientation photo, when first asked.
+     * @param  \Closure(): PersonPrivatePhotos  $privatePhotos  Makes the private photo, when first asked.
      */
     public function __construct(
         private \Closure $given,
-        private \Closure $orientation,
+        private \Closure $privatePhotos,
     ) {}
 
     /**
@@ -52,7 +52,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
     }
 
     /**
-     * Which of some people have an orientation photo or one they gave.
+     * Which of some people have a private photo or one they gave.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, true>
@@ -60,23 +60,23 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
     #[\Override]
     public function rosterHolders(array $personKeys): array
     {
-        return ($this->orientation)()->holders($personKeys) + ($this->given)()->holders($personKeys);
+        return ($this->privatePhotos)()->holders($personKeys) + ($this->given)()->holders($personKeys);
     }
 
     /**
-     * Which of some people have an orientation photo.
+     * Which of some people have a private photo.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, true>
      */
     #[\Override]
-    public function orientationHolders(array $personKeys): array
+    public function privatePhotoHolders(array $personKeys): array
     {
-        return ($this->orientation)()->holders($personKeys);
+        return ($this->privatePhotos)()->holders($personKeys);
     }
 
     /**
-     * The orientation photo, or the one the person gave.
+     * The private photo, or the one the person gave.
      *
      * @param  int  $personKey  The person's row key.
      */
@@ -88,8 +88,8 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
             return StandardRefusals::notFound();
         }
 
-        $orientation = ($this->orientation)();
+        $privatePhotos = ($this->privatePhotos)();
 
-        return $orientation->recordOf($person) !== null ? $orientation->shownDownload($person) : ($this->given)()->shownDownload($person);
+        return $privatePhotos->recordOf($person) !== null ? $privatePhotos->shownDownload($person) : ($this->given)()->shownDownload($person);
     }
 }

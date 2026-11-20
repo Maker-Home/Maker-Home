@@ -1,6 +1,6 @@
 {{--
     One person's onboarding (App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson, MEM-22, POR-12),
-    made for a phone. The head, a part of its own: $picture, the orientation photo or the person's own
+    made for a phone. The head, a part of its own: $picture, the private photo or the person's own
     (a data: address, null for none), $person's display name, $legalName beside it where the two differ,
     and the standing. Then the steps, a part of their own (<x-onboarding>): "{n} of {m} done" ($done of
     the rows drawn), and each row of $steps as its record says it, its button opening its form in the
@@ -42,7 +42,7 @@
     @include('admin.shared.done')
     <div id="onboardingHead" class="d-flex flex-wrap align-items-center gap-3 mb-3" data-mh-part data-testid="onboardingHead">
         @if ($picture !== null)
-            <img class="mh-orientation-photo" src="{{ $picture }}" alt="Photo of {{ $person->displayName }}" data-testid="onboardingPicture">
+            <img class="mh-private-photo" src="{{ $picture }}" alt="Photo of {{ $person->displayName }}" data-testid="onboardingPicture">
         @endif
         <div>
             <p class="h3 mb-1" data-testid="onboardingDisplayName">{{ $person->displayName }}</p>
@@ -103,7 +103,7 @@
                                    :action="$steps['identity']['action']" :href="$steps['identity']['href']" :permitted="$steps['identity']['permitted']"
                                    :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
             @endisset
-            <x-onboarding.step id="stepPhoto" testid="stepPhoto" title="Orientation photo" :mark="$steps['photo']['mark']" :line="$steps['photo']['line']"
+            <x-onboarding.step id="stepPhoto" testid="stepPhoto" title="Private photo" :mark="$steps['photo']['mark']" :line="$steps['photo']['line']"
                                :action="$steps['photo']['action']" :href="$steps['photo']['href']" :permitted="$steps['photo']['permitted']"
                                :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
             @isset($steps['card'])

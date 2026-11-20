@@ -15,7 +15,7 @@ namespace App\Enums;
  */
 enum PictureField: string
 {
-    /** A person's photo or orientation photo. */
+    /** A person's photo or private photo. */
     case PersonPhoto = 'personPhoto';
 
     /** A picture of an item in the store. */

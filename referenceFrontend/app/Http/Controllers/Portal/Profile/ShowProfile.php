@@ -45,9 +45,9 @@ use Illuminate\Http\Response;
  * so in the server's words.
  *
  * Their photo, drawn into the page (`readPersonPhoto`, read only where their record says they have one,
- * `hasPhoto`), with Change and Remove, or Add a photo; under it their orientation photo, the one the
- * organization took, where their record says it has one (`orientationPhoto`, read by
- * `readPersonOrientationPhoto`), drawn into the page alike with nothing to press (MEM-13, MEM-18); a
+ * `hasPhoto`), with Change and Remove, or Add a photo; under it their private photo, the one the
+ * organization took, where their record says it has one (`privatePhoto`, read by
+ * `readPersonPrivatePhoto`), drawn into the page alike with nothing to press (MEM-13, MEM-18); a
  * refusal of either read is drawn in the card; and their values of the fields the
  * organization defines for itself, as their record carries them (MEM-13), with Edit.
  *
@@ -113,7 +113,7 @@ final readonly class ShowProfile
 
         $agreements = $this->person->agreements();
         $photo = $record->hasPhoto === true ? $this->api->readPersonPhoto($record->id) : null;
-        $orientationPhoto = $record->orientationPhoto !== null ? $this->api->readPersonOrientationPhoto($record->id) : null;
+        $privatePhoto = $record->privatePhoto !== null ? $this->api->readPersonPrivatePhoto($record->id) : null;
         $certifications = $this->api->listPersonCertificationHoldings($record->id);
 
         return new Response($this->views->make('portal.profile.show', [
@@ -123,8 +123,8 @@ final readonly class ShowProfile
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
             'photoRefused' => $photo instanceof Refusal ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
-            'orientationPhoto' => $orientationPhoto instanceof FileAnswer ? PictureData::of($orientationPhoto) : null,
-            'orientationPhotoRefused' => $orientationPhoto instanceof Refusal ? $this->refusals->forPerson($orientationPhoto, 'readPersonOrientationPhoto') : null,
+            'privatePhoto' => $privatePhoto instanceof FileAnswer ? PictureData::of($privatePhoto) : null,
+            'privatePhotoRefused' => $privatePhoto instanceof Refusal ? $this->refusals->forPerson($privatePhoto, 'readPersonPrivatePhoto') : null,
             'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
             'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
             'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,

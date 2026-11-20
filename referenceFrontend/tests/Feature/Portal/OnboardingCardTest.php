@@ -51,7 +51,7 @@ final class OnboardingCardTest extends PortalTestCase
 
     /** What a person who onboards and gives cards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.identityCheck.view', 'members.identityCheck.record',
-        'members.orientationPhoto.set', 'access.accessCard.view', 'access.accessCard.assign'];
+        'members.privatePhoto.set', 'access.accessCard.view', 'access.accessCard.assign'];
 
     /** Now: noon of today, where the organization is. */
     private CarbonImmutable $now;
@@ -247,7 +247,7 @@ final class OnboardingCardTest extends PortalTestCase
             $included['accessCards'] = A::list($cards);
         }
         $this->api->answer('GET', self::PERSON, 200, self::personAnswer(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => false, 'orientationPhoto' => null, 'standing' => 'good', 'guardians' => [],
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => false, 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
             'included' => $included, 'includable' => array_keys($included), 'includeWaiting' => [],
         ]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));

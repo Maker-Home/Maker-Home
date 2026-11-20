@@ -552,7 +552,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
         $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
-        $this->api->fallback('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, A::refusal('notFound', 'There is no orientation photo.'));
+        $this->api->fallback('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, A::refusal('notFound', 'There is no private photo.'));
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $holding);
 
         $this->call('POST', '/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal($page))
