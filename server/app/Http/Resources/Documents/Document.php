@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Documents;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -40,6 +41,9 @@ final readonly class Document
      *                                until its audience is changed. Given only to a caller who holds the
      *                                permission to read every document or to manage documents.
      * @param  ?string  $body  Its body: plain text with marks, every line ended by a line feed. Given by the read alone.
+     * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn: `marks`, with the marks of a page, or `plain`,
+     *                                           exactly as typed, as a version of an agreement from before
+     *                                           agreements were documents is. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
      */
     public function __construct(
@@ -55,6 +59,8 @@ final readonly class Document
         #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] public ?bool $audienceInUse,
         /** @var string Its body: plain text with marks, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,
+        /** @var DocumentBodyFormat How its body is drawn: with the marks of a page, or exactly as typed. Given by the read alone. */
+        #[ReadAlone] public ?DocumentBodyFormat $bodyFormat = null,
         /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */
         #[ReadAlone] public ?array $files = null,
     ) {}

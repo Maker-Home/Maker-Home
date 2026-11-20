@@ -14,9 +14,9 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\WordingVersion;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Listeners\Notifications\SendHookNotifications;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementAnnouncementsTable;
 use App\Services\Agreements\AgreementNotices;
@@ -59,7 +59,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     private const string FRONTEND = 'https://members.example.org';
 
     /** The hook's facts, in the order it announces them. */
-    private const array FACTS = ['agreementKey', 'versionNumber', 'signAgainBy'];
+    private const array FACTS = ['documentId', 'versionNumber', 'signAgainBy'];
 
     private RecordingNotifier $notifier;
 
@@ -86,21 +86,21 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->assertSame([SignAgainMoments::ASKED], $this->momentsOf($person, $agreement));
         $hooks = $this->hooksOf($person, $agreement);
         $this->assertCount(1, $hooks);
-        $this->assertSame(['personId' => $person->public_id], $hooks[0]['ids']);
-        $this->assertSame(['agreementKey' => $agreement->key, 'versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['facts']);
+        $this->assertSame(['personId' => $person->public_id, 'documentId' => $agreement->public_id], $hooks[0]['ids']);
+        $this->assertSame(['versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['facts']);
 
         $told = $this->handOut($hooks[0]['id']);
         $this->assertCount(1, $told);
         $this->assertSame($person->id, $told[0]->recipient->person?->id);
         $date = CarbonImmutable::createFromFormat('!Y-m-d', $day)?->format('l, F j, Y');
-        $this->assertSame([$person->display_name, $agreement->name, $date, self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/2'], [$told[0]->parameters['name'], $told[0]->parameters['agreement'], $told[0]->parameters['signAgainBy'], $told[0]->parameters['signLink']]);
+        $this->assertSame([$person->display_name, $this->currentOf($agreement)->title, $date, self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/2'], [$told[0]->parameters['name'], $told[0]->parameters['agreement'], $told[0]->parameters['signAgainBy'], $told[0]->parameters['signLink']]);
         $entry = $this->app->make(NotificationCatalogue::class)->find(AgreementNotices::SIGN_AGAIN_DUE);
         $this->assertNotNull($entry);
         $this->assertFalse($entry->canBeTurnedOff);
         $long = $entry->defaultWording(WordingVersion::Long);
         $filled = static fn (?string $text): string => strtr((string) $text, array_combine(array_map(static fn (string $name): string => '{'.$name.'}', array_keys($told[0]->values())), array_values($told[0]->values())));
-        $this->assertSame("Please sign the new version of {$agreement->name} by {$date}", $filled($long->subject));
-        $this->assertStringEndsWith("is asked to sign it by {$date}. Your signature counts until then. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/2', $filled($long->body));
+        $this->assertSame("Please sign the new version of {$this->currentOf($agreement)->title} by {$date}", $filled($long->subject));
+        $this->assertStringEndsWith("is asked to sign it by {$date}. Your signature counts until then. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/2', $filled($long->body));
 
         $this->runOn($start, 0);
         $this->runOn($start, 12);
@@ -200,14 +200,14 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $toMinor = $this->handOut($hooks[0]['id'], AgreementNotices::SIGN_AGAIN_DUE_MINOR);
         $this->assertCount(1, $toMinor);
         $this->assertSame($minor->id, $toMinor[0]->recipient->person?->id);
-        $this->assertSame(self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/2', $toMinor[0]->parameters['signLink']);
-        $this->assertSame("Hello {$minor->display_name}. There is a new version of {$agreement->name}. You and a parent or guardian are asked to sign it by {$date}. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/2', $this->filled(AgreementNotices::SIGN_AGAIN_DUE_MINOR, $toMinor[0]));
+        $this->assertSame(self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/2', $toMinor[0]->parameters['signLink']);
+        $this->assertSame("Hello {$minor->display_name}. There is a new version of {$this->currentOf($agreement)->title}. You and a parent or guardian are asked to sign it by {$date}. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/2', $this->filled(AgreementNotices::SIGN_AGAIN_DUE_MINOR, $toMinor[0]));
 
         $toGuardian = $this->handOut($hooks[0]['id'], AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN);
         $this->assertCount(1, $toGuardian);
         $this->assertSame($guardian->id, $toGuardian[0]->recipient->person?->id);
-        $link = self::FRONTEND.'/portal/profile/children/'.$minor->public_id.'/agreements/'.$agreement->key.'/versions/2';
-        $this->assertSame("Hello {$guardian->display_name}. There is a new version of {$agreement->name}. You and {$minor->display_name} are asked to sign it by {$date}. Sign for {$minor->display_name} here: {$link}", $this->filled(AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN, $toGuardian[0]));
+        $link = self::FRONTEND.'/portal/profile/children/'.$minor->public_id.'/agreements/'.$agreement->public_id.'/versions/2';
+        $this->assertSame("Hello {$guardian->display_name}. There is a new version of {$this->currentOf($agreement)->title}. You and {$minor->display_name} are asked to sign it by {$date}. Sign for {$minor->display_name} here: {$link}", $this->filled(AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN, $toGuardian[0]));
         $entry = $this->app->make(NotificationCatalogue::class)->find(AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN);
         $this->assertNotNull($entry);
         $this->assertFalse($entry->canBeTurnedOff);
@@ -341,8 +341,8 @@ final class SignAgainNoticesTest extends AgreementsTestCase
 
         $hooks = $this->hooksOf($person, $agreement);
         $this->assertCount(1, $hooks);
-        $this->assertSame(['agreementKey' => $agreement->key, 'versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['facts']);
-        $this->assertSame(self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/3', $this->handOut($hooks[0]['id'])[0]->parameters['signLink']);
+        $this->assertSame(['versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['facts']);
+        $this->assertSame(self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/3', $this->handOut($hooks[0]['id'])[0]->parameters['signLink']);
     }
 
     public function test_the_notice_tells_nobody_who_signed_since_the_hook_nor_once_the_day_has_come(): void
@@ -494,26 +494,26 @@ final class SignAgainNoticesTest extends AgreementsTestCase
      * The moments claimed for a person and an agreement, in the order they were.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @return list<string>
      */
-    private function momentsOf(Person $person, Agreement $agreement): array
+    private function momentsOf(Person $person, Document $agreement): array
     {
         /** @var list<string> */
-        return DB::table('agreement_announcements')->where('person_id', $person->id)->where('agreement_id', $agreement->id)->orderBy('id')->pluck('moment')->all();
+        return DB::table('agreement_announcements')->where('person_id', $person->id)->where('document_id', $agreement->id)->orderBy('id')->pluck('moment')->all();
     }
 
     /**
      * The hooks `agreement.signAgainDue` announced about a person and an agreement, in order.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @return list<array{id: string, ids: array<string, mixed>, facts: array<string, mixed>}>
      */
-    private function hooksOf(Person $person, Agreement $agreement): array
+    private function hooksOf(Person $person, Document $agreement): array
     {
         $found = [];
-        $rows = DB::table('hook_outbox')->where('name', HookName::AgreementSignAgainDue->value)->whereRaw("ids->>'personId' = ?", [$person->public_id])->whereRaw("facts->>'agreementKey' = ?", [$agreement->key])->orderBy('id')->get();
+        $rows = DB::table('hook_outbox')->where('name', HookName::AgreementSignAgainDue->value)->whereRaw("ids->>'personId' = ?", [$person->public_id])->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->orderBy('id')->get();
         foreach ($rows as $row) {
             /** @var array<string, mixed> $ids */
             $ids = json_decode((string) $row->ids, true, 512, JSON_THROW_ON_ERROR);

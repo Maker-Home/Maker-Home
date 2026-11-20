@@ -78,7 +78,7 @@ Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->m
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::DocumentInUse, RefusalCode::Unavailable),
 ]);
 Route::get('/documents/{documentId}/files/{documentFileId}', [ReadDocumentFile::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -115,13 +115,16 @@ Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentHasSignatures),
 ]);
+// Every version of an agreement is read by anyone, as what people sign; any other document's by a caller who
+// reads every document, and the controller refuses anyone else naming that permission (CNT-4, AGR-1).
 Route::get('/documents/{documentId}/versions', [ListDocumentVersions::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentViewAll),
-    RateLimit::using(RateLimitClass::Admin),
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesDocumentManage),
@@ -135,8 +138,9 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     AnswerStatus::using(201),
 ]);
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocumentVersion::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentViewAll),
-    RateLimit::using(RateLimitClass::Admin),
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);

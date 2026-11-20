@@ -9,7 +9,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
 use App\Support\People\NewPerson;
@@ -31,7 +31,7 @@ final class TestPurchaseType implements PurchaseType
     /** The refusal it answers now; null for none. */
     public ?Refusal $refusal = null;
 
-    /** @var list<array{0: AgreementVersion, 1: int, 2: bool}> Each agreement it asks: the version, for whom, and whether required. */
+    /** @var list<array{0: DocumentVersion, 1: int, 2: bool}> Each agreement it asks: the version, for whom, and whether required. */
     public array $agreements = [];
 
     /** Whether placing always throws. */

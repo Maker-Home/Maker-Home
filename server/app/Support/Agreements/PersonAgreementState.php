@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Agreements;
 
 use App\Enums\Agreements\AgreementSigner;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 
 /**
  * Where one person stands in one agreement at a moment (docs/design.md AGR-2, AGR-3, AGR-8): its current
@@ -18,8 +18,8 @@ use App\Models\Agreements\AgreementVersion;
 final readonly class PersonAgreementState
 {
     /**
-     * @param  Agreement  $agreement  The agreement.
-     * @param  AgreementVersion  $currentVersion  Its current version.
+     * @param  Document  $agreement  The agreement.
+     * @param  DocumentVersion  $currentVersion  Its current version.
      * @param  bool  $current  Whether the person is current in it.
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
      * @param  array<int, int>  $versionNumbers  The number of each version signed, by the versions' row keys.
@@ -34,8 +34,8 @@ final readonly class PersonAgreementState
      *                                              they are current.
      */
     public function __construct(
-        public Agreement $agreement,
-        public AgreementVersion $currentVersion,
+        public Document $agreement,
+        public DocumentVersion $currentVersion,
         public bool $current,
         public array $signatures,
         public array $versionNumbers,

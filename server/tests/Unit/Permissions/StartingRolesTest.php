@@ -25,7 +25,7 @@ final class StartingRolesTest extends TestCase
     /** PRM-3's table: role, then members, money, events, certifications, access, messages, reports, system. */
     private const array TABLE = [
         'System admin' => ['manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage'],
-        'Board member' => ['manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none'],
+        'Board member' => ['manage', 'view', 'view', 'view', 'view', 'manage', 'manage', 'none'],
         'Membership' => ['manage', 'edit', 'view', 'edit', 'view', 'edit', 'view', 'none'],
         'Treasurer' => ['view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none'],
         'Events' => ['view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none'],

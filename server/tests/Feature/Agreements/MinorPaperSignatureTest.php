@@ -7,8 +7,8 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\People\NewPerson;
@@ -164,22 +164,22 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
     /**
      * The body of a paper of an agreement's first version, signed today, with no names yet.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @return array<string, mixed>
      */
-    private function body(Agreement $agreement): array
+    private function body(Document $agreement): array
     {
-        return ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today()];
+        return ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today()];
     }
 
     /**
      * Who still signs an agreement for a person now.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @return list<AgreementSigner>
      */
-    private function stillToSign(Person $person, Agreement $agreement): array
+    private function stillToSign(Person $person, Document $agreement): array
     {
         return $this->signatures->statesOf($person, [$agreement], $this->now())[0]->stillToSign;
     }

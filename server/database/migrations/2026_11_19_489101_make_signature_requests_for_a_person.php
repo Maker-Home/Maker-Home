@@ -23,13 +23,12 @@ use App\Enums\ActorType;
 use App\Enums\AuditClass;
 use App\Enums\CredentialType;
 use App\Models\Agreements\Agreement;
-use App\Models\Agreements\AgreementVersion;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
-use App\Services\Registrations\RegistrationChecks;
+use App\Services\Events\EventBook;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditReference;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -73,7 +72,11 @@ return new class extends Migration
             WHERE signed.signature_request_id = signature_requests.id AND signature_requests.agreement_id IS NULL
             SQL);
 
-        $checks = app(RegistrationChecks::class);
+        // The waiver is read as it was kept then: the agreement whose key the setting names, where it asks one.
+        $events = app(EventBook::class);
+        $named = DB::table('settings')->where('name', 'eventWaiverAgreement')->value('value');
+        $waiverKey = is_string($named) ? json_decode($named, true) : null;
+        $waiverId = is_string($waiverKey) && $waiverKey !== '' ? DB::table('agreements')->where('key', $waiverKey)->value('id') : null;
         $waivers = [];
         $unsigned = DB::table('signature_requests')
             ->join('event_check_ins', 'event_check_ins.id', '=', 'signature_requests.event_check_in_id')
@@ -85,8 +88,7 @@ return new class extends Migration
             $eventKey = (int) $row->event_id;
             if (! array_key_exists($eventKey, $waivers)) {
                 $event = (new Event)->newQuery()->whereKey($eventKey)->first();
-                $version = $event === null ? null : $checks->waiverVersion($event);
-                $waivers[$eventKey] = $version instanceof AgreementVersion ? $version->agreement_id : null;
+                $waivers[$eventKey] = $event !== null && $waiverId !== null && $events->rulesOf($event)->waiverAsked ? (int) $waiverId : null;
             }
             if ($waivers[$eventKey] !== null) {
                 DB::table('signature_requests')->where('id', $row->id)->update(['agreement_id' => $waivers[$eventKey]]);

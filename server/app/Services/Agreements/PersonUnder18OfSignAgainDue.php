@@ -71,9 +71,9 @@ final readonly class PersonUnder18OfSignAgainDue implements NotificationReceiver
 
         return [new NotificationTarget($recipient, [
             ...$this->values->of($person, $hook),
-            SignerOfSignAgainDue::AGREEMENT => $asked['agreement']->name,
+            SignerOfSignAgainDue::AGREEMENT => $asked['title'],
             SignerOfSignAgainDue::SIGN_AGAIN_BY => $asked['signAgainBy'],
-            SignerOfSignAgainDue::SIGN_LINK => $this->asked->link(SignerOfSignAgainDue::SIGN_PATH.$asked['agreement']->key.'/versions/'.$asked['currentNumber']),
+            SignerOfSignAgainDue::SIGN_LINK => $this->asked->link(SignerOfSignAgainDue::SIGN_PATH.$asked['agreement']->public_id.'/versions/'.$asked['currentNumber']),
             self::NO_GUARDIAN => $this->guardianships->guardiansOf($person) === [] ? self::NO_GUARDIAN_WORDS : '',
         ])];
     }

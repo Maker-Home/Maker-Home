@@ -87,7 +87,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $asksWaiver = $this->membersClass();
         $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, '');
         $this->assertSame('agreementNeeded', $this->registerWith($this->member(), $asksWaiver, $this->code($asksWaiver))->json('error.code'));
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
 
         $event = $this->openClass(seats: 1);
         $member = $this->member();

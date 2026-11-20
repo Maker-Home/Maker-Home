@@ -92,6 +92,25 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $this->assertSame([false, false, false], $this->stored(Document::class)->whereKey([$forMembers->id, $withFile->id, $retired->id])->orderBy('id')->pluck('signing')->all());
     }
 
+    public function test_a_document_once_for_fewer_people_or_once_with_a_file_is_never_made_one_that_must_be_signed(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $manager] = $this->signedIn([Permission::MessagesDocumentManage]);
+        $once = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $this->callOperation('PATCH', self::pathOf($once), ['audience' => null], $manager)->assertStatus(200)->assertJsonPath('audience', null);
+        $hadFile = $this->documents->document();
+        [$file] = $this->documents->file($hadFile);
+        $this->callOperation('DELETE', self::pathOf($hadFile).'/files/'.$file->public_id, headers: $manager)->assertStatus(204);
+        $terms = ['holdsMemberships' => false, 'signatureLifetimeDays' => null];
+        $words = 'This document was once for fewer people or held files, and every version of an agreement can be read by anyone. Make a new document for the agreement.';
+
+        foreach ([$once, $hadFile] as $document) {
+            $this->setSigning($document, $terms, $as)->assertStatus(409)->assertJsonPath('error.code', 'documentNotSignable')->assertJsonPath('error.message', $words);
+        }
+
+        $this->assertSame([false, false], $this->stored(Document::class)->whereKey([$once->id, $hadFile->id])->orderBy('id')->pluck('signing')->all());
+    }
+
     public function test_the_same_terms_twice_leave_one_state_and_one_audit_entry_for_the_change(): void
     {
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);

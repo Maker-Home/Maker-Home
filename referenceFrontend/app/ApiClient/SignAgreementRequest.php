@@ -12,12 +12,12 @@ final readonly class SignAgreementRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $agreementKey  The key of the agreement signed.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The number of the version read and signed, which must be the agreement's current version.
      * @param  string  $nameAsSigned  The name, as typed by whoever signs: the person, or their guardian signing for them. One line that holds at least one letter, of any script.
      */
     public function __construct(
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
         public string $nameAsSigned,
     ) {}
@@ -32,7 +32,7 @@ final readonly class SignAgreementRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
         );
@@ -46,7 +46,7 @@ final readonly class SignAgreementRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['agreementKey'] = $this->agreementKey;
+        $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['nameAsSigned'] = $this->nameAsSigned;
 

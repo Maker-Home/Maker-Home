@@ -8,19 +8,19 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Documents\Document;
 use App\Models\People\WritesMoments;
-use App\Services\Agreements\AgreementBook;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An agreement a person signs: the liability waiver, the member agreement (docs/design.md AGR-1, AGR-3,
- * MEM-6). Its text is in its numbered versions ({@see AgreementVersion}); the agreement holds its key, its
- * name, how long a signature counts where signatures run out, and the first day from which a membership
- * whose cover begins is held at pending until the agreement is signed. Written only through
- * {@see AgreementBook}.
+ * An agreement as it was kept before agreements became documents that must be signed (docs/design.md CNT-7,
+ * OPS-11): a row of the old table `agreements`, which the migration that moves them into the documents
+ * reads and its cleanup drops. It is kept only because committed migrations call it, and nothing outside
+ * `database/migrations` uses it; a test fails a use from anywhere else. An agreement now is a
+ * {@see Document} whose signing is on.
  *
  * @property int $id
  * @property string $public_id

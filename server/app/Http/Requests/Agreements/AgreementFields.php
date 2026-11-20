@@ -5,23 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Requests\Agreements;
 
 use App\Http\Requests\OneLine;
-use App\Services\Agreements\AgreementPathResolver;
 
 /**
  * The rules the agreements part's form requests share (docs/design.md AGR-1, AGR-2, SEC-17): the shape of
- * a key, the length of a name and of a text, the bounds of a signature's lifetime, and the checks beyond
- * the rules that keep a blank name as signed or a blank text from being kept for good as evidence.
+ * a document's id, the length of a name, the bounds of a signature's lifetime, and the check beyond the
+ * rules that keeps a blank name as signed from being kept for good as evidence.
  */
 final class AgreementFields
 {
-    /** A key: a lower-case letter, then letters and digits, as a path names it. */
-    public const string KEY_PATTERN = 'regex:/'.AgreementPathResolver::KEY_PATTERN.'/';
+    /** The public id of a document that must be signed: 22 letters and digits. */
+    public const string DOCUMENT_ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
 
     /** The most characters a name has. */
     public const string NAME_MAX = 'max:200';
-
-    /** The most characters a version's text has. */
-    public const string TEXT_MAX = 'max:200000';
 
     /** The longest a signature counts, in days: a hundred years. */
     public const string LIFETIME_MAX = 'max:36525';
@@ -44,16 +40,5 @@ final class AgreementFields
     public static function nameAsSignedProblem(string $name): ?string
     {
         return preg_match('/^[^\r\n]*\p{L}[^\r\n]*$/uD', $name) === 1 ? null : 'A name as signed is one line that holds at least one letter.';
-    }
-
-    /**
-     * What is wrong with a version's text beyond its rules, or null: it holds something other than white
-     * space.
-     *
-     * @param  string  $text  The text as it arrived.
-     */
-    public static function textProblem(string $text): ?string
-    {
-        return preg_match('/[^\s\p{Z}]/u', $text) === 1 ? null : 'An agreement\'s text holds more than white space.';
     }
 }

@@ -79,15 +79,15 @@ final readonly class AgreementStandingCondition implements StandingCondition
     private function signedBy(array $personKeys, \DateTimeImmutable $at): array
     {
         $rows = AgreementSignature::query()
-            ->join('agreement_versions', 'agreement_versions.id', '=', 'agreement_signatures.agreement_version_id')
+            ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
             ->whereIn('agreement_signatures.person_id', $personKeys)
             ->where('agreement_signatures.signed_at', '<=', $at->format(AgreementSignatures::MOMENT_FORMAT))
             ->whereNotIn('agreement_signatures.id', AgreementSignatureVoid::query()->select('agreement_signature_id'))
             ->distinct()
-            ->get(['agreement_signatures.person_id', 'agreement_versions.agreement_id']);
+            ->get(['agreement_signatures.person_id', 'document_versions.document_id']);
         $signed = [];
         foreach ($rows as $row) {
-            $signed[(int) $row->getAttribute('person_id')][(int) $row->getAttribute('agreement_id')] = true;
+            $signed[(int) $row->getAttribute('person_id')][(int) $row->getAttribute('document_id')] = true;
         }
 
         return $signed;

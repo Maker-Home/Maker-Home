@@ -7,9 +7,9 @@ namespace App\Models\Registrations;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Models\Agreements\Agreement;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Documents\Document;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property ?int $event_check_in_id The check-in that waits on the waiver; null for a request made for a person.
  * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
- * @property int $agreement_id The agreement asked: for a check-in's request, the waiver its class asked.
+ * @property int $document_id The document that must be signed that is asked: for a check-in's request, the waiver its class asked.
  * @property SignatureRequestDelivery $delivery How it reaches the person.
  * @property ?int $made_by_person_id The instructor or admin whose press made it.
  * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
@@ -50,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('signature_requests')]
-#[Fillable(['event_check_in_id', 'person_id', 'agreement_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
+#[Fillable(['event_check_in_id', 'person_id', 'document_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
 final class SignatureRequest extends Model implements AuditedRecord
 {
     use Audited;
@@ -75,6 +75,9 @@ final class SignatureRequest extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'event_check_in_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
+            'document_id' => AuditClass::Ordinary,
+            // The old reference, kept empty for new requests until the cleanup of the migration that moved
+            // agreements into the documents drops it; nothing writes it.
             'agreement_id' => AuditClass::Ordinary,
             'delivery' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
@@ -100,7 +103,8 @@ final class SignatureRequest extends Model implements AuditedRecord
         return [
             'event_check_in_id' => AuditReference::toRecord(EventCheckIn::class),
             'person_id' => AuditReference::toRecord(Person::class),
-            'agreement_id' => AuditReference::toRecord(Agreement::class),
+            'document_id' => AuditReference::toRecord(Document::class),
+            'agreement_id' => AuditReference::withheld(),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
             'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'sent_to_person_id' => AuditReference::toRecord(Person::class),
@@ -145,7 +149,7 @@ final class SignatureRequest extends Model implements AuditedRecord
         return [
             'event_check_in_id' => 'integer',
             'person_id' => 'integer',
-            'agreement_id' => 'integer',
+            'document_id' => 'integer',
             'delivery' => SignatureRequestDelivery::class,
             'made_by_person_id' => 'integer',
             'made_by_integration_key_id' => 'integer',

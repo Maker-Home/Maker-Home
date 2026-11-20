@@ -14,10 +14,13 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
+use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Caller;
 use App\Support\Audit\RecordGone;
@@ -43,11 +46,11 @@ final class SignAgreementTest extends AgreementsTestCase
         $agreement = $this->agreement();
         [$person, $as] = $this->signedIn();
 
-        $response = $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $as);
+        $response = $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $as);
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'personId', 'documentId', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json()));
         $response->assertJsonPath('counts', true);
         $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('signer', 'person')->assertJsonPath('place', 'portal')->assertJsonPath('nameAsSigned', 'Sample Signer')->assertJsonPath('voided', false);
         $signatureId = (string) $response->json('id');
@@ -57,8 +60,8 @@ final class SignAgreementTest extends AgreementsTestCase
 
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
-        $mine = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
-        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'stillToSign', 'signers', 'signAgainBy', 'signatures'], array_keys($mine));
+        $mine = collect((array) $list->json('items'))->firstWhere('documentId', $agreement->public_id);
+        $this->assertSame(['personId', 'documentId', 'title', 'currentVersionNumber', 'current', 'stillToSign', 'signers', 'signAgainBy', 'signatures'], array_keys($mine));
         $this->assertTrue($mine['current']);
         $this->assertSame([], $mine['stillToSign']);
         $this->assertSame($signatureId, $mine['signatures'][0]['id']);
@@ -72,12 +75,12 @@ final class SignAgreementTest extends AgreementsTestCase
         $path = "/api/v1/people/{$person->public_id}/agreementSignatures";
 
         foreach ([' ', "\n", '1234', "Sample Signer\n", "Sample\rSigner"] as $blank) {
-            $this->callOperation('POST', $path, ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $blank], $as)
+            $this->callOperation('POST', $path, ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => $blank], $as)
                 ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['nameAsSigned']]]);
         }
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
 
-        $this->callOperation('POST', $path, ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => ' 李 '], $as)->assertStatus(201)->assertJsonPath('nameAsSigned', ' 李 ');
+        $this->callOperation('POST', $path, ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => ' 李 '], $as)->assertStatus(201)->assertJsonPath('nameAsSigned', ' 李 ');
     }
 
     public function test_a_repeat_with_the_same_idempotency_key_signs_once(): void
@@ -85,7 +88,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $agreement = $this->agreement();
         [$person, $as] = $this->signedIn();
         $headers = [...$as, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value];
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
 
         $first = $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", $body, $headers)->assertStatus(201);
@@ -102,13 +105,13 @@ final class SignAgreementTest extends AgreementsTestCase
         [$person, $as] = $this->signedIn();
         $path = "/api/v1/people/{$person->public_id}/agreementSignatures";
 
-        $this->callOperation('POST', $path, ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $as)
+        $this->callOperation('POST', $path, ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent')->assertJsonStructure(['error' => ['fields' => ['versionNumber']]]);
-        $this->callOperation('POST', $path, ['agreementKey' => $agreement->key, 'versionNumber' => 7, 'nameAsSigned' => 'Sample Signer'], $as)
+        $this->callOperation('POST', $path, ['documentId' => $agreement->public_id, 'versionNumber' => 7, 'nameAsSigned' => 'Sample Signer'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $path, ['agreementKey' => 'noSuchAgreement', 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $as)
+        $this->callOperation('POST', $path, ['documentId' => $this->unknownId()->value, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $path, ['agreementKey' => $agreement->key, 'versionNumber' => 2, 'nameAsSigned' => 'Sample Signer', 'signedAt' => $this->now()->format(DATE_ATOM)], $as)
+        $this->callOperation('POST', $path, ['documentId' => $agreement->public_id, 'versionNumber' => 2, 'nameAsSigned' => 'Sample Signer', 'signedAt' => $this->now()->format(DATE_ATOM)], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signedAt']]]);
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
@@ -124,7 +127,7 @@ final class SignAgreementTest extends AgreementsTestCase
         [$stranger, $asStranger] = $this->signedIn();
         [, $guardianPersonal] = $this->signedInWithPersonalToken(person: $guardian);
         $path = "/api/v1/people/{$minor->public_id}/agreementSignatures";
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'];
 
         $hidden = $this->callOperation('POST', $path, $body, $asStranger)->assertStatus(404);
         $this->assertSame($hidden->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/agreementSignatures', $body, $asStranger)->assertStatus(404)->getContent());
@@ -158,7 +161,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->app->instance(CallerIdentifier::class, $identified);
         $adult = $this->people->person();
         ['minor' => $minor] = $this->people->guardianAndMinor();
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
         $handedOver = function (Person $person, bool $issued = true) use ($identified, $subjects): array {
             $caller = $this->callers->caller($person, TokenScope::HandOver);
             if ($issued) {
@@ -189,7 +192,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertNotNull($session);
         $identified->accept('both', new Caller(CredentialType::Token, $guardian->publicId(), $session, [TokenScope::Everything, TokenScope::HandOver]));
 
-        $signed = $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'], ['Authorization' => 'Bearer both'])->assertStatus(201);
+        $signed = $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'], ['Authorization' => 'Bearer both'])->assertStatus(201);
 
         $signed->assertJsonPath('guardianPersonId', $guardian->public_id)->assertJsonPath('place', 'portal');
     }
@@ -222,7 +225,7 @@ final class SignAgreementTest extends AgreementsTestCase
         );
         $other->beginTransaction();
         // Another signature under way holds the lock a signer takes on the agreement.
-        $other->prepare('SELECT id FROM agreements WHERE id = ? FOR SHARE')->execute([$agreement->id]);
+        $other->prepare('SELECT id FROM documents WHERE id = ? FOR SHARE')->execute([$agreement->id]);
 
         try {
             $signed = DB::transaction(function () use ($agreement, $person): object {
@@ -240,6 +243,51 @@ final class SignAgreementTest extends AgreementsTestCase
             $other->rollBack();
         }
         $this->assertSame(1, $this->currentOf($agreement)->number, 'The new version waited for the signature under way.');
+    }
+
+    public function test_a_signature_waits_for_a_version_being_published(): void
+    {
+        $agreement = $this->agreement();
+        $person = $this->people->person();
+        $version = $this->currentOf($agreement);
+        $other = new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $other->beginTransaction();
+        // A version being published holds the lock every write of the document takes.
+        $other->prepare('SELECT id FROM documents WHERE id = ? FOR UPDATE')->execute([$agreement->id]);
+
+        try {
+            $this->assertThrows(fn (): object => DB::transaction(function () use ($version, $person): object {
+                DB::statement("SET LOCAL lock_timeout = '1s'");
+
+                return $this->signatures->record(new SignatureToRecord($version, $person, 'Sample Name', AgreementSigningPlace::Portal));
+            }), QueryException::class);
+        } finally {
+            $other->rollBack();
+        }
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count(), 'The signature waited for the version being published, and recorded nothing.');
+    }
+
+    public function test_a_signature_is_refused_once_signing_was_cleared_or_the_document_retired_after_it_was_read(): void
+    {
+        foreach (['clear', 'retire'] as $how) {
+            $agreement = $this->agreement(holdsMemberships: false);
+            $person = $this->people->person();
+            $version = $this->currentOf($agreement);
+            $documents = $this->app->make(DocumentBook::class);
+            $done = $how === 'clear' ? $documents->clearSigning($agreement, null) : $documents->retire($agreement, ActedBy::system(), null);
+            $this->assertInstanceOf(Document::class, $done);
+
+            $refused = DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($version, $person, 'Sample Name', AgreementSigningPlace::Portal)));
+
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(['unknownReference', 'No agreement has this id.'], [$refused->code->value, $refused->fields['documentId'] ?? null], "Once {$how}ed, it is refused under the lock.");
+            $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
+        }
     }
 
     public function test_a_signature_rolled_back_leaves_no_row_and_no_hook(): void
@@ -345,7 +393,7 @@ final class SignAgreementTest extends AgreementsTestCase
      */
     private function versionsToSign(Person $person): array
     {
-        return array_map(static fn (AgreementVersion $version): int => $version->id, $this->signatures->stillToSign($person, $this->now()));
+        return array_map(static fn (DocumentVersion $version): int => $version->id, $this->signatures->stillToSign($person, $this->now()));
     }
 
     /**

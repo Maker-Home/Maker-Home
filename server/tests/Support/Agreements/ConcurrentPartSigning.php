@@ -9,9 +9,8 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Registrations\CheckIns;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
@@ -40,14 +39,14 @@ final class ConcurrentPartSigning
      *
      * @param  string  $personId  The public id of the person signed for.
      * @param  ?string  $guardianId  The public id of the guardian on record who signs; null where the person signs.
-     * @param  string  $waiverKey  The key of the agreement the test names as the waiver.
+     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $personId, ?string $guardianId, string $waiverKey, string $at, string $gate): string
+    public static function command(string $personId, ?string $guardianId, string $waiverId, string $at, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', [var_export($personId, true), var_export($guardianId ?? '', true), var_export($waiverKey, true), var_export($at, true), var_export($gate, true)]).');';
+            .'\\'.self::class.'::run('.implode(', ', [var_export($personId, true), var_export($guardianId ?? '', true), var_export($waiverId, true), var_export($at, true), var_export($gate, true)]).');';
     }
 
     /**
@@ -55,13 +54,13 @@ final class ConcurrentPartSigning
      *
      * @param  string  $personId  The person's public id.
      * @param  string  $guardianId  The guardian's public id; empty where the person signs.
-     * @param  string  $waiverKey  The key of the waiver.
+     * @param  string  $waiverId  The id of the waiver.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the moment is not one, or an id names nothing.
      */
-    public static function run(string $personId, string $guardianId, string $waiverKey, string $at, string $gate): void
+    public static function run(string $personId, string $guardianId, string $waiverId, string $at, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -70,7 +69,7 @@ final class ConcurrentPartSigning
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverKey;
+        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $moment = CarbonImmutable::createFromFormat('U.u', $at) ?: throw new \RuntimeException('Not a moment.');
@@ -78,8 +77,8 @@ final class ConcurrentPartSigning
         Carbon::setTestNow($moment);
         $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('No such person.');
         $guardian = $guardianId === '' ? null : ((new Person)->newQuery()->where('public_id', $guardianId)->first() ?? throw new \RuntimeException('No such guardian.'));
-        $waiver = (new Agreement)->newQuery()->where('key', $waiverKey)->first() ?? throw new \RuntimeException('No such agreement.');
-        $version = $app->make(AgreementBook::class)->currentVersions([$waiver])[$waiver->id];
+        $waiver = (new Document)->newQuery()->where('public_id', $waiverId)->first() ?? throw new \RuntimeException('No such agreement.');
+        $version = $app->make(TestAgreements::class)->currentVersions([$waiver])[$waiver->id];
         $agreements = $app->make(Agreements::class);
         $database = $app->make(ConnectionInterface::class);
         $locks = $app->make(NamedLock::class);

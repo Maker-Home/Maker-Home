@@ -24,7 +24,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\AccessCards\AccessCards;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
@@ -244,7 +244,7 @@ final readonly class AccessBenchFixture
      * @param  Guardianships  $guardianships  Ties the member under 16 to their guardian.
      * @param  RegistrationChecks  $waivers  Which agreement is the waiver.
      * @param  Agreements  $agreements  Whether a sample person is current in it.
-     * @param  AgreementBook  $agreementBook  Its current version.
+     * @param  AgreementDocuments  $agreementBook  Its current version.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PlaceAgeLines  $ageLines  Gives the building its line, and reads its own.
      */
@@ -273,7 +273,7 @@ final readonly class AccessBenchFixture
         private Guardianships $guardianships,
         private RegistrationChecks $waivers,
         private Agreements $agreements,
-        private AgreementBook $agreementBook,
+        private AgreementDocuments $agreementBook,
         private AgreementSignatures $signatures,
         private PlaceAgeLines $ageLines,
     ) {}

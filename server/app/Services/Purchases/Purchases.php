@@ -17,7 +17,6 @@ use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
-use App\Models\Agreements\Agreement;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -26,7 +25,7 @@ use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Purchases\PurchaseLine;
 use App\Models\Purchases\PurchaseMade;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\RateLimits\SourceLimiter;
@@ -93,7 +92,7 @@ final readonly class Purchases
      * @param  LedgerReader  $ledger  The organization's currency, and what a purchase's invoice owes.
      * @param  PurchaseDetailsStore  $details  What was typed.
      * @param  PurchaseTypes  $types  Each type's part.
-     * @param  AgreementBook  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  Agreements  $agreements  Whether a buyer on record is current.
      * @param  Keyring  $keyring  The key the digests are made with.
      * @param  RandomSource  $random  The secret.
@@ -108,7 +107,7 @@ final readonly class Purchases
         private LedgerReader $ledger,
         private PurchaseDetailsStore $details,
         private PurchaseTypes $types,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private Agreements $agreements,
         private Keyring $keyring,
         private RandomSource $random,
@@ -373,8 +372,8 @@ final readonly class Purchases
             $agreement = $this->book->agreementOf($asked->version);
             $signed = $asked->attendee === 0 && $facts->buyer !== null
                 ? $this->agreements->isCurrent($facts->buyer, $agreement, $now)
-                : self::keptFor($facts->details, $agreement->key, $asked->attendee) !== null;
-            $states[] = new PurchaseAgreementState($agreement->key, $asked->version->number, $agreement->name, $asked->attendee, $asked->required, $signed, $asked->guardianSigns);
+                : self::keptFor($facts->details, $agreement->public_id, $asked->attendee) !== null;
+            $states[] = new PurchaseAgreementState($agreement->public_id, $asked->version->number, $asked->version->title, $asked->attendee, $asked->required, $signed, $asked->guardianSigns);
         }
 
         return $states;
@@ -385,7 +384,7 @@ final readonly class Purchases
      * moment it is signed. Inside the caller's transaction.
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement.
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
      * @param  int  $attendee  For whom: 0 for the buyer.
@@ -395,7 +394,7 @@ final readonly class Purchases
      *                              parent or guardian signs; `versionNotCurrent` for a
      *                              version that is not the current one.
      */
-    public function sign(Purchase $purchase, string $agreementKey, int $versionNumber, string $nameAsSigned, int $attendee): PurchaseView|Refusal
+    public function sign(Purchase $purchase, string $documentId, int $versionNumber, string $nameAsSigned, int $attendee): PurchaseView|Refusal
     {
         $fresh = $this->locked($purchase);
         if ($this->stateOf($fresh) !== PurchaseState::Open) {
@@ -407,12 +406,12 @@ final readonly class Purchases
         }
         $asked = null;
         foreach ($this->types->of($fresh->type)->agreementsAsked($facts) as $one) {
-            if ($one->attendee === $attendee && $this->book->agreementOf($one->version)->key === $agreementKey) {
+            if ($one->attendee === $attendee && $this->book->agreementOf($one->version)->public_id === $documentId) {
                 $asked = $one;
             }
         }
         if ($asked === null || $facts->details === null) {
-            return StandardRefusals::malformed(['agreementKey' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
+            return StandardRefusals::malformed(['documentId' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
         }
         if ($asked->guardianSigns) {
             return new Refusal(RefusalCode::GuardianNeeded, 'A parent or guardian signs the waiver for a person under 18. You are registered all the same.', 'The attendee is under 18 and the buyer is not their guardian, so a guardian on record signs it.');
@@ -421,13 +420,13 @@ final readonly class Purchases
             return new Refusal(
                 RefusalCode::VersionNotCurrent,
                 'A newer version of this agreement has been published. Read and sign that one.',
-                "Version {$versionNumber} of {$agreementKey} is not the current one; version {$asked->version->number} is.",
+                "Version {$versionNumber} of {$documentId} is not the current one; version {$asked->version->number} is.",
                 ['versionNumber' => "Version {$asked->version->number} is the current one."],
             );
         }
         $now = $this->days->now();
-        $this->details->keep($fresh, $facts->details->withSignature(new KeptSignature($agreementKey, $versionNumber, $attendee, $nameAsSigned, $now)), $now);
-        $this->log->info('A purchase\'s agreement signed', ['purchaseId' => $fresh->public_id, 'agreementKey' => $agreementKey, 'versionNumber' => $versionNumber]);
+        $this->details->keep($fresh, $facts->details->withSignature(new KeptSignature($documentId, $versionNumber, $attendee, $nameAsSigned, $now)), $now);
+        $this->log->info('A purchase\'s agreement signed', ['purchaseId' => $fresh->public_id, 'documentId' => $documentId, 'versionNumber' => $versionNumber]);
 
         return $this->view($fresh);
     }
@@ -472,7 +471,7 @@ final readonly class Purchases
         $missing = [];
         foreach ($this->agreementStates($facts) as $agreement) {
             if ($agreement->required && ! $agreement->signed) {
-                $missing[$agreement->agreementKey] = 'This agreement is to be read and signed first.';
+                $missing[$agreement->documentId] = 'This agreement is to be read and signed first.';
             }
         }
         if ($missing !== []) {
@@ -641,28 +640,18 @@ final readonly class Purchases
      * The signature kept for an agreement and an attendee; null for none.
      *
      * @param  ?PurchaseDetails  $details  What was typed.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement.
      * @param  int  $attendee  For whom.
      */
-    public static function keptFor(?PurchaseDetails $details, string $agreementKey, int $attendee): ?KeptSignature
+    public static function keptFor(?PurchaseDetails $details, string $documentId, int $attendee): ?KeptSignature
     {
         foreach ($details === null ? [] : $details->signatures as $signature) {
-            if ($signature->agreementKey === $agreementKey && $signature->attendee === $attendee) {
+            if ($signature->documentId === $documentId && $signature->attendee === $attendee) {
                 return $signature;
             }
         }
 
         return null;
-    }
-
-    /**
-     * The agreement of a key; null for none.
-     *
-     * @param  string  $key  The key.
-     */
-    public function agreement(string $key): ?Agreement
-    {
-        return $this->book->find($key);
     }
 
     /**

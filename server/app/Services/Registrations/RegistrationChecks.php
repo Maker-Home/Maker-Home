@@ -16,14 +16,14 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
-use App\Models\Agreements\Agreement;
-use App\Models\Agreements\AgreementVersion;
 use App\Models\Certifications\Certification;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
@@ -84,7 +84,7 @@ final readonly class RegistrationChecks
      * @param  PersonAges  $ages  A person's age on a day, and the bands.
      * @param  Guardianships  $guardians  A person's guardians on record.
      * @param  Agreements  $agreements  Whether a person is current in the waiver.
-     * @param  AgreementBook  $agreementBook  The waiver and its current version.
+     * @param  AgreementDocuments  $agreementBook  The waiver and its current version.
      * @param  SettingsReader  $settings  Which agreement is the waiver.
      * @param  MembershipDays  $days  The moment now.
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
@@ -103,7 +103,7 @@ final readonly class RegistrationChecks
         private PersonAges $ages,
         private Guardianships $guardians,
         private Agreements $agreements,
-        private AgreementBook $agreementBook,
+        private AgreementDocuments $agreementBook,
         private SettingsReader $settings,
         private MembershipDays $days,
         private WaitlistReader $waitlist,
@@ -323,64 +323,65 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The agreement that is the waiver: the one the setting {@see RegistrationSettings::WAIVER_AGREEMENT}
-     * names, which events and the access decision both ask (AGR-4); null where it names none that is on file.
+     * The agreement that is the waiver: the document that must be signed that the setting
+     * {@see RegistrationSettings::WAIVER_AGREEMENT} names by its id, which events and the access decision both
+     * ask (AGR-4); null where it names none that must be signed and is not retired.
      */
-    public function waiverAgreement(): ?Agreement
+    public function waiverAgreement(): ?Document
     {
-        $key = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
+        $documentId = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
 
-        return $key === '' ? null : $this->agreementBook->find($key);
+        return $documentId === '' ? null : $this->agreementBook->find($documentId);
     }
 
     /**
      * The current version of the waiver an event asks; null where it asks none.
      *
      * @param  Event  $event  The event.
-     * @return AgreementVersion|Refusal|null A refusal with code `agreementNeeded` where the event asks the
-     *                                       waiver and no agreement is named as the waiver.
+     * @return DocumentVersion|Refusal|null A refusal with code `agreementNeeded` where the event asks the
+     *                                      waiver and no agreement is named as the waiver.
      */
-    public function waiverVersion(Event $event): AgreementVersion|Refusal|null
+    public function waiverVersion(Event $event): DocumentVersion|Refusal|null
     {
         if (! $this->events->rulesOf($event)->waiverAsked) {
             return null;
         }
         $agreement = $this->waiverAgreement();
         if ($agreement === null) {
-            return new Refusal(RefusalCode::AgreementNeeded, 'This event asks for the waiver, which is not set up yet, so nobody can register for it. Please ask an admin.', 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names no agreement.');
+            return new Refusal(RefusalCode::AgreementNeeded, 'This event asks for the waiver, which is not set up yet, so nobody can register for it. Please ask an admin.', 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names no agreement that must be signed.');
         }
 
         return $this->agreementBook->currentVersions([$agreement])[$agreement->id];
     }
 
     /**
-     * The agreement a person has still to sign for an event (docs/design.md R574, AGR-5): the waiver's key
-     * and the number of its current version, where the event asks the waiver, it is set up, and the person
+     * The agreement a person has still to sign for an event (docs/design.md R574, AGR-5): the waiver's
+     * document's id and the number of its current version, where the event asks the waiver, it is set up, and the person
      * is not current in it now; null otherwise. It holds no registration back, and a signature counts for
      * every event while it is current (AGR-3), so once signed nothing is named for any event.
      *
      * @param  Event  $event  The event.
      * @param  Person  $person  The person.
-     * @return ?array{key: string, versionNumber: int}
+     * @return ?array{documentId: string, versionNumber: int}
      */
     public function toSign(Event $event, Person $person): ?array
     {
         $version = $this->waiverVersion($event);
-        if (! $version instanceof AgreementVersion || $this->notCurrent($version, [$person]) === []) {
+        if (! $version instanceof DocumentVersion || $this->notCurrent($version, [$person]) === []) {
             return null;
         }
 
-        return ['key' => $this->agreementBook->agreementOf($version)->key, 'versionNumber' => $version->number];
+        return ['documentId' => $this->agreementBook->agreementOf($version)->public_id, 'versionNumber' => $version->number];
     }
 
     /**
      * Who is not current in the waiver an event asks, of some people, asked once for them all.
      *
-     * @param  AgreementVersion  $version  The waiver's current version.
+     * @param  DocumentVersion  $version  The waiver's current version.
      * @param  list<Person>  $people  The people.
      * @return list<Person> In the order given.
      */
-    public function notCurrent(AgreementVersion $version, array $people): array
+    public function notCurrent(DocumentVersion $version, array $people): array
     {
         $current = $this->agreements->currentOfEach($people, $this->agreementBook->agreementOf($version), $this->days->now());
 

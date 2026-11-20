@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\AuditAction;
+use App\Models\Agreements\AgreementSignature;
 use App\Models\Events\Event;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Audit\AuditedConnection;
@@ -20,7 +21,9 @@ use Illuminate\Support\Facades\DB;
  * through the audit path. Both columns are then required, and a check-in may be null.
  *
  * The older shape is made inside a transaction, in the window the migrator opens, by dropping the two
- * columns and requiring a check-in again; the transaction is rolled back at the end.
+ * columns and requiring a check-in again; the waiver is an agreement of the old tables as the migration
+ * found them then, named by its key in the stored setting, and the signature given through a request names
+ * its version there. The transaction is rolled back at the end.
  */
 final class PersonSignatureRequestMigrationTest extends SignatureRequestsTestCase
 {
@@ -32,7 +35,6 @@ final class PersonSignatureRequestMigrationTest extends SignatureRequestsTestCas
         $signed = $this->arrivedWaiting();
         $signedCode = $this->press($signed['checkInId'], $signed['as'])->assertStatus(201);
         $this->sign($signedCode)->assertStatus(200);
-        $signedWaiver = $this->waiver;
         $unsigned = $this->arrivedWaiting();
         $unsignedLink = $this->email($unsigned['checkInId'], $unsigned['as'])->assertStatus(201);
         $noWaiver = $this->arrivedWaiting();
@@ -40,23 +42,34 @@ final class PersonSignatureRequestMigrationTest extends SignatureRequestsTestCas
         $ids = [(string) $signedCode->json('id'), (string) $unsignedLink->json('id'), (string) $noWaiverCode->json('id')];
         $noWaiverEvent = $this->stored(Event::class)->whereKey($noWaiver['event']->id)->sole();
 
+        $through = $this->stored(SignatureRequest::class)->where('public_id', (string) $signedCode->json('id'))->value('id');
+        $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $through)->orderByDesc('id')->firstOrFail();
+
         $window = $this->app->make(MigrationWindow::class);
         DB::beginTransaction();
         try {
-            $window->during(static function () use ($noWaiverEvent): void {
+            $old = $window->during(static function () use ($noWaiverEvent, $signature): int {
+                $now = now();
+                $key = 'oldWaiver'.bin2hex(random_bytes(4));
+                $agreement = DB::table('agreements')->insertGetId(['public_id' => substr('OldWaiver'.bin2hex(random_bytes(8)), 0, 22), 'key' => $key, 'name' => 'Liability waiver', 'holds_memberships_from' => null, 'signature_lifetime_days' => null, 'created_at' => $now, 'updated_at' => $now]);
+                $version = DB::table('agreement_versions')->insertGetId(['public_id' => substr('OldVersion'.bin2hex(random_bytes(8)), 0, 22), 'agreement_id' => $agreement, 'number' => 1, 'text' => 'The waiver.', 'takes_effect_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+                DB::table('agreement_signatures')->where('id', $signature->id)->update(['agreement_version_id' => $version]);
+                DB::table('settings')->upsert([['public_id' => substr('Setting'.bin2hex(random_bytes(8)), 0, 22), 'name' => 'eventWaiverAgreement', 'value' => json_encode($key), 'created_at' => $now, 'updated_at' => $now]], ['name'], ['value']);
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN person_id');
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN agreement_id');
                 DB::statement('ALTER TABLE signature_requests ALTER COLUMN event_check_in_id SET NOT NULL');
                 DB::table('courses')->where('id', $noWaiverEvent->course_id)->update(['waiver_asked' => false]);
                 DB::table('events')->where('id', $noWaiverEvent->id)->whereNotNull('waiver_asked')->update(['waiver_asked' => false]);
+
+                return $agreement;
             });
             $window->during(static function (): void {
                 (require database_path('migrations/'.self::MIGRATION))->up();
             });
 
             $rows = DB::table('signature_requests')->whereIn('public_id', $ids)->get(['public_id', 'person_id', 'agreement_id'])->keyBy('public_id')->all();
-            $this->assertSame([$signed['person']->id, $signedWaiver->id], [(int) $rows[$ids[0]]->person_id, (int) $rows[$ids[0]]->agreement_id], 'The agreement it was signed in.');
-            $this->assertSame([$unsigned['person']->id, $this->waiver->id], [(int) $rows[$ids[1]]->person_id, (int) $rows[$ids[1]]->agreement_id], 'The waiver its class asks now.');
+            $this->assertSame([$signed['person']->id, $old], [(int) $rows[$ids[0]]->person_id, (int) $rows[$ids[0]]->agreement_id], 'The agreement it was signed in.');
+            $this->assertSame([$unsigned['person']->id, $old], [(int) $rows[$ids[1]]->person_id, (int) $rows[$ids[1]]->agreement_id], 'The waiver its class asks now.');
             $this->assertArrayNotHasKey($ids[2], $rows, 'With no agreement it is deleted.');
             $connection = DB::connection();
             $this->assertInstanceOf(AuditedConnection::class, $connection);

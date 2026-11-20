@@ -25,7 +25,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The signature's id.
      * @param  PublicId  $personId  Whom it is for.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  PublicId  $documentId  The document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The number of the version signed.
      * @param  ?PublicId  $guardianPersonId  The guardian on record who signed for a child; null where the
      *                                       person signed, or a parent or guardian not on record did.
@@ -50,7 +50,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $agreementKey,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $documentId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $versionNumber,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PublicId $guardianPersonId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigner $signer,
@@ -66,7 +66,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * The answer for a signature.
      *
      * @param  AgreementSignatureRecord  $signature  The signature.
-     * @param  string  $agreementKey  Its agreement's key.
+     * @param  PublicId  $documentId  The document that must be signed it is of.
      * @param  int  $versionNumber  The number of the version it signed.
      * @param  array<int, string>  $people  The public id of each person it names, by their row keys.
      * @param  bool  $counts  Whether it counts toward its person being current now.
@@ -76,12 +76,12 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @throws \LogicException When a person it names is missing or their id is not a public id, which
      *                         only a broken lookup gives.
      */
-    public static function of(AgreementSignatureRecord $signature, string $agreementKey, int $versionNumber, array $people, bool $counts, bool $voided = false, bool $hasScan = false): self
+    public static function of(AgreementSignatureRecord $signature, PublicId $documentId, int $versionNumber, array $people, bool $counts, bool $voided = false, bool $hasScan = false): self
     {
         return new self(
             $signature->publicId(),
             self::idOf($people, $signature->person_id),
-            $agreementKey,
+            $documentId,
             $versionNumber,
             $signature->guardian_person_id === null ? null : self::idOf($people, $signature->guardian_person_id),
             $signature->signer(),

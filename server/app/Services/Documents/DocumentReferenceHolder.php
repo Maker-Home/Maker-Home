@@ -43,7 +43,7 @@ final readonly class DocumentReferenceHolder implements PersonReferenceHolder
     {
         $this->properties->isThere();
         foreach (DocumentVersion::query()->where('made_by_person_id', $merge->from->id)->orderBy('id')->get() as $version) {
-            $version->moveMaker($merge->to->id);
+            $version->movePersonReference('made_by_person_id', $merge);
         }
     }
 }

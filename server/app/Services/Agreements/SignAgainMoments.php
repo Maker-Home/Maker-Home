@@ -7,9 +7,9 @@ namespace App\Services\Agreements;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\WorkingTable;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Collection;
  *
  * Which moment was announced to whom is working state, kept in `agreement_announcements`, claimed in the
  * transaction that announces the hook, so a run tried again, two runs at once and a run by hand announce
- * each once. Until the claims' table and the versions' days are there, a run finds nobody.
+ * each once. Until the claims' table is there, a run finds nobody. An agreement that is retired asks nobody.
  */
 final readonly class SignAgainMoments
 {
@@ -55,7 +55,6 @@ final readonly class SignAgainMoments
 
     /**
      * @param  ConnectionInterface  $database  The transaction each moment is announced in.
-     * @param  AgreementBook  $book  Whether the versions keep their days yet.
      * @param  AgreementSignatures  $signatures  Who is asked, and by which day.
      * @param  AgreementAnnouncementsTable  $table  Whether the claims' table is there yet.
      * @param  WorkingStore  $store  The claims.
@@ -64,7 +63,6 @@ final readonly class SignAgainMoments
      */
     public function __construct(
         private ConnectionInterface $database,
-        private AgreementBook $book,
         private AgreementSignatures $signatures,
         private AgreementAnnouncementsTable $table,
         private WorkingStore $store,
@@ -79,7 +77,7 @@ final readonly class SignAgainMoments
      */
     public function announce(): int
     {
-        if (! $this->book->keepsSignAgainBy() || ! $this->table->isThere()) {
+        if (! $this->table->isThere()) {
             return 0;
         }
         $now = $this->days->now();
@@ -87,17 +85,17 @@ final readonly class SignAgainMoments
         // For each agreement a version of which asks a day still to come, the highest such version: only
         // a person who signed below it can be asked.
         $highest = [];
-        foreach (AgreementVersion::query()->where('sign_again_by', '>', $today)->groupBy('agreement_id')->selectRaw('agreement_id, max(number) as highest')->get() as $row) {
-            $highest[(int) $row->getAttribute('agreement_id')] = (int) $row->getAttribute('highest');
+        foreach (DocumentVersion::query()->where('sign_again_by', '>', $today)->groupBy('document_id')->selectRaw('document_id, max(number) as highest')->get() as $row) {
+            $highest[(int) $row->getAttribute('document_id')] = (int) $row->getAttribute('highest');
         }
         if ($highest === []) {
             return 0;
         }
         $announced = 0;
-        foreach (Agreement::query()->whereKey(array_keys($highest))->orderBy('id')->get() as $agreement) {
-            $below = AgreementVersion::query()->select('id')->where('agreement_id', $agreement->id)->where('number', '<', $highest[$agreement->id]);
+        foreach (Document::query()->whereKey(array_keys($highest))->where('signing', true)->whereNull('retired_at')->orderBy('id')->get() as $agreement) {
+            $below = DocumentVersion::query()->select('id')->where('document_id', $agreement->id)->where('number', '<', $highest[$agreement->id]);
             Person::query()->whereNull('merged_into_person_id')
-                ->whereIn('id', AgreementSignature::query()->select('person_id')->whereIn('agreement_version_id', $below))
+                ->whereIn('id', AgreementSignature::query()->select('person_id')->whereIn('document_version_id', $below))
                 ->chunkById(self::CHUNK, function (Collection $chunk) use ($agreement, $now, $today, &$announced): void {
                     /** @var list<Person> $people */
                     $people = array_values($chunk->all());
@@ -131,18 +129,18 @@ final readonly class SignAgainMoments
      * Claim a moment for a person and announce it, once.
      *
      * @param  Person  $person  The person asked.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  string  $signAgainBy  The day, `Y-m-d`.
      * @param  int  $versionNumber  The number of the version that asks it.
      * @param  string  $moment  The moment.
      * @return bool Whether it was announced now; false where it was before.
      */
-    private function announceOnce(Person $person, Agreement $agreement, string $signAgainBy, int $versionNumber, string $moment): bool
+    private function announceOnce(Person $person, Document $agreement, string $signAgainBy, int $versionNumber, string $moment): bool
     {
         return $this->database->transaction(function () use ($person, $agreement, $signAgainBy, $versionNumber, $moment): bool {
             $claimed = $this->store->statement(
                 WorkingTable::AgreementAnnouncements,
-                'INSERT INTO agreement_announcements (person_id, agreement_id, sign_again_by, moment, announced_at) VALUES (?, ?, ?, ?, ?::timestamptz) ON CONFLICT DO NOTHING',
+                'INSERT INTO agreement_announcements (person_id, document_id, sign_again_by, moment, announced_at) VALUES (?, ?, ?, ?, ?::timestamptz) ON CONFLICT DO NOTHING',
                 [$person->id, $agreement->id, $signAgainBy, $moment, CarbonImmutable::instance($this->days->now())->utc()->format(self::MOMENT_FORMAT)],
             );
             if ($claimed !== 1) {
@@ -150,7 +148,7 @@ final readonly class SignAgainMoments
             }
             $this->hooks->announce(HookName::AgreementSignAgainDue, [
                 'personId' => $person->public_id,
-                'agreementKey' => $agreement->key,
+                'documentId' => $agreement->public_id,
                 'versionNumber' => $versionNumber,
                 'signAgainBy' => $signAgainBy,
             ]);

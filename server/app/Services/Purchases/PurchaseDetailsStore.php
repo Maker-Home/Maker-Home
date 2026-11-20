@@ -116,6 +116,39 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
     }
 
     /**
+     * Rewrite what is kept for every purchase, a chunk of rows at a time, each read and written back under
+     * the keyring: for a database migration that changes a name kept in it (OPS-11), which is the one place
+     * an old name of it is read. Inside the caller's transaction.
+     *
+     * @param  \Closure(array<string, mixed>): ?array<string, mixed>  $rewrite  What is kept for one purchase, as its
+     *                                                                          JSON decoded, to what to keep in its
+     *                                                                          place; null to leave it as it is.
+     * @return int How many were rewritten.
+     *
+     * @throws UnreadableSecret When one does not decrypt with the keys this process holds.
+     * @throws \JsonException When one is not JSON.
+     */
+    public function rewriteEach(\Closure $rewrite): int
+    {
+        $rewritten = 0;
+        foreach ($this->working->table(WorkingTable::PurchaseDetails)->select(['purchase_id', 'encrypted_details'])->lazyById(self::CHUNK, 'purchase_id') as $row) {
+            /** @var object{purchase_id: int|string, encrypted_details: string} $row */
+            /** @var array<string, mixed> $kept */
+            $kept = json_decode($this->keyring->decrypt(self::purpose(), $row->encrypted_details), true, 512, \JSON_THROW_ON_ERROR);
+            $again = $rewrite($kept);
+            if ($again === null) {
+                continue;
+            }
+            $encrypted = $this->keyring->encrypt(self::purpose(), json_encode($again, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES));
+            $id = (int) $row->purchase_id;
+            $this->working->write(WorkingTable::PurchaseDetails, static fn (Builder $table): int => $table->where('purchase_id', $id)->update(['encrypted_details' => $encrypted]));
+            $rewritten++;
+        }
+
+        return $rewritten;
+    }
+
+    /**
      * What the store holds.
      */
     #[\Override]
@@ -196,7 +229,7 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
             'typed' => $details->typed,
             'code' => $details->code,
             'signatures' => array_map(static fn (KeptSignature $signature): array => [
-                'agreementKey' => $signature->agreementKey,
+                'documentId' => $signature->documentId,
                 'versionNumber' => $signature->versionNumber,
                 'attendee' => $signature->attendee,
                 'nameAsSigned' => $signature->nameAsSigned,
@@ -214,7 +247,7 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
      */
     private static function decode(#[\SensitiveParameter] string $json): PurchaseDetails
     {
-        /** @var array{name: ?string, email: ?string, typed: array<string, mixed>, code: ?string, signatures: list<array{agreementKey: string, versionNumber: int, attendee: int, nameAsSigned: string, signedAt: string}>} $read */
+        /** @var array{name: ?string, email: ?string, typed: array<string, mixed>, code: ?string, signatures: list<array{documentId: string, versionNumber: int, attendee: int, nameAsSigned: string, signedAt: string}>} $read */
         $read = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
         $signatures = [];
         foreach ($read['signatures'] as $signature) {
@@ -222,7 +255,7 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
             if ($at === false) {
                 throw new \JsonException('A kept signature\'s moment is not in the form this store writes.');
             }
-            $signatures[] = new KeptSignature($signature['agreementKey'], $signature['versionNumber'], $signature['attendee'], $signature['nameAsSigned'], $at);
+            $signatures[] = new KeptSignature($signature['documentId'], $signature['versionNumber'], $signature['attendee'], $signature['nameAsSigned'], $at);
         }
 
         return new PurchaseDetails($read['name'], $read['email'], $read['typed'], $read['code'], $signatures);

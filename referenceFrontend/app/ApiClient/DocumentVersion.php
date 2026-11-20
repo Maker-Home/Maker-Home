@@ -17,9 +17,10 @@ final readonly class DocumentVersion
      * @param  string  $documentId  The document's id.
      * @param  int  $number  Its number, from 1, one more than the version before.
      * @param  string  $title  The title it gave the document.
-     * @param  string  $body  The body it gave the document: plain text with marks, exactly as written.
+     * @param  string  $body  The body it gave the document, exactly as written.
+     * @param  DocumentBodyFormat|string  $bodyFormat  How the body is drawn: `marks`, with the marks of a page, or `plain`, exactly as typed, as a version of an agreement from before agreements were documents is. A version is always drawn as it was published.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the order they were first put, each saying whether its bytes are still kept.
-     * @param  string|null  $madeByPersonId  The person who made it; null where an integration key or the system did.
+     * @param  string|null  $madeByPersonId  The person who made it; null where an integration key or the system did. Given only to a caller who reads every document, since a version of an agreement is read by anyone.
      * @param  string|null  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      * @param  string|null  $signAgainBy  The day by which everyone who signed an earlier version of the document must sign this one. From that day, in the organization's time zone, a signature of an earlier version no longer counts. Null where earlier signatures still count.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -29,6 +30,7 @@ final readonly class DocumentVersion
         public int $number,
         public string $title,
         public string $body,
+        public DocumentBodyFormat|string $bodyFormat,
         public array $files,
         public ?string $madeByPersonId,
         public ?string $madeByIntegrationKeyId,
@@ -50,8 +52,9 @@ final readonly class DocumentVersion
             number: Decode::asInt(Decode::field($data, 'number')),
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
+            bodyFormat: Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString(Decode::field($data, 'bodyFormat'))),
             files: array_map(static fn (mixed $item): DocumentVersionFile => DocumentVersionFile::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'files'))),
-            madeByPersonId: (Decode::field($data, 'madeByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'madeByPersonId')),
+            madeByPersonId: ($data['madeByPersonId'] ?? null) === null ? null : Decode::asString($data['madeByPersonId'] ?? null),
             madeByIntegrationKeyId: ($data['madeByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['madeByIntegrationKeyId'] ?? null),
             signAgainBy: (Decode::field($data, 'signAgainBy')) === null ? null : Decode::asString(Decode::field($data, 'signAgainBy')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
@@ -70,6 +73,7 @@ final readonly class DocumentVersion
         $fields['number'] = $this->number;
         $fields['title'] = $this->title;
         $fields['body'] = $this->body;
+        $fields['bodyFormat'] = ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['files'] = array_map(static fn (DocumentVersionFile $item): array => $item->toArray(), $this->files);
         $fields['madeByPersonId'] = $this->madeByPersonId;
         $fields['madeByIntegrationKeyId'] = $this->madeByIntegrationKeyId;

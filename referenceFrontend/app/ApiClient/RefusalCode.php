@@ -90,7 +90,6 @@ enum RefusalCode: string
     case SignerNeeded = 'signerNeeded';
     case AgeNeeded = 'ageNeeded';
     case ScanNotTaken = 'scanNotTaken';
-    case AgreementKeyTaken = 'agreementKeyTaken';
     case AgreementNeeded = 'agreementNeeded';
     case GuestsNotAllowed = 'guestsNotAllowed';
     case NoUnitFree = 'noUnitFree';
@@ -117,6 +116,8 @@ enum RefusalCode: string
     case DocumentChangedSince = 'documentChangedSince';
     case DocumentNotSignable = 'documentNotSignable';
     case DocumentSigned = 'documentSigned';
+    case DocumentInUse = 'documentInUse';
+    case DocumentHasSignatures = 'documentHasSignatures';
     case ChannelNeeded = 'channelNeeded';
     case ConsentNeeded = 'consentNeeded';
     case PhoneNotConfirmed = 'phoneNotConfirmed';

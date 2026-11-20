@@ -15,7 +15,7 @@ use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Purchases\PurchaseMade;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
@@ -74,7 +74,7 @@ final readonly class PurchasePlacing
      * @param  Ledger  $ledger  Raises the invoice.
      * @param  LedgerReader  $reader  The invoice's lines and what each owes.
      * @param  Agreements  $agreements  Records the signatures.
-     * @param  AgreementBook  $book  The versions signed.
+     * @param  AgreementDocuments  $book  The versions signed.
      * @param  PersonRecords  $people  Puts a buyer on record in the last resort.
      * @param  PurchasePrices  $prices  Claims the code kept with a purchase completed with nothing to pay.
      * @param  DiscountRedemptions  $redemptions  Gives a purchase's claim of a code its payer.
@@ -89,7 +89,7 @@ final readonly class PurchasePlacing
         private Ledger $ledger,
         private LedgerReader $reader,
         private Agreements $agreements,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private PersonRecords $people,
         private PurchasePrices $prices,
         private DiscountRedemptions $redemptions,
@@ -384,12 +384,12 @@ final readonly class PurchasePlacing
         $required = [];
         foreach ($this->types->of($facts->purchase->type)->agreementsAsked($facts) as $asked) {
             if ($asked->required) {
-                $required[$this->book->agreementOf($asked->version)->key.':'.$asked->attendee] = true;
+                $required[$this->book->agreementOf($asked->version)->public_id.':'.$asked->attendee] = true;
             }
         }
         foreach ($facts->details === null ? [] : $facts->details->signatures as $signature) {
             $person = $placed->people[$signature->attendee] ?? null;
-            $agreement = $this->book->find($signature->agreementKey);
+            $agreement = $this->book->find($signature->documentId);
             $version = $agreement === null ? null : $this->book->findVersion($agreement, $signature->versionNumber);
             $recorded = null;
             if ($person !== null && $version !== null) {
@@ -399,9 +399,9 @@ final readonly class PurchasePlacing
                     continue;
                 }
             }
-            $context = ['purchaseId' => $facts->purchase->public_id, 'agreementKey' => $signature->agreementKey, 'attendee' => $signature->attendee, 'code' => $recorded?->code->value];
-            if (isset($required[$signature->agreementKey.':'.$signature->attendee])) {
-                throw new \RuntimeException("A signature the purchase requires was not recorded: {$signature->agreementKey} for attendee {$signature->attendee}, ".($recorded === null ? 'with no version or person' : 'refused '.$recorded->code->value).'.');
+            $context = ['purchaseId' => $facts->purchase->public_id, 'documentId' => $signature->documentId, 'attendee' => $signature->attendee, 'code' => $recorded?->code->value];
+            if (isset($required[$signature->documentId.':'.$signature->attendee])) {
+                throw new \RuntimeException("A signature the purchase requires was not recorded: {$signature->documentId} for attendee {$signature->attendee}, ".($recorded === null ? 'with no version or person' : 'refused '.$recorded->code->value).'.');
             }
             $this->log->error('A signature kept with a purchase was not recorded', $context);
         }

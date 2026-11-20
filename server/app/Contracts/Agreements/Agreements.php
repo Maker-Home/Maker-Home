@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Contracts\Agreements;
 
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Audit\RecordGone;
@@ -38,7 +38,7 @@ interface Agreements
      *
      * @param  ?Person  $person  The person; null for one not on file yet.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return list<AgreementVersion>
+     * @return list<DocumentVersion>
      */
     public function stillToSign(?Person $person, \DateTimeImmutable $at): array;
 
@@ -46,21 +46,21 @@ interface Agreements
      * Whether a person is current in an agreement at a moment.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      */
-    public function isCurrent(Person $person, Agreement $agreement, \DateTimeImmutable $at): bool;
+    public function isCurrent(Person $person, Document $agreement, \DateTimeImmutable $at): bool;
 
     /**
      * Whether each of some people is current in an agreement at a moment, as {@see isCurrent()} answers
      * it for one, in a fixed number of statements however many they are.
      *
      * @param  list<Person>  $people  The people.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, bool> By the people's row keys.
      */
-    public function currentOfEach(array $people, Agreement $agreement, \DateTimeImmutable $at): array;
+    public function currentOfEach(array $people, Document $agreement, \DateTimeImmutable $at): array;
 
     /**
      * Record a signature, now, inside the caller's transaction, and announce `agreement.signed` once it
@@ -68,7 +68,8 @@ interface Agreements
      * signature is never left on a record that was merged away (MEM-14).
      *
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
-     * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` for a version that is not its
+     * @return AgreementSignature|Refusal A refusal: `unknownReference` for a document that, under its lock,
+     *                                    no longer must be signed or is retired; `versionNotCurrent` for a version that is not its
      *                                    agreement's current one; `guardianNeeded` for a guardian who is not
      *                                    on record for a person under 18, or a person under 18 recorded on
      *                                    paper with no guardian.

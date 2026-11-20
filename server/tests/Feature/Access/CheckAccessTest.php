@@ -189,7 +189,7 @@ final class CheckAccessTest extends AccessTestCase
         $waiver = $this->waivers->waiver();
         $this->waivers->sign($waiver, $person);
         $this->travelBack();
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
         $decision = $this->app->make(AccessDecision::class);
         $now = CarbonImmutable::now();
 

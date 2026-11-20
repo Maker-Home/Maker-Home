@@ -60,6 +60,6 @@ final class TwoSignAgainRunsAtOnceTest extends AgreementsTestCase
         }
 
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::AgreementSignAgainDue->value)->whereRaw("ids->>'personId' = ?", [$person->public_id])->count());
-        $this->assertSame(1, DB::table('agreement_announcements')->where('person_id', $person->id)->where('agreement_id', $agreement->id)->count());
+        $this->assertSame(1, DB::table('agreement_announcements')->where('person_id', $person->id)->where('document_id', $agreement->id)->count());
     }
 }

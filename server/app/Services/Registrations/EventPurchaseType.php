@@ -15,7 +15,7 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Jobs\Registrations\SendEventPurchaseConfirmation;
 use App\Jobs\Registrations\SendRegistrationNotice;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -141,7 +141,7 @@ final readonly class EventPurchaseType implements PurchaseType
     public function agreementsAsked(PurchaseFacts $purchase): array
     {
         $version = $this->checks->waiverVersion($this->eventOf($purchase));
-        if (! $version instanceof AgreementVersion) {
+        if (! $version instanceof DocumentVersion) {
             return [];
         }
         $details = self::details($purchase);

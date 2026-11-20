@@ -302,9 +302,6 @@ enum RefusalCode: string
      */
     case ScanNotTaken = 'scanNotTaken';
 
-    /** An agreement has that key already: choose another (AGR-1). */
-    case AgreementKeyTaken = 'agreementKeyTaken';
-
     /** An agreement this needs has not been signed (MEM-4, MEM-12). */
     case AgreementNeeded = 'agreementNeeded';
 
@@ -396,6 +393,18 @@ enum RefusalCode: string
      * AGR-1).
      */
     case DocumentSigned = 'documentSigned';
+
+    /**
+     * The document is not retired while something still asks it: it holds memberships, or events ask it as
+     * the waiver (CNT-7, MEM-6, AGR-4).
+     */
+    case DocumentInUse = 'documentInUse';
+
+    /**
+     * The document is not made one that need not be signed once people have signed it, a voided signature
+     * among them: it is retired instead, so no signature comes to stand under another text (CNT-7, AGR-1).
+     */
+    case DocumentHasSignatures = 'documentHasSignatures';
 
     // The notifications part.
 
@@ -1056,7 +1065,6 @@ enum RefusalCode: string
             self::LinkRefused => RefusalType::NoCredential,
             // The agreements part.
             self::VersionNotCurrent,
-            self::AgreementKeyTaken,
             self::ScanNotTaken => RefusalType::Conflict,
             self::GuardianNeeded,
             self::SignerNeeded,
@@ -1090,7 +1098,9 @@ enum RefusalCode: string
             self::DocumentRetired,
             self::DocumentChangedSince,
             self::DocumentNotSignable,
-            self::DocumentSigned => RefusalType::Conflict,
+            self::DocumentSigned,
+            self::DocumentInUse,
+            self::DocumentHasSignatures => RefusalType::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,

@@ -47,6 +47,7 @@ use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\IncludedSourceSamples;
 use Database\Fixtures\Samples\NoShowSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
@@ -95,7 +96,7 @@ final class SampleSetTest extends ApiTestCase
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5a:'.dechex(++self::$addresses).'::1']);
         // A test run's load leaves the organization's settings as they are, so the run names the waiver
         // the set's registrations are signed under, as a development site's first load does.
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER));
+        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
@@ -141,7 +142,8 @@ final class SampleSetTest extends ApiTestCase
         $soldOnce = DB::table('items')->whereIn('name', array_column(SampleSetWords::SOLD_ONCE, 0))->where('donation', false)->where('numbered', false)->where('taken_by', 'membersInGoodStanding')->pluck('id')->all();
         $this->assertCount(count(SampleSetWords::SOLD_ONCE), $soldOnce, 'Each item sold once is there, for members in good standing.');
         $this->assertSame(count($soldOnce), DB::table('item_prices')->whereIn('item_id', $soldOnce)->where('term', 'once')->whereNotNull('price_amount')->count(), 'An item that is no donation is sold once at a set amount.');
-        $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
+        $this->assertSame(2, DB::table('documents')->join('document_versions', 'document_versions.document_id', '=', 'documents.id')->where('documents.signing', true)->where('document_versions.number', 1)
+            ->whereIn('document_versions.body', array_column(SampleSetWords::AGREEMENTS, 1))->count(), 'The two agreements are documents that must be signed, made once.');
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
     }
 
@@ -477,7 +479,7 @@ final class SampleSetTest extends ApiTestCase
     #[Group('slow')]
     public function test_the_set_names_its_waiver_and_a_sample_member_registers_for_a_free_public_class(): void
     {
-        $this->assertArrayHasKey(OrganizationSamples::WAIVER, SampleSetWords::AGREEMENTS);
+        $this->assertArrayHasKey(SampleAgreements::WAIVER, SampleSetWords::AGREEMENTS);
         $ada = $this->person('Ada');
         $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
         DB::beginTransaction();

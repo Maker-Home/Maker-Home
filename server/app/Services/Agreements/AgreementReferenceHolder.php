@@ -73,7 +73,7 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
         if ($this->announcements->isThere()) {
             $this->store->statement(
                 WorkingTable::AgreementAnnouncements,
-                'DELETE FROM agreement_announcements merged WHERE merged.person_id = ? AND EXISTS (SELECT 1 FROM agreement_announcements kept WHERE kept.person_id = ? AND kept.agreement_id = merged.agreement_id AND kept.sign_again_by = merged.sign_again_by AND kept.moment = merged.moment)',
+                'DELETE FROM agreement_announcements merged WHERE merged.person_id = ? AND EXISTS (SELECT 1 FROM agreement_announcements kept WHERE kept.person_id = ? AND kept.document_id = merged.document_id AND kept.sign_again_by = merged.sign_again_by AND kept.moment = merged.moment)',
                 [$merge->from->id, $merge->to->id],
             );
             $this->store->statement(WorkingTable::AgreementAnnouncements, 'UPDATE agreement_announcements SET person_id = ? WHERE person_id = ?', [$merge->to->id, $merge->from->id]);

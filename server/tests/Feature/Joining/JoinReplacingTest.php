@@ -108,7 +108,7 @@ final class JoinReplacingTest extends JoiningTestCase
         $born = $this->people->bornYearsAgo(40)->format('Y-m-d');
         [$purchaseId, $secret] = $this->joined($plan, ['dateOfBirth' => $born], $headers);
         $this->assertNull($this->stored(Person::class)->whereKey($unborn->id)->value('date_of_birth'), 'Nothing is written before the payment.');
-        $this->callOperation('POST', '/api/v1/people/'.$unborn->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $unborn->display_name], $headers)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$unborn->public_id.'/agreementSignatures', ['documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => $unborn->display_name], $headers)->assertStatus(201);
         $this->payFor($purchaseId, $secret);
 
         $this->assertSame($born, $this->stored(Person::class)->whereKey($unborn->id)->value('date_of_birth'), 'Once paid, the date of birth given is on the record.');

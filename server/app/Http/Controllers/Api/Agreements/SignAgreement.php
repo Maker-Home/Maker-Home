@@ -13,7 +13,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Http\Requests\Agreements\SignAgreementRequest;
 use App\Http\Resources\Agreements\AgreementSignature;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Caller;
@@ -35,13 +35,13 @@ use App\Support\Refusal;
 final readonly class SignAgreement
 {
     /**
-     * @param  AgreementBook  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
      * @param  PersonRecords  $people  The guardian, by the caller's id.
      * @param  RecordReach  $reach  Through which relationship the caller reached the person.
      */
     public function __construct(
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private PersonRecords $people,
         private RecordReach $reach,
@@ -52,7 +52,7 @@ final readonly class SignAgreement
      *
      * @param  SignAgreementRequest  $request  The agreement, the version and the name as signed.
      * @param  Person  $personId  The person the path names, whom the signature is for.
-     * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `agreementKey` or
+     * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `documentId` or
      *                                    `versionNumber` for an agreement or a version that is not on file;
      *                                    `versionNotCurrent` for a version that is not the current one;
      *                                    `guardianNeeded` for a guardian not on record for the person;
@@ -65,9 +65,9 @@ final readonly class SignAgreement
      */
     public function __invoke(SignAgreementRequest $request, Person $personId): AgreementSignature|Refusal
     {
-        $agreement = $this->book->find($request->agreementKey());
+        $agreement = $this->book->find($request->documentId());
         if ($agreement === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that key.', 'agreementKey names no agreement.', ['agreementKey' => 'No agreement has this key.']);
+            return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
         $version = $this->book->findVersion($agreement, $request->versionNumber());
         if ($version === null) {
@@ -98,6 +98,6 @@ final readonly class SignAgreement
         // Signed now, it is judged at the moment it was given.
         $counting = $this->signatures->countingOf($personId, $agreement, $signature->signed_at->toDateTimeImmutable());
 
-        return AgreementSignature::of($signature, $agreement->key, $version->number, $this->signatures->peopleNamedBy([$signature]), isset($counting[$signature->id]));
+        return AgreementSignature::of($signature, $agreement->publicId(), $version->number, $this->signatures->peopleNamedBy([$signature]), isset($counting[$signature->id]));
     }
 }

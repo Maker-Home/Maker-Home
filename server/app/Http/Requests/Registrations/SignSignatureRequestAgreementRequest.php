@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Registrations;
 
 use App\Enums\Agreements\AgreementSigner;
+use App\Http\Requests\Agreements\AgreementFields;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Purchases\SignPurchaseAgreementRequest;
 use App\Support\Contract\Describes;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Rule;
  * whose part it is (AGR-8).
  */
 #[Describes('The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for.', field: 'secret')]
-#[Describes('The key of the agreement signed, the one the request asks.', field: 'agreementKey')]
+#[Describes('The id of the document that must be signed, the agreement signed: the one the request asks.', field: 'documentId')]
 #[Describes('The version read and signed, which is the current one.', field: 'versionNumber')]
 #[Describes('The name of whoever signs, as they typed it.', field: 'nameAsSigned')]
 #[Describes('Whose part is signed: `person`, the person the request is for, or `guardian`, a parent or guardian of a person under 18, in the name typed, matched against nobody on record. Required where the person is under 18, refused signerNeeded when left out; only `person` is taken for anyone else, and left out it is `person`. The request\'s stillToSign lists the parts still to sign.', field: 'signer')]
@@ -34,7 +35,7 @@ final class SignSignatureRequestAgreementRequest extends ApiRequest
     {
         return [
             'secret' => ['sometimes', 'string', 'min:1', 'max:'.ReadSignatureRequestRequest::SECRET_MAX_LENGTH],
-            'agreementKey' => ['required', 'string', 'regex:/^[a-z][A-Za-z0-9]{0,63}$/'],
+            'documentId' => ['required', 'string', AgreementFields::DOCUMENT_ID_PATTERN],
             'versionNumber' => ['required', 'integer', 'min:1'],
             'nameAsSigned' => ['required', 'string', 'min:1', 'max:'.SignPurchaseAgreementRequest::NAME_MAX_LENGTH],
             'signer' => ['sometimes', 'string', Rule::enum(AgreementSigner::class)],
@@ -52,11 +53,11 @@ final class SignSignatureRequestAgreementRequest extends ApiRequest
     }
 
     /**
-     * The agreement's key.
+     * The id of the document that must be signed.
      */
-    public function agreementKey(): string
+    public function documentId(): string
     {
-        return (string) $this->validated('agreementKey');
+        return (string) $this->validated('documentId');
     }
 
     /**

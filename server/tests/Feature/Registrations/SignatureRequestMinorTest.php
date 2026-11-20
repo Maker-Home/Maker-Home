@@ -9,7 +9,6 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\GuardianNotOnRecordColumn;
 use App\Services\Audit\MigrationWindow;
@@ -18,6 +17,7 @@ use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * A person under 18 signed for at the door (docs/design.md AGR-6, AGR-8, AGE-7): the full set, since it
@@ -91,7 +91,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting($minor);
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $requestKey = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->id;
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
         $adult = $this->member(null);
         $guardian = $this->people->withSignIn();
 
@@ -111,7 +111,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         }
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('signed_by_guardian_not_on_record', true)->whereIn('person_id', [$minor->id, $adult->id])->count());
         ['guardian' => $parent, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/agreementSignatures', ['agreementKey' => $this->waiver->key, 'versionNumber' => $version->number, 'nameAsSigned' => 'Any Name', 'guardianNotOnRecord' => true], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'sign-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/agreementSignatures', ['documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Any Name', 'guardianNotOnRecord' => true], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'sign-'.$this->unknownId()->value])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
@@ -122,7 +122,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201), ['signer' => 'guardian'])->assertStatus(200);
         $this->signWaiver($minor);
         $day = $this->app->make(MembershipDays::class)->dayOf(CarbonImmutable::now()->addDays(2));
-        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $day);
+        $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.', $day);
 
         $this->assertTrue($this->isCurrent($minor), 'Before the day.');
         $this->travelTo(CarbonImmutable::now()->addDays(2)->addHour());
@@ -133,7 +133,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $adult = $this->people->withSignIn();
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
 
         DB::beginTransaction();
         try {

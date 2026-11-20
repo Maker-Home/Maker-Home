@@ -395,7 +395,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->callOperation('PUT', '/api/v1/areas/'.$door.'/ageLines', ['ageLines' => [['fromAge' => 18, 'line' => 'notAtAll']]], $admin['headers'])->assertStatus(200);
         $waivers = $this->app->make(WaiverFixture::class);
         $unsigned = $waivers->waiver();
-        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $unsigned->key);
+        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $unsigned->public_id);
         $this->app->make(StoredSettings::class)->refresh();
 
         $this->travelTo($start->subMinutes(20));

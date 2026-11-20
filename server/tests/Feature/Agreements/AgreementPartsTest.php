@@ -6,8 +6,8 @@ namespace Tests\Feature\Agreements;
 
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Catalogue\Permission;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignatureVoid;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipFacts;
@@ -96,13 +96,13 @@ final class AgreementPartsTest extends AgreementsTestCase
     {
         $agreement = $this->agreement(lifetimeDays: 30);
         [$person, $asPerson] = $this->signedIn();
-        $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $asPerson)
+        $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $asPerson)
             ->assertStatus(201)->assertJsonPath('counts', true);
 
         $other = $this->people->person();
         [, $asAdmin] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         $days = $this->app->make(MembershipDays::class);
-        $paper = fn (string $signedOn): mixed => $this->callOperation('POST', "/api/v1/people/{$other->public_id}/paperSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $signedOn, 'nameAsSigned' => 'Paper Signer'], $asAdmin)->assertStatus(201)->json('items.0.counts');
+        $paper = fn (string $signedOn): mixed => $this->callOperation('POST', "/api/v1/people/{$other->public_id}/paperSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $signedOn, 'nameAsSigned' => 'Paper Signer'], $asAdmin)->assertStatus(201)->json('items.0.counts');
         $this->assertFalse($paper($days->dayOf($days->now()->modify('-40 days'))), 'A paper signed longer ago than signatures last has run out.');
         $this->assertTrue($paper($days->today()));
     }
@@ -111,11 +111,11 @@ final class AgreementPartsTest extends AgreementsTestCase
      * The parts an agreement takes for a person and who still signs it, as their list of agreements gives them.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  array<string, string>  $as  The caller's headers.
      * @return array{list<string>, list<string>}
      */
-    private function parts(Person $person, Agreement $agreement, array $as): array
+    private function parts(Person $person, Document $agreement, array $as): array
     {
         $mine = $this->listed($person, $agreement, $as);
 
@@ -126,11 +126,11 @@ final class AgreementPartsTest extends AgreementsTestCase
      * Whether each of a person's signatures of an agreement counts, the newest first, by their ids.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  array<string, string>  $as  The caller's headers.
      * @return array<string, bool>
      */
-    private function counts(Person $person, Agreement $agreement, array $as): array
+    private function counts(Person $person, Document $agreement, array $as): array
     {
         $counts = [];
         foreach ($this->listed($person, $agreement, $as)['signatures'] as $signature) {
@@ -144,14 +144,14 @@ final class AgreementPartsTest extends AgreementsTestCase
      * A person's agreement as their list of agreements gives it.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  array<string, string>  $as  The caller's headers.
      * @return array<string, mixed>
      */
-    private function listed(Person $person, Agreement $agreement, array $as): array
+    private function listed(Person $person, Document $agreement, array $as): array
     {
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
-        $mine = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
+        $mine = collect((array) $list->json('items'))->firstWhere('documentId', $agreement->public_id);
         $this->assertIsArray($mine);
 
         return $mine;

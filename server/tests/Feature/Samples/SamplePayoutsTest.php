@@ -15,7 +15,7 @@ use App\Services\Settings\StoredSettings;
 use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -41,7 +41,7 @@ final class SamplePayoutsTest extends ApiTestCase
         $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->windDownOtherPaymentPlugins();
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER));
+        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);

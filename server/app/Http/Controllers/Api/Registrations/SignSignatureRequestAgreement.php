@@ -62,7 +62,7 @@ final readonly class SignSignatureRequestAgreement
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $signed = $this->requests->sign($signatureRequestId, $request->agreementKey(), $request->versionNumber(), $request->nameAsSigned(), $request->signer());
+        $signed = $this->requests->sign($signatureRequestId, $request->documentId(), $request->versionNumber(), $request->nameAsSigned(), $request->signer());
 
         return $signed instanceof Refusal ? $signed : $this->answers->one($signed);
     }

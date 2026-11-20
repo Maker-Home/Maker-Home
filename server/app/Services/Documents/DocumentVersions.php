@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
@@ -136,6 +137,8 @@ final readonly class DocumentVersions
             'number' => $number,
             'title' => $writing->title,
             'body' => $writing->body,
+            // Every version published now is drawn with its marks; only a version moved from an agreement is plain.
+            'body_format' => DocumentBodyFormat::Marks,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),
         ]);
         if ($this->signing->isThere()) {

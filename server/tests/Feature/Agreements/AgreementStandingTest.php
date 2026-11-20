@@ -12,14 +12,13 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
-use App\Models\Agreements\Agreement;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipService;
 use App\Services\Settings\SettingsStore;
-use App\Support\Agreements\AgreementChange;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\MembershipView;
@@ -100,9 +99,9 @@ final class AgreementStandingTest extends AgreementsTestCase
 
         $agreement = $this->onlyHolding($this->agreement());
         $switchedOn = $this->agreement(holdsMemberships: false);
-        $this->book->change($switchedOn, new AgreementChange(holdsMemberships: true));
-        $this->assertSame($this->fixture->day(1), $this->stored(Agreement::class)->whereKey($agreement->id)->value('holds_memberships_from'));
-        $this->assertSame($this->fixture->day(1), $this->stored(Agreement::class)->whereKey($switchedOn->id)->value('holds_memberships_from'));
+        $this->book->change($switchedOn, true, $switchedOn->signing_lifetime_days);
+        $this->assertSame($this->fixture->day(1), $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'));
+        $this->assertSame($this->fixture->day(1), $this->stored(Document::class)->whereKey($switchedOn->id)->value('signing_holds_memberships_from'));
 
         $this->assertSame(Standing::Good, $this->standings->personNow($joinedToday)->standing, 'A member paid from earlier today does not turn pending when a hold is made the same day.');
         $this->travelTo(CarbonImmutable::now()->addDay());
@@ -114,15 +113,15 @@ final class AgreementStandingTest extends AgreementsTestCase
     {
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
         $agreement = $this->agreement(holdsMemberships: false);
-        $path = "/api/v1/agreements/{$agreement->key}";
-        $this->callOperation('PATCH', $path, ['holdsMemberships' => true], $as)->assertStatus(200)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(1));
+        $path = "/api/v1/documents/{$agreement->public_id}/signing";
+        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $as)->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $this->fixture->day(1));
         $first = $this->fixture->day(1);
 
         $this->travelTo(CarbonImmutable::now()->addDay());
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
-        $this->callOperation('PATCH', $path, ['holdsMemberships' => true], $as)->assertStatus(200)->assertJsonPath('holdsMembershipsFrom', $first);
+        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $as)->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $first);
 
-        $this->assertSame($first, $this->stored(Agreement::class)->whereKey($agreement->id)->value('holds_memberships_from'));
+        $this->assertSame($first, $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'));
     }
 
     public function test_the_day_agreements_took_effect_is_never_moved_to_today_or_earlier_and_may_be_written_again(): void
@@ -200,7 +199,7 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing);
 
         $this->holdFrom($this->fixture->day(0));
-        $this->assertSame([$this->currentOf($agreement)->id], array_map(static fn (AgreementVersion $version): int => $version->id, $this->signatures->stillToSign($person, $this->now())));
+        $this->assertSame([$this->currentOf($agreement)->id], array_map(static fn (DocumentVersion $version): int => $version->id, $this->signatures->stillToSign($person, $this->now())));
         $this->assertSame(Standing::Pending, $this->standings->personNow($person)->standing);
 
         $this->holdFrom($this->fixture->day(1));
@@ -312,12 +311,12 @@ final class AgreementStandingTest extends AgreementsTestCase
     /**
      * Make one agreement the only one that holds memberships, as other tests of the run leave theirs.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      */
-    private function onlyHolding(Agreement $agreement): Agreement
+    private function onlyHolding(Document $agreement): Document
     {
-        foreach ($this->stored(Agreement::class)->whereNotNull('holds_memberships_from')->whereKeyNot($agreement->id)->get() as $other) {
-            $this->book->change($other, new AgreementChange(holdsMemberships: false));
+        foreach ($this->stored(Document::class)->whereNotNull('signing_holds_memberships_from')->whereNull('retired_at')->whereKeyNot($agreement->id)->get() as $other) {
+            $this->book->change($other, false, $other->signing_lifetime_days);
         }
 
         return $agreement;

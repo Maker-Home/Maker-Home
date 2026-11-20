@@ -10,16 +10,16 @@ use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
 use App\Http\Resources\Registrations\SignatureRequestEvent;
 use App\Http\Resources\Roles\PersonSummary;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -38,7 +38,7 @@ final readonly class SignatureRequestAnswers
      * @param  SignatureRequests  $requests  Where each stands, and the signatures given through them.
      * @param  RegistrationChecks  $checks  The waiver an event asks now.
      * @param  EventBook  $book  An event's title as it stands.
-     * @param  AgreementBook  $agreementBook  The current version of a request's own agreement.
+     * @param  AgreementDocuments  $agreementBook  The current version of a request's own agreement.
      * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  The integration key that made a request.
@@ -47,7 +47,7 @@ final readonly class SignatureRequestAnswers
         private SignatureRequests $requests,
         private RegistrationChecks $checks,
         private EventBook $book,
-        private AgreementBook $agreementBook,
+        private AgreementDocuments $agreementBook,
         private AgreementSignatures $signatures,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
@@ -102,23 +102,23 @@ final readonly class SignatureRequestAnswers
         $personKeys = [...array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
-        $agreements = Agreement::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->agreement_id, $requests))))->get()->keyBy('id')->all();
+        $agreements = Document::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->document_id, $requests))))->get()->keyBy('id')->all();
         $current = $this->agreementBook->currentVersions(array_values($agreements));
-        $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
-        $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->agreement_id]], $requests));
+        $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
+        $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->document_id]], $requests));
 
         $answers = [];
         foreach ($requests as $index => $request) {
             $person = $people[$request->person_id];
-            $agreement = $agreements[$request->agreement_id];
+            $agreement = $agreements[$request->document_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
-            $version = $signature === null ? $current[$agreement->id] : ($signedVersions[$signature->agreement_version_id] ?? $current[$agreement->id]);
+            $version = $signature === null ? $current[$agreement->id] : ($signedVersions[$signature->document_version_id] ?? $current[$agreement->id]);
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
             $answers[$request->id] = new SignatureRequestAnswer(
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
-                new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
+                SignatureRequestAgreement::of($agreement, $version),
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
@@ -160,16 +160,16 @@ final readonly class SignatureRequestAnswers
         $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
-        $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
+        $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $waivers = [];
         $titles = [];
         foreach ($events as $event) {
             $version = $this->checks->waiverVersion($event);
-            $waivers[$event->id] = $version instanceof AgreementVersion ? $version : null;
+            $waivers[$event->id] = $version instanceof DocumentVersion ? $version : null;
             $titles[$event->id] = $this->book->rulesOf($event)->title;
         }
-        $agreementKeys = array_map(static fn (AgreementVersion $version): int => $version->agreement_id, [...array_filter($waivers), ...array_values($signedVersions)]);
-        $agreements = Agreement::query()->whereKey(array_values(array_unique($agreementKeys)))->get()->keyBy('id')->all();
+        $agreementRowKeys = array_map(static fn (DocumentVersion $version): int => $version->document_id, [...array_filter($waivers), ...array_values($signedVersions)]);
+        $agreements = Document::query()->whereKey(array_values(array_unique($agreementRowKeys)))->get()->keyBy('id')->all();
 
         $asked = [];
         foreach ($requests as $index => $request) {
@@ -177,8 +177,8 @@ final readonly class SignatureRequestAnswers
             $registration = $registrations[$checkIn->event_registration_id];
             $event = $events[$registration->event_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
-            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->agreement_version_id] ?? null);
-            $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->agreement_id] ?? null)];
+            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->document_version_id] ?? null);
+            $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->document_id] ?? null)];
         }
         $parts = $this->partsOf($asked);
 
@@ -189,14 +189,14 @@ final readonly class SignatureRequestAnswers
             $event = $events[$registration->event_id];
             $person = $people[$registration->person_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
-            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->agreement_version_id] ?? null);
+            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->document_version_id] ?? null);
             $agreement = $asked[$index][1];
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
             $answers[$request->id] = new SignatureRequestAnswer(
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
-                $version === null || $agreement === null ? null : new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
+                $version === null || $agreement === null ? null : SignatureRequestAgreement::of($agreement, $version),
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
@@ -222,13 +222,13 @@ final readonly class SignatureRequestAnswers
      * signs, read once for them all: the person first, then a parent or guardian; who still signs is empty
      * once they are current, and both are empty where the request asks no agreement.
      *
-     * @param  array<int, array{0: Person, 1: ?Agreement}>  $asked  Each request's person and agreement, by the requests' places in the list.
+     * @param  array<int, array{0: Person, 1: ?Document}>  $asked  Each request's person and agreement, by the requests' places in the list.
      * @return array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}> By the same places.
      */
     private function partsOf(array $asked): array
     {
         $known = array_filter($asked, static fn (array $pair): bool => $pair[1] !== null);
-        /** @var array<int, array{0: Person, 1: Agreement}> $known */
+        /** @var array<int, array{0: Person, 1: Document}> $known */
         $parts = $this->signatures->partsOfEach($known, $this->clock->now());
 
         $each = [];

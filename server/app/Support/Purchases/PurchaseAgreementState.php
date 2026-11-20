@@ -12,18 +12,18 @@ namespace App\Support\Purchases;
 final readonly class PurchaseAgreementState
 {
     /**
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement.
      * @param  int  $versionNumber  The version asked.
-     * @param  string  $name  The agreement's name.
+     * @param  string  $title  The title of the version asked.
      * @param  int  $attendee  For whom: 0 for the buyer.
      * @param  bool  $required  Whether paying or completing waits for it.
      * @param  bool  $signed  Whether it is signed.
      * @param  bool  $guardianSigns  Whether a parent or guardian signs it, so the purchase takes no signature for it.
      */
     public function __construct(
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
-        public string $name,
+        public string $title,
         public int $attendee,
         public bool $required,
         public bool $signed,

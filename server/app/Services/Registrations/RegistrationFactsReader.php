@@ -90,13 +90,13 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
             $toSign = $this->checks->toSign($event, $person);
             if ($held !== null) {
                 $mayCancel = $terms[$held->id]->personMayCancelAt($now);
-                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null, $onItsWay[$held->id]['restsOn'], $onItsWay[$held->id]['heldUp'], $terms[$held->id]->fullRefundUntil, $noShows[$held->id] ?? null);
+                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['documentId'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null, $onItsWay[$held->id]['restsOn'], $onItsWay[$held->id]['heldUp'], $terms[$held->id]->fullRefundUntil, $noShows[$held->id] ?? null);
 
                 continue;
             }
             $underWay = in_array($event->id, $paying, true);
             $refusal = $underWay ? EventPurchases::paymentUnderWay() : ($this->checks->firstRefusal($event, [$person], $person) ?? $this->openings->refusal($event, isset($entries[$event->id])));
-            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, false, $underWay, $entries[$event->id] ?? null);
+            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['documentId'] ?? null, $toSign['versionNumber'] ?? null, false, $underWay, $entries[$event->id] ?? null);
         }
 
         return $facts;

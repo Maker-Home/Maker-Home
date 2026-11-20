@@ -12,7 +12,7 @@ final readonly class RecordPaperSignatureRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $agreementKey  The key of the agreement signed.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The number of the version on the paper: any version of the agreement, the current one or an earlier one.
      * @param  string  $signedOn  The day it was signed, in the organization's time zone: today or earlier.
      * @param  string|Omitted  $nameAsSigned  The person's own name as it is written on the paper. One line that holds at least one letter, of any script. Required for a person 18 or older; for a person under 18 it may be left out where only a parent or guardian signed the paper, and then guardianNameAsSigned is given.
@@ -20,7 +20,7 @@ final readonly class RecordPaperSignatureRequest
      * @param  string|null|Omitted  $guardianPersonId  The guardian on record who signed it for a person under 18, given with guardianNameAsSigned; null or left out where the parent or guardian who signed is not on record, or nobody signed for the person.
      */
     public function __construct(
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
         public string $signedOn,
         public string|Omitted $nameAsSigned = Omitted::Field,
@@ -38,7 +38,7 @@ final readonly class RecordPaperSignatureRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             signedOn: Decode::asString(Decode::field($data, 'signedOn')),
             nameAsSigned: array_key_exists('nameAsSigned', $data) ? (Decode::asString($data['nameAsSigned'])) : Omitted::Field,
@@ -55,7 +55,7 @@ final readonly class RecordPaperSignatureRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['agreementKey'] = $this->agreementKey;
+        $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['signedOn'] = $this->signedOn;
         if ($this->nameAsSigned !== Omitted::Field) {

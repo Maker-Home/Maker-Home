@@ -12,14 +12,14 @@ namespace App\Support\Purchases;
 final readonly class KeptSignature
 {
     /**
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The public id of the document that must be signed.
      * @param  int  $versionNumber  The version signed.
      * @param  int  $attendee  Whom it is for: 0 for the buyer, then each other person in the type's order.
      * @param  string  $nameAsSigned  The name as typed by whoever signed.
      * @param  \DateTimeImmutable  $signedAt  The moment it was signed.
      */
     public function __construct(
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
         public int $attendee,
         public string $nameAsSigned,

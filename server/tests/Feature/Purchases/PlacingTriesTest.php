@@ -7,22 +7,21 @@ namespace Tests\Feature\Purchases;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Purchases\PurchaseState;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Payment;
 use App\Models\People\ContactPoint;
 use App\Models\Purchases\PurchaseMade;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Purchases\Purchases;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\TableText;
 
 /**
@@ -108,7 +107,7 @@ final class PlacingTriesTest extends PurchasesTestCase
         $this->assertSame(PurchaseState::Unfulfilled, $this->app->make(Purchases::class)->stateOf($purchase), 'An adult signed for by the buyer is refused, and the signature is required.');
         $this->assertNull($purchase->invoice_id);
         $this->assertSame(0, $this->stored(PurchaseMade::class)->where('purchase_id', $purchase->id)->count());
-        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('agreement_version_id', $version->id)->count());
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('document_version_id', $version->id)->count());
     }
 
     public function test_a_signature_not_required_that_is_refused_is_logged_at_error_and_the_rest_is_placed(): void
@@ -173,13 +172,13 @@ final class PlacingTriesTest extends PurchasesTestCase
     /**
      * A new agreement of the test's own, with its first version.
      *
-     * @return array{0: Agreement, 1: AgreementVersion}
+     * @return array{0: Document, 1: DocumentVersion}
      */
     private function agreement(): array
     {
-        $book = $this->app->make(AgreementBook::class);
-        $made = DB::transaction(fn (): Agreement|Refusal => $book->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The first text.', false, null)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $book = $this->app->make(TestAgreements::class);
+        $made = DB::transaction(fn (): Document => $book->create('Liability waiver', 'The first text.', false, null));
+        $this->assertInstanceOf(Document::class, $made);
 
         return [$made, $book->currentVersions([$made])[$made->id]];
     }
@@ -188,13 +187,13 @@ final class PlacingTriesTest extends PurchasesTestCase
      * Keep a signature with a purchase, as its buyer gives one for an attendee.
      *
      * @param  StartedPurchase  $started  The purchase.
-     * @param  Agreement  $agreement  The agreement.
-     * @param  AgreementVersion  $version  The version signed.
+     * @param  Document  $agreement  The agreement.
+     * @param  DocumentVersion  $version  The version signed.
      * @param  int  $attendee  For whom.
      */
-    private function signFor(StartedPurchase $started, Agreement $agreement, AgreementVersion $version, int $attendee): void
+    private function signFor(StartedPurchase $started, Document $agreement, DocumentVersion $version, int $attendee): void
     {
-        $signed = DB::transaction(fn (): PurchaseView|Refusal => $this->app->make(Purchases::class)->sign($this->stand($started), $agreement->key, $version->number, 'Sample Buyer', $attendee));
+        $signed = DB::transaction(fn (): PurchaseView|Refusal => $this->app->make(Purchases::class)->sign($this->stand($started), $agreement->public_id, $version->number, 'Sample Buyer', $attendee));
         $this->assertInstanceOf(PurchaseView::class, $signed);
     }
 }

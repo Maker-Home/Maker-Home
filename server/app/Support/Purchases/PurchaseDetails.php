@@ -33,7 +33,7 @@ final readonly class PurchaseDetails
      */
     public function withSignature(KeptSignature $signature): self
     {
-        $kept = array_values(array_filter($this->signatures, static fn (KeptSignature $before): bool => $before->agreementKey !== $signature->agreementKey || $before->attendee !== $signature->attendee));
+        $kept = array_values(array_filter($this->signatures, static fn (KeptSignature $before): bool => $before->documentId !== $signature->documentId || $before->attendee !== $signature->attendee));
         $kept[] = $signature;
 
         return new self($this->name, $this->email, $this->typed, $this->code, $kept);

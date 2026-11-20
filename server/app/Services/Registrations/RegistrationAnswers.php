@@ -22,7 +22,7 @@ use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
 use App\Http\Resources\Roles\PersonSummary;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -32,7 +32,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Events\EventBook;
@@ -73,7 +73,7 @@ final readonly class RegistrationAnswers
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter, as the onboarding tool reads it.
      * @param  AgreementSignatures  $signatures  Who still signs the waiver for each person.
-     * @param  AgreementBook  $agreementBook  The agreement of the waiver's version.
+     * @param  AgreementDocuments  $agreementBook  The agreement of the waiver's version.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -94,7 +94,7 @@ final readonly class RegistrationAnswers
         private RefundsNotMade $refundsNotMade,
         private CertificationHoldings $holdings,
         private AgreementSignatures $signatures,
-        private AgreementBook $agreementBook,
+        private AgreementDocuments $agreementBook,
     ) {}
 
     /**
@@ -244,8 +244,8 @@ final readonly class RegistrationAnswers
         $version = $this->checks->waiverVersion($event);
         $waiverParts = $this->waiverParts($version, array_values($people));
         $stillToSign = $waiverParts === null ? null : array_map(static fn (array $parts): array => $parts['stillToSign'], $waiverParts);
-        $notCurrent = $version instanceof AgreementVersion ? array_keys(array_filter($stillToSign ?? [], static fn (array $missing): bool => $missing !== [])) : [];
-        $asked = $version instanceof AgreementVersion || $version instanceof Refusal;
+        $notCurrent = $version instanceof DocumentVersion ? array_keys(array_filter($stillToSign ?? [], static fn (array $missing): bool => $missing !== [])) : [];
+        $asked = $version instanceof DocumentVersion || $version instanceof Refusal;
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $withPhoto = $this->photos->rosterHolders(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
 
@@ -273,7 +273,7 @@ final readonly class RegistrationAnswers
                 $registration->publicId(),
                 AttendeeSummary::of($person, $registration),
                 $registration->state(),
-                $asked ? ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)) : null,
+                $asked ? ($version instanceof DocumentVersion && ! in_array($person->id, $notCurrent, true)) : null,
                 $asked ? ($stillToSign[$person->id] ?? []) : null,
                 $asked ? ($waiverParts[$person->id]['signers'] ?? []) : null,
                 $whole ? $registration->created_at : null,
@@ -390,7 +390,7 @@ final readonly class RegistrationAnswers
                 self::guestsPresent($checkIn, $registration),
                 $checkIn->arrived_at,
                 $checkIn->checked_in_at,
-                $version === null ? null : ($version instanceof AgreementVersion && ($waiverParts[$person->id]['stillToSign'] ?? []) === []),
+                $version === null ? null : ($version instanceof DocumentVersion && ($waiverParts[$person->id]['stillToSign'] ?? []) === []),
                 $waiverParts === null ? null : ($waiverParts[$person->id]['stillToSign'] ?? []),
                 $waiverParts === null ? null : ($waiverParts[$person->id]['signers'] ?? []),
                 $checkIn->late,
@@ -407,11 +407,11 @@ final readonly class RegistrationAnswers
      * Where the waiver is asked and not set up, nobody is current and every part is still to sign. Null
      * where the event asks none.
      *
-     * @param  AgreementVersion|Refusal|null  $version  The waiver's current version, as the event asks it.
+     * @param  DocumentVersion|Refusal|null  $version  The waiver's current version, as the event asks it.
      * @param  list<Person>  $people  The people.
      * @return ?array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}> By the people's row keys.
      */
-    private function waiverParts(AgreementVersion|Refusal|null $version, array $people): ?array
+    private function waiverParts(DocumentVersion|Refusal|null $version, array $people): ?array
     {
         if ($version === null) {
             return null;

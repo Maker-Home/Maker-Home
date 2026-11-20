@@ -13,23 +13,22 @@ use App\Http\Requests\Agreements\SignAgreementRequest;
 use App\Http\Requests\Memberships\StartMembershipPurchaseRequest;
 use App\Http\Requests\Purchases\SignPurchaseAgreementRequest;
 use App\Http\Requests\Purchases\StartPurchaseCheckoutRequest;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Billing\MembershipTermPaid;
+use App\Services\Documents\DocumentBook;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\PaidLineHandlers;
-use App\Support\Agreements\AgreementChange;
 use App\Support\Agreements\AgreementsSettings;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The base of the joining part's tests, on the checkouts part's: real checkouts, charges, the ledger and
@@ -44,7 +43,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
 
     protected InstalledPlugin $plugin;
 
-    protected Agreement $agreement;
+    protected Document $agreement;
 
     #[\Override]
     protected function setUp(): void
@@ -57,18 +56,18 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $this->app->forgetInstance(Ledger::class);
         // The agreements part keeps its book and its signatures as one each, which hold the settings and the
         // announcer bound when they were first made.
-        foreach ([AgreementBook::class, AgreementSignatures::class, Agreements::class] as $kept) {
+        foreach ([DocumentBook::class, AgreementSignatures::class, Agreements::class] as $kept) {
             $this->app->forgetInstance($kept);
         }
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): PaidLineHandler => $this->app->make(MembershipTermPaid::class));
         $this->plugin = $this->fakePlugin();
         $this->settings->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $this->fixture->day(0));
-        $book = $this->app->make(AgreementBook::class);
-        $made = $book->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'A sample waiver', 'The waiver\'s first text.', true, null));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $book = $this->app->make(TestAgreements::class);
+        $made = $book->create('A sample waiver', 'The waiver\'s first text.', true, null);
+        $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
-        foreach ($this->stored(Agreement::class)->whereNotNull('holds_memberships_from')->whereKeyNot($made->id)->get() as $other) {
-            $book->change($other, new AgreementChange(holdsMemberships: false));
+        foreach ($this->stored(Document::class)->whereNotNull('signing_holds_memberships_from')->whereNull('retired_at')->whereKeyNot($made->id)->get() as $other) {
+            $book->change($other, false, $other->signing_lifetime_days);
         }
         // An agreement holds memberships from the day after it is made.
         $this->travel(1)->days();
@@ -151,7 +150,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
             $this->assertIsArray($asked);
             $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/agreementSignatures', [
                 'secret' => $secret,
-                'agreementKey' => $asked['agreementKey'],
+                'documentId' => $asked['documentId'],
                 'versionNumber' => $asked['versionNumber'],
                 'nameAsSigned' => 'Sample Joiner',
             ])->assertStatus(200);

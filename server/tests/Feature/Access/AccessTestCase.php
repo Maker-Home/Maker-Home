@@ -113,7 +113,7 @@ abstract class AccessTestCase extends ApiTestCase
         });
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->waivers = $this->app->make(WaiverFixture::class);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->public_id);
         $this->callers = $this->app->make(CallerFixture::class);
         $this->states = $this->app->make(AccessCheckFixture::class);
         $this->people = $this->app->make(PersonFixture::class);

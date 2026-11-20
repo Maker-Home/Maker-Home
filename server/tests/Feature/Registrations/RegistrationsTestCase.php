@@ -17,16 +17,14 @@ use App\Http\Requests\Registrations\CancelRegistrationRequest;
 use App\Http\Requests\Registrations\RegisterForEventRequest;
 use App\Http\Requests\Registrations\RegisterPersonForEventRequest;
 use App\Jobs\Registrations\SendRegistrationNotice;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Registrations\RegistrationPaidLines;
 use App\Services\Registrations\Registrations;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
@@ -44,6 +42,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Events\SetUpForEvents;
 
 /**
@@ -65,7 +64,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
 
     protected InstalledPlugin $plugin;
 
-    protected Agreement $waiver;
+    protected Document $waiver;
 
     protected EventCategoryFacts $category;
 
@@ -108,10 +107,10 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         $this->events = $this->app->make(EventFixture::class);
         $this->registrations = $this->app->make(RegistrationFixture::class);
         $this->plugin = $this->fakePlugin();
-        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The first text.', false, null)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The first text.', false, null));
+        $this->assertInstanceOf(Document::class, $made);
         $this->waiver = $made;
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
         $this->category = $this->ground->category();
     }
 
@@ -161,7 +160,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
      */
     protected function signWaiver(Person $person, ?Person $guardian = null): void
     {
-        $book = $this->app->make(AgreementBook::class);
+        $book = $this->app->make(TestAgreements::class);
         $version = $book->currentVersions([$this->waiver])[$this->waiver->id];
         $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $signed);

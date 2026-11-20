@@ -7,20 +7,19 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Http\Requests\Agreements\ChangeAgreementRequest;
-use App\Http\Requests\Agreements\CreateAgreementRequest;
-use App\Http\Requests\Agreements\PublishAgreementVersionRequest;
 use App\Http\Requests\Agreements\RecordPaperSignatureRequest;
 use App\Http\Requests\Agreements\SetSignatureScanRequest;
 use App\Http\Requests\Agreements\SignAgreementRequest;
-use App\Models\Agreements\Agreement;
+use App\Http\Requests\Documents\CreateDocumentRequest;
+use App\Http\Requests\Documents\PublishDocumentVersionRequest;
+use App\Http\Requests\Documents\SetDocumentSigningRequest;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Documents\DocumentBook;
 use App\Support\Agreements\AgreementsSettings;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -29,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The base of the agreements part's integration and operation tests, on the memberships part's base: a
@@ -39,12 +39,12 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 abstract class AgreementsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateAgreementRequest::class, ChangeAgreementRequest::class, PublishAgreementVersionRequest::class, SignAgreementRequest::class, RecordPaperSignatureRequest::class, SetSignatureScanRequest::class];
+    private const array FORM_REQUESTS = [CreateDocumentRequest::class, SetDocumentSigningRequest::class, PublishDocumentVersionRequest::class, SignAgreementRequest::class, RecordPaperSignatureRequest::class, SetSignatureScanRequest::class];
 
     /** A time zone behind UTC that keeps no summer time. */
     private const string ZONE_BEHIND_UTC = 'Pacific/Honolulu';
 
-    protected AgreementBook $book;
+    protected TestAgreements $book;
 
     protected AgreementSignatures $signatures;
 
@@ -53,10 +53,10 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->app->forgetInstance(HookAnnouncer::class);
-        foreach ([AgreementBook::class, AgreementSignatures::class, Agreements::class] as $holdsAnnouncer) {
+        foreach ([DocumentBook::class, AgreementSignatures::class, Agreements::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
-        $this->book = $this->app->make(AgreementBook::class);
+        $this->book = $this->app->make(TestAgreements::class);
         $this->signatures = $this->app->make(AgreementSignatures::class);
     }
 
@@ -81,25 +81,22 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     }
 
     /**
-     * An agreement made through the book, with a key of its own.
+     * An agreement made through the documents, a document that must be signed.
      *
      * @param  bool  $holdsMemberships  Whether it holds memberships from today.
      * @param  ?int  $lifetimeDays  How long a signature counts; null for ever.
      */
-    protected function agreement(bool $holdsMemberships = true, ?int $lifetimeDays = null): Agreement
+    protected function agreement(bool $holdsMemberships = true, ?int $lifetimeDays = null): Document
     {
-        $made = $this->book->create(new NewAgreement('sample'.bin2hex(random_bytes(5)), 'A sample agreement', 'The first text.', $holdsMemberships, $lifetimeDays));
-        $this->assertInstanceOf(Agreement::class, $made);
-
-        return $made;
+        return $this->book->create('A sample agreement', 'The first text.', $holdsMemberships, $lifetimeDays);
     }
 
     /**
      * The current version of an agreement.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      */
-    protected function currentOf(Agreement $agreement): AgreementVersion
+    protected function currentOf(Document $agreement): DocumentVersion
     {
         return $this->book->currentVersions([$agreement])[$agreement->id];
     }
@@ -107,16 +104,33 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     /**
      * Sign an agreement's current version through the service, in a transaction of its own.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
      * @param  ?Person  $guardian  The guardian who signs; null where the person does.
      */
-    protected function sign(Agreement $agreement, Person $person, ?Person $guardian = null): AgreementSignature
+    protected function sign(Document $agreement, Person $person, ?Person $guardian = null): AgreementSignature
     {
         $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
 
         return $signed;
+    }
+
+    /**
+     * Publish a new text of an agreement through the documents' operation, under the title it stands at,
+     * with a key of its own for the repeat it is never sent as.
+     *
+     * @param  Document  $agreement  The agreement.
+     * @param  string  $text  The new text.
+     * @param  array<string, string>  $headers  Who calls.
+     * @param  array<string, mixed>  $more  More fields of the body, `signAgainBy` among them.
+     * @return TestResponse<Response>
+     */
+    protected function publishText(Document $agreement, string $text, array $headers, array $more = []): TestResponse
+    {
+        $title = $this->currentOf($agreement)->title;
+
+        return $this->callOperation('POST', "/api/v1/documents/{$agreement->public_id}/versions", ['title' => $title, 'body' => $text, ...$more], [...$headers, 'Idempotency-Key' => 'version-'.bin2hex(random_bytes(8))]);
     }
 
     /**

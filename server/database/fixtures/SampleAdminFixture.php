@@ -12,11 +12,11 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\SignInAddressOutcome;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
@@ -64,7 +64,7 @@ final readonly class SampleAdminFixture
      * @param  RoleGrantService  $grants  Gives the second sample sign-in their role.
      * @param  Memberships  $memberships  Assigns their membership.
      * @param  MembershipStandings  $standings  Whether a membership covers them.
-     * @param  AgreementBook  $agreements  The current version of each agreement.
+     * @param  AgreementDocuments  $agreements  The current version of each agreement.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PersonFixture  $personFixture  The day an adult was born on.
      * @param  ClockInterface  $clock  Now.
@@ -81,7 +81,7 @@ final readonly class SampleAdminFixture
         private RoleGrantService $grants,
         private Memberships $memberships,
         private MembershipStandings $standings,
-        private AgreementBook $agreements,
+        private AgreementDocuments $agreements,
         private AgreementSignatures $signatures,
         private PersonFixture $personFixture,
         private ClockInterface $clock,
@@ -129,7 +129,7 @@ final readonly class SampleAdminFixture
      * named. What is already so is left as it is.
      *
      * @param  Plan  $plan  The plan of the membership assigned where none covers them.
-     * @param  list<Agreement>  $agreements  The agreements they sign where they are not current in them.
+     * @param  list<Document>  $agreements  The agreements they sign where they are not current in them.
      *
      * @throws \LogicException In production, when the address is held by somebody who may not sign in, or
      *                         when the Membership role is not in use.
@@ -162,7 +162,7 @@ final readonly class SampleAdminFixture
                     throw new \LogicException("The second sample sign-in's membership was refused: {$membership->devMessage}");
                 }
             }
-            $toSign = array_values(array_filter($agreements, fn (Agreement $agreement): bool => ! $this->signatures->isCurrent($person, $agreement, $now)));
+            $toSign = array_values(array_filter($agreements, fn (Document $agreement): bool => ! $this->signatures->isCurrent($person, $agreement, $now)));
             foreach ($toSign === [] ? [] : $this->agreements->currentVersions($toSign) as $version) {
                 $signed = $this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining, null));
                 if ($signed instanceof Refusal) {

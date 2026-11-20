@@ -23,7 +23,6 @@ use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Billing\BillingDays;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
@@ -31,6 +30,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\Purchases;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\TableText;
 
 /**
@@ -48,7 +48,7 @@ final class JoinOnlineTest extends JoiningTestCase
             ->assertJsonPath('purchase.type', 'membership')->assertJsonPath('purchase.state', 'open')
             ->assertJsonPath('purchase.subject.type', 'plan')->assertJsonPath('purchase.subject.id', $plan->public_id)
             ->assertJsonPath('purchase.price.total.amount', 2500)->assertJsonPath('purchase.savesMethod', true)
-            ->assertJsonPath('purchase.agreements.0.agreementKey', $this->agreement->key)->assertJsonPath('purchase.agreements.0.required', true)
+            ->assertJsonPath('purchase.agreements.0.documentId', $this->agreement->public_id)->assertJsonPath('purchase.agreements.0.required', true)
             ->assertJsonPath('purchase.agreements.0.signed', false);
         $purchaseId = (string) $started->json('purchase.id');
         $secret = (string) $started->json('secret');
@@ -56,7 +56,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertSame($plan->id, $this->stored(MembershipPurchase::class)->where('purchase_id', $this->purchase($purchaseId)->id)->value('plan_id'));
 
         $this->checkout($purchaseId, $secret)->assertStatus(422)->assertJsonPath('error.code', 'agreementNeeded')
-            ->assertJsonPath('error.fields.'.$this->agreement->key, 'This agreement is to be read and signed first.');
+            ->assertJsonPath('error.fields.'.$this->agreement->public_id, 'This agreement is to be read and signed first.');
         $signedAt = $this->app->make(MembershipDays::class)->now();
         $this->signAll($purchaseId, $secret);
         $this->travel(5)->minutes();
@@ -189,13 +189,13 @@ final class JoinOnlineTest extends JoiningTestCase
         [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
         $this->signAll($purchaseId, $secret);
         $this->travel(1)->minutes();
-        $this->app->make(AgreementBook::class)->publish($this->agreement, 'The waiver\'s second text.');
+        $this->app->make(TestAgreements::class)->publish($this->agreement, 'The waiver\'s second text.');
 
         $this->payFor($purchaseId, $secret);
 
         $person = $this->peopleAt($body['email'])[0];
         $signature = $this->stored(AgreementSignature::class)->where('person_id', $person->id)->sole();
-        $this->assertSame($this->app->make(AgreementBook::class)->findVersion($this->agreement, 1)?->id, $signature->agreement_version_id, 'The signature is of the version signed.');
+        $this->assertSame($this->app->make(TestAgreements::class)->findVersion($this->agreement, 1)?->id, $signature->document_version_id, 'The signature is of the version signed.');
     }
 
     public function test_two_joins_with_one_address_leave_the_first_open_and_one_being_paid_holds_the_other(): void

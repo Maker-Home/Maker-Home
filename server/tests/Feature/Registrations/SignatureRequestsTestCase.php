@@ -12,24 +12,22 @@ use App\Http\Requests\Registrations\ReadSignatureRequestRequest;
 use App\Http\Requests\Registrations\SignSignatureRequestAgreementRequest;
 use App\Jobs\Registrations\SendSignatureRequestLink;
 use App\Listeners\Registrations\CheckInOnceWaiverSigned;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Registrations\SignatureRequestLinks;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\PublicId;
-use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
@@ -105,10 +103,10 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function newWaiver(): void
     {
-        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The new text.', false, null)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
+        $this->assertInstanceOf(Document::class, $made);
         $this->waiver = $made;
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
     }
 
     /**
@@ -148,8 +146,8 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function sign(TestResponse $made, array $more = [], ?string $key = null): TestResponse
     {
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
-        $body = ['secret' => (string) $made->json('secret'), 'agreementKey' => $this->waiver->key, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
         return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.$this->unknownId()->value]);
     }

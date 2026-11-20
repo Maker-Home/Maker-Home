@@ -38,9 +38,9 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $made = $fixture->events();
         $member = $fixture->member(self::PASSWORD);
 
-        $this->assertSame($made['waiver']->key, $this->app->make(StoredSettings::class)->text(RegistrationSettings::WAIVER_AGREEMENT));
+        $this->assertSame($made['waiver']->public_id, $this->app->make(StoredSettings::class)->text(RegistrationSettings::WAIVER_AGREEMENT));
         // This base reads settings from a fixed list in place of the store, so the list is given what the fixture stored.
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made['waiver']->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made['waiver']->public_id);
         [, $asMember] = $this->signedIn(person: $member['person']);
         $read = fn (Event $event): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $asMember)->assertStatus(200)->json();
         foreach (['freeClass', 'pricedClass', 'fullClass'] as $name) {
@@ -52,7 +52,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
-        $this->assertSame(['agreementKey' => $made['waiver']->key, 'agreementVersionNumber' => 1], $priced['yours']['toSign'], 'The server names the waiver to sign, then or later.');
+        $this->assertSame(['documentId' => $made['waiver']->public_id, 'versionNumber' => 1], $priced['yours']['toSign'], 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
         $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], $full['seats']);
         $this->assertSame('eventFull', $full['yours']['missing']['code']);
@@ -79,7 +79,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
 
         $ids = static fn (array $set): array => [$set['freeClass']->public_id, $set['pricedClass']->public_id, $set['fullClass']->public_id];
         $this->assertSame([], array_intersect($ids($first), $ids($second)));
-        $this->assertNotSame($first['waiver']->key, $second['waiver']->key);
-        $this->assertSame($second['waiver']->key, $this->app->make(StoredSettings::class)->text(RegistrationSettings::WAIVER_AGREEMENT));
+        $this->assertNotSame($first['waiver']->public_id, $second['waiver']->public_id);
+        $this->assertSame($second['waiver']->public_id, $this->app->make(StoredSettings::class)->text(RegistrationSettings::WAIVER_AGREEMENT));
     }
 }

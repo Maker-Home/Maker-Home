@@ -7,21 +7,19 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Registrations\CreatePersonSignatureRequestRequest;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
-use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The base of the tests of a signature request made for a person at onboarding (docs/design.md MEM-22,
@@ -31,14 +29,14 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
 {
     /** The agreement the requests ask, which nobody has signed yet. */
-    protected Agreement $agreement;
+    protected Document $agreement;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('agreement'.bin2hex(random_bytes(5)), 'Membership agreement', 'The agreement text.', false, null)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Membership agreement', 'The agreement text.', false, null));
+        $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
     }
 
@@ -104,7 +102,7 @@ abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
     {
         $id = $person instanceof Person ? $person->public_id : $person;
 
-        return $this->callOperation('POST', '/api/v1/people/'.$id.'/signatureRequests', ['agreementKey' => $this->agreement->key, ...$body], [...$as, 'Idempotency-Key' => $key ?? 'person-sign-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$id.'/signatureRequests', ['documentId' => $this->agreement->public_id, ...$body], [...$as, 'Idempotency-Key' => $key ?? 'person-sign-'.$this->unknownId()->value]);
     }
 
     /**
@@ -131,8 +129,8 @@ abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
      */
     protected function signFor(TestResponse $made, array $more = [], array $as = []): TestResponse
     {
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->agreement])[$this->agreement->id];
-        $body = ['secret' => (string) $made->json('secret'), 'agreementKey' => $this->agreement->key, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id];
+        $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->agreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
         return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, [...$as, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
     }

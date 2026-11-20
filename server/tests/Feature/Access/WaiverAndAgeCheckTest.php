@@ -13,8 +13,8 @@ use App\Enums\Access\AccessReason;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Access\AccessRecord;
-use App\Models\Agreements\Agreement;
 use App\Models\Areas\Area;
+use App\Models\Documents\Document;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
@@ -22,7 +22,6 @@ use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\WaiverNotAskedColumn;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\StoredSettings;
@@ -45,6 +44,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Certifications\CertificationsTestCase;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * Steps 5 and 6 of the one decision, end to end (docs/design.md ACC-2, ACC-3, ACC-8, AGR-3, AGR-4, AGR-8,
@@ -65,7 +65,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
 
     private WaiverFixture $waivers;
 
-    private Agreement $waiver;
+    private Document $waiver;
 
     /** @var array{person: Person, headers: array<string, string>} */
     private array $keeper;
@@ -78,7 +78,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->setting(PeopleSettings::TIME_ZONE, self::ZONE);
         $this->waivers = $this->app->make(WaiverFixture::class);
         $this->waiver = $this->waivers->waiver();
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->key);
+        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
         // The stored settings outlive a test, so the day another test set is not read here.
         $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
         $this->keeper = $this->keeper();
@@ -104,16 +104,16 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->assertTrue($this->scan($ownCode, $reader)->json('allowed'), 'Both parts.');
 
         $lasting = $this->waivers->waiver(1);
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $lasting->key);
+        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $lasting->public_id);
         [$short, $shortCode] = $this->member($this->born(34), signs: false);
         $this->waivers->sign($lasting, $short);
         $this->assertTrue($this->scan($shortCode, $reader)->json('allowed'));
         $this->travel(2)->days();
         $this->assertSame('agreementMissing', $this->scan($shortCode, $reader)->json('reason'), 'Its signature ran out.');
 
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->key);
+        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
         $this->assertTrue($this->scan($signed, $reader)->json('allowed'));
-        $book = $this->app->make(AgreementBook::class);
+        $book = $this->app->make(TestAgreements::class);
         $day = CarbonImmutable::now(self::ZONE)->addDay()->format('Y-m-d');
         DB::transaction(fn (): mixed => $book->publish($this->waiver, "A sample waiver, again.\nYou take part at your own risk.", $day));
         $this->assertTrue($this->scan($signed, $reader)->json('allowed'), 'Until the sign-again day has passed.');
@@ -145,7 +145,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
 
         $this->setting(RegistrationSettings::WAIVER_AGREEMENT, '');
         $this->assertSame(['agreementMissing', 'Waiver not set up', 'Ask an admin'], $this->lines($this->scan($code, $reader)), 'No waiver set up still refuses everyone.');
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->key);
+        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
 
         $this->travel(60)->days();
         $this->assertSame([AccessReason::MembershipLapsed, AccessReason::AgreementMissing], $this->ask($lapsing, $this->areaOf($door), CarbonImmutable::now()->toDateTimeImmutable())->reasons, 'Not in good standing: refused for standing, as ever, and asked for the waiver.');
@@ -314,9 +314,9 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->assertTrue($this->scan($childCode, $atBuilding)->json('allowed'), 'At an area inside it.');
 
         $this->travel(1)->hours();
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->key);
+        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->public_id);
         $this->assertSame('agreementMissing', $this->scan($guardianCode, $atBuilding)->json('reason'));
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->key);
+        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
         $this->assertSame('guardianRequired', $this->scan($childCode, $atBuilding)->json('reason'), 'A refused scan counts for nothing.');
 
         $this->travel(1)->hours();

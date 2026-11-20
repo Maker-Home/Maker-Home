@@ -9,15 +9,15 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Documents\DocumentBook;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\AgreementChange;
 use App\Support\Agreements\AgreementsSettings;
-use App\Support\Agreements\NewAgreement;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Database\Fixtures\Samples\AreaSamples;
@@ -44,7 +44,8 @@ final readonly class JoiningScreensFixture
     /**
      * @param  MembershipFixture  $memberships  The plan.
      * @param  SignInPagesFixture  $signIns  A person who signs in.
-     * @param  AgreementBook  $agreementBook  Makes the agreement, and changes the others.
+     * @param  AgreementFixture  $agreements  Makes the agreement, and changes the others.
+     * @param  DocumentBook  $documents  Every agreement.
      * @param  SettingFixture  $settingFixture  Sets the day agreements took effect.
      * @param  SettingsReader  $settings  Whether that day is set.
      * @param  SampleClock  $sampleClock  Moves the clock back a day while the agreement is made.
@@ -58,7 +59,8 @@ final readonly class JoiningScreensFixture
     public function __construct(
         private MembershipFixture $memberships,
         private SignInPagesFixture $signIns,
-        private AgreementBook $agreementBook,
+        private AgreementFixture $agreements,
+        private DocumentBook $documents,
         private SettingFixture $settingFixture,
         private SettingsReader $settings,
         private SampleClock $sampleClock,
@@ -84,9 +86,9 @@ final readonly class JoiningScreensFixture
             $this->settingFixture->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $this->days->today());
         }
         $made = $this->agreementMadeYesterday();
-        foreach (AreaSamples::every($this->agreementBook->page(...)) as $other) {
-            if ($other->id !== $made->id && $other->holds_memberships_from !== null) {
-                $this->agreementBook->change($other, new AgreementChange(holdsMemberships: false));
+        foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->documents->every($page, null, true)) as $other) {
+            if ($other->id !== $made->id && $other->retired_at === null && $other->signing_holds_memberships_from !== null) {
+                $this->agreements->terms($other, false, $other->signing_lifetime_days);
             }
         }
         $this->plugin();
@@ -123,19 +125,14 @@ final readonly class JoiningScreensFixture
      *
      * @throws \LogicException When it is refused.
      */
-    private function agreementMadeYesterday(): Agreement
+    private function agreementMadeYesterday(): Document
     {
         $this->sampleClock->moveTo($this->days->now()->modify('-1 day'));
         try {
-            $made = $this->agreementBook->create(new NewAgreement('membership'.bin2hex(random_bytes(5)), 'Membership agreement', "A sample membership agreement.\nYou keep the rules of the space.", true, null));
+            return $this->database->transaction(fn (): Document => $this->agreements->make('Membership agreement', "A sample membership agreement.\nYou keep the rules of the space.", true, null));
         } finally {
             $this->sampleClock->release();
         }
-        if ($made instanceof Refusal) {
-            throw new \LogicException("The sample agreement was refused: {$made->devMessage}");
-        }
-
-        return $made;
     }
 
     /**

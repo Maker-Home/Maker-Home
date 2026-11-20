@@ -11,7 +11,7 @@ use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Http\Requests\Registrations\CreatePersonSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\SignatureRequestAnswers;
@@ -46,7 +46,7 @@ final readonly class CreatePersonSignatureRequest
      * @param  SignatureRequestAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who presses: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a request keeps the key that made it yet.
-     * @param  AgreementBook  $book  The agreement to sign.
+     * @param  AgreementDocuments  $book  The agreement to sign.
      * @param  TargetLimit  $targets  Counts the address typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      */
@@ -56,7 +56,7 @@ final readonly class CreatePersonSignatureRequest
         private SignatureRequestAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
     ) {}
@@ -71,7 +71,7 @@ final readonly class CreatePersonSignatureRequest
      *                                                        `unavailable` for a key while the update that
      *                                                        keeps it has not run; `malformed` for an address
      *                                                        sent with a code; `unknownReference` naming
-     *                                                        `agreementKey`; `alreadySigned` for a person
+     *                                                        `documentId`; `alreadySigned` for a person
      *                                                        current in it; `ageNeeded` for a person with
      *                                                        no age on record; `emailNeeded` where the link has no
      *                                                        address to go to; `overLimit` past the count of
@@ -96,9 +96,9 @@ final readonly class CreatePersonSignatureRequest
         if ($delivery === SignatureRequestDelivery::Code && $email !== null) {
             return StandardRefusals::malformed(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
         }
-        $agreement = $this->book->find($request->agreementKey());
+        $agreement = $this->book->find($request->documentId());
         if ($agreement === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that key.', 'agreementKey names no agreement.', ['agreementKey' => 'No agreement has this key.']);
+            return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
         if ($delivery === SignatureRequestDelivery::Code) {
             $made = $this->requests->makePersonCode($personId, $agreement, $by);

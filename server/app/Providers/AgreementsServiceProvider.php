@@ -14,28 +14,27 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Files\StoredFile;
 use App\Services\Activity\ActivitySources;
 use App\Services\Agreements\AgreementActivitySource;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementNotices;
-use App\Services\Agreements\AgreementPathResolver;
 use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\AgreementSignaturePathResolver;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
-use App\Services\Agreements\AgreementVersionPathResolver;
 use App\Services\Agreements\GuardianNotOnRecordColumn;
 use App\Services\Agreements\PersonAgreementsInclude;
-use App\Services\Agreements\SignAgainByColumn;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\AuditPathViolation;
+use App\Support\Audit\DeleteGuards;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
-use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
 use App\Support\Memberships\StandingConditions;
 use App\Support\Notifications\NotificationCatalogue;
@@ -44,17 +43,18 @@ use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The agreements part (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, MEM-6, MEM-12): agreements
- * and their numbered versions, signatures, the scan of one signed on paper, whether a person is current,
- * and the condition that holds a membership at pending until the agreements it was held to are signed.
+ * The agreements part (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7, MEM-6, MEM-12): an
+ * agreement is a document that must be signed, kept with its numbered versions by the documents part; this
+ * part keeps the signatures, the scan of one signed on paper, whether a person is current, and the
+ * condition that holds a membership at pending until the agreements it was held to are signed.
  *
  * It binds what other parts call by {@see Agreements}, and the registry of standing conditions, which the
  * memberships part's standing reads and to which this part adds its own condition. It declares its
- * setting with its check, which reads today and the day stored when a value is checked, resolves and
- * declares the path parameters `agreementKey` and `agreementVersionNumber`, resolves
+ * setting with its check, which reads today and the day stored when a value is checked, resolves
  * `agreementSignatureId`, declares the file purpose of a scan, registers its holder of references to
  * people for a merge, and names the signature as a record of a person's fields in the trail. It declares
  * the notice that asks a person to sign a new version again by a day, and schedules the hourly job that
@@ -69,9 +69,8 @@ final class AgreementsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StandingConditions::class);
-        $this->app->singleton(SignAgainByColumn::class);
         $this->app->singleton(GuardianNotOnRecordColumn::class);
-        $this->app->singleton(AgreementBook::class);
+        $this->app->singleton(AgreementDocuments::class);
         $this->app->singleton(AgreementSignatures::class);
         $this->app->singleton(Agreements::class, AgreementSignatures::class);
     }
@@ -103,14 +102,15 @@ final class AgreementsServiceProvider extends ServiceProvider
         $this->app->make(StandingConditions::class)->add(fn (): StandingCondition => $this->app->make(AgreementStandingCondition::class));
 
         $paths = $this->app->make(PathRecords::class);
-        $paths->register('agreementKey', fn (): PathRecordResolver => $this->app->make(AgreementPathResolver::class));
-        $paths->register('agreementVersionNumber', fn (): PathRecordResolver => $this->app->make(AgreementVersionPathResolver::class));
         $paths->register('agreementSignatureId', fn (): PathRecordResolver => $this->app->make(AgreementSignaturePathResolver::class));
-        $schemas = $this->app->make(PathParameterSchemas::class);
-        $schemas->declare('agreementKey', 'The agreement\'s key.', pattern: AgreementPathResolver::KEY_PATTERN, maxLength: AgreementPathResolver::KEY_MAX_LENGTH);
-        $schemas->declare('agreementVersionNumber', 'The number of a version of the agreement, from 1.', pattern: AgreementVersionPathResolver::NUMBER_PATTERN);
 
         $this->app->make(FilePurposes::class)->declare(SignatureScans::purpose());
+        // A scan is the evidence of what was signed on paper, so it is never removed, as its signature is not.
+        $this->app->make(DeleteGuards::class)->add(StoredFile::class, static function (Model $file): void {
+            if ($file->getAttribute('purpose') === SignatureScans::PURPOSE) {
+                throw new AuditPathViolation('The scan of a signature on paper is never removed (AGR-7, SEC-5).');
+            }
+        });
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AgreementReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(AgreementSignature::class);
         $this->app->make(PersonRecordReferences::class)->add(AgreementSignature::class);

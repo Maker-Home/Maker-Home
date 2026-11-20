@@ -60,9 +60,9 @@ final readonly class SignerOfSignAgainDue implements NotificationReceivers
 
         return [new NotificationTarget(Recipient::person($person), [
             ...$this->values->of($person, $hook),
-            self::AGREEMENT => $asked['agreement']->name,
+            self::AGREEMENT => $asked['title'],
             self::SIGN_AGAIN_BY => $asked['signAgainBy'],
-            self::SIGN_LINK => $this->asked->link(self::SIGN_PATH.$asked['agreement']->key.'/versions/'.$asked['currentNumber']),
+            self::SIGN_LINK => $this->asked->link(self::SIGN_PATH.$asked['agreement']->public_id.'/versions/'.$asked['currentNumber']),
         ])];
     }
 }

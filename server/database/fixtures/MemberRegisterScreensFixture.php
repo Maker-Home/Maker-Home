@@ -11,18 +11,16 @@ use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
-use App\Models\Agreements\Agreement;
 use App\Models\Courses\Course;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Courses\Courses;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentMethods;
-use App\Support\Agreements\NewAgreement;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -56,7 +54,7 @@ final readonly class MemberRegisterScreensFixture
      * @param  SignInPagesFixture  $signIns  People who sign in.
      * @param  MembershipFixture  $memberships  A membership in good standing.
      * @param  RegistrationFixture  $registrations  The one who takes the full class's seat.
-     * @param  AgreementBook  $agreementBook  Makes the waiver.
+     * @param  AgreementFixture  $agreementFixture  Makes the waiver.
      * @param  SettingFixture  $settings  Names it as the waiver events ask.
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
@@ -73,7 +71,7 @@ final readonly class MemberRegisterScreensFixture
         private SignInPagesFixture $signIns,
         private MembershipFixture $memberships,
         private RegistrationFixture $registrations,
-        private AgreementBook $agreementBook,
+        private AgreementFixture $agreementFixture,
         private SettingFixture $settings,
         private PluginRegistry $registry,
         private PluginAdministration $administration,
@@ -87,7 +85,7 @@ final readonly class MemberRegisterScreensFixture
      * and asks no waiver; a class for everyone at a member's price of 160 and a nonmember's of 220 that
      * asks the waiver; and a free class of one seat, taken by another member.
      *
-     * @return array{freeClass: Event, pricedClass: Event, fullClass: Event, waiver: Agreement}
+     * @return array{freeClass: Event, pricedClass: Event, fullClass: Event, waiver: Document}
      *
      * @throws \LogicException When a part refuses what is made.
      */
@@ -98,11 +96,8 @@ final readonly class MemberRegisterScreensFixture
         $category = $this->categories->category('Sample category');
         $day = fn (int $days, int $hour): \DateTimeImmutable => \DateTimeImmutable::createFromInterface($this->clock->now())
             ->setTimezone(new \DateTimeZone('UTC'))->setTime($hour, 0)->modify("+{$days} days");
-        $waiver = $this->database->transaction(fn (): Agreement|Refusal => $this->agreementBook->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', "A sample waiver.\nYou take part at your own risk.", false, null)));
-        if ($waiver instanceof Refusal) {
-            throw new \LogicException("The sample waiver was refused: {$waiver->devMessage}");
-        }
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->key);
+        $waiver = $this->database->transaction(fn (): Document => $this->agreementFixture->make('Liability waiver', "A sample waiver.\nYou take part at your own risk."));
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
         $free = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
         $priced = $this->facts($this->courses->withTwoPrices(16000, 22000, 0, 8));
         $one = $this->facts($this->courses->withTwoPrices(0, 0, 0, 1));

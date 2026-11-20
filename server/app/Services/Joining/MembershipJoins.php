@@ -14,12 +14,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Joining\MembershipPurchase;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
 use App\Services\SignInPages\AddressFingerprints;
@@ -64,7 +64,7 @@ final readonly class MembershipJoins
      * @param  Purchases  $purchases  Opens the purchase, and lets an earlier one go.
      * @param  MembershipPurchaseType  $type  What joining refuses.
      * @param  Agreements  $agreements  What joining asks to be signed.
-     * @param  AgreementBook  $book  The agreements' keys.
+     * @param  AgreementDocuments  $book  The agreements' keys.
      * @param  PersonAges  $ages  Today, as ages count it.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -78,7 +78,7 @@ final readonly class MembershipJoins
         private Purchases $purchases,
         private MembershipPurchaseType $type,
         private Agreements $agreements,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private PersonAges $ages,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
@@ -183,7 +183,7 @@ final readonly class MembershipJoins
             [$item],
             true,
             $now->modify('+'.$this->settings->integer(JoiningSettings::PURCHASE_SECONDS).' seconds'),
-            [...$typed, 'agreementKeys' => $this->keysToSign($buyer, $now)],
+            [...$typed, 'documentIds' => $this->idsToSign($buyer, $now)],
             $buyer,
             $callerAddress,
         ));
@@ -268,15 +268,15 @@ final readonly class MembershipJoins
     }
 
     /**
-     * The keys of the agreements joining asks of the buyer now, kept with the purchase so that one signed
-     * after it was started is still shown, as signed.
+     * The ids of the documents that must be signed, the agreements, that joining asks of the buyer now,
+     * kept with the purchase so that one signed after it was started is still shown, as signed.
      *
      * @param  ?Person  $buyer  The buyer on record; null for a visitor.
      * @param  \DateTimeImmutable  $now  The time now.
      * @return list<string>
      */
-    private function keysToSign(?Person $buyer, \DateTimeImmutable $now): array
+    private function idsToSign(?Person $buyer, \DateTimeImmutable $now): array
     {
-        return array_map(fn (AgreementVersion $version): string => $this->book->agreementOf($version)->key, $this->agreements->stillToSign($buyer, $now));
+        return array_map(fn (DocumentVersion $version): string => $this->book->agreementOf($version)->public_id, $this->agreements->stillToSign($buyer, $now));
     }
 }

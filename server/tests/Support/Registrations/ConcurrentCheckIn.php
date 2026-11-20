@@ -32,13 +32,13 @@ final class ConcurrentCheckIn
      *
      * @param  string  $registrationId  The public id of the registration.
      * @param  string  $meetingId  The public id of the meeting.
-     * @param  string  $waiverKey  The key of the agreement the test names as the waiver.
+     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $registrationId, string $meetingId, string $waiverKey, string $gate): string
+    public static function command(string $registrationId, string $meetingId, string $waiverId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $meetingId, $waiverKey, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $meetingId, $waiverId, $gate])).');';
     }
 
     /**
@@ -46,12 +46,12 @@ final class ConcurrentCheckIn
      *
      * @param  string  $registrationId  The registration's public id.
      * @param  string  $meetingId  The meeting's public id.
-     * @param  string  $waiverKey  The key of the waiver.
+     * @param  string  $waiverId  The id of the waiver.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $registrationId, string $meetingId, string $waiverKey, string $gate): void
+    public static function run(string $registrationId, string $meetingId, string $waiverId, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -60,7 +60,7 @@ final class ConcurrentCheckIn
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverKey;
+        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $registration = (new Registration)->newQuery()->where('public_id', $registrationId)->first() ?? throw new \RuntimeException('No such registration.');

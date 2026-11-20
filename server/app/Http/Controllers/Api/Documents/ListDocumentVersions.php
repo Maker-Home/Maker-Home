@@ -9,6 +9,7 @@ use App\Http\Resources\Documents\DocumentVersionList;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
+use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
@@ -32,11 +33,17 @@ final readonly class ListDocumentVersions
      *
      * @param  PagedListRequest  $request  The document.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentVersionList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return DocumentVersionList|Refusal A refusal with code `malformed` for a cursor this list did not give,
+     *                                     or `permissionMissing` for the versions of a document that need not be
+     *                                     signed to a caller who does not read every document.
      */
     public function __invoke(PagedListRequest $request, Document|DocumentForAudience $documentId): DocumentVersionList|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
+        $refused = $this->book->refusalToReadVersions(Caller::of($request), $document);
+        if ($refused !== null) {
+            return $refused;
+        }
         $versions = $this->book->versions($document, $request->page());
 
         return $versions instanceof Refusal ? $versions : new DocumentVersionList($this->answers->versions($document, $versions->items), $versions->nextCursor);

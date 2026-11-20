@@ -254,7 +254,7 @@ TEXT;
         'system' => 'Health, the published specification and what the organization calls itself (OPS-4, API-9, OPS-9).',
         'ledger' => 'Invoices, their lines, payments, credits and the corrections of each (PAY-5, PAY-12).',
         'pricing' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).',
-        'agreements' => 'Agreements, their versions and who has signed which (AGR-1 to AGR-3, AGR-5, AGR-8).',
+        'agreements' => 'Who has signed which agreement, a document that must be signed, and the scans of signatures on paper (AGR-1 to AGR-3, AGR-5, AGR-8, CNT-7).',
         'payments' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).',
         'checkouts' => 'Paying with a payment company\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
         'purchases' => 'What a person buys before an invoice exists, a seat at an event or a membership: read, signed for, paid at a checkout or completed with nothing to pay, and canceled (PAY-2).',

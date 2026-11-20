@@ -21,9 +21,9 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -31,7 +31,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -85,7 +85,7 @@ final readonly class SignatureRequests
      * @param  Suspensions  $suspensions  Whether its maker is suspended.
      * @param  RegistrationChecks  $checks  The waiver an event asks, and who is current in it.
      * @param  CheckIns  $checkIns  Whether a person is current in the waiver an event asks.
-     * @param  AgreementBook  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  Agreements  $agreements  Records the signature.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
@@ -107,7 +107,7 @@ final readonly class SignatureRequests
         private Suspensions $suspensions,
         private RegistrationChecks $checks,
         private CheckIns $checkIns,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private Agreements $agreements,
         private RandomSource $random,
         private SettingsReader $settings,
@@ -161,7 +161,7 @@ final readonly class SignatureRequests
      * The person a request made for a person asks to sign, and the agreement: null for a check-in's.
      *
      * @param  SignatureRequest  $request  The request.
-     * @return ?array{person: Person, agreement: Agreement}
+     * @return ?array{person: Person, agreement: Document}
      */
     public function subjectOf(SignatureRequest $request): ?array
     {
@@ -169,7 +169,7 @@ final readonly class SignatureRequests
             return null;
         }
 
-        return ['person' => Person::query()->whereKey($request->person_id)->firstOrFail(), 'agreement' => Agreement::query()->whereKey($request->agreement_id)->firstOrFail()];
+        return ['person' => Person::query()->whereKey($request->person_id)->firstOrFail(), 'agreement' => Document::query()->whereKey($request->document_id)->firstOrFail()];
     }
 
     /**
@@ -186,11 +186,11 @@ final readonly class SignatureRequests
             return [];
         }
         $version = $this->checks->waiverVersion($waiting->event);
-        if (! $version instanceof AgreementVersion) {
+        if (! $version instanceof DocumentVersion) {
             throw new \LogicException('A person waits on the waiver only where the class asks one that is set up.');
         }
 
-        return ['person_id' => $waiting->person->id, 'agreement_id' => $version->agreement_id];
+        return ['person_id' => $waiting->person->id, 'document_id' => $version->document_id];
     }
 
     /**
@@ -280,11 +280,11 @@ final readonly class SignatureRequests
      * {@see personUnderLock()}.
      *
      * @param  Person  $person  The person the path names.
-     * @param  Agreement  $agreement  The agreement to sign.
+     * @param  Document  $agreement  The agreement to sign.
      * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @return MadeSignatureRequest|Refusal A refusal as {@see personUnderLock()} gives one.
      */
-    public function makePersonCode(Person $person, Agreement $agreement, ActedBy $by): MadeSignatureRequest|Refusal
+    public function makePersonCode(Person $person, Document $agreement, ActedBy $by): MadeSignatureRequest|Refusal
     {
         return $this->database->transaction(function () use ($person, $agreement, $by): MadeSignatureRequest|Refusal {
             $refused = $this->personUnderLock($person, $agreement, $by);
@@ -296,7 +296,7 @@ final readonly class SignatureRequests
             $request = new SignatureRequest([
                 'event_check_in_id' => null,
                 'person_id' => $person->id,
-                'agreement_id' => $agreement->id,
+                'document_id' => $agreement->id,
                 'delivery' => SignatureRequestDelivery::Code,
                 ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
                 'secret_fingerprint' => self::fingerprint($secret),
@@ -318,7 +318,7 @@ final readonly class SignatureRequests
      * person's. Called inside the transaction the request is made in.
      *
      * @param  Person  $person  The person the path names.
-     * @param  Agreement  $agreement  The agreement to sign.
+     * @param  Document  $agreement  The agreement to sign.
      * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @return ?Refusal `notFound` for a person merged away, or a maker suspended or no longer holding
      *                  `members.agreement.recordPaper` by a role, or a key that no longer holds it, as the
@@ -328,7 +328,7 @@ final readonly class SignatureRequests
      *                  parent or guardian signs with them. A person under 18 is asked for, and signs with
      *                  a parent or guardian on the same request.
      */
-    public function personUnderLock(Person $person, Agreement $agreement, ActedBy $by): ?Refusal
+    public function personUnderLock(Person $person, Document $agreement, ActedBy $by): ?Refusal
     {
         $maker = $by->person;
         $held = Person::query()->whereKey(array_values(array_unique([$person->id, ...($maker === null ? [] : [$maker->id])])))->orderBy('id')->lockForUpdate()->get()->keyBy('id')->all();
@@ -399,12 +399,12 @@ final readonly class SignatureRequests
      * parent's or guardian's, which is recorded as by a guardian not on record. An adult signs their own.
      *
      * @param  SignatureRequest  $request  The request.
-     * @param  string  $agreementKey  The key of the agreement signed.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
      * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
      * @return SignatureRequest|Refusal A refusal: `signatureRequestRefused` for a request that is not
-     *                                  open; `unknownReference` naming `agreementKey` or `versionNumber`
+     *                                  open; `unknownReference` naming `documentId` or `versionNumber`
      *                                  for an agreement that is not the one the request asks, or a
      *                                  version not on file; `signerNeeded` naming `signer` for a person
      *                                  under 18 with no part said; `notUnder18` naming `signer` for a
@@ -412,26 +412,26 @@ final readonly class SignatureRequests
      *                                  through this request already, or one that counts already, as the
      *                                  agreements part refuses one; `versionNotCurrent`.
      */
-    public function sign(SignatureRequest $request, string $agreementKey, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer = null): SignatureRequest|Refusal
+    public function sign(SignatureRequest $request, string $documentId, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer = null): SignatureRequest|Refusal
     {
-        return $this->database->transaction(function () use ($request, $agreementKey, $versionNumber, $nameAsSigned, $signer): SignatureRequest|Refusal {
+        return $this->database->transaction(function () use ($request, $documentId, $versionNumber, $nameAsSigned, $signer): SignatureRequest|Refusal {
             $locked = SignatureRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             if ($this->statusesOf([$locked])[$locked->id] !== SignatureRequestStatus::Open) {
                 return self::refused();
             }
             if ($locked->isForPerson()) {
-                return $this->signForPerson($locked, $agreementKey, $versionNumber, $nameAsSigned, $signer);
+                return $this->signForPerson($locked, $documentId, $versionNumber, $nameAsSigned, $signer);
             }
             $checkIn = EventCheckIn::query()->whereKey($locked->event_check_in_id)->firstOrFail();
             $event = $this->eventOf($locked) ?? throw new \LogicException('A check-in\'s request has a class.');
             $person = Person::query()->whereKey(Registration::query()->whereKey($checkIn->event_registration_id)->value('person_id'))->firstOrFail();
             $waiver = $this->checks->waiverVersion($event);
-            if (! $waiver instanceof AgreementVersion) {
+            if (! $waiver instanceof DocumentVersion) {
                 return self::refused();
             }
-            $agreement = $this->book->find($agreementKey);
-            if ($agreement === null || $agreement->id !== $waiver->agreement_id) {
-                return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'agreementKey is not the key of the waiver the request asks.', ['agreementKey' => 'Not the agreement this request asks.']);
+            $agreement = $this->book->find($documentId);
+            if ($agreement === null || $agreement->id !== $waiver->document_id) {
+                return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'documentId is not the id of the waiver the request asks.', ['documentId' => 'Not the agreement this request asks.']);
             }
             $version = $this->book->findVersion($agreement, $versionNumber);
             if ($version === null) {
@@ -456,14 +456,14 @@ final readonly class SignatureRequests
      * agreements part's one rule refuses it.
      *
      * @param  SignatureRequest  $locked  The request, locked.
-     * @param  AgreementVersion  $version  The version signed.
+     * @param  DocumentVersion  $version  The version signed.
      * @param  Person  $person  The person the request is for.
      * @param  string  $nameAsSigned  The name as typed.
      * @param  AgreementSigningPlace  $place  Where it is signed: at a check-in, or at onboarding.
      * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
      * @return AgreementSignature|Refusal A refusal as {@see sign()} gives one.
      */
-    private function recordPart(SignatureRequest $locked, AgreementVersion $version, Person $person, string $nameAsSigned, AgreementSigningPlace $place, ?AgreementSigner $signer): AgreementSignature|Refusal
+    private function recordPart(SignatureRequest $locked, DocumentVersion $version, Person $person, string $nameAsSigned, AgreementSigningPlace $place, ?AgreementSigner $signer): AgreementSignature|Refusal
     {
         $minor = $this->minors->isUnder18($person);
         if ($minor && $signer === null) {
@@ -495,18 +495,18 @@ final readonly class SignatureRequests
      * {@see recordPart()} records it.
      *
      * @param  SignatureRequest  $locked  The request, locked.
-     * @param  string  $agreementKey  The key of the agreement signed.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
      * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
      * @return SignatureRequest|Refusal A refusal as {@see sign()} gives one.
      */
-    private function signForPerson(SignatureRequest $locked, string $agreementKey, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer): SignatureRequest|Refusal
+    private function signForPerson(SignatureRequest $locked, string $documentId, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer): SignatureRequest|Refusal
     {
         ['person' => $person, 'agreement' => $own] = $this->subjectOf($locked) ?? throw new \LogicException('A request made for a person names one.');
-        $agreement = $this->book->find($agreementKey);
+        $agreement = $this->book->find($documentId);
         if ($agreement === null || $agreement->id !== $own->id) {
-            return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'agreementKey is not the key of the agreement the request asks.', ['agreementKey' => 'Not the agreement this request asks.']);
+            return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'documentId is not the id of the agreement the request asks.', ['documentId' => 'Not the agreement this request asks.']);
         }
         $version = $this->book->findVersion($agreement, $versionNumber);
         if ($version === null) {
@@ -637,7 +637,7 @@ final readonly class SignatureRequests
         $now = CarbonImmutable::instance($this->days->now());
         $newestSigned = $this->signaturesOf($requests);
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id')->all();
-        $agreements = Agreement::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->agreement_id, $requests))))->get()->keyBy('id')->all();
+        $agreements = Document::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->document_id, $requests))))->get()->keyBy('id')->all();
         // Asked once for each person, of every agreement their requests ask, now and when each was signed through: a person's page is one person.
         $current = [];
         $whenSigned = [];
@@ -645,16 +645,16 @@ final readonly class SignatureRequests
             $theirs = [];
             $given = [];
             foreach ($requests as $request) {
-                if ($request->person_id === $person->id && isset($agreements[$request->agreement_id])) {
-                    $theirs[$request->agreement_id] = $agreements[$request->agreement_id];
+                if ($request->person_id === $person->id && isset($agreements[$request->document_id])) {
+                    $theirs[$request->document_id] = $agreements[$request->document_id];
                     if (isset($newestSigned[$request->id])) {
                         $given[] = $newestSigned[$request->id];
                     }
                 }
             }
             $standing = $this->signatures->currentNowAndWhenSigned($person, array_values($theirs), $now, $given);
-            foreach ($standing['current'] as $agreementKey => $isCurrent) {
-                $current[$agreementKey][$person->id] = $isCurrent;
+            foreach ($standing['current'] as $agreementRowKey => $isCurrent) {
+                $current[$agreementRowKey][$person->id] = $isCurrent;
             }
             $whenSigned += $standing['whenSigned'];
         }
@@ -665,8 +665,8 @@ final readonly class SignatureRequests
             }
         }
         $newest = [];
-        foreach (SignatureRequest::query()->whereNull('event_check_in_id')->whereIn('person_id', array_keys($people))->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('person_id, agreement_id, max(id) as newest')->groupBy('person_id', 'agreement_id')->toBase()->get() as $row) {
-            $newest[(int) $row->person_id.':'.(int) $row->agreement_id] = (int) $row->newest;
+        foreach (SignatureRequest::query()->whereNull('event_check_in_id')->whereIn('person_id', array_keys($people))->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('person_id, document_id, max(id) as newest')->groupBy('person_id', 'document_id')->toBase()->get() as $row) {
+            $newest[(int) $row->person_id.':'.(int) $row->document_id] = (int) $row->newest;
         }
         $mayRecord = $this->makersWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))), $now);
         $keysMayRecord = $this->keysWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests)))));
@@ -679,9 +679,9 @@ final readonly class SignatureRequests
                 $person !== null
                     && $request->expires_at > $now
                     && ! $person->isMerged()
-                    && ($current[$request->agreement_id][$person->id] ?? false) === false
+                    && ($current[$request->document_id][$person->id] ?? false) === false
                     && ($request->made_by_person_id !== null ? isset($mayRecord[$request->made_by_person_id]) : isset($keysMayRecord[$request->made_by_integration_key_id ?? 0]))
-                    && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->agreement_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
+                    && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->document_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
             };
         }
@@ -907,7 +907,7 @@ final readonly class SignatureRequests
         $waiting = [];
         foreach ($byEvent as $eventKey => $theirs) {
             $version = isset($events[$eventKey]) ? $this->checks->waiverVersion($events[$eventKey]) : null;
-            if (! $version instanceof AgreementVersion) {
+            if (! $version instanceof DocumentVersion) {
                 continue;
             }
             $ofPeople = [];

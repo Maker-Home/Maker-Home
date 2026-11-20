@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
  * part it is, and at least one is given. Whether the agreement, the version and the guardian exist is the
  * operation's to answer, with `unknownReference`.
  */
-#[Describes('The key of the agreement signed.', field: 'agreementKey')]
+#[Describes('The id of the document that must be signed, the agreement signed.', field: 'documentId')]
 #[Describes('The number of the version on the paper: any version of the agreement, the current one or an earlier one.', field: 'versionNumber')]
 #[Describes('The day it was signed, in the organization\'s time zone: today or earlier.', field: 'signedOn', checkedBeyondRules: true)]
 #[Describes('The person\'s own name as it is written on the paper. One line that holds at least one letter, of any script. Required for a person 18 or older; for a person under 18 it may be left out where only a parent or guardian signed the paper, and then guardianNameAsSigned is given.', field: 'nameAsSigned', checkedBeyondRules: true)]
@@ -35,7 +35,7 @@ final class RecordPaperSignatureRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'agreementKey' => ['required', 'string', AgreementFields::KEY_PATTERN],
+            'documentId' => ['required', 'string', AgreementFields::DOCUMENT_ID_PATTERN],
             'versionNumber' => ['required', 'integer:strict', 'min:1'],
             'signedOn' => ['required', 'string', AgreementFields::DAY_FORMAT],
             'nameAsSigned' => ['sometimes', 'string', 'min:1', AgreementFields::ONE_LINE, AgreementFields::NAME_MAX],
@@ -86,11 +86,11 @@ final class RecordPaperSignatureRequest extends ApiRequest
     }
 
     /**
-     * The agreement's key.
+     * The id of the document that must be signed.
      */
-    public function agreementKey(): string
+    public function documentId(): string
     {
-        return (string) $this->validated('agreementKey');
+        return (string) $this->validated('documentId');
     }
 
     /**

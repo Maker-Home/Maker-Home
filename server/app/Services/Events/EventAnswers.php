@@ -572,7 +572,7 @@ final readonly class EventAnswers
             $fact->state,
             $fact->mayRegister,
             $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
-            $fact->agreementKey === null || $fact->agreementVersionNumber === null ? null : new CalendarToSign($fact->agreementKey, $fact->agreementVersionNumber),
+            $fact->documentId === null || $fact->agreementVersionNumber === null ? null : CalendarToSign::of($fact->documentId, $fact->agreementVersionNumber),
             $fact->mayCancel,
             $fact->fullRefundUntil,
             $fact->paymentUnderWay,

@@ -7,24 +7,22 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Listeners\Registrations\CheckInOnceWaiverSigned;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 use App\Support\PublicId;
-use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
@@ -144,7 +142,7 @@ final class AttendanceTest extends AttendanceTestCase
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
-        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $this->app->make(MembershipDays::class)->dayOf($meeting->starts_at));
+        $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.', $this->app->make(MembershipDays::class)->dayOf($meeting->starts_at));
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
@@ -313,10 +311,10 @@ final class AttendanceTest extends AttendanceTestCase
      */
     private function newWaiver(): void
     {
-        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The new text.', false, null)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
+        $this->assertInstanceOf(Document::class, $made);
         $this->waiver = $made;
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
     }
 
     /**

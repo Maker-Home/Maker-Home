@@ -7,7 +7,7 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigner;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
@@ -112,10 +112,10 @@ final class UnderEighteenOrderTest extends AgreementsTestCase
      * Whether a person is current in an agreement now and who still signs it for them, as their states give it.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @return array{0: bool, 1: list<AgreementSigner>}
      */
-    private function partsOf(Person $person, Agreement $agreement): array
+    private function partsOf(Person $person, Document $agreement): array
     {
         $state = $this->signatures->statesOf($person, [$agreement], $this->now())[0];
         $this->assertSame($state->current, $this->signatures->isCurrent($person, $agreement, $this->now()));

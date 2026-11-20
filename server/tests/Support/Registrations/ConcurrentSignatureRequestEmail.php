@@ -36,15 +36,15 @@ final class ConcurrentSignatureRequestEmail
      *
      * @param  string  $checkInId  The public id of the check-in.
      * @param  string  $byId  The public id of the instructor who presses.
-     * @param  string  $waiverKey  The key of the agreement the test names as the waiver.
+     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  int  $perEventPerHour  The class's number of links in an hour.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $checkInId, string $byId, string $waiverKey, int $perEventPerHour, string $at, string $gate): string
+    public static function command(string $checkInId, string $byId, string $waiverId, int $perEventPerHour, string $at, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', [var_export($checkInId, true), var_export($byId, true), var_export($waiverKey, true), (string) $perEventPerHour, var_export($at, true), var_export($gate, true)]).');';
+            .'\\'.self::class.'::run('.implode(', ', [var_export($checkInId, true), var_export($byId, true), var_export($waiverId, true), (string) $perEventPerHour, var_export($at, true), var_export($gate, true)]).');';
     }
 
     /**
@@ -52,14 +52,14 @@ final class ConcurrentSignatureRequestEmail
      *
      * @param  string  $checkInId  The check-in's public id.
      * @param  string  $byId  The instructor's public id.
-     * @param  string  $waiverKey  The key of the waiver.
+     * @param  string  $waiverId  The id of the waiver.
      * @param  int  $perEventPerHour  The class's number of links in an hour.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the moment is not one, or an id names nothing.
      */
-    public static function run(string $checkInId, string $byId, string $waiverKey, int $perEventPerHour, string $at, string $gate): void
+    public static function run(string $checkInId, string $byId, string $waiverId, int $perEventPerHour, string $at, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -68,7 +68,7 @@ final class ConcurrentSignatureRequestEmail
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverKey;
+        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $settings[RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR] = $perEventPerHour;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));

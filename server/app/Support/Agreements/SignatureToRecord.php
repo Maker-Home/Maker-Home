@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Agreements;
 
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 
 /**
@@ -17,7 +17,7 @@ use App\Models\People\Person;
 final readonly class SignatureToRecord
 {
     /**
-     * @param  AgreementVersion  $version  The version signed, which must be the current one at the moment it is signed.
+     * @param  DocumentVersion  $version  The version signed, which must be the current one at the moment it is signed.
      * @param  Person  $person  Whom it is for.
      * @param  string  $nameAsSigned  The name as typed by whoever signed.
      * @param  AgreementSigningPlace  $place  Where it is signed.
@@ -32,7 +32,7 @@ final readonly class SignatureToRecord
      *                                     door takes (AGR-6, AGR-8); false for every other.
      */
     public function __construct(
-        public AgreementVersion $version,
+        public DocumentVersion $version,
         public Person $person,
         public string $nameAsSigned,
         public AgreementSigningPlace $place,

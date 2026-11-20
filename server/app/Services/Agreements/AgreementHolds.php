@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\SettingsReader;
-use App\Models\Agreements\Agreement;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\AgreementsSettings;
 
@@ -44,18 +44,18 @@ final readonly class AgreementHolds
         if ($from === '') {
             return [];
         }
-        $holding = Agreement::query()->whereNotNull('holds_memberships_from')->get(['id', 'holds_memberships_from']);
+        $holding = Document::query()->where('signing', true)->whereNull('retired_at')->whereNotNull('signing_holds_memberships_from')->get(['id', 'signing_holds_memberships_from']);
         if ($holding->isEmpty()) {
             return [];
         }
         $firstVersions = [];
-        foreach (AgreementVersion::query()->whereIn('agreement_id', $holding->modelKeys())->where('number', 1)->get(['agreement_id', 'takes_effect_at']) as $version) {
-            $firstVersions[$version->agreement_id] = $this->days->dayOf($version->takes_effect_at);
+        foreach (DocumentVersion::query()->whereIn('document_id', $holding->modelKeys())->where('number', 1)->get(['document_id', 'created_at']) as $version) {
+            $firstVersions[$version->document_id] = $this->days->dayOf($version->created_at);
         }
         $required = [];
         foreach ($holding as $agreement) {
-            if (isset($firstVersions[$agreement->id]) && $agreement->holds_memberships_from !== null) {
-                $required[$agreement->id] = max($from, $agreement->holds_memberships_from, $firstVersions[$agreement->id]);
+            if (isset($firstVersions[$agreement->id]) && $agreement->signing_holds_memberships_from !== null) {
+                $required[$agreement->id] = max($from, $agreement->signing_holds_memberships_from, $firstVersions[$agreement->id]);
             }
         }
 

@@ -9,7 +9,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\EnvironmentName;
 use App\Enums\Memberships\Standing;
 use App\Models\Permissions\Role;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
@@ -17,7 +16,7 @@ use App\Services\SignInPages\SignInAccounts;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\SignInPages\SampleAdmin;
-use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleAgreements;
 use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
 
 /**
@@ -36,7 +35,7 @@ final class SampleMembershipSignInTest extends FrontendSignInTestCase
     {
         parent::setUp();
         // As for the other sample people: the class's own settings name no waiver, which the load needs.
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id);
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('signs in with '.SampleAdmin::MEMBERSHIP_ADDRESS.', or as '.SampleAdmin::MEMBERSHIP_SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::MEMBERSHIP_PASSWORD.'.', $output);
@@ -54,8 +53,7 @@ final class SampleMembershipSignInTest extends FrontendSignInTestCase
         $this->assertNull($held[0]->grant->ends_at);
         $this->assertNull($held[0]->grant->limit_type);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing);
-        $waiver = $this->app->make(AgreementBook::class)->find(OrganizationSamples::WAIVER);
-        $this->assertNotNull($waiver);
+        $waiver = $this->app->make(SampleAgreements::class)->waiver();
         $this->assertTrue($this->app->make(AgreementSignatures::class)->isCurrent($person, $waiver, new \DateTimeImmutable));
         $this->assertNotNull($person->date_of_birth);
         $this->assertGreaterThanOrEqual(18, (new \DateTimeImmutable($person->date_of_birth))->diff(new \DateTimeImmutable)->y);

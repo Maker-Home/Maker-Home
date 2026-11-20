@@ -4969,122 +4969,6 @@ final readonly class ApiClient
     }
 
     /**
-     * List the agreements.
-     *
-     * `GET /api/v1/agreements`, public.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listAgreements(?string $cursor = null, ?int $limit = null): AgreementList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/agreements', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AgreementList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Make an agreement with the text of its first version, which takes effect at once and is announced as published.
-     *
-     * `POST /api/v1/agreements`, permission members.agreement.manage.
-     *
-     * @param  CreateAgreementRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function createAgreement(CreateAgreementRequest $body, ?string $idempotencyKey = null): Agreement|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', '/api/v1/agreements', [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Agreement::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Change an agreement's name, whether it holds memberships and how long a signature counts.
-     *
-     * `PATCH /api/v1/agreements/{agreementKey}`, permission members.agreement.manage.
-     *
-     * @param  string  $agreementKey  The agreement's key.
-     * @param  ChangeAgreementRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeAgreement(string $agreementKey, ChangeAgreementRequest $body): Agreement|Refusal
-    {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/agreements/{agreementKey}', ['{agreementKey}' => rawurlencode((string) $agreementKey)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Agreement::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Publish a new version of an agreement.
-     *
-     * `POST /api/v1/agreements/{agreementKey}/versions`, permission members.agreement.manage.
-     *
-     * @param  string  $agreementKey  The agreement's key.
-     * @param  PublishAgreementVersionRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function publishAgreementVersion(string $agreementKey, PublishAgreementVersionRequest $body, ?string $idempotencyKey = null): AgreementVersion|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/agreements/{agreementKey}/versions', ['{agreementKey}' => rawurlencode((string) $agreementKey)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AgreementVersion::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read one version of an agreement with its exact text.
-     *
-     * `GET /api/v1/agreements/{agreementKey}/versions/{agreementVersionNumber}`, public.
-     *
-     * @param  string  $agreementKey  The agreement's key.
-     * @param  string  $agreementVersionNumber  The number of a version of the agreement, from 1.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readAgreementVersion(string $agreementKey, string $agreementVersionNumber): AgreementVersion|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/agreements/{agreementKey}/versions/{agreementVersionNumber}', ['{agreementKey}' => rawurlencode((string) $agreementKey), '{agreementVersionNumber}' => rawurlencode((string) $agreementVersionNumber)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AgreementVersion::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Sign the current version of an agreement for a person.
      *
      * `POST /api/v1/people/{personId}/agreementSignatures`, permission members.agreement.sign.
@@ -6688,7 +6572,7 @@ final readonly class ApiClient
     /**
      * List a document's versions.
      *
-     * `GET /api/v1/documents/{documentId}/versions`, permission messages.document.viewAll.
+     * `GET /api/v1/documents/{documentId}/versions`, public.
      *
      * @param  string  $documentId  The document's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -6739,7 +6623,7 @@ final readonly class ApiClient
     /**
      * Read one version of a document.
      *
-     * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}`, permission messages.document.viewAll.
+     * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}`, public.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $documentVersionNumber  The number of a version of the document, from 1.

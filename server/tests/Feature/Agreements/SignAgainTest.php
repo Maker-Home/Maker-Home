@@ -4,18 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
-use App\Services\Agreements\AgreementSignatures;
-use App\Services\Agreements\SignAgainByColumn;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\PersonAgreementState;
 use App\Support\Agreements\SignatureToRecord;
@@ -39,42 +34,42 @@ final class SignAgainTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
         $agreement = $this->agreement();
         $day = $this->dayAhead(7);
-        $path = "/api/v1/agreements/{$agreement->key}/versions";
+        $path = "/api/v1/documents/{$agreement->public_id}/versions";
 
-        $published = $this->callOperation('POST', $path, ['text' => 'The second text.', 'signAgainBy' => $day], $as)->assertStatus(201);
+        $published = $this->publishText($agreement, 'The second text.', $as, ['signAgainBy' => $day])->assertStatus(201);
 
         $this->assertAnswersAsDeclared($published);
-        $published->assertJsonPath('number', 2)->assertJsonPath('signAgainBy', $day);
-        $this->assertSame($day, $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->where('number', 2)->value('sign_again_by'));
+        $published->assertJsonPath('version', 2);
+        $this->assertSame($day, $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->where('number', 2)->value('sign_again_by'));
         $this->callOperation('GET', "{$path}/2")->assertStatus(200)->assertJsonPath('signAgainBy', $day);
         $this->callOperation('GET', "{$path}/1")->assertStatus(200)->assertJsonPath('signAgainBy', null);
-        $listed = collect((array) $this->callOperation('GET', '/api/v1/agreements?limit=200')->assertStatus(200)->json('items'))->firstWhere('key', $agreement->key);
-        $this->assertSame(['number' => 2, 'signAgainBy' => $day], ['number' => $listed['currentVersion']['number'], 'signAgainBy' => $listed['currentVersion']['signAgainBy']]);
+        $listed = collect((array) $this->callOperation('GET', '/api/v1/documents?signing=true&limit=200')->assertStatus(200)->json('items'))->firstWhere('id', $agreement->public_id);
+        $this->assertSame(2, $listed['version']);
         $this->assertSame([$day], $this->announcedDays($agreement, 2));
 
-        $this->callOperation('POST', $path, ['text' => 'The third text.'], $as)->assertStatus(201)->assertJsonPath('signAgainBy', null);
-        $this->callOperation('POST', $path, ['text' => 'The fourth text.', 'signAgainBy' => null], $as)->assertStatus(201)->assertJsonPath('signAgainBy', null);
+        $this->publishText($agreement, 'The third text.', $as)->assertStatus(201);
+        $this->publishText($agreement, 'The fourth text.', $as, ['signAgainBy' => null])->assertStatus(201);
         $this->assertSame([null], $this->announcedDays($agreement, 3));
-        $this->assertSame([null, null], $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->whereIn('number', [3, 4])->orderBy('number')->pluck('sign_again_by')->all());
+        $this->assertSame([null, null], $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->whereIn('number', [3, 4])->orderBy('number')->pluck('sign_again_by')->all());
     }
 
     public function test_a_day_of_today_a_day_past_and_a_malformed_day_are_refused_and_making_an_agreement_does_not_take_one(): void
     {
         $this->organizationBehindUtc();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
         $agreement = $this->agreement();
-        $path = "/api/v1/agreements/{$agreement->key}/versions";
 
         foreach ([$this->dayAhead(0), $this->dayAhead(-1), '2-1-1', 'tomorrow', $this->dayAhead(1).'T00:00:00'] as $refused) {
-            $this->callOperation('POST', $path, ['text' => 'Refused.', 'signAgainBy' => $refused], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
+            $this->publishText($agreement, 'Refused.', $as, ['signAgainBy' => $refused])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
         }
-        $today = $this->callOperation('POST', $path, ['text' => 'Refused.', 'signAgainBy' => $this->dayAhead(0)], $as)->assertStatus(400);
+        $today = $this->publishText($agreement, 'Refused.', $as, ['signAgainBy' => $this->dayAhead(0)])->assertStatus(400);
         $this->assertSame('Choose a day after today, so that people have time to sign.', $today->json('error.fields.signAgainBy'));
-        $this->callOperation('POST', '/api/v1/agreements', ['key' => 'again'.bin2hex(random_bytes(3)), 'name' => 'Again', 'text' => 'Again.', 'signAgainBy' => $this->dayAhead(3)], $as)
+        $this->callOperation('POST', '/api/v1/documents', ['title' => 'Again', 'body' => 'Again.', 'signAgainBy' => $this->dayAhead(3)], [...$as, 'Idempotency-Key' => 'document-'.bin2hex(random_bytes(8))])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
         $this->assertSame(1, $this->currentOf($agreement)->number);
 
-        $this->callOperation('POST', $path, ['text' => 'Tomorrow.', 'signAgainBy' => $this->dayAhead(1)], $as)->assertStatus(201)->assertJsonPath('signAgainBy', $this->dayAhead(1));
+        $this->publishText($agreement, 'Tomorrow.', $as, ['signAgainBy' => $this->dayAhead(1)])->assertStatus(201);
+        $this->assertSame($this->dayAhead(1), $this->currentOf($agreement)->sign_again_by);
     }
 
     public function test_publishing_with_a_day_is_refused_without_the_permission_to_a_personal_token_and_to_a_key_without_it(): void
@@ -82,11 +77,10 @@ final class SignAgainTest extends AgreementsTestCase
         $agreement = $this->agreement();
         [, $viewer] = $this->signedIn([Permission::MembersAgreementView]);
         $key = $this->key([Permission::MembersAgreementView]);
-        $body = ['text' => 'Refused.', 'signAgainBy' => $this->dayAhead(3)];
-        $path = "/api/v1/agreements/{$agreement->key}/versions";
+        $more = ['signAgainBy' => $this->dayAhead(3)];
 
-        $this->callOperation('POST', $path, $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path, $body, $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->publishText($agreement, 'Refused.', $viewer, $more)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->publishText($agreement, 'Refused.', $key, $more)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(1, $this->currentOf($agreement)->number);
     }
@@ -124,14 +118,14 @@ final class SignAgainTest extends AgreementsTestCase
 
         $this->travelTo(CarbonImmutable::now()->addDays(2));
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
-        $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
+        $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
 
         $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The guardian\'s and the child\'s signatures of the earlier version no longer count.');
         $this->assertFalse($this->signatures->isCurrent($onPaper, $agreement, $this->now()), 'Nor does one on paper recorded against the earlier version after the day.');
 
         $this->sign($agreement, $minor, $guardian);
         $this->sign($agreement, $minor);
-        $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 2, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
+        $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 2, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()), 'Signing the new version makes them current again.');
         $this->assertTrue($this->signatures->isCurrent($onPaper, $agreement, $this->now()));
     }
@@ -219,7 +213,7 @@ final class SignAgainTest extends AgreementsTestCase
 
         $statements = 0;
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements += str_contains($query->sql, '"agreement_') ? 1 : 0;
+            $statements += str_contains($query->sql, '"agreement_') || str_contains($query->sql, '"document_versions"') ? 1 : 0;
         });
         $judged = $this->signatures->currentOfEach($people, $agreement, $at);
 
@@ -268,47 +262,6 @@ final class SignAgainTest extends AgreementsTestCase
         $this->assertSame(['current' => true, 'signAgainBy' => null], $this->listed($self, $agreement, $asSelf), 'The person themselves is given theirs.');
     }
 
-    public function test_the_migration_keeps_no_day_on_a_version_there_already_is_and_while_it_is_pending_a_day_is_refused_and_who_is_current_is_as_it_was(): void
-    {
-        $agreement = $this->agreement();
-        $person = $this->people->person();
-        $this->sign($agreement, $person);
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
-        [, $viewer] = $this->signedIn([Permission::MembersAgreementView]);
-
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE agreement_versions DROP COLUMN sign_again_by');
-            });
-            $this->guardedAgain();
-
-            $refused = $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => 'Refused while pending.', 'signAgainBy' => $this->dayAhead(2)], $as)->assertStatus(400);
-            $this->assertSame('You can\'t require everyone to sign again until the update finishes.', $refused->json('error.fields.signAgainBy'), 'A day is refused, not dropped, since a version is never changed.');
-            $this->assertSame(1, $this->currentOf($agreement)->number);
-            $published = $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => 'Published while pending.'], $as)->assertStatus(201);
-            $published->assertJsonPath('number', 2)->assertJsonPath('signAgainBy', null);
-            $this->callOperation('GET', '/api/v1/agreements?limit=200')->assertStatus(200);
-            $this->callOperation('GET', "/api/v1/agreements/{$agreement->key}/versions/2")->assertStatus(200)->assertJsonPath('signAgainBy', null);
-            $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $viewer)->assertStatus(200);
-            $this->travelTo(CarbonImmutable::now()->addDays(3));
-            $this->assertTrue($this->signatures->isCurrent($person, $agreement, $this->now()), 'While the column is pending nobody is asked to sign again.');
-            $this->assertSame([$person->id => true], $this->signatures->currentOfEach([$person], $agreement, $this->now()));
-
-            $migration = require base_path('database/migrations/2026_11_18_470101_let_a_version_of_an_agreement_require_signing_again.php');
-            $this->app->make(MigrationWindow::class)->during(static function () use ($migration): void {
-                $migration->up();
-            });
-            $this->guardedAgain();
-
-            $this->assertSame([null, null], $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->orderBy('number')->pluck('sign_again_by')->all(), 'Every version there is keeps none.');
-            $this->assertTrue($this->signatures->isCurrent($person, $agreement, $this->now()), 'A person current before the migration is current after it.');
-        } finally {
-            DB::rollBack();
-            $this->guardedAgain();
-        }
-    }
-
     /**
      * A day some days from today, in the organization's days.
      *
@@ -336,14 +289,14 @@ final class SignAgainTest extends AgreementsTestCase
     /**
      * The days announced for a version as it was published.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  int  $number  The version's number.
      * @return list<?string>
      */
-    private function announcedDays(Agreement $agreement, int $number): array
+    private function announcedDays(Document $agreement, int $number): array
     {
         /** @var list<?string> */
-        return DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'agreementKey' = ?", [$agreement->key])->whereRaw("(facts->>'versionNumber')::int = ?", [$number])
+        return DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->whereRaw("(facts->>'versionNumber')::int = ?", [$number])
             ->pluck(DB::raw("facts->>'signAgainBy' as day"))->all();
     }
 
@@ -351,24 +304,24 @@ final class SignAgainTest extends AgreementsTestCase
      * The row keys of the versions of one agreement a person still has to sign at a moment.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<int>
      */
-    private function toSignOf(Person $person, Agreement $agreement, \DateTimeImmutable $at): array
+    private function toSignOf(Person $person, Document $agreement, \DateTimeImmutable $at): array
     {
-        $ofIt = array_filter($this->signatures->stillToSign($person, $at), static fn (AgreementVersion $version): bool => $version->agreement_id === $agreement->id);
+        $ofIt = array_filter($this->signatures->stillToSign($person, $at), static fn (DocumentVersion $version): bool => $version->document_id === $agreement->id);
 
-        return array_values(array_map(static fn (AgreementVersion $version): int => $version->id, $ofIt));
+        return array_values(array_map(static fn (DocumentVersion $version): int => $version->id, $ofIt));
     }
 
     /**
      * Where a person stands in one agreement now.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      */
-    private function stateOf(Person $person, Agreement $agreement): PersonAgreementState
+    private function stateOf(Person $person, Document $agreement): PersonAgreementState
     {
         return $this->signatures->statesOf($person, [$agreement], $this->now())[0];
     }
@@ -378,17 +331,17 @@ final class SignAgainTest extends AgreementsTestCase
      * include of their read give it alike.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  array<string, string>  $as  Who asks.
      * @return array{current: mixed, signAgainBy: mixed}
      */
-    private function listed(Person $person, Agreement $agreement, array $as): array
+    private function listed(Person $person, Document $agreement, array $as): array
     {
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
-        $theirs = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
+        $theirs = collect((array) $list->json('items'))->firstWhere('documentId', $agreement->public_id);
         $this->assertIsArray($theirs);
-        $included = collect((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}?include=agreements", headers: $as)->assertStatus(200)->json('included.agreements.items'))->firstWhere('agreementKey', $agreement->key);
+        $included = collect((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}?include=agreements", headers: $as)->assertStatus(200)->json('included.agreements.items'))->firstWhere('documentId', $agreement->public_id);
         $this->assertIsArray($included);
         $this->assertSame([$theirs['current'], $theirs['signAgainBy']], [$included['current'], $included['signAgainBy']], 'The include answers what the list does.');
 
@@ -398,11 +351,11 @@ final class SignAgainTest extends AgreementsTestCase
     /**
      * Record a signature of an agreement's current version, given at a place.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
      * @param  AgreementSigningPlace  $place  Where it was given.
      */
-    private function signAt(Agreement $agreement, Person $person, AgreementSigningPlace $place): void
+    private function signAt(Document $agreement, Person $person, AgreementSigningPlace $place): void
     {
         $signed = DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Typed Name', $place)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
@@ -425,20 +378,6 @@ final class SignAgainTest extends AgreementsTestCase
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 
         return ['MH-Integration-Key' => (string) $made->json('key')];
-    }
-
-    /**
-     * Ask the database again whether the column is there, as a server just started would, and make the
-     * agreements' services again with that answer.
-     */
-    private function guardedAgain(): void
-    {
-        $this->app->instance(SignAgainByColumn::class, new SignAgainByColumn(DB::connection()));
-        foreach ([AgreementBook::class, AgreementSignatures::class, Agreements::class] as $holdsIt) {
-            $this->app->forgetInstance($holdsIt);
-        }
-        $this->book = $this->app->make(AgreementBook::class);
-        $this->signatures = $this->app->make(AgreementSignatures::class);
     }
 
     /**

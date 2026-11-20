@@ -35,23 +35,23 @@ final class ConcurrentSignatureRequestSigning
      * The `php -r` code that starts one.
      *
      * @param  string  $requestId  The public id of the request.
-     * @param  string  $waiverKey  The key of the agreement the test names as the waiver.
+     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  int  $versionNumber  The version signed.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      * @param  ?AgreementSigner  $signer  Whose part it signs; none said when null.
      */
-    public static function command(string $requestId, string $waiverKey, int $versionNumber, string $at, string $gate, ?AgreementSigner $signer = null): string
+    public static function command(string $requestId, string $waiverId, int $versionNumber, string $at, string $gate, ?AgreementSigner $signer = null): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', [var_export($requestId, true), var_export($waiverKey, true), (string) $versionNumber, var_export($at, true), var_export($gate, true), var_export($signer === null ? '' : $signer->value, true)]).');';
+            .'\\'.self::class.'::run('.implode(', ', [var_export($requestId, true), var_export($waiverId, true), (string) $versionNumber, var_export($at, true), var_export($gate, true), var_export($signer === null ? '' : $signer->value, true)]).');';
     }
 
     /**
      * Boot the application, wait at the gate and sign.
      *
      * @param  string  $requestId  The request's public id.
-     * @param  string  $waiverKey  The key of the waiver.
+     * @param  string  $waiverId  The id of the waiver.
      * @param  int  $versionNumber  The version signed.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
@@ -59,7 +59,7 @@ final class ConcurrentSignatureRequestSigning
      *
      * @throws \RuntimeException When the gate did not open within a minute, the moment is not one, or the id names nothing.
      */
-    public static function run(string $requestId, string $waiverKey, int $versionNumber, string $at, string $gate, string $signer = ''): void
+    public static function run(string $requestId, string $waiverId, int $versionNumber, string $at, string $gate, string $signer = ''): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -68,7 +68,7 @@ final class ConcurrentSignatureRequestSigning
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverKey;
+        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $moment = CarbonImmutable::createFromFormat('U.u', $at) ?: throw new \RuntimeException('Not a moment.');
@@ -84,7 +84,7 @@ final class ConcurrentSignatureRequestSigning
         }
         $locks->releaseSession($gate);
         $part = $signer === '' ? null : AgreementSigner::from($signer);
-        $answer = $requests->sign($request, $waiverKey, $versionNumber, 'Sample Signer', $part);
+        $answer = $requests->sign($request, $waiverId, $versionNumber, 'Sample Signer', $part);
         if (! $answer instanceof Refusal && $part !== null) {
             $app->make(CheckIns::class)->followSignature((new Person)->newQuery()->whereKey($request->person_id)->firstOrFail());
         }

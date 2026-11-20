@@ -9,10 +9,10 @@ use App\Enums\Catalogue\HookName;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentSignatureRequestEmail;
 use Tests\Support\Registrations\ConcurrentSignatureRequestSigning;
@@ -37,12 +37,12 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
-        $number = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id]->number;
+        $number = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id]->number;
         $gate = 'test.gate:signatureRequest-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
         sort($answers);
@@ -55,12 +55,12 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
         $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
-        $number = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id]->number;
+        $number = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id]->number;
         $gate = 'test.gate:signatureRequestLink-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
         sort($answers);
@@ -74,13 +74,13 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting($minor);
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
-        $number = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id]->number;
+        $number = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id]->number;
         $gate = 'test.gate:minorRequestParts-'.bin2hex(random_bytes(4));
         $now = CarbonImmutable::now()->format('U.u');
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, $now, $gate, AgreementSigner::Person),
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, $now, $gate, AgreementSigner::Guardian),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->public_id, $number, $now, $gate, AgreementSigner::Person),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->public_id, $number, $now, $gate, AgreementSigner::Guardian),
         ]);
 
         $this->assertSame(['signed', 'signed'], $answers);
@@ -101,8 +101,8 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $now = CarbonImmutable::now()->format('U.u');
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestEmail::command($at['checkInId'], $at['teacher']->public_id, $this->waiver->key, 1, $now, $gate),
-            ConcurrentSignatureRequestEmail::command($secondCheckIn, $at['teacher']->public_id, $this->waiver->key, 1, $now, $gate),
+            ConcurrentSignatureRequestEmail::command($at['checkInId'], $at['teacher']->public_id, $this->waiver->public_id, 1, $now, $gate),
+            ConcurrentSignatureRequestEmail::command($secondCheckIn, $at['teacher']->public_id, $this->waiver->public_id, 1, $now, $gate),
         ]);
 
         sort($answers);

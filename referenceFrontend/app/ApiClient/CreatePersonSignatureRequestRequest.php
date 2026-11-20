@@ -12,12 +12,12 @@ final readonly class CreatePersonSignatureRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $agreementKey  The key of the agreement the person is asked to sign.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement the person is asked to sign.
      * @param  SignatureRequestDelivery  $delivery  How the request reaches the person: `code`, shown on the admin's screen for them to scan with their own phone; `email`, a link to sign sent to their address.
      * @param  string|null|Omitted  $email  The address to send the link to in place of the one on record, for this one message: it changes nothing on the person's record and proves nothing about the address. Left out, the link goes to the address the person's messages go to. Taken by `email` alone.
      */
     public function __construct(
-        public string $agreementKey,
+        public string $documentId,
         public SignatureRequestDelivery $delivery,
         public string|null|Omitted $email = Omitted::Field,
     ) {}
@@ -32,7 +32,7 @@ final readonly class CreatePersonSignatureRequestRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
             delivery: Decode::case(SignatureRequestDelivery::class, Decode::asString(Decode::field($data, 'delivery'))),
             email: array_key_exists('email', $data) ? (($data['email']) === null ? null : Decode::asString($data['email'])) : Omitted::Field,
         );
@@ -46,7 +46,7 @@ final readonly class CreatePersonSignatureRequestRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['agreementKey'] = $this->agreementKey;
+        $fields['documentId'] = $this->documentId;
         $fields['delivery'] = $this->delivery->value;
         if ($this->email !== Omitted::Field) {
             $fields['email'] = $this->email;

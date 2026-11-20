@@ -5,21 +5,20 @@ declare(strict_types=1);
 namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
-use App\Enums\AuditAction;
 use App\Enums\AuditClass;
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentInMenuColumn;
-use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,8 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * ({@see Document}), but for a database whose migration that moves it there is pending, where each version
  * still keeps `audience_set` and `audience_record` and is written carrying them ({@see DocumentInMenuColumn}).
  * Every change to a document is a new version, one
- * more than the last, and the newest is the document as it stands. A version is never changed and never
- * removed, but for a merge of two people moving the person who made it to the person kept (MEM-14).
+ * more than the last, and the newest is the document as it stands. A version keeps how its body is drawn,
+ * so it is always drawn as it was published: a version of an agreement is evidence of what was signed. A
+ * version is kept as it was written: never changed and never removed, a person's details deleted included,
+ * but for a merge of two people moving the person who made it to the person kept (MEM-14).
  * Written only through {@see DocumentBook}.
  *
  * @property int $id
@@ -37,7 +38,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $document_id
  * @property int $number From 1, one more than the version before.
  * @property string $title
- * @property string $body Plain text with marks, its lines ended by a line feed.
+ * @property string $body Plain text with marks, or text drawn as typed, its lines ended by a line feed.
+ * @property DocumentBodyFormat $body_format How the body is drawn: with its marks, or exactly as typed.
  * @property ?int $made_by_person_id The person who made it; null where an integration key or the system did.
  * @property ?int $made_by_integration_key_id The integration key that made it; null where a person or the system did.
  * @property ?string $sign_again_by `Y-m-d`, the day by which everyone who signed an earlier version of an agreement
@@ -46,15 +48,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('document_versions')]
-#[Fillable(['document_id', 'number', 'title', 'body', 'made_by_person_id', 'made_by_integration_key_id', 'sign_again_by'])]
+#[Fillable(['document_id', 'number', 'title', 'body', 'body_format', 'made_by_person_id', 'made_by_integration_key_id', 'sign_again_by'])]
 final class DocumentVersion extends Model implements AuditedRecord
 {
-    use Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
+    }
     use HasPublicId;
     use WritesMoments;
-
-    /** Whether the save under way is a merge's move of the person who made it. */
-    private bool $movingMaker = false;
 
     /**
      * Whether the versions still keep the audience, as the database was last found by
@@ -84,6 +86,7 @@ final class DocumentVersion extends Model implements AuditedRecord
             'number' => AuditClass::Ordinary,
             'title' => AuditClass::Ordinary,
             'body' => AuditClass::Ordinary,
+            'body_format' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'made_by_integration_key_id' => AuditClass::Ordinary,
             'sign_again_by' => AuditClass::Ordinary,
@@ -119,50 +122,14 @@ final class DocumentVersion extends Model implements AuditedRecord
     }
 
     /**
-     * Move the person who made the version to the person kept by a merge (MEM-14), through the audit path.
-     * Nothing else of the row changes.
+     * The column that names a person, which a merge alone moves (MEM-14): who made it.
      *
-     * @param  int  $toPersonKey  The row key of the person kept.
-     */
-    public function moveMaker(int $toPersonKey): void
-    {
-        $this->made_by_person_id = $toPersonKey;
-        $this->movingMaker = true;
-        try {
-            $this->save();
-        } finally {
-            $this->movingMaker = false;
-        }
-    }
-
-    /**
-     * Refuse an update, but for a merge's move of the person who made it, which changes that one column.
-     *
-     * @param  Builder<static>  $query  The model's query.
-     *
-     * @throws AuditPathViolation When the update is anything but that move.
+     * @return list<string>
      */
     #[\Override]
-    protected function performUpdate(Builder $query): bool
+    public static function personColumns(): array
     {
-        $changed = array_values(array_diff(array_keys($this->getDirty()), [$this->getUpdatedAtColumn()]));
-        if (! $this->movingMaker || $changed !== ['made_by_person_id']) {
-            throw new AuditPathViolation('A version of a document is never changed (CNT-4).');
-        }
-
-        return $this->auditedConnection()->recordServices()->auditPath
-            ->write($this, AuditAction::Updated, fn (): bool => parent::performUpdate($query));
-    }
-
-    /**
-     * Refuse a delete.
-     *
-     * @throws AuditPathViolation Always: a version of a document is never removed.
-     */
-    #[\Override]
-    protected function performDeleteOnModel(): void
-    {
-        throw new AuditPathViolation('A version of a document is never removed (CNT-4).');
+        return ['made_by_person_id'];
     }
 
     /**
@@ -176,6 +143,7 @@ final class DocumentVersion extends Model implements AuditedRecord
         return [
             'document_id' => 'integer',
             'number' => 'integer',
+            'body_format' => DocumentBodyFormat::class,
             'made_by_person_id' => 'integer',
             'made_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',

@@ -91,7 +91,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $member = $this->states->inGoodStanding();
         $number = $this->cardNumberOf($member);
         $code = $this->codeOf($member);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->key);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->public_id);
         $this->assertSame(['agreementMissing', 'Waiver not signed'], $this->reasonAndLine($this->check($number, $reader['headers'])), 'Not current in the waiver.');
         $this->assertSame(['agreementMissing', 'Waiver not signed'], $this->reasonAndLine($this->check($code, $reader['headers'])), 'As their code is.');
     }

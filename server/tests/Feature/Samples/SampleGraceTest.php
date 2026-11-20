@@ -16,7 +16,7 @@ use App\Services\Settings\StoredSettings;
 use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\Samples\ChapterCount;
-use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SettingFixture;
@@ -39,7 +39,7 @@ final class SampleGraceTest extends ApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER));
+        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
     }
 

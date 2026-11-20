@@ -21,12 +21,12 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Joining\MembershipPurchase;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
@@ -72,7 +72,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * @param  Purchases  $purchases  Whether another purchase's charge is under way.
      * @param  Agreements  $agreements  What joining asks to be signed.
-     * @param  AgreementBook  $book  The current version of an agreement.
+     * @param  AgreementDocuments  $book  The current version of an agreement.
      * @param  PersonRecords  $people  Makes the person.
      * @param  SignInAddresses  $signInAddresses  Whether an address signs somebody in, and gives a first one.
      * @param  AddressOnFile  $onFile  Whether an address is on file.
@@ -88,7 +88,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
     public function __construct(
         private Purchases $purchases,
         private Agreements $agreements,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private PersonRecords $people,
         private SignInAddresses $signInAddresses,
         private AddressOnFile $onFile,
@@ -144,22 +144,22 @@ final readonly class MembershipPurchaseType implements PurchaseType
     public function agreementsAsked(PurchaseFacts $purchase): array
     {
         $versions = [];
-        $kept = $purchase->typed()['agreementKeys'] ?? [];
+        $kept = $purchase->typed()['documentIds'] ?? [];
         $agreements = [];
-        foreach (is_array($kept) ? $kept : [] as $key) {
-            $agreement = is_string($key) ? $this->book->find($key) : null;
+        foreach (is_array($kept) ? $kept : [] as $documentId) {
+            $agreement = is_string($documentId) ? $this->book->find($documentId) : null;
             if ($agreement !== null) {
                 $agreements[] = $agreement;
             }
         }
         foreach ($agreements === [] ? [] : $this->book->currentVersions($agreements) as $version) {
-            $versions[$version->agreement_id] = $version;
+            $versions[$version->document_id] = $version;
         }
         foreach ($this->agreements->stillToSign($purchase->buyer, $this->days->now()) as $version) {
-            $versions[$version->agreement_id] ??= $version;
+            $versions[$version->document_id] ??= $version;
         }
 
-        return array_values(array_map(static fn (AgreementVersion $version): AskedAgreement => new AskedAgreement($version, 0, true), $versions));
+        return array_values(array_map(static fn (DocumentVersion $version): AskedAgreement => new AskedAgreement($version, 0, true), $versions));
     }
 
     /**

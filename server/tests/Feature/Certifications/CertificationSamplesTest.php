@@ -41,7 +41,7 @@ use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\CertificationSamples;
-use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +74,7 @@ final class CertificationSamplesTest extends ApiTestCase
         }
         $this->app->make(ActorContext::class)->actingAs(
             new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'),
-            fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER),
+            fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id),
         );
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');

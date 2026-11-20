@@ -18,7 +18,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -84,7 +84,7 @@ final readonly class RegistrationSamples implements SampleChapter
      * @param  SampleEventsFound  $found  The events there already.
      * @param  PersonRecords  $people  Makes the registrants.
      * @param  PersonListing  $listing  Finds the registrants made before.
-     * @param  AgreementBook  $agreementBook  The waiver.
+     * @param  AgreementDocuments  $agreementBook  The waiver.
      * @param  Agreements  $agreements  Records each registrant's signature.
      * @param  Ledger  $ledger  Pays each seat, and gives back a cancel's.
      * @param  LedgerReader  $reader  What an invoice owes, and its lines.
@@ -97,7 +97,7 @@ final readonly class RegistrationSamples implements SampleChapter
         private SampleEventsFound $found,
         private PersonRecords $people,
         private PersonListing $listing,
-        private AgreementBook $agreementBook,
+        private AgreementDocuments $agreementBook,
         private Agreements $agreements,
         private Ledger $ledger,
         private LedgerReader $reader,
@@ -142,7 +142,7 @@ final readonly class RegistrationSamples implements SampleChapter
         foreach ($this->people->emailsOf($listed) as $key => $point) {
             $found[strtolower($point->value)] = $byKey[$key];
         }
-        $waiver = $this->agreementBook->find(OrganizationSamples::WAIVER);
+        $waiver = $context->agreements[SampleAgreements::WAIVER] ?? null;
         $made = 0;
         foreach (SampleSetWords::REGISTRANTS as $place => $name) {
             $email = strtolower($name).$word.SampleSetWords::EMAIL_DOMAIN;

@@ -16,7 +16,7 @@ final readonly class AgreementSignature
      *
      * @param  string  $id  The signature's id.
      * @param  string  $personId  Whom it is for.
-     * @param  string  $agreementKey  The agreement's key.
+     * @param  string  $documentId  The document that must be signed, the agreement signed.
      * @param  int  $versionNumber  The number of the version signed.
      * @param  string|null  $guardianPersonId  The guardian on record who signed for a child; null where the person signed, or a parent or guardian not on record did.
      * @param  AgreementSigner|string  $signer  Who signed it: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18, on record or not. A person under 18 is current only once both have signed.
@@ -30,7 +30,7 @@ final readonly class AgreementSignature
     public function __construct(
         public string $id,
         public string $personId,
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
         public ?string $guardianPersonId,
         public AgreementSigner|string $signer,
@@ -54,7 +54,7 @@ final readonly class AgreementSignature
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             personId: Decode::asString(Decode::field($data, 'personId')),
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             guardianPersonId: (Decode::field($data, 'guardianPersonId')) === null ? null : Decode::asString(Decode::field($data, 'guardianPersonId')),
             signer: Decode::caseOrValue(AgreementSigner::class, Decode::asString(Decode::field($data, 'signer'))),
@@ -77,7 +77,7 @@ final readonly class AgreementSignature
         $fields = [];
         $fields['id'] = $this->id;
         $fields['personId'] = $this->personId;
-        $fields['agreementKey'] = $this->agreementKey;
+        $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['guardianPersonId'] = $this->guardianPersonId;
         $fields['signer'] = ($this->signer instanceof AgreementSigner ? $this->signer->value : $this->signer);

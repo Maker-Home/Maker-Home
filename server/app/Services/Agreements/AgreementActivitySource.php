@@ -64,17 +64,17 @@ final readonly class AgreementActivitySource implements ActivitySource
     public function lines(Person $person, ActivityBound $bound, int $limit): array
     {
         $query = AgreementSignature::query()
-            ->join('agreement_versions', 'agreement_versions.id', '=', 'agreement_signatures.agreement_version_id')
-            ->join('agreements', 'agreements.id', '=', 'agreement_versions.agreement_id')
+            ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
+            ->join('documents', 'documents.id', '=', 'document_versions.document_id')
             ->where('agreement_signatures.person_id', $person->id)
-            ->select(['agreement_signatures.*', 'agreements.key as agreement_key', 'agreements.name as agreement_name', 'agreement_versions.number as version_number'])
+            ->select(['agreement_signatures.*', 'documents.public_id as document_public_id', 'document_versions.title as version_title', 'document_versions.number as version_number'])
             ->withExists('void');
         self::bounded($query, $bound);
         $lines = [];
         foreach ($query->orderByDesc('agreement_signatures.signed_at')->orderByRaw('agreement_signatures.public_id COLLATE "C" DESC')->limit($limit)->get() as $signature) {
             $facts = [
-                'agreementKey' => (string) $signature->getAttribute('agreement_key'),
-                'agreement' => (string) $signature->getAttribute('agreement_name'),
+                'documentId' => (string) $signature->getAttribute('document_public_id'),
+                'agreement' => (string) $signature->getAttribute('version_title'),
                 'version' => (string) $signature->getAttribute('version_number'),
                 'signer' => $signature->signer()->value,
                 'place' => $signature->place->value,

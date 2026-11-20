@@ -6,6 +6,7 @@ namespace App\Http\Resources\Documents;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Support\Contract\Format;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -22,11 +23,16 @@ final readonly class DocumentVersion
      * @param  PublicId  $documentId  The document's id.
      * @param  int  $number  Its number, from 1, one more than the version before.
      * @param  string  $title  The title it gave the document.
-     * @param  string  $body  The body it gave the document: plain text with marks, exactly as written.
+     * @param  string  $body  The body it gave the document, exactly as written.
+     * @param  DocumentBodyFormat  $bodyFormat  How the body is drawn: `marks`, with the marks of a page, or `plain`,
+     *                                          exactly as typed, as a version of an agreement from before agreements
+     *                                          were documents is. A version is always drawn as it was published.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the
      *                                            order they were first put, each saying whether its bytes are
      *                                            still kept.
      * @param  ?PublicId  $madeByPersonId  The person who made it; null where an integration key or the system did.
+     *                                     Given only to a caller who reads every document, since a version of an
+     *                                     agreement is read by anyone.
      * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a
      *                                             person or the system did. Given only to a caller who may see
      *                                             integration keys.
@@ -40,8 +46,9 @@ final readonly class DocumentVersion
         public int $number,
         public string $title,
         public string $body,
+        public DocumentBodyFormat $bodyFormat,
         public array $files,
-        public ?PublicId $madeByPersonId,
+        #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] public ?PublicId $madeByPersonId,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId,
         #[Format(StringFormat::Date)] public ?string $signAgainBy,
         public \DateTimeInterface $createdAt,

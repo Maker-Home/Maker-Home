@@ -25,6 +25,7 @@ final readonly class Document
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan no longer on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
      * @param  string|null  $body  Its body: plain text with marks, every line ended by a line feed. Given by the read alone.
+     * @param  DocumentBodyFormat|string|null  $bodyFormat  How its body is drawn: with the marks of a page, or exactly as typed. Given by the read alone.
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
      */
     public function __construct(
@@ -39,6 +40,7 @@ final readonly class Document
         public DocumentYours $yours,
         public ?bool $audienceInUse,
         public ?string $body,
+        public DocumentBodyFormat|string|null $bodyFormat,
         public ?array $files,
     ) {}
 
@@ -63,6 +65,7 @@ final readonly class Document
             yours: DocumentYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             audienceInUse: ($data['audienceInUse'] ?? null) === null ? null : Decode::asBool($data['audienceInUse'] ?? null),
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
+            bodyFormat: ($data['bodyFormat'] ?? null) === null ? null : Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString($data['bodyFormat'] ?? null)),
             files: ($data['files'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentFile => DocumentFile::fromArray(Decode::asObject($item)), Decode::asList($data['files'] ?? null)),
         );
     }
@@ -86,6 +89,7 @@ final readonly class Document
         $fields['yours'] = $this->yours->toArray();
         $fields['audienceInUse'] = $this->audienceInUse;
         $fields['body'] = $this->body;
+        $fields['bodyFormat'] = $this->bodyFormat === null ? null : ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['files'] = $this->files === null ? null : array_map(static fn (DocumentFile $item): array => $item->toArray(), $this->files);
 
         return $fields;

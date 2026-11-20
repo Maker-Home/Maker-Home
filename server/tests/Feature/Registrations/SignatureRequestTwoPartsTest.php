@@ -9,13 +9,13 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The two parts of a person under 18 signed through one signature request at the door (docs/design.md
@@ -122,7 +122,7 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(13);
         $at = $this->arrivedWaiting($minor);
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
         $bought = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Registering, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $bought);
 

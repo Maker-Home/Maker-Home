@@ -12,26 +12,20 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Registrations\SentToPersonColumn;
-use App\Services\Registrations\SignatureRequestReferenceHolder;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\People\NewPerson;
-use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * Where a signature request made for a person stands (docs/design.md MEM-22, AGR-6): open from the press,
  * and ended once it runs out, once the person is current in its agreement another way, once its maker's
  * role is taken or they are suspended, once a newer code is made for the person and agreement, and once
- * the person is merged away. It has no day rule. A check-in's request is made, and merged, as before, and
- * before the migration that names a request's person it is made without the new columns.
+ * the person is merged away. It has no day rule. A check-in's request is made, and merged, as before.
  */
 final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTestCase
 {
@@ -55,7 +49,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
     {
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $made = $this->pressFor($person, $as)->assertStatus(201);
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->agreement])[$this->agreement->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id];
         $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Paper, signedAt: CarbonImmutable::now()->toDateTimeImmutable())));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
 
@@ -126,28 +120,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         $link = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         foreach ([$made, $link] as $answer) {
             $stored = $this->storedRequest($answer);
-            $this->assertSame([$at['person']->id, $this->waiver->id], [$stored->person_id, $stored->agreement_id]);
+            $this->assertSame([$at['person']->id, $this->waiver->id], [$stored->person_id, $stored->document_id]);
         }
-    }
-
-    public function test_before_the_migration_that_names_a_requests_person_a_check_ins_code_is_made_and_merged_as_before(): void
-    {
-        $later = $this->arrivedWaiting();
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE signature_requests DROP COLUMN person_id');
-                DB::statement('ALTER TABLE signature_requests DROP COLUMN agreement_id');
-            });
-            $this->app->instance(SentToPersonColumn::class, new SentToPersonColumn(DB::connection()));
-            $this->app->forgetInstance(SignatureRequestReferenceHolder::class);
-            $code = $this->press($later['checkInId'], $later['as'])->assertStatus(201)->assertJsonPath('status', 'open');
-            $this->assertSame(1, DB::table('signature_requests')->where('public_id', (string) $code->json('id'))->count());
-            $this->app->make(SignatureRequestReferenceHolder::class)->moveReferences(new PersonMerge($later['person'], $this->people->person(), null));
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(SentToPersonColumn::class);
-        }
-        $this->assertSame(0, $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($later['checkInId'])->id)->count());
     }
 }

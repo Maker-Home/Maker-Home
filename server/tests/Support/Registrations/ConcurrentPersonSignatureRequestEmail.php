@@ -7,7 +7,7 @@ namespace Tests\Support\Registrations;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Support\ActedBy;
@@ -36,15 +36,15 @@ final class ConcurrentPersonSignatureRequestEmail
      *
      * @param  string  $personId  The public id of the person.
      * @param  string  $byId  The public id of the admin who presses.
-     * @param  string  $agreementKey  The key of the agreement to sign.
+     * @param  string  $documentId  The id of the document to sign.
      * @param  int  $perMakerPerHour  The admin's number of links in an hour.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $personId, string $byId, string $agreementKey, int $perMakerPerHour, string $at, string $gate): string
+    public static function command(string $personId, string $byId, string $documentId, int $perMakerPerHour, string $at, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', [var_export($personId, true), var_export($byId, true), var_export($agreementKey, true), (string) $perMakerPerHour, var_export($at, true), var_export($gate, true)]).');';
+            .'\\'.self::class.'::run('.implode(', ', [var_export($personId, true), var_export($byId, true), var_export($documentId, true), (string) $perMakerPerHour, var_export($at, true), var_export($gate, true)]).');';
     }
 
     /**
@@ -52,14 +52,14 @@ final class ConcurrentPersonSignatureRequestEmail
      *
      * @param  string  $personId  The person's public id.
      * @param  string  $byId  The admin's public id.
-     * @param  string  $agreementKey  The key of the agreement.
+     * @param  string  $documentId  The id of the document.
      * @param  int  $perMakerPerHour  The admin's number of links in an hour.
      * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the moment is not one, or an id names nothing.
      */
-    public static function run(string $personId, string $byId, string $agreementKey, int $perMakerPerHour, string $at, string $gate): void
+    public static function run(string $personId, string $byId, string $documentId, int $perMakerPerHour, string $at, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -76,7 +76,7 @@ final class ConcurrentPersonSignatureRequestEmail
         Carbon::setTestNow($moment);
         $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('No such person.');
         $by = (new Person)->newQuery()->where('public_id', $byId)->first() ?? throw new \RuntimeException('No such person.');
-        $agreement = (new Agreement)->newQuery()->where('key', $agreementKey)->first() ?? throw new \RuntimeException('No such agreement.');
+        $agreement = (new Document)->newQuery()->where('public_id', $documentId)->first() ?? throw new \RuntimeException('No such agreement.');
         $emails = $app->make(SignatureRequestEmails::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

@@ -25,8 +25,8 @@ final readonly class PersonAgreement implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $personId  The person.
-     * @param  string  $agreementKey  The agreement's key.
-     * @param  string  $name  The agreement's name.
+     * @param  PublicId  $documentId  The document that must be signed, the agreement, by which its versions are read.
+     * @param  string  $title  The title of the version the agreement stands at.
      * @param  int  $currentVersionNumber  The number of the version the person signs now.
      * @param  bool  $current  Whether the person is current in it now.
      * @param  list<AgreementSigner>  $stillToSign  Who still signs it before the person is current now: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18. Empty where they are current; for an adult never more than `person`.
@@ -36,8 +36,8 @@ final readonly class PersonAgreement implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $agreementKey,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $documentId,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $title,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $currentVersionNumber,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $current,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $stillToSign,

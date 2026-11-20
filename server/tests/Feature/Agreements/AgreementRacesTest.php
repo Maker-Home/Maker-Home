@@ -5,22 +5,24 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Agreements\ConcurrentAgreementCall;
 use Tests\Support\Agreements\ConcurrentAgreementWrite;
 
 /**
- * Writes about agreements sent together (docs/design.md AGR-2, MEM-14): each runs in a process of its
+ * Writes about agreements sent together (docs/design.md AGR-1, AGR-2, MEM-14): each runs in a process of its
  * own, released together from a gate, so they truly meet. A signature that meets a merge of its signer
  * either lands before it and is moved to the person kept, or finds its signer merged and records
- * nothing, so no signature is left on a record that is nobody. Two agreements made at once with one key
- * make one, and the other is told the key is taken, whichever goes first. An agreement made, or a version
- * published, twice at once with one idempotency key and one body is done once: each answer that is not
- * the first's is that answer again, or `idempotencyKeyInFlight` while the first is still being done.
+ * nothing, so no signature is left on a record that is nobody. A signature of the version an agreement
+ * stood at, sent with a new version published, is either recorded before the new version took effect, or
+ * refused because a newer version is current: never recorded after it. A signature sent with signing cleared
+ * either lands first, and the clear is refused, or finds the document no longer one to sign and writes nothing. A version published twice at once
+ * with one idempotency key and one body is done once: each answer that is not the first's is that answer
+ * again, or `idempotencyKeyInFlight` while the first is still being done.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -34,7 +36,7 @@ final class AgreementRacesTest extends AgreementsTestCase
         $merged = $this->people->person();
 
         [$signed, $merge] = $this->runTogether([
-            ['sign', [$merged->public_id, $agreement->key]],
+            ['sign', [$merged->public_id, $agreement->public_id]],
             ['merge', [$kept->public_id, $merged->public_id]],
         ]);
 
@@ -47,41 +49,58 @@ final class AgreementRacesTest extends AgreementsTestCase
         }
     }
 
-    public function test_two_agreements_made_together_with_one_key_make_one_and_tell_the_other_the_key_is_taken(): void
+    public function test_a_signature_sent_with_a_new_version_is_never_recorded_of_the_older_version_after_the_newer_took_effect(): void
     {
-        $key = 'together'.bin2hex(random_bytes(5));
+        $agreement = $this->agreement();
+        $signer = $this->people->person();
 
-        $answers = $this->runTogether([['create', [$key]], ['create', [$key]]]);
+        [$signed, $published] = $this->runTogether([
+            ['sign', [$signer->public_id, $agreement->public_id]],
+            ['publish', [$agreement->public_id]],
+        ]);
 
-        sort($answers);
-        $this->assertSame(['agreementKeyTaken', 'made'], $answers);
-        $this->assertSame(1, $this->stored(Agreement::class)->where('key', $key)->count());
+        $this->assertSame('2', $published);
+        $second = $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->where('number', 2)->sole();
+        if ($signed === 'versionNotCurrent') {
+            $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $signer->id)->count(), 'Refused, it recorded nothing.');
+        } else {
+            $signature = $this->stored(AgreementSignature::class)->where('public_id', $signed)->sole();
+            $this->assertSame($this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->where('number', 1)->value('id'), $signature->document_version_id, 'It is of the version read before the gate.');
+            $this->assertLessThan($second->created_at, $signature->signed_at, 'A signature of the first version was recorded before the second took effect.');
+        }
     }
 
-    public function test_an_agreement_made_twice_at_once_with_one_idempotency_key_is_made_once(): void
+    public function test_a_signature_sent_with_signing_cleared_is_never_left_on_a_document_that_need_not_be_signed(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
-        $key = 'together'.bin2hex(random_bytes(5));
-        $call = ['path' => '/api/v1/agreements', 'body' => ['key' => $key, 'name' => 'Liability waiver', 'text' => 'The words.'], 'headers' => [...$as, 'Idempotency-Key' => 'create-'.$this->unknownId()->value]];
+        $agreement = $this->agreement(holdsMemberships: false);
+        $signer = $this->people->person();
 
-        $answers = $this->sendTogether([$call, $call]);
+        [$signed, $cleared] = $this->runTogether([
+            ['sign', [$signer->public_id, $agreement->public_id]],
+            ['clear', [$agreement->public_id]],
+        ]);
 
-        $agreement = $this->stored(Agreement::class)->where('key', $key)->sole();
-        $this->assertSame(1, $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->count());
-        $this->assertOneDone($answers, 'key', $key);
+        $signing = $this->stored(Document::class)->whereKey($agreement->id)->value('signing');
+        $kept = $this->stored(AgreementSignature::class)->where('person_id', $signer->id)->count();
+        if ($cleared === 'cleared') {
+            $this->assertSame(['unknownReference', false, 0], [$signed, $signing, $kept], 'Cleared first, the signature is refused and nothing is written.');
+        } else {
+            $this->assertSame(['documentHasSignatures', true, 1], [$cleared, $signing, $kept], 'Signed first, the agreement stays one that must be signed.');
+        }
     }
 
     public function test_a_version_published_twice_at_once_with_one_idempotency_key_is_published_and_announced_once(): void
     {
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
         $agreement = $this->agreement();
-        $call = ['path' => "/api/v1/agreements/{$agreement->key}/versions", 'body' => ['text' => 'The second text.'], 'headers' => [...$as, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
+        $title = $this->currentOf($agreement)->title;
+        $call = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => 'The second text.'], 'headers' => [...$as, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
 
         $answers = $this->sendTogether([$call, $call]);
 
-        $this->assertSame([1, 2], $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->orderBy('number')->pluck('number')->all());
-        $this->assertSame(2, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'agreementKey' = ?", [$agreement->key])->count(), 'The new version is announced once, beside the first.');
-        $this->assertOneDone($answers, 'number', 2);
+        $this->assertSame([1, 2], $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->orderBy('number')->pluck('number')->all());
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->count(), 'The new version is announced once.');
+        $this->assertOneDone($answers, 'version', 2);
     }
 
     /**

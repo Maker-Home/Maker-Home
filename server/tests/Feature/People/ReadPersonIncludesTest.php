@@ -13,10 +13,9 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Notifications\Channel;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\IdentityChecks\PersonIdentityChecksInclude;
@@ -24,17 +23,16 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Notifications\PersonMessagesInclude;
 use App\Support\ActedBy;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 use App\Support\RateLimits\RateLimitSettings;
-use App\Support\Refusal;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * A person's read takes `include` (docs/design.md API-25, R577, R578, R579, R602): each include is given
@@ -301,10 +299,10 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
      */
     private function agreements(int $count): void
     {
-        $book = $this->app->make(AgreementBook::class);
+        $book = $this->app->make(TestAgreements::class);
         for ($made = 0; $made < $count; $made++) {
-            $agreement = $this->asSomeone(fn (): Agreement|Refusal => DB::transaction(fn (): Agreement|Refusal => $book->create(new NewAgreement('sample'.bin2hex(random_bytes(5)), 'A sample agreement', 'The text.', false, null))));
-            $this->assertInstanceOf(Agreement::class, $agreement);
+            $agreement = $this->asSomeone(fn (): Document => DB::transaction(fn (): Document => $book->create('A sample agreement', 'The text.', false, null)));
+            $this->assertInstanceOf(Document::class, $agreement);
         }
     }
 

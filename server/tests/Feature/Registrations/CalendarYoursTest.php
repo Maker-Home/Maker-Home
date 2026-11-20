@@ -9,10 +9,8 @@ use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\AgreementChange;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventInput;
 use App\Support\Memberships\MembershipFacts;
@@ -21,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * What the calendar answers about registering (docs/design.md EVT-3, EVT-7, EVT-12; proposals N3 and N5 of
@@ -169,15 +168,15 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $read = fn (Event $of): array => (array) $this->callOperation('GET', '/api/v1/events/'.$of->public_id, headers: $as)->assertStatus(200)->json('yours');
 
         $before = $read($event);
-        $this->assertSame([true, null, ['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 1]], [$before['mayRegister'], $before['missing'], $before['toSign']], 'Not signed holds nothing back, and the waiver is named to sign.');
+        $this->assertSame([true, null, ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], [$before['mayRegister'], $before['missing'], $before['toSign']], 'Not signed holds nothing back, and the waiver is named to sign.');
         $this->register($unsigned, $event, $as)->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();
         $after = $read($event);
-        $this->assertSame(['confirmed', ['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 1]], [$after['registrationState'], $after['toSign']], 'Paid and registered, the waiver is still to sign.');
-        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.');
-        $this->assertSame(2, $read($event)['toSign']['agreementVersionNumber'], 'The version named is the one in effect now.');
+        $this->assertSame(['confirmed', ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], [$after['registrationState'], $after['toSign']], 'Paid and registered, the waiver is still to sign.');
+        $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.');
+        $this->assertSame(2, $read($event)['toSign']['versionNumber'], 'The version named is the one in effect now.');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $other->public_id));
-        $this->assertSame($this->waiver->key, $listed[0]['yours']['toSign']['agreementKey'], 'The list names it as the read does.');
+        $this->assertSame($this->waiver->public_id, $listed[0]['yours']['toSign']['documentId'], 'The list names it as the read does.');
 
         $this->signWaiver($unsigned);
         $this->assertNull($read($event)['toSign'], 'Signed, nothing is named for the event registered for.');
@@ -190,13 +189,13 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->fixture->inGoodStanding(holder: $unsigned);
         [, $as] = $this->signedIn(person: $unsigned);
         $event = $this->membersClass(price: 0, days: 60);
-        $this->app->make(AgreementBook::class)->change($this->waiver, new AgreementChange(setsLifetime: true, signatureLifetimeDays: 30));
+        $this->app->make(TestAgreements::class)->change($this->waiver, $this->waiver->signing_holds_memberships_from !== null, 30);
         $this->signWaiver($unsigned);
         $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign'));
 
         $this->travelTo(CarbonImmutable::now()->addDays(31));
         [, $again] = $this->signedIn(person: $unsigned);
-        $this->assertSame($this->waiver->key, $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->json('yours.toSign.agreementKey'), 'A signature that has run out counts no more.');
+        $this->assertSame($this->waiver->public_id, $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->json('yours.toSign.documentId'), 'A signature that has run out counts no more.');
     }
 
     public function test_from_the_day_everyone_must_sign_again_the_new_version_is_named_to_a_person_who_signed_only_the_earlier_one(): void
@@ -206,13 +205,13 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 0, days: 60);
         $this->signWaiver($person);
         $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
-        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $day);
+        $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.', $day);
         [, $as] = $this->signedIn(person: $person);
         $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'), 'Before the day nothing is named.');
 
         $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         [, $again] = $this->signedIn(person: $person);
-        $this->assertSame(['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 2], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign'));
+        $this->assertSame(['documentId' => $this->waiver->public_id, 'versionNumber' => 2], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign'));
     }
 
     public function test_an_event_that_asks_no_waiver_names_none_to_sign(): void

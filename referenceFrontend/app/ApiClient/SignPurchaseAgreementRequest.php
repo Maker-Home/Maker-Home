@@ -13,14 +13,14 @@ final readonly class SignPurchaseAgreementRequest
      * The fields, as the contract names them.
      *
      * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
-     * @param  string  $agreementKey  The key of the agreement signed, one the purchase's agreements name.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement signed: one the purchase's agreements name.
      * @param  int  $versionNumber  The version read and signed, which is the current one.
      * @param  string  $nameAsSigned  The name of whoever signs, as they typed it.
      * @param  int|Omitted  $attendee  For whom it is signed, as the purchase's agreements number them: 0 for the buyer. Left out, the buyer.
      */
     public function __construct(
         public string $secret,
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
         public string $nameAsSigned,
         public int|Omitted $attendee = Omitted::Field,
@@ -37,7 +37,7 @@ final readonly class SignPurchaseAgreementRequest
     {
         return new self(
             secret: Decode::asString(Decode::field($data, 'secret')),
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
             attendee: array_key_exists('attendee', $data) ? (Decode::asInt($data['attendee'])) : Omitted::Field,
@@ -53,7 +53,7 @@ final readonly class SignPurchaseAgreementRequest
     {
         $fields = [];
         $fields['secret'] = $this->secret;
-        $fields['agreementKey'] = $this->agreementKey;
+        $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['nameAsSigned'] = $this->nameAsSigned;
         if ($this->attendee !== Omitted::Field) {

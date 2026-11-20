@@ -15,8 +15,8 @@ final readonly class PersonAgreement
      * The fields, as the contract names them.
      *
      * @param  string  $personId  The person.
-     * @param  string  $agreementKey  The agreement's key.
-     * @param  string  $name  The agreement's name.
+     * @param  string  $documentId  The document that must be signed, the agreement, by which its versions are read.
+     * @param  string  $title  The title of the version the agreement stands at.
      * @param  int  $currentVersionNumber  The number of the version the person signs now.
      * @param  bool  $current  Whether the person is current in it now.
      * @param  list<AgreementSigner|string>  $stillToSign  Who still signs it before the person is current now: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18. Empty where they are current; for an adult never more than `person`.
@@ -26,8 +26,8 @@ final readonly class PersonAgreement
      */
     public function __construct(
         public string $personId,
-        public string $agreementKey,
-        public string $name,
+        public string $documentId,
+        public string $title,
         public int $currentVersionNumber,
         public bool $current,
         public array $stillToSign,
@@ -47,8 +47,8 @@ final readonly class PersonAgreement
     {
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
-            name: Decode::asString(Decode::field($data, 'name')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
+            title: Decode::asString(Decode::field($data, 'title')),
             currentVersionNumber: Decode::asInt(Decode::field($data, 'currentVersionNumber')),
             current: Decode::asBool(Decode::field($data, 'current')),
             stillToSign: array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'stillToSign'))),
@@ -67,8 +67,8 @@ final readonly class PersonAgreement
     {
         $fields = [];
         $fields['personId'] = $this->personId;
-        $fields['agreementKey'] = $this->agreementKey;
-        $fields['name'] = $this->name;
+        $fields['documentId'] = $this->documentId;
+        $fields['title'] = $this->title;
         $fields['currentVersionNumber'] = $this->currentVersionNumber;
         $fields['current'] = $this->current;
         $fields['stillToSign'] = array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->stillToSign);

@@ -12,8 +12,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
-use App\Support\Agreements\NewAgreement;
+use App\Services\Documents\DocumentBook;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -32,10 +31,12 @@ use Tests\Support\StaticSettings;
  * the gate, a session lock the test holds, then writes and prints its answer on one line.
  *
  * The writes, each with what it is given and what it prints:
- * - `sign` (person, agreement key): the person signs the agreement's current version for themselves, in
- *   a transaction of its own, and it prints the signature's public id, the refusal's code, or `notFound`
- *   where the person was merged away before the signature could be recorded.
- * - `create` (key): makes an agreement with the key, and prints `made`, or the refusal's code.
+ * - `sign` (person, agreement's document id): the person signs the version the agreement stood at when it
+ *   was read, before the gate, for themselves, in a transaction of its own, and it prints the signature's
+ *   public id, the refusal's code, or `notFound` where the person was merged away before the signature
+ *   could be recorded.
+ * - `publish` (agreement's document id): publishes a new version of the agreement, and prints its number.
+ * - `clear` (agreement's document id): clears the agreement's signing, and prints `cleared` or the refusal's code.
  * - `merge` (kept, merged): merges the second person into the first, and prints `merged`, or the
  *   refusal's code.
  */
@@ -77,8 +78,9 @@ final class ConcurrentAgreementWrite
         $app->instance(SettingsReader::class, new StaticSettings($settings));
 
         $act = match ($write) {
-            'sign' => self::signing($app->make(Agreements::class), $app->make(AgreementBook::class), $app->make(ConnectionInterface::class), self::person($values[0]), $values[1]),
-            'create' => self::creating($app->make(AgreementBook::class), $values[0]),
+            'sign' => self::signing($app->make(Agreements::class), $app->make(TestAgreements::class), $app->make(ConnectionInterface::class), self::person($values[0]), $values[1]),
+            'publish' => self::publishing($app->make(TestAgreements::class), $values[0]),
+            'clear' => self::clearing($app->make(DocumentBook::class), $app->make(TestAgreements::class), $values[0]),
             'merge' => self::merging($app->make(PersonMerger::class), self::person($values[0]), self::person($values[1])),
             default => throw new \LogicException("No such write: {$write}."),
         };
@@ -97,17 +99,17 @@ final class ConcurrentAgreementWrite
      * Sign an agreement's current version for a person, as they would themselves.
      *
      * @param  Agreements  $agreements  Records the signature.
-     * @param  AgreementBook  $book  The agreement and its current version.
+     * @param  TestAgreements  $book  The agreement and its current version.
      * @param  ConnectionInterface  $database  The transaction the signature is recorded in.
      * @param  Person  $person  The person, as read before the gate.
-     * @param  string  $key  The agreement's key.
+     * @param  string  $documentId  The agreement's document's id.
      * @return \Closure(): string The write, answering what it prints.
      *
      * @throws \RuntimeException When the agreement is not there.
      */
-    private static function signing(Agreements $agreements, AgreementBook $book, ConnectionInterface $database, Person $person, string $key): \Closure
+    private static function signing(Agreements $agreements, TestAgreements $book, ConnectionInterface $database, Person $person, string $documentId): \Closure
     {
-        $agreement = $book->find($key) ?? throw new \RuntimeException('No such agreement.');
+        $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
         $version = $book->currentVersions([$agreement])[$agreement->id];
 
         return static function () use ($agreements, $database, $person, $version): string {
@@ -122,18 +124,39 @@ final class ConcurrentAgreementWrite
     }
 
     /**
-     * Make an agreement with a key.
+     * Publish a new version of an agreement, as an admin who manages agreements would.
      *
-     * @param  AgreementBook  $book  Makes it.
-     * @param  string  $key  The key.
-     * @return \Closure(): string The write, answering what it prints.
+     * @param  TestAgreements  $book  Publishes it.
+     * @param  string  $documentId  The agreement's document's id.
+     * @return \Closure(): string The write, answering the number it was published as.
+     *
+     * @throws \RuntimeException When the agreement is not there.
      */
-    private static function creating(AgreementBook $book, string $key): \Closure
+    private static function publishing(TestAgreements $book, string $documentId): \Closure
     {
-        return static function () use ($book, $key): string {
-            $made = $book->create(new NewAgreement($key, 'A sample agreement', 'The first text.', false, null));
+        $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
 
-            return $made instanceof Refusal ? $made->code->value : 'made';
+        return static fn (): string => (string) $book->publish($agreement, 'The text published at once.')->number;
+    }
+
+    /**
+     * Clear the signing of an agreement, as an admin who manages agreements would.
+     *
+     * @param  DocumentBook  $documents  Clears it.
+     * @param  TestAgreements  $book  Finds it.
+     * @param  string  $documentId  The agreement's document's id.
+     * @return \Closure(): string The write, answering `cleared` or the refusal's code.
+     *
+     * @throws \RuntimeException When the agreement is not there.
+     */
+    private static function clearing(DocumentBook $documents, TestAgreements $book, string $documentId): \Closure
+    {
+        $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
+
+        return static function () use ($documents, $agreement): string {
+            $cleared = $documents->clearSigning($agreement, null);
+
+            return $cleared instanceof Refusal ? $cleared->code->value : 'cleared';
         };
     }
 

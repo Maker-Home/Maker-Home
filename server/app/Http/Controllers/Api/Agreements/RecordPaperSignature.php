@@ -13,7 +13,7 @@ use App\Http\Resources\Agreements\AgreementSignature;
 use App\Http\Resources\Agreements\PaperSignatures;
 use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\HoldingNames;
@@ -39,7 +39,7 @@ use App\Support\Refusal;
 final readonly class RecordPaperSignature
 {
     /**
-     * @param  AgreementBook  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
      * @param  PersonRecords  $people  The guardian the body names.
      * @param  HoldingNames  $names  Whether the caller may name the guardian.
@@ -47,7 +47,7 @@ final readonly class RecordPaperSignature
      * @param  Minors  $minors  Whether the person is under 18 now, as every agreement's rule reads it.
      */
     public function __construct(
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private PersonRecords $people,
         private HoldingNames $names,
@@ -60,7 +60,7 @@ final readonly class RecordPaperSignature
      *
      * @param  RecordPaperSignatureRequest  $request  The agreement, the version, the day, and each part's name, with the guardian.
      * @param  Person  $personId  The person the path names, whom the signatures are for.
-     * @return PaperSignatures|Refusal A refusal: `unknownReference` naming `agreementKey`,
+     * @return PaperSignatures|Refusal A refusal: `unknownReference` naming `documentId`,
      *                                 `versionNumber` or `guardianPersonId` for one that is not on file,
      *                                 or a guardian whose name the caller may not see; `guardianNeeded`
      *                                 for a parent or guardian's part of a person who was not under 18
@@ -70,9 +70,9 @@ final readonly class RecordPaperSignature
      */
     public function __invoke(RecordPaperSignatureRequest $request, Person $personId): PaperSignatures|Refusal
     {
-        $agreement = $this->book->find($request->agreementKey());
+        $agreement = $this->book->find($request->documentId());
         if ($agreement === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that key.', 'agreementKey names no agreement.', ['agreementKey' => 'No agreement has this key.']);
+            return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
         $version = $this->book->findVersion($agreement, $request->versionNumber());
         if ($version === null) {
@@ -116,6 +116,6 @@ final readonly class RecordPaperSignature
         $people = $this->signatures->peopleNamedBy($recorded);
         $counting = $this->signatures->countingOf($personId, $agreement, $this->days->now());
 
-        return new PaperSignatures(array_map(static fn (AgreementSignatureRecord $signature): AgreementSignature => AgreementSignature::of($signature, $agreement->key, $version->number, $people, isset($counting[$signature->id])), $recorded));
+        return new PaperSignatures(array_map(static fn (AgreementSignatureRecord $signature): AgreementSignature => AgreementSignature::of($signature, $agreement->publicId(), $version->number, $people, isset($counting[$signature->id])), $recorded));
     }
 }

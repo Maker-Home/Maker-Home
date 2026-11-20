@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\Registrations\SignatureRequests;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The include `signatureRequests` of a person's read reads its page in the number of statements it
@@ -45,8 +44,8 @@ final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTe
 
         $agreements = [$this->agreement];
         for ($made = 0; $made < 4; $made++) {
-            $agreement = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('agreement'.bin2hex(random_bytes(5)), 'Agreement '.$made, 'The text.', false, null)));
-            $this->assertInstanceOf(Agreement::class, $agreement);
+            $agreement = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Agreement '.$made, 'The text.', false, null));
+            $this->assertInstanceOf(Document::class, $agreement);
             $agreements[] = $agreement;
         }
         $makers = [$holder];
@@ -68,18 +67,18 @@ final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTe
      * A request made for a person, stored as the press stores one.
      *
      * @param  Person  $person  Whom it is for.
-     * @param  Agreement  $agreement  What it asks.
+     * @param  Document  $agreement  What it asks.
      * @param  Person  $by  Who made it.
      * @param  SignatureRequestDelivery  $delivery  How it reaches them.
      */
-    private function requestFor(Person $person, Agreement $agreement, Person $by, SignatureRequestDelivery $delivery): void
+    private function requestFor(Person $person, Document $agreement, Person $by, SignatureRequestDelivery $delivery): void
     {
         $code = $delivery === SignatureRequestDelivery::Code;
         $address = $code ? null : $this->addressOf($person);
         DB::transaction(static fn (): bool => (new SignatureRequest([
             'event_check_in_id' => null,
             'person_id' => $person->id,
-            'agreement_id' => $agreement->id,
+            'document_id' => $agreement->id,
             'delivery' => $delivery,
             'made_by_person_id' => $by->id,
             'secret_fingerprint' => $code ? SignatureRequests::fingerprint(bin2hex(random_bytes(16))) : null,

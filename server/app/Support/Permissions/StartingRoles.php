@@ -22,7 +22,9 @@ use App\Enums\Catalogue\Permission;
  * records an identity check, the system admin, the board, the membership and employee roles, since the
  * two are one step of bringing a member on (MEM-18); setting how the instructors of a class are paid to
  * the events role and the treasurer (INS-3); deciding a block from registering for missed classes,
- * and excusing a no-show, to the board (EVT-21). The system admin also holds stating a caller's address
+ * and excusing a no-show, to the board (EVT-21). The board holds messages at manage, a starting default an
+ * admin may change: it answers for the organization's legal texts, its lists and its channels, and an agreement
+ * is a document, made and retired as one, so the role that manages agreements writes them whole (CNT-7). The system admin also holds stating a caller's address
  * and the mark of a first-party frontend, passing on sign-ins, which no person uses, so that a system
  * admin can make a frontend's key, and one that signs people in on the frontend's own pages, under the
  * rule that a key never holds more than its maker (PRM-12, API-17, API-13). The system admin carries
@@ -106,7 +108,7 @@ final class StartingRoles
                 Permission::SystemSignInPass,
                 Permission::MembersOrientationPhotoSet,
             ]),
-            self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none', [
+            self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'manage', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
                 Permission::MembersOrientationPhotoSet,

@@ -12,7 +12,6 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\People\NewPerson;
@@ -23,6 +22,7 @@ use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
@@ -49,12 +49,12 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
 
             $made = $this->pressFor($person, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $person->display_name)
                 ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event', null)->assertJsonPath('eventCheckInId', null)->assertJsonPath('delivery', 'code')
-                ->assertJsonPath('agreement.key', $this->agreement->key)->assertJsonPath('agreement.name', 'Membership agreement')->assertJsonPath('createdBy.id', $admin->public_id);
+                ->assertJsonPath('agreement.documentId', $this->agreement->public_id)->assertJsonPath('agreement.title', 'Membership agreement')->assertJsonPath('createdBy.id', $admin->public_id);
             $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'), $name);
             $secret = (string) $made->json('secret');
             $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');
             $stored = $this->storedRequest($made);
-            $this->assertSame([null, $person->id, $this->agreement->id, $admin->id, 'code'], [$stored->event_check_in_id, $stored->person_id, $stored->agreement_id, $stored->made_by_person_id, $stored->delivery->value], $name);
+            $this->assertSame([null, $person->id, $this->agreement->id, $admin->id, 'code'], [$stored->event_check_in_id, $stored->person_id, $stored->document_id, $stored->made_by_person_id, $stored->delivery->value], $name);
             $this->assertNotSame($secret, $stored->secret_fingerprint);
             $this->assertEqualsWithDelta(600, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'Ten minutes.');
         }
@@ -84,7 +84,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->assertSame("{$signed->display_name} has signed this already.", $this->answered($this->pressFor($signed, $as), 409, 'current')->assertJsonPath('error.code', 'alreadySigned')->json('error.message'));
 
         $person = $this->people->withSignIn();
-        $this->answered($this->pressFor($person, $as, ['agreementKey' => 'noSuchAgreement', 'delivery' => 'code']), 422, 'no such agreement')->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.agreementKey', 'No agreement has this key.');
+        $this->answered($this->pressFor($person, $as, ['documentId' => $this->unknownId()->value, 'delivery' => 'code']), 422, 'no such agreement')->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.documentId', 'No agreement has this id.');
         $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');
         $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'address' => 'someone@example.org']), 400, 'a field not declared');
         $this->answered($this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'k-'.$this->unknownId()->value]), 400, 'no agreement');
@@ -266,7 +266,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $made = $this->pressFor($person, $as)->assertStatus(201);
         $hooks = DB::table('hook_outbox')->where('name', HookName::AgreementSigned->value)->count();
 
-        $this->answered($this->signFor($made, ['agreementKey' => $this->waiver->key]), 422, 'another agreement')->assertJsonPath('error.code', 'unknownReference');
+        $this->answered($this->signFor($made, ['documentId' => $this->waiver->public_id]), 422, 'another agreement')->assertJsonPath('error.code', 'unknownReference');
         $signed = $this->signFor($made)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('event', null);
         $this->assertStringContainsString('no-store', (string) $signed->headers->get('Cache-Control'));
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->sole();
@@ -278,7 +278,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
 
         $later = $this->people->withSignIn();
         $old = $this->pressFor($later, $as)->assertStatus(201);
-        $book = $this->app->make(AgreementBook::class);
+        $book = $this->app->make(TestAgreements::class);
         $number = $book->currentVersions([$this->agreement])[$this->agreement->id]->number;
         DB::transaction(fn (): object => $book->publish($this->agreement, 'A newer text.'));
         $this->answered($this->signFor($old, ['versionNumber' => $number]), 409, 'an earlier version')->assertJsonPath('error.code', 'versionNotCurrent');
@@ -321,7 +321,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
      */
     private function signedOnPaper(Person $person): void
     {
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->agreement])[$this->agreement->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id];
         $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Paper, signedAt: CarbonImmutable::now()->toDateTimeImmutable())));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }

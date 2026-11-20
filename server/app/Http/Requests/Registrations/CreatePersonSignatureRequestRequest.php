@@ -17,10 +17,10 @@ use Illuminate\Validation\Rule;
  * for the link an address typed in place of the one on record. Whether the agreement exists is the
  * operation's to answer, with `unknownReference`.
  */
-#[Describes('The key of the agreement the person is asked to sign.', field: 'agreementKey')]
+#[Describes('The id of the document that must be signed, the agreement the person is asked to sign.', field: 'documentId')]
 #[Describes('How the request reaches the person: `code`, shown on the admin\'s screen for them to scan with their own phone; `email`, a link to sign sent to their address.', field: 'delivery')]
 #[Describes('The address to send the link to in place of the one on record, for this one message: it changes nothing on the person\'s record and proves nothing about the address. Left out, the link goes to the address the person\'s messages go to. Taken by `email` alone.', field: 'email')]
-#[Example(['agreementKey' => 'liabilityWaiver', 'delivery' => 'email', 'email' => 'person@example.org'])]
+#[Example(['documentId' => '3vQ8mW2pK7rT1xY5zB9nC4', 'delivery' => 'email', 'email' => 'person@example.org'])]
 final class CreatePersonSignatureRequestRequest extends ApiRequest
 {
     /**
@@ -32,18 +32,18 @@ final class CreatePersonSignatureRequestRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'agreementKey' => ['required', 'string', AgreementFields::KEY_PATTERN],
+            'documentId' => ['required', 'string', AgreementFields::DOCUMENT_ID_PATTERN],
             'delivery' => ['required', 'string', Rule::enum(SignatureRequestDelivery::class)],
             'email' => ['sometimes', 'nullable', 'string', 'email', 'max:254'],
         ];
     }
 
     /**
-     * The key of the agreement to sign.
+     * The id of the document that must be signed, the agreement to sign.
      */
-    public function agreementKey(): string
+    public function documentId(): string
     {
-        return (string) $this->validated('agreementKey');
+        return (string) $this->validated('documentId');
     }
 
     /**

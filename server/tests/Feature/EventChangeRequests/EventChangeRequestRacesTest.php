@@ -100,7 +100,7 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
             $gate = 'test.gate:changeAtOnce-'.bin2hex(random_bytes(4));
 
             [$registered, $asked] = $this->runTogether($gate, [
-                ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
+                ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate),
                 ConcurrentChangeRequestApproval::command('', $teacher->public_id, $gate, 'ask', $event->public_id),
             ]);
 

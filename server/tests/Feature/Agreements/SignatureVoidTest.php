@@ -7,9 +7,9 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
@@ -45,12 +45,12 @@ final class SignatureVoidTest extends AgreementsTestCase
         $this->assertTrue($this->signatures->isCurrent($member, $other, $this->now()), 'A signature given elsewhere still counts.');
 
         $list = $this->callOperation('GET', "/api/v1/people/{$member->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
-        $theirs = collect((array) $list->json('items'))->firstWhere('agreementKey', $waiver->key);
+        $theirs = collect((array) $list->json('items'))->firstWhere('documentId', $waiver->public_id);
         $this->assertIsArray($theirs);
         $this->assertFalse($theirs['current']);
         $this->assertSame([$own->public_id], array_column($theirs['signatures'], 'id'), 'The voided signature is still shown.');
         $this->assertTrue($theirs['signatures'][0]['voided']);
-        $kept = collect((array) $list->json('items'))->firstWhere('agreementKey', $other->key);
+        $kept = collect((array) $list->json('items'))->firstWhere('documentId', $other->public_id);
         $this->assertIsArray($kept);
         $this->assertFalse($kept['signatures'][0]['voided']);
     }
@@ -91,12 +91,12 @@ final class SignatureVoidTest extends AgreementsTestCase
     /**
      * Record a signature of an agreement's current version, given at a place.
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
      * @param  AgreementSigningPlace  $place  Where it was given.
      * @param  ?Person  $guardian  The guardian who signs; null where the person does.
      */
-    private function signAt(Agreement $agreement, Person $person, AgreementSigningPlace $place, ?Person $guardian = null): AgreementSignature
+    private function signAt(Document $agreement, Person $person, AgreementSigningPlace $place, ?Person $guardian = null): AgreementSignature
     {
         $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Typed Name', $place, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);

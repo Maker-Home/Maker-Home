@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -379,7 +379,7 @@ final readonly class CheckIns
             return null;
         }
 
-        return $version instanceof AgreementVersion && $this->checks->notCurrent($version, [$person]) === [];
+        return $version instanceof DocumentVersion && $this->checks->notCurrent($version, [$person]) === [];
     }
 
     /**

@@ -12,7 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\SendSignatureRequestLink;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
@@ -164,7 +164,7 @@ final readonly class SignatureRequestEmails
      * Send the link for a person to sign an agreement at onboarding.
      *
      * @param  Person  $person  The person the path names.
-     * @param  Agreement  $agreement  The agreement to sign.
+     * @param  Document  $agreement  The agreement to sign.
      * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address typed in place of the person's own; null for none.
      * @return SignatureRequest|Refusal|RefusalResponse The request made. A refusal as
@@ -177,7 +177,7 @@ final readonly class SignatureRequestEmails
      *                                                  the migration that keeps whom a link went to is
      *                                                  pending.
      */
-    public function sendToPerson(Person $person, Agreement $agreement, ActedBy $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
+    public function sendToPerson(Person $person, Document $agreement, ActedBy $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
     {
         $notOffered = $this->notOffered();
         if ($notOffered !== null) {
@@ -201,7 +201,7 @@ final readonly class SignatureRequestEmails
             $made = new SignatureRequest([
                 'event_check_in_id' => null,
                 'person_id' => $person->id,
-                'agreement_id' => $agreement->id,
+                'document_id' => $agreement->id,
                 'delivery' => SignatureRequestDelivery::Email,
                 ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
                 'secret_fingerprint' => null,
@@ -225,17 +225,17 @@ final readonly class SignatureRequestEmails
      * past the maker's number. Null within both.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  ActedBy  $by  The maker: an admin, or an integration key.
      * @return Refusal|RefusalResponse|null The refusal `overLimit`, the maker's with `Retry-After`.
      */
-    private function personOverLimit(Person $person, Agreement $agreement, ActedBy $by): Refusal|RefusalResponse|null
+    private function personOverLimit(Person $person, Document $agreement, ActedBy $by): Refusal|RefusalResponse|null
     {
         $now = CarbonImmutable::instance($this->days->now());
         $over = StandardRefusals::overLimit();
         $ofPeople = SignatureRequest::query()->whereNull('event_check_in_id')->where('delivery', SignatureRequestDelivery::Email->value);
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
-        $sent = (clone $ofPeople)->where('person_id', $person->id)->where('agreement_id', $agreement->id)->where('created_at', '>', $now->subSeconds(self::DAY))->count();
+        $sent = (clone $ofPeople)->where('person_id', $person->id)->where('document_id', $agreement->id)->where('created_at', '>', $now->subSeconds(self::DAY))->count();
         if ($sent + 1 > $perPerson) {
             return new Refusal($over->code, "You can't send {$person->display_name} the link again today. Show them the code instead.", 'The person was sent the most signature requests by email for the agreement in 24 hours (signatureRequestEmailsPerPerson).');
         }

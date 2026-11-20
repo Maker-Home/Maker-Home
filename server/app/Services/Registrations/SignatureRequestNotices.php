@@ -9,9 +9,10 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Enums\Registrations\SignatureRequestStatus;
-use App\Models\Agreements\Agreement;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
+use App\Services\Agreements\AgreementDocuments;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -49,6 +50,7 @@ final readonly class SignatureRequestNotices
      * @param  SignatureRequestLinks  $links  Makes the link.
      * @param  RegistrationChecks  $checks  The waiver the class asks.
      * @param  RegistrationNotices  $registrationNotices  The class's facts, as every notice of a registration says them.
+     * @param  AgreementDocuments  $agreements  The title an agreement stands at.
      */
     public function __construct(
         private Notifier $notifier,
@@ -56,6 +58,7 @@ final readonly class SignatureRequestNotices
         private SignatureRequestLinks $links,
         private RegistrationChecks $checks,
         private RegistrationNotices $registrationNotices,
+        private AgreementDocuments $agreements,
     ) {}
 
     /**
@@ -113,13 +116,14 @@ final readonly class SignatureRequestNotices
         }
         $event = $request->isForPerson() ? null : $this->requests->eventOf($request);
         if ($event === null) {
-            $agreement = Agreement::query()->whereKey($request->agreement_id)->firstOrFail();
+            $agreement = Document::query()->whereKey($request->document_id)->firstOrFail();
+            $title = $this->agreements->currentVersions([$agreement])[$agreement->id]->title;
         } else {
             $version = $this->checks->waiverVersion($event);
-            if (! $version instanceof AgreementVersion) {
+            if (! $version instanceof DocumentVersion) {
                 return false;
             }
-            $agreement = Agreement::query()->whereKey($version->agreement_id)->firstOrFail();
+            $title = $version->title;
         }
         $recipient = Recipient::address($request->sent_to_address);
         if ($request->sent_to_person_id !== null) {
@@ -134,12 +138,12 @@ final readonly class SignatureRequestNotices
             return false;
         }
         if ($event === null) {
-            $this->notifier->send(self::PERSON_REQUESTED, new NotificationTarget($recipient, ['agreement' => $agreement->name], ['link' => $link]), self::PERSON_REQUESTED.'.'.$request->public_id);
+            $this->notifier->send(self::PERSON_REQUESTED, new NotificationTarget($recipient, ['agreement' => $title], ['link' => $link]), self::PERSON_REQUESTED.'.'.$request->public_id);
 
             return true;
         }
         $facts = $this->registrationNotices->eventFacts($event);
-        $parameters = ['agreement' => $agreement->name, 'event' => $facts['event'], 'when' => $facts['when']];
+        $parameters = ['agreement' => $title, 'event' => $facts['event'], 'when' => $facts['when']];
         $this->notifier->send(self::REQUESTED, new NotificationTarget($recipient, $parameters, ['link' => $link]), self::REQUESTED.'.'.$request->public_id);
 
         return true;

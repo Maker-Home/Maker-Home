@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the agreements tag (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8): the
- * agreements and their versions, which anyone may read, made, changed and given a new version by an admin
- * who manages them; where a person stands in each; a signature, by the person, on a screen handed over
+ * The operations of the agreements tag (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7):
+ * an agreement is a document that must be signed, made, read and given a new version through the
+ * documents' operations; here, where a person stands in each; a signature, by the person, on a screen handed over
  * to them, or by a guardian for a child; and a signature on paper, recorded by an admin with its scan.
  * Loaded under /api/v1 in the api group.
  */
@@ -15,12 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Controllers\Api\Agreements\ChangeAgreement;
-use App\Http\Controllers\Api\Agreements\CreateAgreement;
-use App\Http\Controllers\Api\Agreements\ListAgreements;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
-use App\Http\Controllers\Api\Agreements\PublishAgreementVersion;
-use App\Http\Controllers\Api\Agreements\ReadAgreementVersion;
 use App\Http\Controllers\Api\Agreements\ReadSignatureScan;
 use App\Http\Controllers\Api\Agreements\RecordPaperSignature;
 use App\Http\Controllers\Api\Agreements\SetSignatureScan;
@@ -34,41 +29,6 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/agreements', [ListAgreements::class, '__invoke'])->middleware([
-    CheckPermission::public(),
-    RateLimit::using(RateLimitClass::PublicReading),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::none(),
-]);
-Route::post('/agreements', [CreateAgreement::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersAgreementManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AgreementKeyTaken),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-]);
-Route::patch('/agreements/{agreementKey}', [ChangeAgreement::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersAgreementManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::post('/agreements/{agreementKey}/versions', [PublishAgreementVersion::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersAgreementManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-]);
-Route::get('/agreements/{agreementKey}/versions/{agreementVersionNumber}', [ReadAgreementVersion::class, '__invoke'])->middleware([
-    CheckPermission::public(),
-    RateLimit::using(RateLimitClass::PublicReading),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::none(),
-]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/agreements', [ListPersonAgreements::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersAgreementView),

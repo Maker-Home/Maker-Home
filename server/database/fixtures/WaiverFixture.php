@@ -6,13 +6,12 @@ namespace Database\Fixtures;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Settings\StoredSettings;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -28,7 +27,8 @@ final readonly class WaiverFixture
 {
     /**
      * @param  ConnectionInterface  $database  The transaction each is made in.
-     * @param  AgreementBook  $agreements  Makes the waiver, and reads its current version.
+     * @param  AgreementDocuments  $agreements  Reads the waiver's current version.
+     * @param  AgreementFixture  $made  Makes the waiver.
      * @param  AgreementSignatures  $signatures  Records the signatures.
      * @param  RegistrationChecks  $checks  Which agreement is named as the waiver.
      * @param  SettingFixture  $settings  Names a waiver where none is named.
@@ -36,7 +36,8 @@ final readonly class WaiverFixture
      */
     public function __construct(
         private ConnectionInterface $database,
-        private AgreementBook $agreements,
+        private AgreementDocuments $agreements,
+        private AgreementFixture $made,
         private AgreementSignatures $signatures,
         private RegistrationChecks $checks,
         private SettingFixture $settings,
@@ -44,29 +45,29 @@ final readonly class WaiverFixture
     ) {}
 
     /**
-     * A waiver of its own, with a key no other has.
+     * A waiver of its own.
      *
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for one that never runs out.
      *
      * @throws \LogicException When it is refused.
      */
-    public function waiver(?int $signatureLifetimeDays = null): Agreement
+    public function waiver(?int $signatureLifetimeDays = null): Document
     {
-        return self::accepted($this->database->transaction(fn (): Agreement|Refusal => $this->agreements->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', "A sample waiver.\nYou take part at your own risk.", false, $signatureLifetimeDays))));
+        return $this->database->transaction(fn (): Document => $this->made->make('Liability waiver', "A sample waiver.\nYou take part at your own risk.", false, $signatureLifetimeDays));
     }
 
     /**
      * Sign the current version of a waiver for a person: by themselves, and by a guardian of theirs where one
      * is given, which a person under 18 needs both of (AGR-8).
      *
-     * @param  Agreement  $waiver  The waiver.
+     * @param  Document  $waiver  The waiver.
      * @param  Person  $person  Whom it is for.
      * @param  ?Person  $guardian  The guardian on record who signs too; null for none.
      * @param  bool  $own  Whether the person signs too; false for the guardian's part alone.
      *
      * @throws \LogicException When a signature is refused.
      */
-    public function sign(Agreement $waiver, Person $person, ?Person $guardian = null, bool $own = true): void
+    public function sign(Document $waiver, Person $person, ?Person $guardian = null, bool $own = true): void
     {
         $this->database->transaction(function () use ($waiver, $person, $guardian, $own): void {
             $version = $this->agreements->currentVersions([$waiver])[$waiver->id];
@@ -87,12 +88,12 @@ final readonly class WaiverFixture
      *
      * @throws \LogicException When a signature is refused.
      */
-    public function current(Person ...$people): Agreement
+    public function current(Person ...$people): Document
     {
         $waiver = $this->checks->waiverAgreement();
         if ($waiver === null) {
             $waiver = $this->waiver();
-            $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->key);
+            $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
             if ($this->reader instanceof StoredSettings) {
                 $this->reader->refresh();
             }

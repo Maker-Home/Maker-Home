@@ -15,7 +15,7 @@ use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Items\Item;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Documents\DocumentBook;
 use App\Services\Items\IncludedUnits;
 use App\Services\Items\ItemPictures;
@@ -29,8 +29,9 @@ use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
+use App\Services\Settings\SettingsStore;
+use App\Services\Settings\StoredSettings;
 use App\Support\ActedBy;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
 use App\Support\Documents\DocumentWriting;
@@ -45,8 +46,10 @@ use App\Support\People\NewProfileField;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AgreementFixture;
 
 /**
  * The last chapter of the sample set: the rest of what an admin keeps. Three donations anyone may give to:
@@ -89,7 +92,6 @@ final readonly class RestSamples implements SampleChapter
     /**
      * @param  Items  $items  The services.
      * @param  ItemUnits  $units  Their units.
-     * @param  AgreementBook  $agreements  The agreements.
      * @param  ProfileFields  $fields  The profile fields.
      * @param  DocumentBook  $documents  The documents.
      * @param  DiscountCodes  $codes  The discount codes.
@@ -105,11 +107,18 @@ final readonly class RestSamples implements SampleChapter
      * @param  IncludedUnits  $included  Which member has room for an included tote.
      * @param  RecurringItemReader  $reader  Whether anyone holds an included tote already.
      * @param  IncludedSourceSamples  $sources  The units included with a role and with a certification.
+     * @param  AgreementDocuments  $agreements  The version each agreement stands at.
+     * @param  SampleAgreements  $sampleAgreements  Finds or makes the two agreements.
+     * @param  AgreementFixture  $agreementFixture  Publishes the waiver's second version.
+     * @param  SettingsStore  $settingsStore  Names the waiver where no waiver is named.
      */
     public function __construct(
         private Items $items,
         private ItemUnits $units,
-        private AgreementBook $agreements,
+        private AgreementDocuments $agreements,
+        private SampleAgreements $sampleAgreements,
+        private AgreementFixture $agreementFixture,
+        private SettingsStore $settingsStore,
         private ProfileFields $fields,
         private DocumentBook $documents,
         private DiscountCodes $codes,
@@ -201,11 +210,11 @@ final readonly class RestSamples implements SampleChapter
                 });
             }
         }
-        $waiver = $context->agreements['liabilityWaiver'] ?? null;
+        $waiver = $context->agreements[SampleAgreements::WAIVER] ?? null;
         if ($waiver !== null && $this->agreements->currentVersions([$waiver])[$waiver->id]->number === 1) {
             $at = CarbonImmutable::instance($context->now)->subMonthsNoOverflow(3)->toDateTimeImmutable();
             $actions[] = new SampleAction($at > $context->at(0.1) ? $at : $context->at(0.1), $this->key(), function () use ($context, $waiver): int {
-                $this->agreements->publish($waiver, (string) SampleSetWords::AGREEMENTS['liabilityWaiver'][2]);
+                $this->agreementFixture->publish($waiver, (string) SampleSetWords::AGREEMENTS['liabilityWaiver'][2]);
                 foreach (SampleRoster::of($context->size) as $sample) {
                     $person = $context->people[$sample->number] ?? null;
                     if ($person === null || ! isset($context->newPeople[$sample->number]) || (! $sample->isCovered() && ! $sample->takesClass) || ($sample->age < 18 && $sample->guardian === null)) {
@@ -432,20 +441,28 @@ final readonly class RestSamples implements SampleChapter
     }
 
     /**
-     * The two agreements, each found by its key.
+     * The two agreements, each found by its title and its first text, and the waiver named as the one events ask
+     * where the organization's settings are the set's to fill and none is named, so an admin's own choice stands.
      *
      * @param  SampleContext  $context  The load.
+     *
+     * @throws \LogicException When an agreement or the setting refuses its sample value.
      */
     private function agreementsMade(SampleContext $context): int
     {
         $made = 0;
-        foreach (SampleSetWords::AGREEMENTS as $key => [$name, $text]) {
-            $agreement = $this->agreements->find($key);
-            if ($agreement === null) {
-                $agreement = self::accepted($this->agreements->create(new NewAgreement($key, $name, $text, false, null)));
-                $made++;
-            }
+        foreach (array_keys(SampleSetWords::AGREEMENTS) as $key) {
+            [$agreement, $new] = $this->sampleAgreements->found($key);
+            $made += $new ? 1 : 0;
             $context->agreements[$key] = $agreement;
+        }
+        $declaration = $this->settingsStore->declared(RegistrationSettings::WAIVER_AGREEMENT);
+        if ($context->size->setsOrganization && $declaration !== null && ! $this->settingsStore->view($declaration)->isSet) {
+            self::accepted($this->settingsStore->set($declaration, $context->agreements[SampleAgreements::WAIVER]->public_id));
+            if ($this->settings instanceof StoredSettings) {
+                $this->settings->refresh();
+            }
+            $made++;
         }
 
         return $made;

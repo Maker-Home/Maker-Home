@@ -12,14 +12,14 @@ final readonly class SignSignatureRequestAgreementRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $agreementKey  The key of the agreement signed, the one the request asks.
+     * @param  string  $documentId  The id of the document that must be signed, the agreement signed: the one the request asks.
      * @param  int  $versionNumber  The version read and signed, which is the current one.
      * @param  string  $nameAsSigned  The name of whoever signs, as they typed it.
      * @param  string|Omitted  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for.
      * @param  AgreementSigner|Omitted  $signer  Whose part is signed: `person`, the person the request is for, or `guardian`, a parent or guardian of a person under 18, in the name typed, matched against nobody on record. Required where the person is under 18, refused signerNeeded when left out; only `person` is taken for anyone else, and left out it is `person`. The request's stillToSign lists the parts still to sign.
      */
     public function __construct(
-        public string $agreementKey,
+        public string $documentId,
         public int $versionNumber,
         public string $nameAsSigned,
         #[\SensitiveParameter] public string|Omitted $secret = Omitted::Field,
@@ -36,7 +36,7 @@ final readonly class SignSignatureRequestAgreementRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
+            documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
             secret: array_key_exists('secret', $data) ? (Decode::asString($data['secret'])) : Omitted::Field,
@@ -52,7 +52,7 @@ final readonly class SignSignatureRequestAgreementRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['agreementKey'] = $this->agreementKey;
+        $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['nameAsSigned'] = $this->nameAsSigned;
         if ($this->secret !== Omitted::Field) {

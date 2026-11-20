@@ -10,12 +10,12 @@ use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 
 /**
@@ -141,8 +141,8 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
      */
     private function signByToken(string $id, array $token, string $name = 'Sample Signer', ?string $signer = null): TestResponse
     {
-        $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
-        $body = ['agreementKey' => $this->waiver->key, 'versionNumber' => $version->number, 'nameAsSigned' => $name, ...($signer === null ? [] : ['signer' => $signer])];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $body = ['documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => $name, ...($signer === null ? [] : ['signer' => $signer])];
 
         return $this->callOperation('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
     }

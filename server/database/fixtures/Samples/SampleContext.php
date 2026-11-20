@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -63,7 +63,7 @@ final class SampleContext
     /** @var list<Person> The people with a record and no membership who register for events, in the set's order. */
     public array $registrants = [];
 
-    /** @var array<string, Agreement> The agreements, by their keys. */
+    /** @var array<string, Document> The agreements, by their keys. */
     public array $agreements = [];
 
     /** The organization's time zone, once the first chapter has set it. */

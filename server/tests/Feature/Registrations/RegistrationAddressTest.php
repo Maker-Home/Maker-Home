@@ -88,7 +88,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $secret = (string) $known->json('secret');
         $version = (int) $known->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'agreementKey' => $this->waiver->key, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
         }
         $this->pay($id, $secret);
         $purchase = $this->purchase($id);

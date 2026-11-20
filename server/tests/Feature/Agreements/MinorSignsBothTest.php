@@ -8,8 +8,8 @@ use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipFacts;
@@ -110,7 +110,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $asMinor] = $this->signedIn(person: $minor);
         [$adult, $asAdult] = $this->signedIn();
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
 
         $this->callOperation('POST', $this->signPath($minor), $body, $asGuardian)->assertStatus(201)->assertJsonPath('signer', 'guardian');
         $this->callOperation('POST', $this->signPath($minor), $body, $asGuardian)->assertStatus(409)
@@ -135,7 +135,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $asMinor] = $this->signedIn(person: $minor);
         [$adult, $asAdult] = $this->signedIn();
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
         foreach ([[$minor, $asGuardian], [$minor, $asMinor], [$adult, $asAdult]] as [$for, $as]) {
             $this->callOperation('POST', $this->signPath($for), $body, $as)->assertStatus(201);
         }
@@ -161,7 +161,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $this->assertTrue($guardianships->remove($former, $minor));
         [, $asOther] = $this->signedIn(person: $other);
 
-        $this->callOperation('POST', $this->signPath($minor), ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $asOther)->assertStatus(409)
+        $this->callOperation('POST', $this->signPath($minor), ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'], $asOther)->assertStatus(409)
             ->assertJsonPath('error.code', 'alreadySigned')->assertJsonPath('error.message', 'A parent or guardian has signed this already.');
     }
 
@@ -194,10 +194,10 @@ final class MinorSignsBothTest extends AgreementsTestCase
      * Whether a person is current in an agreement now, and who still signs it for them.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @return array{bool, list<AgreementSigner>}
      */
-    private function partsOf(Person $person, Agreement $agreement): array
+    private function partsOf(Person $person, Document $agreement): array
     {
         $state = $this->signatures->statesOf($person, [$agreement], $this->now())[0];
         $this->assertSame($state->current, $this->signatures->isCurrent($person, $agreement, $this->now()));
@@ -210,15 +210,15 @@ final class MinorSignsBothTest extends AgreementsTestCase
      * as their list of agreements gives it to a caller.
      *
      * @param  Person  $person  The person.
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  array<string, string>  $as  The caller's headers.
      * @return array{stillToSign: list<string>, signers: list<string>}
      */
-    private function listed(Person $person, Agreement $agreement, array $as): array
+    private function listed(Person $person, Document $agreement, array $as): array
     {
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
-        $mine = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
+        $mine = collect((array) $list->json('items'))->firstWhere('documentId', $agreement->public_id);
         $this->assertIsArray($mine);
 
         $signers = [];

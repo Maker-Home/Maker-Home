@@ -7,7 +7,7 @@ namespace App\Services\Agreements;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Hooks\HookAnnouncement;
@@ -30,14 +30,14 @@ final readonly class SignAgainDueAsked
 
     /**
      * @param  PersonRecords  $people  Finds the person.
-     * @param  AgreementBook  $book  Finds the agreement and its current version.
+     * @param  AgreementDocuments  $book  Finds the agreement and its current version.
      * @param  AgreementSignatures  $signatures  Whether the person is still asked, and by which day.
      * @param  MembershipDays  $days  The time now.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private PersonRecords $people,
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
         private SettingsReader $settings,
@@ -47,20 +47,20 @@ final readonly class SignAgainDueAsked
      * Whom the hook still asks, or null where nobody is asked by its day now.
      *
      * @param  HookAnnouncement  $hook  The hook.
-     * @return ?array{person: Person, agreement: Agreement, signAgainBy: string, currentNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>} The day in words.
+     * @return ?array{person: Person, agreement: Document, title: string, signAgainBy: string, currentNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>} The title the agreement stands at, and the day in words.
      *
      * @throws \LogicException When the hook names no person, agreement or day.
      */
     public function of(HookAnnouncement $hook): ?array
     {
         $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so its notices have nobody to tell.");
-        $key = $hook->facts['agreementKey'] ?? null;
+        $documentId = $hook->ids['documentId'] ?? null;
         $day = $hook->facts['signAgainBy'] ?? null;
-        if (! is_string($key) || ! is_string($day)) {
+        if (! is_string($documentId) || ! is_string($day)) {
             throw new \LogicException("The hook {$hook->name->value} names no agreement or no day.");
         }
         $person = $this->people->find($personId);
-        $agreement = $this->book->find($key);
+        $agreement = $this->book->find($documentId);
         if ($person === null || $agreement === null) {
             return null;
         }
@@ -69,11 +69,14 @@ final readonly class SignAgainDueAsked
             return null;
         }
 
+        $current = $this->book->currentVersions([$agreement])[$agreement->id];
+
         return [
             'person' => $person,
             'agreement' => $agreement,
+            'title' => $current->title,
             'signAgainBy' => self::day($day),
-            'currentNumber' => $this->book->currentVersions([$agreement])[$agreement->id]->number,
+            'currentNumber' => $current->number,
             'under18' => $asked['under18'],
             'toSignAgain' => $asked['toSignAgain'],
         ];

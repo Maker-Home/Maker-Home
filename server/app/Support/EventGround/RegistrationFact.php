@@ -31,7 +31,7 @@ final readonly class RegistrationFact
      * @param  ?RegistrationState  $state  Where that registration stands; null for none.
      * @param  bool  $mayRegister  Whether registering now would pass every check before the payment.
      * @param  ?Refusal  $whyNot  What registering would answer now where they may not; null where they may, or hold a registration.
-     * @param  ?string  $agreementKey  The key of the agreement the event asks that they have still to sign; null for none.
+     * @param  ?string  $documentId  The id of the document that must be signed, the agreement the event asks, that they have still to sign; null for none.
      * @param  ?int  $agreementVersionNumber  The number of that agreement's current version, which is the one signed; null for none.
      * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats they bought for the event is open with its charge not settled.
@@ -48,7 +48,7 @@ final readonly class RegistrationFact
         public ?RegistrationState $state,
         public bool $mayRegister,
         public ?Refusal $whyNot,
-        public ?string $agreementKey = null,
+        public ?string $documentId = null,
         public ?int $agreementVersionNumber = null,
         public bool $mayCancel = false,
         public bool $paymentUnderWay = false,
@@ -70,7 +70,7 @@ final readonly class RegistrationFact
         if ($registrationId === null && ($restsOn !== [] || $heldUp !== [] || $fullRefundUntil !== null || $noShow !== null)) {
             throw new \InvalidArgumentException('Only a registration held rests on another, has another rest on it, has a full refund, or is a no-show.');
         }
-        if (($agreementKey === null) !== ($agreementVersionNumber === null)) {
+        if (($documentId === null) !== ($agreementVersionNumber === null)) {
             throw new \InvalidArgumentException('An agreement to sign is named with its version.');
         }
     }

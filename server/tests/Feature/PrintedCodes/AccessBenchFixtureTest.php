@@ -24,7 +24,7 @@ use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
-use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleAgreements;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
@@ -56,7 +56,7 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         // The class reads its settings from its own, which name no waiver, and a load signs every registration
         // under the waiver: with none, the set's past classes are left with nobody signed up, and a later load
         // of the run, which makes only what is missing, cannot take their attendance.
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id);
     }
 
     public function test_loading_the_samples_twice_makes_the_set_once_and_says_what_there_is_each_time(): void

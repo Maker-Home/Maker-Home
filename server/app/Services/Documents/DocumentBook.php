@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Contracts\Documents\DocumentLocks;
+use App\Contracts\HookAnnouncer;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
+use App\Models\Documents\DocumentVersionFile;
+use App\Services\Agreements\AgreementDocuments;
+use App\Services\Audit\AuditReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -78,6 +85,11 @@ final readonly class DocumentBook
      * @param  DocumentSigningColumns  $signing  Whether a document keeps whether it must be signed yet.
      * @param  MembershipDays  $days  Today, in the organization's days, from which a document holds memberships.
      * @param  DocumentLocks  $locks  The lock every change to a document takes, which asks the caller again.
+     * @param  HookAnnouncer  $hooks  Announces a version of an agreement published.
+     * @param  AgreementDocuments  $agreements  Whether an agreement is signed, or asked, still.
+     * @param  RefusedPermissions  $refused  Counts a caller refused a document's versions.
+     * @param  AfterTransactions  $after  Counts it once the operation's transaction has ended, so the count stands.
+     * @param  AuditReader  $trail  Whether a document was ever for a set of people.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -91,6 +103,11 @@ final readonly class DocumentBook
         private DocumentSigningColumns $signing,
         private MembershipDays $days,
         private DocumentLocks $locks,
+        private HookAnnouncer $hooks,
+        private AgreementDocuments $agreements,
+        private RefusedPermissions $refused,
+        private AfterTransactions $after,
+        private AuditReader $trail,
     ) {}
 
     /**
@@ -129,7 +146,10 @@ final readonly class DocumentBook
     /**
      * Publish a new text of a document: the next version, holding the title and the body given and the
      * document's files as they stand, under the person who wrote it. A text that is the current one again
-     * writes nothing.
+     * writes nothing. A version of a document that must be signed is announced as `agreement.versionPublished`
+     * once it commits, with its day to sign again by (AGR-1, AGR-3). It is written under the lock on the
+     * document that shuts out every signer, so no signature of the version that was current is recorded
+     * after it took effect.
      *
      * @param  Document  $document  The document.
      * @param  DocumentWriting  $writing  The whole text.
@@ -166,7 +186,12 @@ final readonly class DocumentBook
                 return $current;
             }
 
-            return $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current), $signAgainBy);
+            $version = $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current), $signAgainBy);
+            if ($locked->mustBeSigned()) {
+                $this->hooks->announce(HookName::AgreementVersionPublished, ['documentId' => $locked->public_id, 'versionNumber' => $version->number, 'signAgainBy' => $signAgainBy]);
+            }
+
+            return $version;
         });
     }
 
@@ -225,13 +250,16 @@ final readonly class DocumentBook
 
     /**
      * Retire a document: its files are removed, as a version of their own where it held any, and it is shown
-     * to nobody but the admins who manage documents. A document retired already is left as it is.
+     * to nobody but the admins who manage documents. A document retired already is left as it is. An agreement
+     * is retired only once nothing asks it: it holds no membership, and events do not ask it as the waiver;
+     * retired, it asks nobody to sign, and every version and signature of it is kept.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  ActedBy  $by  Who retires it: a person, an integration key, or the system.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not write
-     *                          the document as it now stands.
+     *                          the document as it now stands; a refusal with code `documentInUse` for an
+     *                          agreement that holds memberships or that events ask as the waiver.
      */
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
@@ -241,6 +269,10 @@ final readonly class DocumentBook
                 return $locked;
             }
             if ($locked->retired_at === null) {
+                $inUse = $locked->mustBeSigned() ? $this->agreements->refusalToRetire($locked) : null;
+                if ($inUse !== null) {
+                    return $inUse;
+                }
                 if ($this->files->removeAllOf($locked) > 0) {
                     $this->versions->next($locked, $by, []);
                 }
@@ -274,7 +306,7 @@ final readonly class DocumentBook
      *                          naming `fromVersion` for signing turned on with no version named,
      *                          `documentChangedSince` for a version the document has moved past,
      *                          `documentNotSignable` for a document for fewer than everyone or one that holds
-     *                          files, or `unavailable` while the migration that keeps signing is pending.
+     *                          files, now or at any version before, or `unavailable` while the migration that keeps signing is pending.
      */
     public function setSigning(Document $document, bool $holdsMemberships, ?int $signatureLifetimeDays, ?int $fromVersion, ?Caller $caller): Document|Refusal
     {
@@ -303,6 +335,9 @@ final readonly class DocumentBook
             if ($this->files->of($locked) !== []) {
                 return self::notSignable('A document with files can\'t be signed. Remove its files first.', 'The document holds files; a document that must be signed holds none.');
             }
+            if (! $locked->mustBeSigned() && $this->hadFewerReadersOrFiles($locked)) {
+                return self::notSignable('This document was once for fewer people or held files, and every version of an agreement can be read by anyone. Make a new document for the agreement.', 'A version of the document was written while it was for a set of people, or held files; every version of a document that must be signed is public.');
+            }
             $locked->signing = true;
             if (! $holdsMemberships) {
                 $locked->signing_holds_memberships_from = null;
@@ -321,13 +356,15 @@ final readonly class DocumentBook
 
     /**
      * Make a document one that need not be signed, clearing its terms, under the document's lock, through its own
-     * audit path. A document that need not be signed, as every document is while the migration that keeps
+     * audit path. Once anyone has signed it, a voided signature among them, it stays one that must be signed,
+     * so no signature comes to stand under a text written after it. A document that need not be signed, as every document is while the migration that keeps
      * signing is pending, is left as it stands.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not clear it
-     *                          now; a refusal with code `documentRetired` for a retired document.
+     *                          now; a refusal with code `documentRetired` for a retired document, or
+     *                          `documentHasSignatures` for one that anyone has signed.
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {
@@ -338,6 +375,9 @@ final readonly class DocumentBook
             }
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
+            }
+            if ($locked->mustBeSigned() && $this->agreements->hasSignatures($locked)) {
+                return new Refusal(RefusalCode::DocumentHasSignatures, 'People have signed it, so it stays an agreement. Delete it instead to stop offering it.', 'A signature names a version of the document, a voided one among them, so signing is not cleared: retire it instead.');
             }
             if ($locked->mustBeSigned()) {
                 $locked->fill(['signing' => false, 'signing_holds_memberships_from' => null, 'signing_lifetime_days' => null]);
@@ -439,6 +479,30 @@ final readonly class DocumentBook
 
         /** @var ListPage<DocumentVersion>|Refusal */
         return $this->pager->page($query, $request);
+    }
+
+    /**
+     * Why the caller may not read a document's versions, or null where they may (CNT-4, AGR-1): every version
+     * of a document that must be signed is read by anyone, with no credential or any, since it is what people
+     * sign; the versions of any other document are read by a caller who reads every document
+     * ({@see readsEvery()}). Anyone else is refused `permissionMissing` naming the permission to read every
+     * document, and the refusal is counted against a caller who is someone.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Document  $document  The document.
+     */
+    public function refusalToReadVersions(Caller $caller, Document $document): ?Refusal
+    {
+        if ($document->mustBeSigned() || $this->readsEvery($caller)) {
+            return null;
+        }
+        if ($caller->logName() !== 'nobody') {
+            $this->after->run(function () use ($caller): void {
+                $this->refused->refusedPermission($caller->logName());
+            });
+        }
+
+        return StandardRefusals::permissionMissing(Permission::MessagesDocumentViewAll);
     }
 
     /**
@@ -659,6 +723,24 @@ final readonly class DocumentBook
     private static function changedSince(int $current): Refusal
     {
         return new Refusal(RefusalCode::DocumentChangedSince, 'This document was changed since you opened it. Open it again, then make your change there.', "The change names a version the document has moved past; it stands at version {$current}.", ['fromVersion' => 'The document has moved past this version.']);
+    }
+
+    /**
+     * Whether any version of a document, the current one included, was written while the document was for a set
+     * of people, or held files: every version of a document that must be signed is read by anyone, so signing
+     * is never turned on over a text once kept from them. Who a document was for is read from the trail, under
+     * every type it has named the document and its versions by; files from the versions' own record of them.
+     *
+     * @param  Document  $document  The document, locked.
+     */
+    private function hadFewerReadersOrFiles(Document $document): bool
+    {
+        $versions = DocumentVersion::query()->where('document_id', $document->id)->pluck('public_id', 'id')->all();
+        if (DocumentVersionFile::query()->whereIn('document_version_id', array_keys($versions))->exists()) {
+            return true;
+        }
+
+        return $this->trail->everHeld(['document', 'documentVersion', 'page', 'pageVersion'], [$document->public_id, ...array_values($versions)], 'audienceSet');
     }
 
     /**

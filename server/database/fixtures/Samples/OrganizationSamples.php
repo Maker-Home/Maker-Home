@@ -7,23 +7,18 @@ namespace Database\Fixtures\Samples;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\SampleAdminFixture;
 
 /**
  * The first chapter of the sample set: the organization itself. Its name, its time zone and its
- * currency, the two lines of the public pages where the server declares their settings, and which of its
- * agreements is the waiver an event asks, so a person can register on a development site, each set
+ * currency and the lines of the public pages where the server declares their settings, each set
  * only where no value is stored, so an admin's own choice stands. The small set a test run loads leaves
  * them as they are, since every test of the run shares them. It finds the sample admin too, who acts
  * in the chapters after it, making them where they are not there yet ({@see SampleAdminFixture}).
  */
 final readonly class OrganizationSamples implements SampleChapter
 {
-    /** The key of the set's agreement that is the waiver an event asks, one of {@see SampleSetWords::AGREEMENTS}. */
-    public const string WAIVER = 'liabilityWaiver';
-
     /**
      * @param  SettingsStore  $settings  Writes the settings.
      * @param  StoredSettings  $stored  The snapshot of the settings, read afresh once they are set.
@@ -87,7 +82,6 @@ final readonly class OrganizationSamples implements SampleChapter
             SystemSettings::ORGANIZATION_POSTAL_ADDRESS => SampleSetWords::POSTAL_ADDRESS,
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => SampleSetWords::REASONS_TO_JOIN,
             SystemSettings::ORGANIZATION_ABOUT_TEACHING => SampleSetWords::ABOUT_TEACHING,
-            RegistrationSettings::WAIVER_AGREEMENT => self::WAIVER,
         ];
         $set = 0;
         foreach ($values as $name => $value) {

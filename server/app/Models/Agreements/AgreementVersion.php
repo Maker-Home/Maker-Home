@@ -9,8 +9,8 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\WritesMoments;
-use App\Services\Agreements\AgreementBook;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,9 +18,11 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One numbered version of an agreement, with its exact text, the moment it took effect, and the day by
- * which everyone must sign it again where its publisher required that (docs/design.md AGR-1, AGR-3). It is never edited once published: a change of wording is a new version, and the newest is the
- * current one. Written only through {@see AgreementBook}.
+ * A version of an agreement as it was kept before agreements became documents that must be signed
+ * (docs/design.md CNT-7, OPS-11): a row of the old table `agreement_versions`, which the migration that
+ * moves them into the documents reads and its cleanup drops. It is kept only because committed migrations
+ * call it, and nothing outside `database/migrations` uses it; a test fails a use from anywhere else. A
+ * version of an agreement now is a {@see DocumentVersion}.
  *
  * @property int $id
  * @property string $public_id

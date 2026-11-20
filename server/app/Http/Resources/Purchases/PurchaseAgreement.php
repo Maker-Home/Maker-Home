@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Purchases;
 
+use App\Support\PublicId;
 use App\Support\Purchases\PurchaseAgreementState;
 
 /**
@@ -13,9 +14,9 @@ use App\Support\Purchases\PurchaseAgreementState;
 final readonly class PurchaseAgreement
 {
     /**
-     * @param  string  $agreementKey  The agreement's key, which readAgreementVersion reads it by.
+     * @param  PublicId  $documentId  The document that must be signed, the agreement, whose version readDocumentVersion reads.
      * @param  int  $versionNumber  The version to read and sign.
-     * @param  string  $name  The agreement's name.
+     * @param  string  $title  The title of the version to read and sign.
      * @param  int  $attendee  For whom: 0 for the buyer, then each other person in the order they were given.
      * @param  bool  $required  Whether the purchase is paid or completed only once it is signed.
      * @param  bool  $signed  Whether it is signed: with the purchase, or on the record of a buyer on record.
@@ -23,9 +24,9 @@ final readonly class PurchaseAgreement
      *                               parent or guardian on record signs it and the purchase takes no signature for it.
      */
     public function __construct(
-        public string $agreementKey,
+        public PublicId $documentId,
         public int $versionNumber,
-        public string $name,
+        public string $title,
         public int $attendee,
         public bool $required,
         public bool $signed,
@@ -36,9 +37,16 @@ final readonly class PurchaseAgreement
      * The answer for an agreement's state.
      *
      * @param  PurchaseAgreementState  $state  The state.
+     *
+     * @throws \LogicException When the document's id is not a public id, which no stored id is not.
      */
     public static function of(PurchaseAgreementState $state): self
     {
-        return new self($state->agreementKey, $state->versionNumber, $state->name, $state->attendee, $state->required, $state->signed, $state->guardianSigns);
+        $documentId = PublicId::fromText($state->documentId);
+        if (! $documentId instanceof PublicId) {
+            throw new \LogicException('A stored id is a public id.');
+        }
+
+        return new self($documentId, $state->versionNumber, $state->title, $state->attendee, $state->required, $state->signed, $state->guardianSigns);
     }
 }

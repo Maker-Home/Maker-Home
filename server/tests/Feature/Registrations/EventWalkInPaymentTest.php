@@ -208,7 +208,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
 
         $person = $this->people->withSignIn();
         $read = $this->callOperation('GET', $path, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => ['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 1]], $read->json('yours'), 'A full class is lifted, and the waiver is still to sign.');
+        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], $read->json('yours'), 'A full class is lifted, and the waiver is still to sign.');
 
         $member = $this->member();
         $this->registerWith($member, $event, $code)->assertStatus(201);

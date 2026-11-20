@@ -15,6 +15,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Audit\AuditPathViolation;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Database\Events\QueryExecuted;
@@ -58,13 +59,13 @@ final class PaperSignatureTest extends AgreementsTestCase
         $days = $this->app->make(MembershipDays::class);
         $lastWeek = $days->dayOf($this->now()->modify('-7 days'));
 
-        $response = $this->callOperation('POST', $this->paperPath($person), ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $lastWeek, 'nameAsSigned' => 'Paper Signer'], $as);
+        $response = $this->callOperation('POST', $this->paperPath($person), ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $lastWeek, 'nameAsSigned' => 'Paper Signer'], $as);
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['items'], array_keys((array) $response->json()));
         $this->assertCount(1, (array) $response->json('items'), 'An adult\'s paper is their own signature alone.');
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json('items.0')));
+        $this->assertSame(['id', 'personId', 'documentId', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json('items.0')));
         $response->assertJsonPath('items.0.personId', $person->public_id)->assertJsonPath('items.0.versionNumber', 1)->assertJsonPath('items.0.place', 'paper')->assertJsonPath('items.0.nameAsSigned', 'Paper Signer')->assertJsonPath('items.0.guardianPersonId', null)->assertJsonPath('items.0.signer', 'person');
         $signatureId = (string) $response->json('items.0.id');
         $signature = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->sole();
@@ -74,9 +75,9 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(['created', 'recordPaperSignature', $admin->public_id], [$entry->action, $entry->operation_id, $entry->actor_person_id], 'Who recorded it, and when, is in the trail.');
         $this->assertTrue($this->signatures->isCurrent($person, $agreement, $this->now()));
 
-        $this->callOperation('POST', $this->paperPath($person), ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $days->today(), 'nameAsSigned' => 'Paper Signer'], $as)
+        $this->callOperation('POST', $this->paperPath($person), ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $days->today(), 'nameAsSigned' => 'Paper Signer'], $as)
             ->assertStatus(201)->assertJsonPath('items.0.versionNumber', 1);
-        $this->callOperation('POST', $this->paperPath($person), ['agreementKey' => $agreement->key, 'versionNumber' => 2, 'signedOn' => $lastWeek, 'nameAsSigned' => 'Paper Signer'], $as)
+        $this->callOperation('POST', $this->paperPath($person), ['documentId' => $agreement->public_id, 'versionNumber' => 2, 'signedOn' => $lastWeek, 'nameAsSigned' => 'Paper Signer'], $as)
             ->assertStatus(201)->assertJsonPath('items.0.versionNumber', 2);
         $this->assertSame(3, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->where('place', 'paper')->count(), 'Any version is taken for any day up to today: the paper is the evidence.');
     }
@@ -87,7 +88,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $person = $this->people->person();
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         $days = $this->app->make(MembershipDays::class);
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Paper Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Paper Signer'];
 
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'signedOn' => $days->dayOf($this->now()->modify('+1 day'))], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signedOn']]]);
@@ -106,9 +107,9 @@ final class PaperSignatureTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         [, $asViewer] = $this->signedIn([Permission::MembersAgreementView]);
         $today = $this->app->make(MembershipDays::class)->today();
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'];
 
-        $this->callOperation('POST', $this->paperPath($person), [...$body, 'agreementKey' => 'noSuchAgreement'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', $this->paperPath($person), [...$body, 'documentId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'versionNumber' => 7], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'place' => 'portal'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'nameAsSigned' => ' '], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['nameAsSigned']]]);
@@ -125,7 +126,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $person = $this->people->person();
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         $headers = [...$as, 'Idempotency-Key' => 'paper-'.$this->unknownId()->value];
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
 
         $first = $this->callOperation('POST', $this->paperPath($person), $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', $this->paperPath($person), $body, $headers)->assertStatus(201);
@@ -152,6 +153,8 @@ final class PaperSignatureTest extends AgreementsTestCase
 
         $this->putScan($signatureId, self::PDF.random_bytes(100), $as)->assertStatus(409)->assertJsonPath('error.code', 'scanNotTaken');
         $this->assertSame($file->id, $this->scanFile($signatureId)->id, 'The scan kept first stays, and no second is kept.');
+        $this->assertThrows(fn (): ?bool => DB::transaction(fn (): ?bool => $this->scanFile($signatureId)->delete()), AuditPathViolation::class);
+        $this->assertSame($file->id, $this->scanFile($signatureId)->id, 'A scan is never removed.');
 
         foreach ([$as, $asThemselves] as $reader) {
             $read = $this->callOperation('GET', $this->scanPath($signatureId), headers: $reader)->assertStatus(200);
@@ -249,7 +252,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     private function paperSignature(Person $person, array $as): string
     {
         $agreement = $this->agreement();
-        $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
 
         return (string) $this->callOperation('POST', $this->paperPath($person), $body, $as)->assertStatus(201)->json('items.0.id');
     }

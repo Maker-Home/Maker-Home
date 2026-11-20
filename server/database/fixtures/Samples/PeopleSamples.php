@@ -13,12 +13,12 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\SignInAddressOutcome;
-use App\Models\Agreements\Agreement;
+use App\Models\Documents\Document;
 use App\Models\Files\StoredFile;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Directory\DirectoryListings;
 use App\Services\Notifications\NotificationPreferenceBook;
@@ -84,7 +84,7 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  PrintedCodes  $codes  The printed codes.
      * @param  NotificationCatalogue  $notices  The notifications a person chooses for.
      * @param  NotificationPreferenceBook  $preferences  Their choices.
-     * @param  AgreementBook  $agreements  The current version of each agreement.
+     * @param  AgreementDocuments  $agreements  The current version of each agreement.
      * @param  AgreementSignatures  $signatures  Records the signatures.
      * @param  SampleAdminFixture  $sampleAdmins  Makes the second sample sign-in.
      * @param  SignInAccounts  $accounts  Whether the second sample sign-in is there already.
@@ -107,7 +107,7 @@ final readonly class PeopleSamples implements SampleChapter
         private PrintedCodes $codes,
         private NotificationCatalogue $notices,
         private NotificationPreferenceBook $preferences,
-        private AgreementBook $agreements,
+        private AgreementDocuments $agreements,
         private AgreementSignatures $signatures,
         private SampleAdminFixture $sampleAdmins,
         private SignInAccounts $accounts,
@@ -387,7 +387,7 @@ final readonly class PeopleSamples implements SampleChapter
         }
         foreach ($keys as $key) {
             $agreement = $context->agreements[$key] ?? null;
-            if ($agreement instanceof Agreement) {
+            if ($agreement instanceof Document) {
                 $this->signNow($agreement, $person, $guardian);
             }
         }
@@ -397,11 +397,11 @@ final readonly class PeopleSamples implements SampleChapter
      * Sign the current version of an agreement for oneself, or for a young person both as their guardian
      * and as themselves, so they read as signed (AGR-8).
      *
-     * @param  Agreement  $agreement  The agreement.
+     * @param  Document  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
      * @param  ?Person  $guardian  The guardian who signs beside a young person; null for an adult alone.
      */
-    public function signNow(Agreement $agreement, Person $person, ?Person $guardian): void
+    public function signNow(Document $agreement, Person $person, ?Person $guardian): void
     {
         $version = $this->agreements->currentVersions([$agreement])[$agreement->id];
         if ($guardian !== null) {

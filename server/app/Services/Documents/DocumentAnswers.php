@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Http\Resources\Documents\DocumentAudience;
 use App\Http\Resources\Documents\DocumentFile;
@@ -58,7 +59,7 @@ final readonly class DocumentAnswers
         $audience = $this->versions->audienceOf($document, $current);
         $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
 
-        return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files);
+        return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files, $current->body_format);
     }
 
     /**
@@ -98,8 +99,9 @@ final readonly class DocumentAnswers
      * @param  bool  $mayChange  Whether the caller may change the document, retired or not.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
+     * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn; null for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -115,6 +117,7 @@ final readonly class DocumentAnswers
             new DocumentYours($mayChange && ! $retired),
             $audienceInUse,
             $body,
+            $bodyFormat,
             $files,
         );
     }
@@ -155,6 +158,7 @@ final readonly class DocumentAnswers
                 $version->number,
                 $version->title,
                 $version->body,
+                $version->body_format,
                 $files,
                 $maker === null ? null : self::publicId($maker),
                 $version->made_by_integration_key_id === null ? null : ($keyIds[$version->made_by_integration_key_id] ?? null),

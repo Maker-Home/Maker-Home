@@ -32,8 +32,8 @@ final class MinorWaiverCheckInRacesTest extends SignatureRequestsTestCase
         $now = CarbonImmutable::now()->format('U.u');
 
         $answers = $this->runTogether($gate, [
-            ConcurrentPartSigning::command($minor->public_id, null, $this->waiver->key, $now, $gate),
-            ConcurrentPartSigning::command($minor->public_id, $guardian->public_id, $this->waiver->key, $now, $gate),
+            ConcurrentPartSigning::command($minor->public_id, null, $this->waiver->public_id, $now, $gate),
+            ConcurrentPartSigning::command($minor->public_id, $guardian->public_id, $this->waiver->public_id, $now, $gate),
         ]);
 
         sort($answers);

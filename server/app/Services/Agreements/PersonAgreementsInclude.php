@@ -28,20 +28,21 @@ use App\Support\Refusal;
 final readonly class PersonAgreementsInclude implements RecordInclude
 {
     /**
-     * @param  AgreementBook  $book  The agreements.
+     * @param  AgreementDocuments  $book  The agreements.
      * @param  AgreementSignatures  $signatures  Where the person stands in each.
      * @param  MembershipDays  $days  The time now.
      * @param  SignatureScans  $scans  Which signatures have their scan kept.
      */
     public function __construct(
-        private AgreementBook $book,
+        private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
         private SignatureScans $scans,
     ) {}
 
     /**
-     * One page of where the person stands in each agreement, by the agreements' keys.
+     * One page of where the person stands in each agreement, by the title each stands at: every agreement
+     * not retired, and each retired one the person has a signature of.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -49,7 +50,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      */
     public function page(Person $person, PageRequest $page): PersonAgreementList|Refusal
     {
-        $agreements = $this->book->page($page);
+        $agreements = $this->book->pageFor($person, $page);
         if ($agreements instanceof Refusal) {
             return $agreements;
         }
@@ -64,9 +65,9 @@ final readonly class PersonAgreementsInclude implements RecordInclude
         foreach ($states as $state) {
             $signatures = [];
             foreach ($state->signatures as $signature) {
-                $signatures[] = AgreementSignature::of($signature, $state->agreement->key, $state->versionNumbers[$signature->agreement_version_id], $people, isset($state->counting[$signature->id]), isset($state->voided[$signature->id]), isset($scanned[$signature->id]));
+                $signatures[] = AgreementSignature::of($signature, $state->agreement->publicId(), $state->versionNumbers[$signature->document_version_id], $people, isset($state->counting[$signature->id]), isset($state->voided[$signature->id]), isset($scanned[$signature->id]));
             }
-            $items[] = new PersonAgreement($person->publicId(), $state->agreement->key, $state->agreement->name, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $signatures);
+            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $signatures);
         }
 
         return new PersonAgreementList($items, $agreements->nextCursor);
@@ -112,7 +113,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
 
     /**
      * The statements that read the page, which do not grow with the number of agreements or signatures:
-     * the agreements, their current versions, the person's signatures, the versions they signed, the
+     * the agreements that must be signed, their current versions, the person's signatures, the versions they signed, the
      * people the signatures name, and which signatures have their scan kept.
      */
     #[\Override]

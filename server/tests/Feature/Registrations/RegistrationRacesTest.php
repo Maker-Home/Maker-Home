@@ -49,8 +49,8 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $gate = 'test.gate:registration-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
-            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
+            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate),
+            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate),
         ]);
 
         $sorted = $answers;
@@ -71,8 +71,8 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $gate = 'test.gate:registrationTwice-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
-            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
+            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate),
+            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate),
         ]);
 
         $sorted = $answers;
@@ -98,8 +98,8 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $gate = 'test.gate:guests-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, 1),
-            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, 1),
+            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, 1),
+            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, 1),
         ]);
 
         $sorted = $answers;
@@ -119,8 +119,8 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $hookId = $this->unknownId()->value;
 
         $answers = $this->runTogether($gate, [
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, $this->queue),
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, $this->queue),
         ]);
 
         $this->assertSame(['done', 'done'], $answers);
@@ -147,8 +147,8 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $audited = DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count();
 
         $answers = $this->runTogether($gate, [
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, $this->queue),
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, $this->queue),
         ]);
 
         $this->assertSame(['done', 'done'], $answers);

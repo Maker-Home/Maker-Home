@@ -56,13 +56,13 @@ final readonly class GuardiansOfSignAgainDue implements NotificationReceivers
             return [];
         }
         $child = $asked['person'];
-        $link = $this->asked->link(self::CHILD_PATH.$child->public_id.'/agreements/'.$asked['agreement']->key.'/versions/'.$asked['currentNumber']);
+        $link = $this->asked->link(self::CHILD_PATH.$child->public_id.'/agreements/'.$asked['agreement']->public_id.'/versions/'.$asked['currentNumber']);
         $targets = [];
         foreach ($this->guardianships->guardiansOf($child) as $guardian) {
             $targets[] = new NotificationTarget(Recipient::person($guardian), [
                 ...$this->values->of($guardian, $hook),
                 self::CHILD => $child->display_name,
-                SignerOfSignAgainDue::AGREEMENT => $asked['agreement']->name,
+                SignerOfSignAgainDue::AGREEMENT => $asked['title'],
                 SignerOfSignAgainDue::SIGN_AGAIN_BY => $asked['signAgainBy'],
                 SignerOfSignAgainDue::SIGN_LINK => $link,
             ]);

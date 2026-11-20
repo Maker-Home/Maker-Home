@@ -10,17 +10,15 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Agreements\AgreementVersion;
 use App\Models\Checkouts\Checkout;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Services\Agreements\AgreementBook;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\PurchaseDetailsStore;
 use App\Services\Purchases\Purchases;
-use App\Support\Agreements\NewAgreement;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\Refusal;
@@ -28,6 +26,7 @@ use Database\Fixtures\PurchaseFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Seams\FakeCheckoutGuard;
 
 /**
@@ -71,23 +70,23 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->type->agreements = [[$version, 0, true]];
         $started = $this->purchases->made([1000]);
 
-        $this->read($started)->assertJsonPath('agreements.0.agreementKey', $agreement->key)->assertJsonPath('agreements.0.signed', false)->assertJsonPath('agreements.0.required', true);
-        $this->startCheckout($started)->assertStatus(422)->assertJsonPath('error.code', 'agreementNeeded')->assertJsonPath('error.fields.'.$agreement->key, 'This agreement is to be read and signed first.');
-        $this->sign($started, $agreement->key, $version->number + 1)->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
+        $this->read($started)->assertJsonPath('agreements.0.documentId', $agreement->public_id)->assertJsonPath('agreements.0.signed', false)->assertJsonPath('agreements.0.required', true);
+        $this->startCheckout($started)->assertStatus(422)->assertJsonPath('error.code', 'agreementNeeded')->assertJsonPath('error.fields.'.$agreement->public_id, 'This agreement is to be read and signed first.');
+        $this->sign($started, $agreement->public_id, $version->number + 1)->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
         $this->sign($started, 'noSuchAgreement', 1)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->freezeSecond();
         $signedAt = now()->toImmutable();
-        $this->sign($started, $agreement->key, $version->number)->assertStatus(200)->assertJsonPath('agreements.0.signed', true);
+        $this->sign($started, $agreement->public_id, $version->number)->assertStatus(200)->assertJsonPath('agreements.0.signed', true);
 
         $this->travel(5)->minutes();
-        $newer = DB::transaction(fn (): AgreementVersion => $this->app->make(AgreementBook::class)->publish($agreement, 'A newer text.'));
+        $newer = DB::transaction(fn (): DocumentVersion => $this->app->make(TestAgreements::class)->publish($agreement, 'A newer text.'));
         $this->pay($started);
 
         $purchase = $this->stand($started);
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($purchase));
         $signature = $this->stored(AgreementSignature::class)->where('person_id', $purchase->buyer_person_id)->sole();
-        $this->assertSame($version->id, $signature->agreement_version_id, 'The version signed is recorded, though a newer one was published since.');
-        $this->assertNotSame($newer->id, $signature->agreement_version_id);
+        $this->assertSame($version->id, $signature->document_version_id, 'The version signed is recorded, though a newer one was published since.');
+        $this->assertNotSame($newer->id, $signature->document_version_id);
         $this->assertSame($signedAt->getTimestamp(), $signature->signed_at->getTimestamp(), 'It is recorded at the moment it was signed.');
         $this->assertSame(AgreementSigningPlace::Registering, $signature->place);
     }
@@ -220,13 +219,13 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     /**
      * A new agreement of the test's own, with its first version.
      *
-     * @return array{0: Agreement, 1: AgreementVersion}
+     * @return array{0: Document, 1: DocumentVersion}
      */
     private function agreement(): array
     {
-        $book = $this->app->make(AgreementBook::class);
-        $made = DB::transaction(fn (): Agreement|Refusal => $book->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The first text.', false, null)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $book = $this->app->make(TestAgreements::class);
+        $made = DB::transaction(fn (): Document => $book->create('Liability waiver', 'The first text.', false, null));
+        $this->assertInstanceOf(Document::class, $made);
 
         return [$made, $book->currentVersions([$made])[$made->id]];
     }
@@ -241,6 +240,6 @@ final class PurchaseOperationsTest extends PurchasesTestCase
      */
     private function sign(StartedPurchase $started, string $key, int $number): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/agreementSignatures', ['secret' => $started->secret, 'agreementKey' => $key, 'versionNumber' => $number, 'nameAsSigned' => 'Sample Buyer']);
+        return $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/agreementSignatures', ['secret' => $started->secret, 'documentId' => $key, 'versionNumber' => $number, 'nameAsSigned' => 'Sample Buyer']);
     }
 }

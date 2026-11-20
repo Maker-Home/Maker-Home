@@ -64,7 +64,7 @@ final class AgreementActivityTest extends AgreementsTestCase
         $response->assertStatus(200);
         $this->assertSame([$voided->public_id, $own->public_id, $byGuardian->public_id], $response->json('items.*.recordId'));
         $this->assertSame(['signed', 'signed', 'signed'], $response->json('items.*.what'));
-        $facts = ['agreementKey' => $agreement->key, 'agreement' => $agreement->name, 'version' => '1', 'signer' => 'person', 'place' => 'portal'];
+        $facts = ['documentId' => $agreement->public_id, 'agreement' => $this->currentOf($agreement)->title, 'version' => '1', 'signer' => 'person', 'place' => 'portal'];
         $this->assertSame([...$facts, 'voided' => 'true'], $response->json('items.0.facts'));
         $this->assertSame($facts, $response->json('items.1.facts'));
         $this->assertSame([...$facts, 'signer' => 'guardian'], $response->json('items.2.facts'));

@@ -47,7 +47,7 @@ final readonly class SignPurchaseAgreement
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $signed = $this->purchases->sign($purchaseId, $request->agreementKey(), $request->versionNumber(), $request->nameAsSigned(), $request->attendee());
+        $signed = $this->purchases->sign($purchaseId, $request->documentId(), $request->versionNumber(), $request->nameAsSigned(), $request->attendee());
 
         return $signed instanceof Refusal ? $signed : PurchaseAnswer::of($signed);
     }

@@ -8,18 +8,16 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Http\Requests\People\ChangePersonRequest;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
-use App\Support\Agreements\NewAgreement;
 use App\Support\People\NewPerson;
-use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * A signature request made at onboarding for a person under 18, and for a person whose age is not on
@@ -83,8 +81,8 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
 
     public function test_one_request_takes_a_guardians_part_once_and_a_later_request_takes_a_renewal(): void
     {
-        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('agreement'.bin2hex(random_bytes(5)), 'Waiver', 'The waiver text.', false, 365)));
-        $this->assertInstanceOf(Agreement::class, $made);
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Waiver', 'The waiver text.', false, 365));
+        $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
         ['as' => $as] = $this->onboarding();
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());

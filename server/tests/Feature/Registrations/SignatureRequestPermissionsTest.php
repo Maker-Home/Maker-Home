@@ -38,7 +38,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
 
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name)
-            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.key', $this->waiver->key)->assertJsonPath('agreement.name', 'Liability waiver');
+            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.documentId', $this->waiver->public_id)->assertJsonPath('agreement.title', 'Liability waiver');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
         $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');

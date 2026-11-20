@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Contracts\People\PersonMerger;
-use App\Models\Agreements\Agreement;
+use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
-use App\Models\Agreements\AgreementVersion;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\People\PersonMerge;
@@ -23,10 +24,10 @@ use Tests\Support\Audit\AuditedModelCensus;
 final class AgreementsCensusTest extends AgreementsTestCase
 {
     /** The part's records. */
-    private const array MODELS = [Agreement::class, AgreementVersion::class, AgreementSignature::class, AgreementSignatureVoid::class];
+    private const array MODELS = [Document::class, DocumentVersion::class, AgreementSignature::class, AgreementSignatureVoid::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['agreements', 'agreement_versions', 'agreement_signatures', 'agreement_signature_voids'];
+    private const array TABLES = ['documents', 'document_versions', 'agreement_signatures', 'agreement_signature_voids', 'signature_requests'];
 
     public function test_every_agreements_model_declares_every_column_and_reference(): void
     {
@@ -50,7 +51,11 @@ final class AgreementsCensusTest extends AgreementsTestCase
         $signature = $this->sign($agreement, $this->people->person());
         $version = $this->currentOf($agreement);
 
-        foreach ([[$version, 'text', 'Other words.'], [$signature, 'name_as_signed', 'Another Name'], [$signature, 'person_id', $this->people->person()->id]] as [$record, $column, $value]) {
+        $void = new AgreementSignatureVoid(['agreement_signature_id' => $signature->id, 'reason' => AgreementSignatureVoidReason::MergedRecord]);
+        DB::transaction(static fn (): bool => $void->save());
+        $version = $this->stored(DocumentVersion::class)->whereKey($version->id)->firstOrFail();
+
+        foreach ([[$version, 'body', 'Other words.'], [$version, 'body_format', 'plain'], [$signature, 'name_as_signed', 'Another Name'], [$signature, 'person_id', $this->people->person()->id], [$void, 'agreement_signature_id', $this->sign($agreement, $this->people->person())->id]] as [$record, $column, $value]) {
             $record->setAttribute($column, $value);
             try {
                 DB::transaction(static fn (): bool => $record->save());
@@ -58,7 +63,7 @@ final class AgreementsCensusTest extends AgreementsTestCase
             } catch (AuditPathViolation) {
             }
         }
-        foreach ([$version, $signature] as $record) {
+        foreach ([$version, $signature, $void] as $record) {
             try {
                 DB::transaction(static fn (): ?bool => $record->delete());
                 $this->fail('A delete was let through.');
@@ -66,7 +71,8 @@ final class AgreementsCensusTest extends AgreementsTestCase
             }
         }
 
-        $this->assertSame('The first text.', $this->stored(AgreementVersion::class)->whereKey($version->id)->value('text'));
+        $this->assertSame('The first text.', $this->stored(DocumentVersion::class)->whereKey($version->id)->value('body'));
+        $this->assertSame(1, $this->stored(AgreementSignatureVoid::class)->whereKey($void->id)->count());
         $this->assertSame('Signed Name', $this->stored(AgreementSignature::class)->whereKey($signature->id)->value('name_as_signed'));
     }
 

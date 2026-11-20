@@ -6,9 +6,9 @@ namespace Tests\Feature\Registrations;
 
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Agreements\AgreementBook;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentPersonSignatureRequestEmail;
 use Tests\Support\Registrations\ConcurrentSignatureRequestSigning;
@@ -31,12 +31,12 @@ final class PersonSignatureRequestRacesTest extends PersonSignatureRequestsTestC
     {
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $request = $this->storedRequest($this->pressFor($person, $as)->assertStatus(201));
-        $number = $this->app->make(AgreementBook::class)->currentVersions([$this->agreement])[$this->agreement->id]->number;
+        $number = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id]->number;
         $gate = 'test.gate:personSignatureRequest-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->agreement->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->agreement->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->agreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->agreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
         sort($answers);
@@ -52,8 +52,8 @@ final class PersonSignatureRequestRacesTest extends PersonSignatureRequestsTestC
         $now = CarbonImmutable::now()->format('U.u');
 
         $answers = $this->runTogether($gate, [
-            ConcurrentPersonSignatureRequestEmail::command($first->public_id, $admin->public_id, $this->agreement->key, 1, $now, $gate),
-            ConcurrentPersonSignatureRequestEmail::command($second->public_id, $admin->public_id, $this->agreement->key, 1, $now, $gate),
+            ConcurrentPersonSignatureRequestEmail::command($first->public_id, $admin->public_id, $this->agreement->public_id, 1, $now, $gate),
+            ConcurrentPersonSignatureRequestEmail::command($second->public_id, $admin->public_id, $this->agreement->public_id, 1, $now, $gate),
         ]);
 
         sort($answers);

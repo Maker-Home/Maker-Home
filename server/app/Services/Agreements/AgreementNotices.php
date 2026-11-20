@@ -38,7 +38,7 @@ final class AgreementNotices
         ...NoticeValues::SAMPLES,
         SignerOfSignAgainDue::AGREEMENT => 'Sample agreement',
         SignerOfSignAgainDue::SIGN_AGAIN_BY => 'the day to sign it by',
-        SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/agreements/sampleAgreement/versions/2',
+        SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2',
     ];
 
     /**
@@ -76,7 +76,7 @@ final class AgreementNotices
                 everywhere: false,
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Please sign the new version of {agreement} for {child} by {signAgainBy}', $guardian), Wording::short($guardian)],
-                samples: [...self::SAMPLES, GuardiansOfSignAgainDue::CHILD => 'Sample Child', SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/profile/children/sampleChild/agreements/sampleAgreement/versions/2'],
+                samples: [...self::SAMPLES, GuardiansOfSignAgainDue::CHILD => 'Sample Child', SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2'],
                 typedParameters: [...NoticeValues::TYPED, GuardiansOfSignAgainDue::CHILD => 'the person you are on record for'],
             ),
             new NotificationEntry(
