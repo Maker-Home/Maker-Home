@@ -11,11 +11,14 @@ use App\ApiClient\HardwareType;
 
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
- * the types of credential it reads, its location, its status, when it was last seen, its version and its screen, in plain words. Every word is worked out
+ * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version and its screen, in plain words. Every word is worked out
  * from what the API answered, and decides nothing.
  */
 final readonly class HardwareWords
 {
+    /** How a time of day reads, as "6:04 PM". */
+    private const string TIME = 'g:i A';
+
     /**
      * A type in words.
      *
@@ -111,6 +114,18 @@ final readonly class HardwareWords
             HardwareState::Retired => 'Deleted',
             default => Words::of($hardware->state),
         };
+    }
+
+    /**
+     * The tool session a piece's key opened, in words: "In use until 6:04 PM", by when it ends, in the
+     * organization's time zone; null where none is open (docs/design.md ACC-9).
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function session(Hardware $hardware, \DateTimeZone $zone): ?string
+    {
+        return $hardware->session === null ? null : 'In use until '.$hardware->session->endsAt->setTimezone($zone)->format(self::TIME);
     }
 
     /**

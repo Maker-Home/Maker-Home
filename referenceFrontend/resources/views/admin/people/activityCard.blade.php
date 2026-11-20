@@ -11,6 +11,7 @@
     is the part personActivity, which the types' links and Older redraw in place, the address following;
     with script off each is a plain link.
 --}}
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\People\ShowPersonActivity')
 @use('App\Support\Admin\ActivityWords')
 @use('App\Support\Api\ShownRefusal')
@@ -51,7 +52,7 @@
                         <li class="list-group-item" data-testid="activityLine">
                             <div class="small text-secondary"><x-moment :at="$line->at" /></div>
                             <div>
-                                {{ ActivityWords::sentence($line) }}
+                                {{ ActivityWords::sentence($line, $moments->zone()) }}
                                 @if ($link !== null)
                                     <a class="ms-1" href="{{ route($link['route'], $link['parameters']) }}" data-testid="activityLink">{{ $link['label'] }}</a>
                                 @endif

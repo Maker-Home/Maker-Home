@@ -1,7 +1,7 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
-    server worked out, with a dot and when it was last seen ($now is the moment seen from); its version,
+    server worked out, with a dot, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its version,
     the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
     with its title where the reference reader knows the name and when it ends, and a sentence that it
     lets nobody in until it ends.
@@ -64,6 +64,10 @@
                             <td data-testid="hardwareStatus">
                                 <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
                                 {{ HardwareWords::status($piece) }}
+                                @php($session = HardwareWords::session($piece, $moments->zone()))
+                                @if ($session !== null)
+                                    <div data-testid="hardwareSession">{{ $session }}</div>
+                                @endif
                                 @if (! $piece->inService)
                                     <div data-testid="hardwareOutOfService"><span class="badge bg-danger-lt">Out of service</span> {{ $piece->outOfServiceReason }}</div>
                                 @endif

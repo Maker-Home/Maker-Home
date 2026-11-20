@@ -20,13 +20,13 @@ final class ActivityWordsTest extends TestCase
         $line = new PersonActivityLine('"rcd57ecd4dd2f552bb51dfda1d1034fb7"', 'session', 'started', new \DateTimeImmutable, 'RecordRecordRecordRec1', [], null, null);
 
         $this->assertSame('Other', ActivityWords::type('session'));
-        $this->assertSame('Other: something this page cannot describe yet.', ActivityWords::sentence($line));
+        $this->assertSame('Other: something this page cannot describe yet.', ActivityWords::sentence($line, new \DateTimeZone('UTC')));
     }
 
     public function test_a_scan_naming_no_tool_or_area_never_shows_its_place(): void
     {
         $line = new PersonActivityLine('"r737122abf589a6eb0b378bb68b2b0ab9"', 'scan', 'allowed', new \DateTimeImmutable, 'RecordRecordRecordRec1', [], 'AreaAreaAreaAreaArea01', null);
 
-        $this->assertSame('Let in at a reader.', ActivityWords::sentence($line));
+        $this->assertSame('Let in at a reader.', ActivityWords::sentence($line, new \DateTimeZone('UTC')));
     }
 }

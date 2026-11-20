@@ -9,7 +9,10 @@
     hardware here where $mayAddHardware says they may not add hardware, Edit where $mayManage says they may
     not manage it, and Take out of service, or Return to service for a mark of its own, where $mayMark says
     they may not mark it, and an area's Delete where $mayManage says they may not manage it, or with $retireWords where they may
-    not move what is inside it. $now is the moment each piece's last seen is counted from. The Requires card is
+    not move what is inside it. $now is the moment each piece's last seen is counted from. A tool's Facts
+    say In use or Free after its status and how its sessions run, each piece of the Hardware card says
+    until when the session its key holds open runs, and under that card stands the Sessions card
+    (admin.places.sessionsCard, from $sessions), ACC-9. The Requires card is
     admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's.
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
@@ -25,6 +28,7 @@
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\LocationChoice')
 @use('App\Support\Admin\PlaceWords')
+@use('App\Support\Admin\ToolSessionWords')
 @php
     $routes = PlaceWords::routes($place->type);
     $tools = $place->type === HardwareLocationType::Tool;
@@ -82,6 +86,9 @@
                 @endif
                 <dt class="col-5">Status</dt>
                 <dd class="col-7" data-testid="placeStatus">@include('admin.places.status', ['place' => $place, 'long' => true])</dd>
+                @if ($tools && $place->sessionMode !== null && $place->sessionSeconds !== null)
+                    <dt class="col-5">Session</dt><dd class="col-7" data-testid="placeSession">{{ ToolSessionWords::setting($place->sessionMode, $place->sessionSeconds) }}</dd>
+                @endif
             </dl>
         </x-card>
         @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $mayManage])
@@ -130,6 +137,10 @@
                             <td>{{ HardwareWords::type($piece->type) }}</td>
                             <td>
                                 {{ HardwareWords::status($piece) }}
+                                @php($session = HardwareWords::session($piece, $moments->zone()))
+                                @if ($session !== null)
+                                    <div data-testid="hardwareSession">{{ $session }}</div>
+                                @endif
                                 @if ($lastSeen !== null)
                                     <div class="form-hint">{{ $lastSeen }}</div>
                                 @endif
@@ -147,5 +158,8 @@
                 </div>
             @endif
         </x-card>
+        @if ($tools)
+            @include('admin.places.sessionsCard', ['place' => $place, 'sessions' => $sessions])
+        @endif
     </div>
 </x-layouts.admin>

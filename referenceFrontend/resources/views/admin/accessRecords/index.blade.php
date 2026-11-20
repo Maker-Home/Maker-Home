@@ -73,6 +73,9 @@
                             <td>
                                 @if ($record->allowed)
                                     <span class="badge bg-success-lt">Allowed</span>
+                                @elseif ($record->reason === \App\ApiClient\AccessReason::SessionEnded)
+                                    {{-- A scan off ends a session at a tool: nobody was refused. --}}
+                                    <span class="badge bg-secondary-lt">Ended</span>
                                 @else
                                     <span class="badge bg-danger-lt">Refused</span>
                                 @endif

@@ -178,6 +178,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/areas', 200, $areas);
             $this->api->fallback('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => []] + self::area('wood', 'Wood shop', parent: 'main'));
             $this->api->fallback('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/toolSessions', 200, A::list([]));
         };
 
         $this->assertControlsDisabledNotLeftOut('/admin/tools', [PermissionKey::AccessToolView], $script);
@@ -197,15 +198,15 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Add a tool', 'Name', 'Area', 'None', 'Wood shop', 'Wood room', 'That area\'s steward looks after it. With none, only a system admin does.'])->assertDontSee('Old shop')->assertDontSee('Shop<', false);
         $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood room", false)->assertSee('name="idempotencyKey"', false);
         $this->api->answer('POST', '/api/v1/tools', 201, self::tool('laser', 'Laser cutter'));
-        $this->post('/admin/tools', ['name' => 'Laser cutter', 'areaId' => A::id('room'), 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/tools');
-        $this->assertSame(['name' => 'Laser cutter', 'areaId' => A::id('room')], $this->api->callsTo('POST', '/api/v1/tools')[0]['body']);
+        $this->post('/admin/tools', ['name' => 'Laser cutter', 'areaId' => A::id('room'), 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/tools');
+        $this->assertSame(['name' => 'Laser cutter', 'areaId' => A::id('room'), 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('POST', '/api/v1/tools')[0]['body']);
 
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser cutter'));
         $this->get('/admin/tools/'.$id.'/edit')->assertSee('Edit a tool')->assertSee('value="Laser cutter"', false);
         $this->api->answer('PATCH', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser 2'));
-        $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => ''])->assertRedirect('/admin/tools');
-        $this->assertSame(['name' => 'Laser 2', 'areaId' => null], $this->api->callsTo('PATCH', '/api/v1/tools/'.$id)[0]['body']);
+        $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240'])->assertRedirect('/admin/tools');
+        $this->assertSame(['name' => 'Laser 2', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', '/api/v1/tools/'.$id)[0]['body']);
     }
 
     public function test_a_refused_tool_goes_back_to_its_form_in_the_apis_words(): void
@@ -214,7 +215,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/tools', 403, A::refusal('permissionMissing', 'Choose your own area for this tool.', permission: 'access.tool.manage'));
 
-        $this->assertBackWithRefusal($this->from('/admin/tools/new')->post('/admin/tools', ['name' => 'Saw', 'areaId' => '', 'idempotencyKey' => str_repeat('b', 32)]), '/admin/tools/new', 'Choose your own area for this tool.');
+        $this->assertBackWithRefusal($this->from('/admin/tools/new')->post('/admin/tools', ['name' => 'Saw', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('b', 32)]), '/admin/tools/new', 'Choose your own area for this tool.');
     }
 
     public function test_the_area_form_offers_inside_as_the_tree_and_its_address_and_sends_what_changed(): void

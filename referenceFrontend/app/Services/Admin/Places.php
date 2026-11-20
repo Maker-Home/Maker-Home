@@ -25,6 +25,7 @@ use App\ApiClient\SetToolAgeLinesRequestAgeLines;
 use App\ApiClient\TakeAreaOutOfServiceRequest;
 use App\ApiClient\TakeToolOutOfServiceRequest;
 use App\ApiClient\Tool;
+use App\ApiClient\ToolSessionMode;
 use App\Support\Admin\AreaStewards;
 use App\Support\Admin\PlaceShown;
 
@@ -194,11 +195,13 @@ final readonly class Places
      * @param  ?string  $areaId  For a tool, the area it belongs to; for an area, the area it goes inside; null for none.
      * @param  ?PostalAddressInput  $address  For an area, its own address; null for none.
      * @param  string  $idempotencyKey  The form's idempotency key.
+     * @param  ToolSessionMode|Omitted  $sessionMode  For a tool, how its sessions run (ACC-9); left out for an area.
+     * @param  int|Omitted  $sessionSeconds  For a tool, how long a session runs, in seconds; left out for an area.
      */
-    public function create(HardwareLocationType $type, string $name, ?string $areaId, ?PostalAddressInput $address, string $idempotencyKey): PlaceShown|Refusal
+    public function create(HardwareLocationType $type, string $name, ?string $areaId, ?PostalAddressInput $address, string $idempotencyKey, ToolSessionMode|Omitted $sessionMode = Omitted::Field, int|Omitted $sessionSeconds = Omitted::Field): PlaceShown|Refusal
     {
         return self::answered($type === HardwareLocationType::Tool
-            ? $this->api->createTool(new CreateToolRequest($name, $areaId), $idempotencyKey)
+            ? $this->api->createTool(new CreateToolRequest($name, $areaId, $sessionMode, $sessionSeconds), $idempotencyKey)
             : $this->api->createArea(new CreateAreaRequest($name, $areaId, $address), $idempotencyKey));
     }
 
@@ -211,11 +214,13 @@ final readonly class Places
      * @param  string  $name  Its name.
      * @param  string|null|Omitted  $areaId  For a tool, the area it belongs to; for an area, the area it goes inside, left out where it stays; null for none.
      * @param  ?PostalAddressInput  $address  For an area, its own address; null for none.
+     * @param  ToolSessionMode|Omitted  $sessionMode  For a tool, how its sessions run (ACC-9); left out for an area.
+     * @param  int|Omitted  $sessionSeconds  For a tool, how long a session runs, in seconds; left out for an area.
      */
-    public function change(HardwareLocationType $type, string $id, string $name, string|null|Omitted $areaId, ?PostalAddressInput $address): PlaceShown|Refusal
+    public function change(HardwareLocationType $type, string $id, string $name, string|null|Omitted $areaId, ?PostalAddressInput $address, ToolSessionMode|Omitted $sessionMode = Omitted::Field, int|Omitted $sessionSeconds = Omitted::Field): PlaceShown|Refusal
     {
         return self::answered($type === HardwareLocationType::Tool
-            ? $this->api->changeTool($id, new ChangeToolRequest($name, $areaId))
+            ? $this->api->changeTool($id, new ChangeToolRequest($name, $areaId, $sessionMode, $sessionSeconds))
             : $this->api->changeArea($id, new ChangeAreaRequest($name, $areaId, $address)));
     }
 

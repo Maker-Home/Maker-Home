@@ -14,6 +14,7 @@ use App\Support\Admin\AreaTree;
 use App\Support\Admin\PlaceShown;
 use App\Support\Admin\PlaceWords;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
@@ -21,8 +22,9 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /admin/tools/{toolId}` and `GET /admin/areas/{areaId}`: a tool's page and an area's (docs/design.md
  * ACC-29, ACC-12, HW-5, D284, D285): its facts and its status, and a Hardware card of each piece located
- * there with its status and its demonstration, where the API gives the person the hardware, with Add
- * hardware here. An area's page names the area it is inside, its address and its stewards where the
+ * there with its status, the tool session its key holds open and its demonstration, where the API gives
+ * the person the hardware, with Add hardware here. A tool's page also says whether it is in use and how
+ * its sessions run, and under the Hardware card draws its Sessions card ({@see ToolSessions}, ACC-9). An area's page names the area it is inside, its address and its stewards where the
  * person may see who holds roles, then the areas inside it and its tools. An area's Delete is drawn
  * disabled, saying what the person lacks, where moving what is inside asks a permission they do not hold:
  * deleting an area moves its tools and hardware, and nobody moves through it what they could not move by
@@ -38,6 +40,7 @@ final readonly class ShowPlace
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
+     * @param  ToolSessions  $sessions  A tool's Sessions card.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -45,6 +48,7 @@ final readonly class ShowPlace
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private ClockInterface $clock,
+        private ToolSessions $sessions,
         private Factory $views,
     ) {}
 
@@ -53,7 +57,7 @@ final readonly class ShowPlace
      *
      * @param  Request  $request  The request.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
@@ -83,6 +87,11 @@ final readonly class ShowPlace
             }
         }
 
+        $sessions = $area ? null : $this->sessions->of($place->id, $request);
+        if ($sessions instanceof RedirectResponse) {
+            return $sessions;
+        }
+
         $areaTools = array_values(array_filter($tools, static fn (PlaceShown $tool): bool => $tool->area?->id === $place->id));
 
         return new Response($this->views->make('admin.places.show', [
@@ -96,6 +105,7 @@ final readonly class ShowPlace
             'mayManage' => $this->access->holds($area ? PermissionKey::AccessAreaManage : PermissionKey::AccessToolManage),
             'mayMark' => $this->access->holds(PermissionKey::AccessOutOfServiceMark),
             'mayAddHardware' => $this->access->holds(PermissionKey::AccessHardwareManage),
+            'sessions' => $sessions,
         ])->render());
     }
 }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * What the Access record page says of a check (docs/design.md ACC-13, ACC-4): why it refused and the
- * type of credential shown, each from one list of words by the value the API sends, and for a value the
+ * What the Access record page says of a check (docs/design.md ACC-13, ACC-4, ACC-9): why it was not
+ * allowed (a holder's scan off that ended a session at a tool among them) and the type of credential shown, each from one list of words by the value the API sends, and for a value the
  * list does not know, the value read as plain words. The types of credential change (D308), so nothing
  * here is written for one type beyond its word.
  */
@@ -24,6 +24,8 @@ final readonly class AccessRecordWords
         'membershipLapsed' => 'Membership lapsed',
         'keyInDemonstration' => 'Hardware in demonstration mode',
         'outOfService' => 'Out of service',
+        'inUse' => 'In use',
+        'sessionEnded' => 'Session ended',
         'passNotValidNow' => 'Pass not valid now',
         'passNotValidHere' => 'Pass not valid here',
         'registrationCanceled' => 'Registration canceled',

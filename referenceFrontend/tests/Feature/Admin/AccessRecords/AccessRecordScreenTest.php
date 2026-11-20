@@ -171,6 +171,22 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PATH), 'The list is asked only at the address as mended.');
     }
 
+    public function test_a_scan_off_reads_ended_and_not_refused(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [
+            self::record('RecordId00000000000004', '-2 minutes', allowed: false, reason: 'sessionEnded'),
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/accessRecords');
+
+        $response->assertOk();
+        $row = $this->rowOf((string) $response->getContent(), 'RecordId00000000000004');
+        $this->assertStringContainsString('Ended', $row);
+        $this->assertStringContainsString('Session ended', $row);
+        $this->assertStringNotContainsString('Refused', $row, 'A scan off ends a session: nobody was refused.');
+    }
+
     public function test_a_row_draws_no_person_place_credential_or_hardware_the_api_did_not_give(): void
     {
         $this->holding(PermissionKey::AccessRecordView);

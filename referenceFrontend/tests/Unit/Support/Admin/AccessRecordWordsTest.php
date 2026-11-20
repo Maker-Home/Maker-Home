@@ -26,6 +26,8 @@ final class AccessRecordWordsTest extends TestCase
         }
         $this->assertSame('Unknown credential', AccessRecordWords::reason(AccessReason::CredentialUnknown));
         $this->assertSame('Membership lapsed', AccessRecordWords::reason('membershipLapsed'));
+        $this->assertSame('In use', AccessRecordWords::reason(AccessReason::InUse));
+        $this->assertSame('Session ended', AccessRecordWords::reason(ListAccessRecordsReason::SessionEnded));
     }
 
     public function test_every_credential_type_has_words_and_no_code_value_is_shown(): void

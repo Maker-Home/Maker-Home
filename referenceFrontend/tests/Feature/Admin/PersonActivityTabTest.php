@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPersonActivity;
 use App\Support\Kit\NoPermission;
+use Carbon\CarbonImmutable;
 
 /**
  * The Activity tab of a person's page as an admin reads it (docs/design.md ADM-2, SEC-8, AUD-7): one list
@@ -153,6 +154,33 @@ final class PersonActivityTabTest extends AdminTestCase
         $page->assertDontSee('membershipLapsed')->assertDontSee('events.reminder')->assertDontSee('updated at')->assertDontSee('created at');
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
         self::assertNothingInline($page);
+    }
+
+    public function test_a_tool_session_says_how_long_it_ran_or_since_when_it_is_open_and_links_to_its_tool(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView, PermissionKey::AccessToolView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
+            self::line('toolSession', 'open', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
+            self::line('toolSession', 'ended', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter', 'seconds' => '4320', 'endReason' => 'done']),
+            self::line('toolSession', 'ended', ['seconds' => '30', 'endReason' => 'timeUp']),
+        ], null, ['scan', 'toolSession']));
+
+        $page = $this->get(self::TAB)->assertOk();
+
+        $since = CarbonImmutable::now('UTC')->modify('-1 hour')->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i A');
+        $page->assertSeeInOrder(['>Tool sessions</a>', 'Using Laser cutter since '.$since.'.', 'View tool', 'Used Laser cutter for 1 h 12 min.', 'View tool', 'Used a tool for under 1 min.'], false);
+        $page->assertSee('href="http://localhost/admin/tools/ToolToolToolToolTool01" data-testid="activityLink">View tool</a>', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'A line naming no tool has no link.');
+    }
+
+    public function test_tool_sessions_held_back_until_the_caller_confirms_it_is_them_say_so(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersActivityView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([], null, ['toolSession', 'membership']), 'waitingOnReauthentication' => ['toolSession']]);
+
+        $this->get(self::TAB)->assertOk()->assertSee('Tool sessions are shown once you confirm it is you.');
     }
 
     public function test_a_value_with_no_sentence_is_said_in_general_words(): void

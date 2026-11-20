@@ -12,6 +12,7 @@ use App\ApiClient\PlaceAgeLine;
 use App\ApiClient\PlaceRequirement;
 use App\ApiClient\PostalAddress;
 use App\ApiClient\Tool;
+use App\ApiClient\ToolSessionMode;
 
 /**
  * A tool or an area as the admin pages draw it (docs/design.md ACC-29, ACC-12, D284, D285): the two
@@ -20,7 +21,7 @@ use App\ApiClient\Tool;
  * and its address. A value taken from an area above names that area. Its requirements are the
  * certifications it lists or has attached, and those an area above marks as required (CERT-2). Its age
  * lines are its own line for each band and the line in force there, with the area above that sets it
- * (AGE-4).
+ * (AGE-4). A tool also says whether it is in use and how its sessions run (ACC-9).
  */
 final readonly class PlaceShown
 {
@@ -40,6 +41,9 @@ final readonly class PlaceShown
      * @param  ?list<PlaceRequirement>  $requirements  The certifications it requires, its own and those from above, where the API gave them; null otherwise.
      * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every age band, youngest first, where the API gave them; null otherwise.
      * @param  ?string  $etag  Its version tag as the API gave it, which a form that changes it sends back (RecordTags); null where it was drawn without one.
+     * @param  ?bool  $inUse  For a tool, whether a session is open at it now (ACC-9); null for an area.
+     * @param  ToolSessionMode|string|null  $sessionMode  For a tool, how its sessions run; null for an area.
+     * @param  ?int  $sessionSeconds  For a tool, how long a session runs, in seconds; null for an area.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -57,6 +61,9 @@ final readonly class PlaceShown
         public ?array $requirements = null,
         public ?array $ageLines = null,
         public ?string $etag = null,
+        public ?bool $inUse = null,
+        public ToolSessionMode|string|null $sessionMode = null,
+        public ?int $sessionSeconds = null,
     ) {}
 
     /**
@@ -66,7 +73,7 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements), self::ageLines($tool->ageLines), $tool->etag);
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements), self::ageLines($tool->ageLines), $tool->etag, $tool->inUse, $tool->sessionMode, $tool->sessionSeconds);
     }
 
     /**

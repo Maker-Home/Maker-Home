@@ -1,7 +1,9 @@
 {{--
     The form that adds a tool or an area, or edits one (App\Http\Controllers\Admin\Places\ShowPlaceForm,
     ACC-29, D284, D285): $type says which, $place is the one edited or null for a new one, and $areas the
-    areas the person may see that are not retired, drawn as their tree. A tool's Area starts at None. An
+    areas the person may see that are not retired, drawn as their tree. A tool's Area starts at None, and
+    after it come its Session, On and off or On only, and its Time limit in minutes (ACC-9), a new tool's
+    at On and off and 240 minutes, an edited tool's at what it holds. An
     area's Inside starts at Nothing, for a building or a site, and its address is its own, left empty to
     take the address above. $idempotencyKey is a new one's key. It is a form's own page (<x-modal-page>):
     the list opens it in a modal, and it is a page of its own with script off.
@@ -10,6 +12,8 @@
 @use('App\Http\Controllers\Admin\Places\SavePlace')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\PlaceWords')
+@use('App\Support\Admin\ToolSessionWords')
+@use('App\ApiClient\ToolSessionMode')
 @php
     $routes = PlaceWords::routes($type);
     $tools = $type === HardwareLocationType::Tool;
@@ -17,6 +21,11 @@
     $again = $faults->form === SavePlace::FORM;
     $areaChosen = (string) ($again ? old('areaId', '') : ($place?->area?->id ?? ''));
     $address = $place?->ownAddress();
+    $drawnMode = $place?->sessionMode;
+    $modeChosen = (string) ($again ? old(SavePlace::SESSION_MODE, '') : ($drawnMode instanceof \BackedEnum ? $drawnMode->value : ($drawnMode ?? ToolSessionMode::OnAndOff->value)));
+    $drawnMinutes = $place?->sessionSeconds === null ? ToolSessionWords::NEW_MINUTES : intdiv($place->sessionSeconds, 60);
+    $minutes = $again ? old(SavePlace::SESSION_MINUTES, '') : (string) $drawnMinutes;
+    $minutes = is_scalar($minutes) ? (string) $minutes : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="place" testid="placeForm" :save="$place === null ? 'Add it' : 'Save'" :method="$place === null ? 'post' : 'patch'"
@@ -36,6 +45,26 @@
                 </select>
                 <div class="form-hint" id="placeAreaHint">That area's steward looks after it. With none, only a system admin does.</div>
                 <x-admin.field-error field="areaId" id="placeAreaError" />
+            </div>
+            <fieldset class="mb-3" data-testid="placeSessionFields" aria-describedby="placeSessionHint">
+                <legend class="form-label">Session</legend>
+                @foreach ([ToolSessionMode::OnAndOff->value => 'On and off', ToolSessionMode::OnOnly->value => 'On only'] as $modeValue => $modeWords)
+                    <label class="form-check">
+                        <input class="form-check-input" type="radio" name="{{ SavePlace::SESSION_MODE }}" value="{{ $modeValue }}" @checked($modeChosen === $modeValue) data-testid="placeSessionMode">
+                        <span class="form-check-label">{{ $modeWords }}</span>
+                    </label>
+                @endforeach
+                <x-admin.field-error field="sessionMode" id="placeSessionModeError" />
+            </fieldset>
+            <div class="mb-3">
+                <label class="form-label" for="placeSessionMinutes">Time limit</label>
+                <div class="input-group">
+                    <input type="number" min="{{ ToolSessionWords::LEAST_MINUTES }}" max="{{ ToolSessionWords::MOST_MINUTES }}" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns(SavePlace::SESSION_SECONDS)])
+                           id="placeSessionMinutes" name="{{ SavePlace::SESSION_MINUTES }}" value="{{ $minutes }}" aria-describedby="placeSessionHint placeSessionMinutesError">
+                    <span class="input-group-text">minutes</span>
+                </div>
+                <div class="form-hint" id="placeSessionHint">On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over.</div>
+                <x-admin.field-error :field="SavePlace::SESSION_SECONDS" id="placeSessionMinutesError" />
             </div>
         @else
             <input type="hidden" name="drawnAreaId" value="{{ $place?->area?->id ?? '' }}">

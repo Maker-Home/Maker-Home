@@ -16,7 +16,8 @@ use App\Support\Portal\NoticeWords;
  * What the Activity tab of a person's page says of each line of their activity (docs/design.md ADM-2):
  * each type's word, each line's sentence from its type, its `what` and its facts, and the link to its
  * record. A fact the server did not give leaves its part of the sentence out; a type or a value this
- * frontend has no words for is said in general words, never raw. A link is drawn only where the admin's
+ * frontend has no words for is said in general words, never raw. A tool session says how long it ran, or
+ * since when it is open (ACC-9). A link is drawn only where the admin's
  * page of the record exists and the caller holds the permission that page reads it with. It reads
  * nothing: the lines and what the caller may see of them are the server's.
  */
@@ -28,9 +29,16 @@ final readonly class ActivityWords
     /** What a scan says of where it happened when the line names no tool and no area. */
     public const string NO_PLACE = 'a reader';
 
+    /** What a tool session says of its tool when the line names none. */
+    public const string NO_TOOL = 'a tool';
+
+    /** How a time of day reads, as "2:04 PM". */
+    private const string TIME = 'g:i A';
+
     /** Each type's word, by its value, as the types' links name them. */
     private const array TYPES = [
         'scan' => 'Scans',
+        'toolSession' => 'Tool sessions',
         'message' => 'Messages',
         'invoice' => 'Invoices',
         'payment' => 'Payments',
@@ -86,22 +94,26 @@ final readonly class ActivityWords
      */
     public static function waiting(ActivityType|string $type): string
     {
-        return self::value($type) === 'scan'
-            ? 'Scans at doors and machines are shown once you confirm it is you.'
-            : 'Lines of the type '.self::type($type).' are shown once you confirm it is you.';
+        return match (self::value($type)) {
+            'scan' => 'Scans at doors and machines are shown once you confirm it is you.',
+            'toolSession' => 'Tool sessions are shown once you confirm it is you.',
+            default => 'Lines of the type '.self::type($type).' are shown once you confirm it is you.',
+        };
     }
 
     /**
      * A line's sentence.
      *
      * @param  PersonActivityLine  $line  The line, as the API gave it.
+     * @param  \DateTimeZone  $zone  The organization's time zone, which a time of day in the sentence is in.
      */
-    public static function sentence(PersonActivityLine $line): string
+    public static function sentence(PersonActivityLine $line, \DateTimeZone $zone): string
     {
         $facts = $line->facts;
 
         $sentence = match (self::value($line->type)) {
             'scan' => self::scan($line),
+            'toolSession' => self::toolSession($line, $zone),
             'message' => self::message($line->what, $facts),
             'invoice' => self::invoice($line->what, $facts),
             'payment' => self::payment($line->what, $facts),
@@ -140,6 +152,10 @@ final readonly class ActivityWords
                 return ['route' => 'admin.payments.show', 'parameters' => ['paymentId' => $paymentId], 'label' => 'View payment'];
             }
         }
+        $toolId = self::fact($facts, 'toolId');
+        if ($type === 'toolSession' && $toolId !== null && $caller->holds(PermissionKey::AccessToolView)) {
+            return ['route' => 'admin.tools.show', 'parameters' => ['placeId' => $toolId], 'label' => 'View tool'];
+        }
         $eventId = self::fact($facts, 'eventId');
         if ($type === 'registration' && $eventId !== null) {
             return ['route' => 'admin.events.show', 'parameters' => ['eventId' => $eventId], 'label' => 'View event'];
@@ -170,6 +186,7 @@ final readonly class ActivityWords
         $credential = AccessRecordWords::credentialType(self::fact($facts, 'credentialType'));
         $reason = AccessRecordWords::reason(self::fact($facts, 'reason'));
         $length = self::sessionLength(self::fact($facts, 'seconds'));
+        $length = $length === null ? null : lcfirst($length);
 
         return match ($line->what) {
             'allowed' => 'Let in at '.$at.($credential === '' ? '' : ' with '.lcfirst($credential)).'.',
@@ -180,23 +197,36 @@ final readonly class ActivityWords
     }
 
     /**
-     * How long a session ran, as a reader shows it: `1 h 12 min`, `12 min`, or `under 1 min` below a
-     * minute, the minutes counted whole; null where the line gives no length.
+     * A tool session's sentence: "Used Laser cutter for 1 h 12 min" (or "for under 1 min") for one that
+     * ended, or "Using Laser cutter since 2:04 PM" for one open, from the line's moment in the organization's time zone; "a
+     * tool" where the line names none, and no length where it gives none.
+     *
+     * @param  PersonActivityLine  $line  The line.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    private static function toolSession(PersonActivityLine $line, \DateTimeZone $zone): ?string
+    {
+        $facts = $line->facts;
+        $tool = self::fact($facts, 'tool') ?? self::NO_TOOL;
+        $length = self::sessionLength(self::fact($facts, 'seconds'));
+        $length = $length === null ? null : lcfirst($length);
+
+        return match ($line->what) {
+            'ended' => 'Used '.$tool.($length === null ? '' : ' for '.$length).'.',
+            'open' => 'Using '.$tool.' since '.$line->at->setTimezone($zone)->format(self::TIME).'.',
+            default => null,
+        };
+    }
+
+    /**
+     * How long a session ran, as the tool's page says it ({@see ToolSessionWords::length()}); null where
+     * the line gives no length.
      *
      * @param  ?string  $seconds  The length in whole seconds, as the line gives it.
      */
     private static function sessionLength(?string $seconds): ?string
     {
-        if ($seconds === null || ! ctype_digit($seconds)) {
-            return null;
-        }
-        $minutes = intdiv((int) $seconds, 60);
-        if ($minutes === 0) {
-            return 'under 1 min';
-        }
-        $hours = intdiv($minutes, 60);
-
-        return $hours === 0 ? "{$minutes} min" : $hours.' h '.($minutes % 60).' min';
+        return $seconds === null || ! ctype_digit($seconds) ? null : ToolSessionWords::length((int) $seconds);
     }
 
     /**
