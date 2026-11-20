@@ -289,6 +289,23 @@ final readonly class RecurringItemReader
      */
     public function page(RecurringItemFilter $filter, PageRequest $page): Page|Refusal
     {
+        /** @var Builder<Model> $paged The pager takes any model's query. */
+        $paged = $this->listQuery($filter);
+
+        /** @var Page<RecurringItem>|Refusal */
+        return $this->pager->page($paged, $page);
+    }
+
+    /**
+     * The holdings a filter keeps, the oldest first, unpaged: the query the list pages ({@see self::page()}).
+     * Where a holding stands is derived, so a filter on it reads the holdings' facts here, today, and
+     * keeps the query to those it keeps.
+     *
+     * @param  RecurringItemFilter  $filter  What to keep to.
+     * @return Builder<RecurringItem>
+     */
+    public function listQuery(RecurringItemFilter $filter): Builder
+    {
         $query = RecurringItem::query()->orderBy('id');
         if ($filter->itemKey !== null) {
             $query->where('item_id', $filter->itemKey);
@@ -318,11 +335,7 @@ final readonly class RecurringItemReader
             $query->whereIn('id', $kept);
         }
 
-        /** @var Builder<Model> $paged The pager takes any model's query. */
-        $paged = $query;
-
-        /** @var Page<RecurringItem>|Refusal */
-        return $this->pager->page($paged, $page);
+        return $query;
     }
 
     /**

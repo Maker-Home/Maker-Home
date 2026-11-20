@@ -9,6 +9,7 @@ use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Requests\Ledger\ListInvoicesRequest;
 use App\Http\Requests\Ledger\ListPaymentsRequest;
+use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\PaidLineHandlers;
@@ -164,7 +165,7 @@ final class ListReportsTest extends ReportsTestCase
     public function test_each_list_report_takes_exactly_its_lists_filters(): void
     {
         $definitions = $this->app->make(ReportDefinitions::class);
-        foreach (['invoiceList' => new ListInvoicesRequest, 'paymentList' => new ListPaymentsRequest, 'auditTrail' => new ListAuditEntriesRequest, 'toolList' => new ListToolsRequest, 'integrationKeyList' => new ListIntegrationKeysRequest] as $key => $list) {
+        foreach (['invoiceList' => new ListInvoicesRequest, 'paymentList' => new ListPaymentsRequest, 'auditTrail' => new ListAuditEntriesRequest, 'toolList' => new ListToolsRequest, 'integrationKeyList' => new ListIntegrationKeysRequest, 'recurringItemList' => new ListRecurringItemsRequest] as $key => $list) {
             $definition = $definitions->find($key);
             $this->assertNotNull($definition);
             $filters = array_values(array_diff(array_keys($list->rules()), ['cursor', 'limit']));
