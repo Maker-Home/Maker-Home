@@ -12,6 +12,7 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
@@ -170,8 +171,8 @@ final readonly class AccessBenchFixture
      */
     public const array SCREEN_VALUES = ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here'];
 
-    /** The name of the sample who's-here screen. */
-    public const string SCREEN_NAME = 'Sample who\'s-here screen';
+    /** The name of the sample wall display. */
+    public const string WALL_DISPLAY_NAME = 'Sample wall display';
 
     /** The name of the sample check-in tablet. */
     public const string TABLET_NAME = 'Sample check-in tablet';
@@ -300,7 +301,7 @@ final readonly class AccessBenchFixture
             $this->places();
             $this->buildingLine();
             $this->placeReader();
-            $this->whosHereScreen($admin);
+            $this->wallDisplay($admin);
             $this->checkInTablet($admin);
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
@@ -468,19 +469,20 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Add the sample who's-here screen, located at the sample site, the area at the top, and not set up,
-     * where it is not there yet: a screen is set up from a browser on the bench, with a code an admin makes
-     * for it then.
+     * Add the sample wall display, located at the sample site, the area at the top, showing who's here,
+     * and not set up, where it is not there yet: a wall display is set up on its own device, with a code
+     * an admin makes for it then (HW-14).
      *
      * @param  Person  $admin  The sample admin, who adds it.
      */
-    private function whosHereScreen(Person $admin): void
+    private function wallDisplay(Person $admin): void
     {
         $site = $this->areas->named(self::SITE);
-        if ($site === null || (new Hardware)->newQuery()->where('type', HardwareType::WhosHereScreen->value)->where('name', self::SCREEN_NAME)->exists()) {
+        if ($site === null || (new Hardware)->newQuery()->where('type', HardwareType::WallDisplay->value)->where('name', self::WALL_DISPLAY_NAME)->exists()) {
             return;
         }
-        self::accepted($this->hardware->add(self::SCREEN_NAME, HardwareType::WhosHereScreen, ActedBy::person($admin), self::accepted($this->areas->inUseForUpdate($site->public_id))));
+        $added = self::accepted($this->hardware->add(self::WALL_DISPLAY_NAME, HardwareType::WallDisplay, ActedBy::person($admin), self::accepted($this->areas->inUseForUpdate($site->public_id))));
+        self::accepted($this->hardware->setScreen($added->hardware, new Screen(HardwareLayout::WhosHere->value, [])));
     }
 
     /**
@@ -570,7 +572,7 @@ final readonly class AccessBenchFixture
 
     /**
      * What the command prints: the key, or what became of it, each code with its label and its person,
-     * each card's number with its person, where the reader is placed, where the who's-here screen is, and
+     * each card's number with its person, where the reader is placed, where the wall display is, and
      * the warning.
      *
      * @return list<string>
@@ -591,7 +593,7 @@ final readonly class AccessBenchFixture
         }
         $place = $reader === null ? null : $this->hardware->locationOf($reader);
         $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
-        $lines[] = 'The '.lcfirst(self::SCREEN_NAME).' is placed at '.self::SITE.' and is not set up: make a set-up code for it on the hardware page.';
+        $lines[] = 'The '.lcfirst(self::WALL_DISPLAY_NAME).' is placed at '.self::SITE.' and is not set up: make a set-up code for it on the hardware page.';
         $lines[] = 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.';
 
         return $lines;

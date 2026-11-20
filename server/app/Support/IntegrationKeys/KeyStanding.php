@@ -25,8 +25,9 @@ use App\Support\Permissions\PersonHoldings;
  * while its maker is gone or suspended. A working key of either type has outlived its maker where the
  * maker is gone, suspended, or no longer holds by their roles or certifications every permission the key was given, the
  * mark among them: a first-party frontend's key that has is reported when it next calls
- * ({@see StoredKeyVerifier}). A working hardware's key holds what its hardware's type gives a key and no
- * other, of what it was given, whoever set it up, and has outlived nobody: the hardware is the
+ * ({@see StoredKeyVerifier}). A working hardware's key holds what its hardware's type gives a key while it
+ * shows the layout set on its record ({@see HardwareType::shapeShowing()}, HW-9) and no other, of what it
+ * was given, whoever set it up, and has outlived nobody: the hardware is the
  * organization's, and is cut off on its own page (D38, R586).
  *
  * A maker gives a permission by a holding with no limit of a role that gives it, or a certification that
@@ -64,14 +65,16 @@ final readonly class KeyStanding
      *                                  suspended.
      * @param  ?HardwareType  $hardwareType  For a hardware's key, its hardware's type, whose permissions are
      *                                       what it gives a key; null where none is on file.
+     * @param  string  $layout  For a hardware's key, the layout set on its hardware's record, whose
+     *                          permissions its type may add; empty for none, and for any other key.
      */
-    public static function of(IntegrationKeyState $state, IntegrationKeyType $type, array $given, ?PersonHoldings $maker, ?HardwareType $hardwareType = null): self
+    public static function of(IntegrationKeyState $state, IntegrationKeyType $type, array $given, ?PersonHoldings $maker, ?HardwareType $hardwareType = null, string $layout = ''): self
     {
         if ($state !== IntegrationKeyState::Working) {
             return new self($state, [], false, $hardwareType);
         }
         if ($type === IntegrationKeyType::Hardware) {
-            $shape = $hardwareType?->permissions() ?? [];
+            $shape = $hardwareType?->shapeShowing($layout) ?? [];
 
             return new self($state, array_values(array_filter($given, static fn (Permission $permission): bool => in_array($permission, $shape, true))), false, $hardwareType);
         }

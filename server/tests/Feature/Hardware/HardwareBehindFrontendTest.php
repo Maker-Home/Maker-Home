@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -18,7 +19,7 @@ use Tests\Support\Hardware\BuildingNetwork;
 
 /**
  * Hardware that is a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a frontend sends a
- * who's-here screen's key in `MH-Hardware-Key` beside its own. With an address it states inside the
+ * wall display's key, its screen showing who's here, in `MH-Hardware-Key` beside its own. With an address it states inside the
  * building's network the call is the screen's, stamped as seen; with one outside, or none, it is refused
  * and counted against the key; beside a general key, beside a person's token, alone, or holding a general
  * key or a revoked hardware's key, it is refused as no credential and counted. The screen's key holds the
@@ -48,7 +49,7 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
         $current = $this->asBrowser('GET', '/api/v1/integrationKeys/current', $screen['key'], $frontend, self::INSIDE)->assertStatus(200);
         $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, self::INSIDE)->assertStatus(200);
 
-        $this->assertSame([$screen['id'], 'whosHereScreen', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('permissionsHeld')]);
+        $this->assertSame([$screen['id'], 'wallDisplay', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('permissionsHeld')]);
         $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'online');
         $entry = DB::table('audit_entries')->where('record_type', 'buildingRoster')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
@@ -108,7 +109,7 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
             $key->save();
         });
 
-        $this->assertSame([Permission::AccessPresenceView], HardwareType::WhosHereScreen->permissions());
+        $this->assertSame([Permission::AccessPresenceView], HardwareType::WallDisplay->shapeShowing(HardwareLayout::WhosHere->value));
         $this->current($screen['key'])->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.presence.view'])->assertJsonPath('hardware.inService', true);
         $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'mhc_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($screen['key']))
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.check.start');
@@ -117,15 +118,16 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
     }
 
     /**
-     * A who's-here screen added and set up through the operations: its id and its key.
+     * A wall display added and set up through the operations, showing who's here: its id and its key.
      *
      * @param  array<string, string>  $as  The admin's headers.
      * @return array{id: string, key: string}
      */
     private function screen(array $as): array
     {
-        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'whosHereScreen'], $as)->assertStatus(201);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
         $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
+        $this->callOperation('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
 
         return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
     }

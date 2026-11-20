@@ -311,7 +311,7 @@ final class HardwarePagesTest extends TestCase
      */
     public static function kept(string $key = self::KEY): array
     {
-        return ['key' => $key, 'name' => 'Front screen', 'type' => 'whosHereScreen', 'pace' => null];
+        return ['key' => $key, 'name' => 'Front screen', 'type' => 'wallDisplay', 'pace' => null];
     }
 
     /**
@@ -323,7 +323,7 @@ final class HardwarePagesTest extends TestCase
     public static function hardware(array $fields = []): array
     {
         return $fields + [
-            'id' => A::id('frontScreen'), 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'whosHereScreen', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
+            'id' => A::id('frontScreen'), 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'wallDisplay', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => A::MOMENT, 'software' => null, 'pointedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];

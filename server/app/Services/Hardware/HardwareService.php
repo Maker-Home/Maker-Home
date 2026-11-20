@@ -188,7 +188,7 @@ final readonly class HardwareService
             ]);
             $this->readsAtFirst($hardware, $type, $credentialTypes);
             $hardware->save();
-            $key = $this->keys->makeKnown($text, $name, $type->permissions(), $by->publicId(), null, $hardware->id);
+            $key = $this->keys->makeKnown($text, $name, $type->givenAtMaking(), $by->publicId(), null, $hardware->id);
 
             return new HardwareKeyMade($hardware, $key);
         });
@@ -283,7 +283,7 @@ final readonly class HardwareService
             $locked->save();
             $this->revokeKeysOf($locked);
             $type = $locked->typeOf();
-            $key = $this->keys->make($locked->name, $type->permissions(), null, $type->heartbeatIntervalSeconds(), $maker->publicId(), null, $locked->id);
+            $key = $this->keys->make($locked->name, $type->givenAtMaking(), null, $type->heartbeatIntervalSeconds(), $maker->publicId(), null, $locked->id);
 
             return new HardwareKeyMade($locked, $key);
         });

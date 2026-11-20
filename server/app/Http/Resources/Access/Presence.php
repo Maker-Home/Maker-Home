@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * One person on the roster of who is in the building, as the API gives it (docs/design.md HW-10, SEC-67,
  * ACC-8): their display name shortened as a reader shows it, the area at the top they are in, and the
  * moment of their latest allowed scan. Nothing else of the person is here. Their id is given only to a
- * caller who may see people, so a who's-here screen never gets one.
+ * caller who may see people, so a wall display never gets one.
  */
 final readonly class Presence
 {

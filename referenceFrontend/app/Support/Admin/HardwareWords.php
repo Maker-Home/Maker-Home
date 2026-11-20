@@ -24,7 +24,7 @@ final readonly class HardwareWords
     {
         return match ($type) {
             HardwareType::Reader => 'Reader',
-            HardwareType::WhosHereScreen => "Who's-here screen",
+            HardwareType::WallDisplay => 'Wall display',
             default => Words::of($type),
         };
     }

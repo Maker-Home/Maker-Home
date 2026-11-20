@@ -7,6 +7,7 @@ namespace App\Services\Contract;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\CredentialChange;
+use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
@@ -64,6 +65,7 @@ final readonly class CatalogueBlock
         QueueKey::class,
         RefusalCode::class,
         HardwareType::class,
+        HardwareLayout::class,
     ];
 
     /** The pattern every permission key keeps. */
@@ -187,6 +189,10 @@ final readonly class CatalogueBlock
                 'locationTypes' => array_map(static fn (HardwareLocationType $type): string => $type->value, $hardwareType->locationTypes()),
                 'heartbeatIntervalSeconds' => $hardwareType->heartbeatIntervalSeconds(),
                 'buildingNetworkOnly' => $hardwareType->buildingNetworkOnly(),
+                'layouts' => $hardwareType->layouts() === null ? null : array_map(static fn (HardwareLayout $layout): string => $layout->value, $hardwareType->layouts()),
+            ]),
+            'hardwareLayouts' => fn (): array => $this->each(HardwareLayout::class, static fn (HardwareLayout $layout): array => [
+                'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $layout->permissions()),
             ]),
         ];
     }

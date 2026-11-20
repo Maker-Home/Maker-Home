@@ -131,7 +131,7 @@ A personal token travels the same way. An integration key travels in `MH-Integra
 A frontend presents its own key on every call: alone for a public operation, beside the
 person's token for a signed-in one (API-17). It states the address of the person it is
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
-nothing else (SEC-54). For hardware that is a browser, such as a who's-here screen, it sends the
+nothing else (SEC-54). For hardware that is a browser, such as a check-in tablet, it sends the
 hardware's key in `MH-Hardware-Key` beside its own and no token: the call is the hardware's, and the
 address it states is the one held to the building's network (HW-13, SEC-60). It presents its key and states the browser's address at the token
 address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).

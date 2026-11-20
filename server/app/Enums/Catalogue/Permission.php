@@ -1654,7 +1654,7 @@ enum Permission: string
     /**
      * Read who is in the building: everyone with an allowed scan in the building within the setting, each
      * by their short name. It stands apart from the levels, as a permission sensitive by itself, and no
-     * relationship gives it. A who's-here screen's key holds it by its type.
+     * relationship gives it. A wall display's key holds it while its screen is who's here (HW-9).
      *
      * @see docs/design.md HW-10, SEC-67
      */

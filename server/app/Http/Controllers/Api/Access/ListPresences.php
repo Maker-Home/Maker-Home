@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
  * Read who is in the building (docs/design.md HW-10, SEC-67, R592): everyone with an allowed scan at a
  * door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each
  * named as a reader names them and with the area they are in and the moment of their latest scan. It is
- * read from the access record when asked, and nothing is stored. A who's-here screen reads it, and so does
+ * read from the access record when asked, and nothing is stored. A wall display showing who's here reads it, and so does
  * whoever holds its permission, with a personal token and an integration key alike; every read is
  * recorded on the audit path with how many people it answered, and no name.
  */

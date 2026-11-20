@@ -35,7 +35,7 @@ final readonly class ShowHardware
      * @var array<string, class-string<HardwareScreen>>
      */
     public const array SCREENS = [
-        HardwareType::WhosHereScreen->value => WhosHereScreen::class,
+        HardwareType::WallDisplay->value => WhosHereScreen::class,
     ];
 
     /**

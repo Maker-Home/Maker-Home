@@ -474,7 +474,7 @@ final readonly class IntegrationKeyService
         /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
         $holdings = [];
         $standings = [];
-        $types = $this->hardwareTypes($keys);
+        $shapes = $this->hardwareShapes($keys);
         foreach ($keys as $key) {
             $state = match (true) {
                 $key->revoked_at !== null => IntegrationKeyState::Revoked,
@@ -486,28 +486,30 @@ final readonly class IntegrationKeyService
                 $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
             }
             $makerHolds = $state === IntegrationKeyState::Working && $maker !== null ? $holdings[$maker->id] : null;
-            $standings[$key->id] = KeyStanding::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $types[$key->hardware_id ?? 0] ?? null);
+            [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
+            $standings[$key->id] = KeyStanding::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $hardwareType, $layout);
         }
 
         return $standings;
     }
 
     /**
-     * The type of each hardware some keys were made for, whose permissions are what it gives a key, read
-     * in one statement for all of them.
+     * The type of each hardware some keys were made for, and the layout set on its record, which together
+     * say what it gives a key (HW-9), read in one statement for all of them.
      *
      * @param  list<IntegrationKey>  $keys  The keys.
-     * @return array<int, HardwareType> By the hardware's row key.
+     * @return array<int, array{0: HardwareType, 1: string}> By the hardware's row key: its type, and its
+     *                                                       layout, empty for none.
      */
-    private function hardwareTypes(array $keys): array
+    private function hardwareShapes(array $keys): array
     {
         $hardwareIds = array_values(array_unique(array_filter(array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, $keys), static fn (?int $id): bool => $id !== null)));
         if ($hardwareIds === []) {
             return [];
         }
         $types = [];
-        foreach (Hardware::query()->whereIn('id', $hardwareIds)->get(['id', 'type']) as $hardware) {
-            $types[$hardware->id] = $hardware->typeOf();
+        foreach (Hardware::query()->whereIn('id', $hardwareIds)->get(['id', 'type', 'screen_layout']) as $hardware) {
+            $types[$hardware->id] = [$hardware->typeOf(), $hardware->screen_layout ?? ''];
         }
 
         return $types;

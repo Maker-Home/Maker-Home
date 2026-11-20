@@ -7,6 +7,8 @@ namespace Tests\Unit\Api;
 use App\Enums\Catalogue\Level;
 use App\Services\Contract\CatalogueBlock;
 use Tests\TestCase;
+use Tests\Unit\Api\Catalogue\HardwareLayouts;
+use Tests\Unit\Api\Catalogue\HardwareTypes;
 use Tests\Unit\Api\Catalogue\Hooks;
 use Tests\Unit\Api\Catalogue\PermissionTables;
 use Tests\Unit\Api\Catalogue\Queues;
@@ -20,8 +22,8 @@ use Tests\Unit\Api\Catalogue\VisibilityClasses;
  * by hand in the tables under `Catalogue/`: where each permission sits and what else gives it and marks
  * it, which relationships hold only while a person is under 18, who sees each visibility class, what each
  * scope carries and whether it reaches another person's records, each refusal code's status, what each
- * rate limit class counts, each queue's starting role and what its items tell of their person, and each
- * hook's area. So a permission moved to another level, a relationship let past a person's
+ * rate limit class counts, each queue's starting role and what its items tell of their person, each
+ * hook's area, what each type of hardware states, and the permissions each layout of a screen needs. So a permission moved to another level, a relationship let past a person's
  * eighteenth birthday, a class shown to more people or a key let to a key alone fails here by name, and is changed in
  * its table in the same change, where a review sees it. A value with no row, and a row with no value,
  * fail too.
@@ -123,6 +125,21 @@ final class CatalogueTest extends TestCase
             'tells' => $entry['tells'] ?? null,
         ]);
         $this->assertFacts(Hooks::ROWS, $this->catalogue('hooks'), static fn (array $entry): mixed => $entry['area']);
+    }
+
+    public function test_each_hardware_type_states_what_its_table_gives_and_each_layout_needs_its_tables_permissions(): void
+    {
+        $this->assertFacts(HardwareTypes::ROWS, $this->catalogue('hardwareTypes'), static fn (array $entry): array => [
+            'permissions' => $entry['permissions'],
+            'locationTypes' => $entry['locationTypes'],
+            'heartbeatIntervalSeconds' => $entry['heartbeatIntervalSeconds'],
+            'buildingNetworkOnly' => $entry['buildingNetworkOnly'],
+            'layouts' => $entry['layouts'],
+        ]);
+        $this->assertFacts(HardwareLayouts::ROWS, $this->catalogue('hardwareLayouts'), static fn (array $entry): mixed => $entry['permissions']);
+        foreach ($this->catalogue('hardwareLayouts') as $layout => $entry) {
+            $this->assertNotSame('', $entry['meaning'] ?? '', "The layout {$layout} says what it shows.");
+        }
     }
 
     /**

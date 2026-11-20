@@ -25,8 +25,8 @@ use Tests\Feature\Areas\AreasTestCase;
 
 /**
  * Reading who is in the building, `GET /presences` (docs/design.md HW-10, SEC-67, AUD-1, API-18, PRM-12):
- * a holder through a role, their personal token, a key given the permission and a who's-here screen's key
- * are each answered; a member without it, their personal token, a key without it, a reader's key and a
+ * a holder through a role, their personal token, a key given the permission and the key of a wall display
+ * showing who's here are each answered; a member without it, their personal token, a key without it, a reader's key and a
  * frontend's key alone are each refused as for an operation that is not theirs; the person's id goes only
  * to a caller who may see people, and never to a screen; each item is the short name, the area at the top
  * and the moment, and nothing else; the filter keeps one area at the top and refuses any other; each read
@@ -43,7 +43,7 @@ final class ListPresencesTest extends AreasTestCase
         $this->app->make(StoredSettings::class)->refresh();
     }
 
-    public function test_a_holder_their_personal_token_a_key_given_it_and_a_whos_here_screen_are_each_answered(): void
+    public function test_a_holder_their_personal_token_a_key_given_it_and_a_wall_display_showing_who_is_here_are_each_answered(): void
     {
         $holder = $this->holder();
         $building = $this->area($holder['headers']);
@@ -56,7 +56,7 @@ final class ListPresencesTest extends AreasTestCase
             'a holder through a role' => $holder['headers'],
             'their personal token' => $this->callers->withPersonalToken($holder['person'])['headers'],
             'a key given it' => $this->withKey($key['key']),
-            "a who's-here screen" => $this->withKey($screen['key']),
+            "a wall display showing who's here" => $this->withKey($screen['key']),
         ] as $caller => $headers) {
             $answer = $this->list('', $headers)->assertStatus(200);
             $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'), $caller);
@@ -162,15 +162,16 @@ final class ListPresencesTest extends AreasTestCase
     }
 
     /**
-     * A who's-here screen added and set up through the operations: its id and its key.
+     * A wall display added and set up through the operations, showing who's here: its id and its key.
      *
      * @param  array<string, string>  $as  The admin's headers.
      * @return array{id: string, key: string}
      */
     private function screen(array $as): array
     {
-        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'whosHereScreen'], $as)->assertStatus(201);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
         $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
+        $this->callOperation('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
 
         return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
     }

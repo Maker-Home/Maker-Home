@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Hardware;
 
+use App\Enums\Catalogue\HardwareLayout;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PrintedCodes\PrintedCodeText;
 
@@ -19,7 +20,10 @@ use App\Support\PrintedCodes\PrintedCodeText;
  * as a secret this system makes, so that a key or a set-up code just made, still on the clipboard, is
  * not pasted onto a screen. Values with no layout are refused. The values keep the order they were given in.
  *
- * The server knows no layout's name and reads no value to decide anything: the words are an admin's,
+ * A type of hardware may state the layouts it draws (HW-9): for such a type the layout is one of them or
+ * empty, and it takes no values ({@see faults()} given the type's layouts).
+ *
+ * For any other type the server knows no layout's name and reads no value to decide anything: the words are an admin's,
  * about the organization, and are shown to whoever stands near. Nothing of a person and nothing that is a
  * credential belongs there; a shape cannot tell those apart, so what it can show is refused here and the
  * rest is the admin's.
@@ -37,6 +41,12 @@ final readonly class Screen
 
     /** What is wrong with a line that is not 1 to {@see VALUE_LENGTH} characters of text. */
     private const string LINE_LENGTH_FAULT = 'A line is 1 to 100 characters of text.';
+
+    /** What is wrong with a layout that is not one of the type's own. */
+    public const string NOT_ONE_OF_THE_TYPES = 'Choose one of this type\'s screens.';
+
+    /** What is wrong with values sent for a type that states its layouts. */
+    public const string TAKES_NO_WORDS = 'This screen takes no words.';
 
     /** A layout's name, or a value's name: a letter followed by letters and digits. */
     private const string NAME_PATTERN = '/\A[A-Za-z][A-Za-z0-9]{0,31}\z/';
@@ -95,14 +105,20 @@ final readonly class Screen
 
     /**
      * What is wrong with a layout and its values, each fault by the field it is about: `layout`,
-     * `values`, or `values.<name>` for the one value of that name. Empty where nothing is.
+     * `values`, or `values.<name>` for the one value of that name. Empty where nothing is. For a type
+     * that states its layouts, the layout is one of them or empty and there are no values.
      *
      * @param  string  $layout  The layout's name as sent.
      * @param  array<array-key, mixed>  $values  The values as sent, by name.
+     * @param  ?list<HardwareLayout>  $layouts  The layouts the hardware's type states; null for a type
+     *                                          that states none.
      * @return array<string, string> The faults in plain words, by field.
      */
-    public static function faults(string $layout, array $values): array
+    public static function faults(string $layout, array $values, ?array $layouts = null): array
     {
+        if ($layouts !== null) {
+            return self::faultsAmong($layout, $values, $layouts);
+        }
         $faults = [];
         if ($layout !== '' && preg_match(self::NAME_PATTERN, $layout) !== 1) {
             $faults['layout'] = 'A screen\'s name is a letter followed by letters and digits, at most '.self::LAYOUT_LENGTH.' of them.';
@@ -117,6 +133,27 @@ final readonly class Screen
             if ($fault !== null) {
                 $faults['values.'.$name] = $fault;
             }
+        }
+
+        return $faults;
+    }
+
+    /**
+     * What is wrong with a layout and its values for a type that states its layouts.
+     *
+     * @param  string  $layout  The layout's name as sent.
+     * @param  array<array-key, mixed>  $values  The values as sent.
+     * @param  list<HardwareLayout>  $layouts  The layouts the type states.
+     * @return array<string, string> The faults in plain words, by field.
+     */
+    private static function faultsAmong(string $layout, array $values, array $layouts): array
+    {
+        $faults = [];
+        if ($layout !== '' && ! in_array(HardwareLayout::tryFrom($layout), $layouts, true)) {
+            $faults['layout'] = self::NOT_ONE_OF_THE_TYPES;
+        }
+        if ($values !== []) {
+            $faults['values'] = self::TAKES_NO_WORDS;
         }
 
         return $faults;

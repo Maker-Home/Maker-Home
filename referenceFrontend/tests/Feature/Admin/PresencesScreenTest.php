@@ -94,7 +94,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
         $this->assertStringContainsString('You may not see who is in the building.', InPlace::part((string) $page->getContent(), ListPresences::LIST));
     }
 
-    public function test_the_hardware_page_lists_a_whos_here_screen_by_the_words_of_its_type(): void
+    public function test_the_hardware_page_lists_a_wall_display_by_the_words_of_its_type(): void
     {
         $this->signInHolding(['access.hardware.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([H::hardware()]));
@@ -102,7 +102,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
         $page = $this->get('/admin/hardware');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Front screen', "Who's-here screen"]);
+        $page->assertSeeInOrder(['Front screen', 'Wall display']);
     }
 
     public function test_the_page_drawn_with_its_permission_alone_leaves_out_no_control_and_nobody_signed_in_is_sent_to_sign_in(): void

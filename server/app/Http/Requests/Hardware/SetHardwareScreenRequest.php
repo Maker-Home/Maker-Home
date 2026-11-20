@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hardware;
 
 use App\Http\Requests\ApiRequest;
+use App\Models\Hardware\Hardware;
 use App\Support\Contract\Describes;
 use App\Support\Hardware\Screen;
 use Illuminate\Validation\Validator;
@@ -16,12 +17,13 @@ use Illuminate\Validation\Validator;
  *
  * The rules give the types and the bounds; the shape of each name and value is {@see Screen}'s to
  * check, and `after()` hands each fault it finds to the field it is about: the layout, the values, or
- * the one value by its name. An empty layout is a value of its own here, so the blank the API layer
+ * the one value by its name. For a type that states its layouts (HW-9) the shape is checked against them:
+ * the layout is one of them or empty, and no values are taken. An empty layout is a value of its own here, so the blank the API layer
  * refuses elsewhere is taken in that field and checked by the shape.
  */
 #[Describes('What the hardware shows while it waits, sent whole: it replaces what was set. An empty layout with no values clears it. The words are read by whoever stands near, so nothing about a person and nothing that is a key, a code or a password belongs here.')]
-#[Describes('The name of a layout the hardware knows, which its maker lists: empty, or a letter followed by letters and digits, at most 32 of them. The server knows no layout, and keeps any name of that shape.', field: 'layout', checkedBeyondRules: true)]
-#[Describes('Up to eight named lines, in the order they are to be kept. Each name is a letter followed by letters and digits, at most 32 of them; each line is one line of plain text with no control character, neither < nor >, and nothing that begins as a key (mhk_), a printed code (mhc_) or a set-up code (mhs_). Lines need a layout: with an empty layout, send none.', field: 'values', checkedBeyondRules: true)]
+#[Describes('The name of a layout the hardware knows, which its maker lists: empty, or a letter followed by letters and digits, at most 32 of them. For a type that states its layouts (x-catalogues.hardwareTypes, layouts), it is one of them or empty. For any other type the server knows no layout, and keeps any name of that shape.', field: 'layout', checkedBeyondRules: true)]
+#[Describes('Up to eight named lines, in the order they are to be kept. Each name is a letter followed by letters and digits, at most 32 of them; each line is one line of plain text with no control character, neither < nor >, and nothing that begins as a key (mhk_), a printed code (mhc_) or a set-up code (mhs_). Lines need a layout: with an empty layout, send none. A type that states its layouts takes none.', field: 'values', checkedBeyondRules: true)]
 final class SetHardwareScreenRequest extends ApiRequest
 {
     /**
@@ -93,7 +95,8 @@ final class SetHardwareScreenRequest extends ApiRequest
     }
 
     /**
-     * The faults of the shape, where both fields are of their types; none otherwise.
+     * The faults of the shape, where both fields are of their types; none otherwise. They are checked
+     * against the layouts of the type of the piece the path named.
      *
      * @return array<string, string>
      */
@@ -102,6 +105,9 @@ final class SetHardwareScreenRequest extends ApiRequest
         $layout = $this->input('layout');
         $values = $this->input('values');
 
-        return is_string($layout) && is_array($values) ? Screen::faults($layout, $values) : [];
+        $hardware = $this->route('hardwareId');
+        $layouts = $hardware instanceof Hardware ? $hardware->typeOf()->layouts() : null;
+
+        return is_string($layout) && is_array($values) ? Screen::faults($layout, $values, $layouts) : [];
     }
 }

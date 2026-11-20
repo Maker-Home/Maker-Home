@@ -52,6 +52,8 @@ final class ClientGenerator
         'hooks' => 'HookName',
         'queues' => 'QueueKey',
         'refusalCodes' => 'RefusalCode',
+        'hardwareLayouts' => 'HardwareLayout',
+        'hardwareTypes' => 'HardwareType',
     ];
 
     /**
@@ -61,6 +63,15 @@ final class ClientGenerator
      */
     private const array MARKS = [
         'permissions' => ['heldInGoodStanding'],
+    ];
+
+    /**
+     * The lists of a catalogue's rows that a client reads, each naming the catalogue its values are of:
+     * a method of the catalogue's enum that answers a value's list as cases of that catalogue's enum, or
+     * null where its row has none. A screen then offers a type of hardware's layouts by name (HW-9).
+     */
+    private const array LISTS = [
+        'hardwareTypes' => ['layouts' => 'hardwareLayouts'],
     ];
 
     /** The names the client's own files take. */
@@ -495,6 +506,9 @@ final class ClientGenerator
             foreach (array_is_list($catalogue) ? [] : self::MARKS[$key] ?? [] as $mark) {
                 $this->files[$class] = substr($this->files[$class], 0, -2).$this->markMethod($key, $catalogue, $mark)."}\n";
             }
+            foreach (array_is_list($catalogue) ? [] : self::LISTS[$key] ?? [] as $list => $of) {
+                $this->files[$class] = substr($this->files[$class], 0, -2).$this->listMethod($key, $catalogue, $list, self::CATALOGUES[$of])."}\n";
+            }
         }
     }
 
@@ -518,6 +532,30 @@ final class ClientGenerator
 
         return "\n    /**\n     * Whether its row of x-catalogues.{$key} carries the mark {$mark}.\n     */\n"
             ."    public function {$mark}(): bool\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
+    }
+
+    /**
+     * The method of a catalogue's enum that answers a value's list, as cases of another catalogue's enum.
+     * A row without the list answers null.
+     *
+     * @param  string  $key  The catalogue's key.
+     * @param  array<mixed>  $catalogue  Its rows, by value.
+     * @param  string  $list  The list's field in a row.
+     * @param  string  $of  The enum class of the catalogue the list's values are of.
+     */
+    private function listMethod(string $key, array $catalogue, string $list, string $of): string
+    {
+        $arms = [];
+        foreach ($catalogue as $value => $row) {
+            if (is_array($row) && is_array($row[$list] ?? null)) {
+                $cases = array_map(fn (mixed $item): string => $of.'::'.$this->caseName(is_scalar($item) ? (string) $item : ''), $row[$list]);
+                $arms[] = '            self::'.$this->caseName((string) $value).' => ['.implode(', ', $cases).'],';
+            }
+        }
+        $arms[] = '            default => null,';
+
+        return "\n    /**\n     * Its row's {$list} in x-catalogues.{$key}, as cases of {$of}; null where its row has none.\n     *\n     * @return ?list<{$of}>\n     */\n"
+            ."    public function {$list}(): ?array\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
     }
 
     /**

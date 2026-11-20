@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PrintedCodes;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
@@ -36,7 +37,7 @@ use Tests\Support\Hardware\BuildingNetwork;
  * and each code with its label, and that anyone who can reach the server can use them, each time. The
  * building's network that lists nothing is set to a development site's, so the bench reader is answered
  * from an address of the containers' network, and a list someone set is kept. A check-in tablet, not set up,
- * waits at the bench's area.
+ * waits at the bench's area, and a wall display showing who's here, not set up, at the site.
  */
 final class AccessBenchFixtureTest extends PrintedCodesTestCase
 {
@@ -135,6 +136,18 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $tablet = $tablets->sole();
         $this->assertSame(AccessBenchFixture::READER_AREA, $tablet->area?->name);
         $this->assertSame(0, $this->stored(IntegrationKey::class)->where('hardware_id', $tablet->id)->count(), 'It is not set up.');
+    }
+
+    public function test_the_sample_load_adds_one_wall_display_at_the_site_showing_who_is_here_not_set_up(): void
+    {
+        $this->runCommand('mh:db:load-samples');
+        $this->runCommand('mh:db:load-samples');
+
+        $displays = $this->stored(Hardware::class)->where('type', HardwareType::WallDisplay->value)->where('name', AccessBenchFixture::WALL_DISPLAY_NAME)->get();
+        $this->assertCount(1, $displays, 'A second load adds no second wall display.');
+        $display = $displays->sole();
+        $this->assertSame([AccessBenchFixture::SITE, HardwareLayout::WhosHere->value, []], [$display->area?->name, $display->screen()->layout, $display->screen()->values]);
+        $this->assertSame(0, $this->stored(IntegrationKey::class)->where('hardware_id', $display->id)->count(), 'It is not set up.');
     }
 
     public function test_the_sample_load_adds_a_site_with_its_address_a_building_inside_it_with_nine_areas_inside_that_and_twelve_tools(): void
