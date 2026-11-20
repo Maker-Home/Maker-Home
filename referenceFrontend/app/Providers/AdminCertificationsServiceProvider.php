@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Certifications\CertificationList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +18,8 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-9): their menu entry in
- * the Access group, after Hardware, shown to a person who may see certifications. The routes are
+ * the Access group, after Hardware, shown to a person who may see certifications, and the list registers its
+ * declaration ({@see CertificationList}), so its bar is drawn from it. The routes are
  * routes/web/adminCertifications.php.
  */
 final class AdminCertificationsServiceProvider extends ServiceProvider
@@ -25,13 +28,16 @@ final class AdminCertificationsServiceProvider extends ServiceProvider
     public const int POSITION = 50;
 
     /**
-     * Add the menu entry.
+     * Add the menu entry, and the list to the registered lists.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Certifications', 'admin.certifications.index', self::POSITION, PermissionKey::CertificationsCertificationView))->in(AdminMenuGroup::Access));
+        });
+        $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(CertificationList::declaration());
         });
     }
 
