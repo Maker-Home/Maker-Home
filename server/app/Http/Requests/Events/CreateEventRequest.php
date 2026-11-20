@@ -9,6 +9,7 @@ use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
@@ -62,6 +63,9 @@ use Illuminate\Validation\Validator;
 #[Describes('Its end, after its start. Left out, it is the start and the event\'s length, a class\'s its course\'s; with no length it is refused with malformed.', field: 'meetings.*.endsAt')]
 #[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['type' => 'area', 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']])]
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, the event follows the organization\'s default.', field: 'waitlistMode')]
+#[Describes(EventFields::LISTING_CHOICES_WORDS.' Left out, it is the choices of the previous event, else none, and each place follows its default.', field: 'listingChoices', checkedBeyondRules: true)]
+#[Describes('The place, by the id listEventPublishers gives it.', field: 'listingChoices.*.publisherId')]
+#[Describes('Whether the event is posted there.', field: 'listingChoices.*.posted')]
 final class CreateEventRequest extends ApiRequest
 {
     /**
@@ -78,7 +82,18 @@ final class CreateEventRequest extends ApiRequest
             ...EventFields::placeRules(false),
             ...EventFields::meetingRules(false),
             ...EventFields::doubleBookingRules(),
+            ...EventFields::listingChoiceRules(),
         ];
+    }
+
+    /**
+     * Where it is posted; null where that was not sent.
+     *
+     * @return ?list<ListingChoice>
+     */
+    public function listingChoices(): ?array
+    {
+        return EventFields::listingChoices($this);
     }
 
     /**

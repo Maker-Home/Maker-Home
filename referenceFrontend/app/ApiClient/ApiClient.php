@@ -10782,6 +10782,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Set whether a place posts each type of event by default.
+     *
+     * `PUT /api/v1/eventPublishers/{publisherId}/defaults`, permission events.event.manage.
+     *
+     * @param  string  $publisherId  The publisher's id.
+     * @param  SetEventPublisherDefaultsRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventPublisherDefaults(string $publisherId, SetEventPublisherDefaultsRequest $body): EventPublisher|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventPublishers/{publisherId}/defaults', ['{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventPublisher::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Mark a listing that waits as posted by hand.
      *
      * `PUT /api/v1/events/{eventId}/listings/{publisherId}/posting`, permission events.event.manage.

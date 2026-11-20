@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Requests\Events\ListManagedEventsRequest;
-use App\Http\Resources\Events\ManagedEventList;
+use App\Http\Resources\Events\ManagedEvent;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventLists;
 use App\Services\Lists\DayRanges;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
@@ -36,9 +37,9 @@ final readonly class ListManagedEvents
      * One page of them.
      *
      * @param  ListManagedEventsRequest  $request  The filters and the page.
-     * @return ManagedEventList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ManagedEvent>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function __invoke(ListManagedEventsRequest $request): ManagedEventList|Refusal
+    public function __invoke(ListManagedEventsRequest $request): Page|Refusal
     {
         $page = $this->lists->managed($request->filter($this->ranges), $request->page());
         if ($page instanceof Refusal) {
@@ -47,6 +48,6 @@ final readonly class ListManagedEvents
 
         $caller = Caller::of($request);
 
-        return new ManagedEventList($this->answers->managed($page->items, $this->audiences->viewerOf($caller), $caller), $page->nextCursor);
+        return new Page($this->answers->managed($page->items, $this->audiences->viewerOf($caller), $caller, rows: true), $page->nextCursor);
     }
 }

@@ -7,8 +7,10 @@ namespace App\Http\Resources\Events;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventState;
 use App\Http\Resources\Calendar\CalendarEvent;
+use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -18,7 +20,8 @@ use App\Support\PublicId;
  * its run and the day that run ends, when a class recorded what it ran at, and what its registrations open. A private event and a draft are
  * read here alone. To a caller who may read its roster, its attendance is told as the calendar tells it,
  * and whether they may take it. To a caller who sees money, how its instructors are paid and each one's
- * share (INS-3).
+ * share (INS-3). Where it is posted, given by its read and its writes, and not by a row of a list
+ * (EVT-13, EVT-38).
  */
 final readonly class ManagedEvent
 {
@@ -37,6 +40,7 @@ final readonly class ManagedEvent
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
      * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who holds the permission to read the pay of instructors or to set it.
+     * @param  ?list<EventListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -53,5 +57,7 @@ final readonly class ManagedEvent
         public bool $waitlistModeOwn,
         #[MayBeLeftOut] public ?bool $mayTakeAttendance = null,
         #[ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet)] public ?EventPayArrangement $payArrangement = null,
+        /** @var list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone. */
+        #[ReadAlone] public ?array $listings = null,
     ) {}
 }

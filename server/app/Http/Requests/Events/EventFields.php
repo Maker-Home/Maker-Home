@@ -12,6 +12,7 @@ use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Services\Events\EventBook;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
+use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\GuestRule;
@@ -56,6 +57,12 @@ final class EventFields
 
     /** What sending an early check-in or Start class anyway does (EVT-9, INS-2). */
     public const string EARLY_WORDS = 'True to take it although the meeting starts later than the organization\'s minutes from now. Left out or false, that is answered with tooEarly, which gives the meeting\'s time, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.';
+
+    /** The most places one event names a choice for. */
+    public const int MOST_LISTING_CHOICES = 50;
+
+    /** What the field of the places an event is posted to says (EVT-13, EVT-38). */
+    public const string LISTING_CHOICES_WORDS = 'Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with malformed.';
 
     /** The most seats of one event. */
     private const int MOST_SEATS = 10000;
@@ -143,6 +150,42 @@ final class EventFields
     }
 
     /**
+     * The rules of where an event is posted (EVT-13, EVT-38).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function listingChoiceRules(): array
+    {
+        return [
+            'listingChoices' => ['sometimes', 'list', 'max:'.self::MOST_LISTING_CHOICES],
+            'listingChoices.*' => ['array'],
+            'listingChoices.*.publisherId' => ['required', 'string', self::ID_PATTERN],
+            'listingChoices.*.posted' => ['required', 'boolean:strict'],
+        ];
+    }
+
+    /**
+     * Where the event is posted, as validated; null where it was not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     * @return ?list<ListingChoice>
+     */
+    public static function listingChoices(ApiRequest $request): ?array
+    {
+        $sent = $request->validated('listingChoices');
+        if (! is_array($sent)) {
+            return null;
+        }
+        $choices = [];
+        foreach ($sent as $choice) {
+            $choice = (array) $choice;
+            $choices[] = new ListingChoice((string) $choice['publisherId'], $choice['posted'] === true);
+        }
+
+        return $choices;
+    }
+
+    /**
      * The rule of the field that saves a double booking (EVT-25).
      *
      * @return array<string, list<mixed>>
@@ -184,7 +227,8 @@ final class EventFields
 
     /**
      * The checks the rules cannot state: a place names exactly the fact its type takes, an age band is given
-     * one line, and a meeting sent with its end ends after it starts.
+     * one line, a place an event is posted to is named once, and a meeting sent with its end ends after it
+     * starts.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -213,6 +257,19 @@ final class EventFields
         }
         if (array_key_exists(WhoCanComeFields::FIELD, $request->rules())) {
             $checks[WhoCanComeFields::FIELD.'.ageLines'] = WhoCanComeFields::after($request);
+        }
+        if (array_key_exists('listingChoices', $request->rules())) {
+            $checks['listingChoices'] = static function (Validator $validator) use ($request): void {
+                $choices = $request->input('listingChoices');
+                if (! is_array($choices)) {
+                    return;
+                }
+                $ids = array_map(static fn (mixed $choice): mixed => is_array($choice) ? ($choice['publisherId'] ?? null) : null, $choices);
+                $named = array_filter($ids, is_string(...));
+                if (count($named) !== count(array_unique($named))) {
+                    $validator->errors()->add('listingChoices', 'Each place is named once.');
+                }
+            };
         }
         if (array_key_exists('meetings', $request->rules())) {
             $checks['meetings'] = static function (Validator $validator) use ($request): void {

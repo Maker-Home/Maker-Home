@@ -31,10 +31,11 @@ use Illuminate\Database\ConnectionInterface;
  * the one writer of `event_listings`, and the one reader of where each stands.
  *
  * A run of repeats has one listing at a place, its first event's, and what happens to any event of the run
- * changes it. The rows are written when the run is first published, one for each place it is posted to
- * then, so a place taken into use later is no place of it. What is due is worked out from the row, the run
- * and what the listing says now: a post where nothing was posted; a change where what was posted differs;
- * a cancel where something was posted and the run is canceled, or the place is switched off for it.
+ * changes it. A row is written before publishing for a place whoever manages the event chose, and when
+ * the run is first published for each place then, so a place taken into use later is no place of it.
+ * What is due is worked out from the row, the run and what the listing says now: a post where nothing
+ * was posted; a change where what was posted differs; a cancel where something was posted and the run is
+ * canceled, or the place is switched off for it.
  * Nothing is due of a run that is over, of a plugin that takes no work on what it has, and no new post of
  * one closing down (INT-15). A listing waits for a person where something is due and its place takes it
  * only by hand.
@@ -52,6 +53,7 @@ final readonly class EventListingBook
      * @param  EventDays  $days  The time now.
      * @param  EventListingPlaces  $places  The places.
      * @param  EventListingOptions  $options  Whether an event is posted to a place.
+     * @param  EventPublisherDefaultBook  $defaults  Each place's default by type of event.
      * @param  EventListingContent  $content  What a listing says now.
      * @param  KeyColumns  $keyColumns  Who marked a listing posted.
      * @param  NamedLock  $locks  The lock a listing is worked under.
@@ -62,6 +64,7 @@ final readonly class EventListingBook
         private EventDays $days,
         private EventListingPlaces $places,
         private EventListingOptions $options,
+        private EventPublisherDefaultBook $defaults,
         private EventListingContent $content,
         private KeyColumns $keyColumns,
         private NamedLock $locks,
@@ -106,9 +109,10 @@ final readonly class EventListingBook
     }
 
     /**
-     * Write the rows of a run that was published: one for each place it is posted to now, at the first
-     * event of the run. A repeat published while the first event of its run is published adds none, since
-     * the run's places were fixed when it was published. A row already there is kept.
+     * Write the rows of a run that was published: one for each place now, at the first event of the run,
+     * each with whether it is posted there as that is in force now, so a later change of a place's default
+     * leaves the run as it is. A repeat published while the first event of its run is published adds none,
+     * since the run's places were fixed when it was published. A row already there keeps its choice.
      *
      * @param  Event  $event  The event published.
      * @return list<EventListing> The run's listings, every one.
@@ -127,19 +131,99 @@ final readonly class EventListingBook
             if (! $this->locks->takeForTransaction(self::LOCK.'run.'.$head->id, self::LOCK_WAIT_SECONDS, $this->database)) {
                 throw new ListingNotPostedYet('Another run is writing the listings of this run.');
             }
+            $rows = [];
+            foreach (EventListing::query()->where('event_id', $head->id)->orderBy('id')->lockForUpdate()->get() as $row) {
+                $rows[$row->plugin_id] = $row;
+            }
             foreach ($this->places->all() as $place) {
                 $recordId = $place->plugin->recordId;
-                if ($recordId === null || ! $this->options->postsTo($head, $place)) {
+                if ($recordId === null) {
                     continue;
                 }
-                $listing = EventListing::query()->where('event_id', $head->id)->where('plugin_id', $recordId)->first();
+                $posted = $this->options->postsTo($head, $place);
+                $listing = $rows[$recordId] ?? null;
                 if ($listing === null) {
-                    (new EventListing(['event_id' => $head->id, 'plugin_id' => $recordId, 'by_hand' => false, 'round' => 1]))->save();
+                    (new EventListing(['event_id' => $head->id, 'plugin_id' => $recordId, 'chosen_posted' => $posted, 'by_hand' => false, 'round' => 1]))->save();
+                } elseif ($listing->chosen_posted === null) {
+                    $listing->chosen_posted = $posted;
+                    $listing->save();
+                }
+                unset($rows[$recordId]);
+            }
+            // A place chosen before publishing that is no place now is not posted to.
+            foreach ($rows as $listing) {
+                if ($listing->chosen_posted === null) {
+                    $listing->chosen_posted = false;
+                    $listing->save();
                 }
             }
 
             return $this->listingsOf($head);
         });
+    }
+
+    /**
+     * Write what whoever manages an event chose for each place, onto the listings of its run, at its first
+     * event. A place given null follows its default: until the run is published the choice is taken away,
+     * and once it is published the default in force now is written, so a later change of the default leaves
+     * it as it is. Before publishing a row is written only for a place given a choice. Once published, a
+     * place switched back on whose listing was canceled there is posted afresh: its round is raised and
+     * what was posted is forgotten. A place switched off is canceled where it was posted, by its job.
+     *
+     * @param  Event  $event  The event, the first of its run, locked by the caller.
+     * @param  array<int, ?bool>  $choices  What is chosen for each place, by its plugin's row key; null to follow its default.
+     * @return list<EventListing> The listings of a published run whose choice changed, for their jobs.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function choose(Event $event, array $choices): array
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A choice of places is written inside a transaction.');
+        }
+        $published = $event->published_at !== null;
+        $rows = [];
+        foreach (EventListing::query()->where('event_id', $event->id)->orderBy('id')->lockForUpdate()->get() as $row) {
+            $rows[$row->plugin_id] = $row;
+        }
+        $changed = [];
+        foreach ($choices as $recordId => $chosen) {
+            if ($published && $chosen === null) {
+                $chosen = $this->defaults->posts($recordId, EventListingOptions::typeOf($event));
+            }
+            $listing = $rows[$recordId] ?? null;
+            if ($listing === null) {
+                if ($chosen !== null && ! $published) {
+                    (new EventListing(['event_id' => $event->id, 'plugin_id' => $recordId, 'chosen_posted' => $chosen, 'by_hand' => false, 'round' => 1]))->save();
+                }
+
+                continue;
+            }
+            if ($listing->chosen_posted === $chosen) {
+                continue;
+            }
+            $listing->chosen_posted = $chosen;
+            if ($published && $chosen === true && $listing->canceled_at !== null) {
+                $listing->fill([
+                    'outside_reference' => null,
+                    'address' => null,
+                    'posted_digest' => null,
+                    'posted_at' => null,
+                    'posted_by_person_id' => null,
+                    'posted_by_integration_key_id' => null,
+                    'canceled_at' => null,
+                    'by_hand' => false,
+                    'failure' => null,
+                    'round' => $listing->round + 1,
+                ]);
+            }
+            $listing->save();
+            if ($published) {
+                $changed[] = $listing;
+            }
+        }
+
+        return $changed;
     }
 
     /**

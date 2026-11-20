@@ -393,7 +393,7 @@ final readonly class EventsSearchSource implements SearchSource
     private function forAdmins(array $events, CalendarViewer $viewer): array
     {
         $answers = [];
-        foreach ($this->answers->managed($events, $viewer) as $managed) {
+        foreach ($this->answers->managed($events, $viewer, rows: true) as $managed) {
             $answers[$managed->event->id->value] = $managed->event;
         }
 

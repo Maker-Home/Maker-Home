@@ -11,9 +11,12 @@ use App\Enums\Catalogue\QueueKey;
 use App\Listeners\EventListings\CancelListingsOfCanceledEvent;
 use App\Listeners\EventListings\ChangeListingsOfChangedEvent;
 use App\Listeners\EventListings\PostListingsOfPublishedEvent;
+use App\Services\EventListings\EventListingAnswers;
 use App\Services\EventListings\EventListingNotices;
 use App\Services\EventListings\EventListingReferenceHolder;
+use App\Services\EventListings\EventPublisherDefaultsTable;
 use App\Services\EventListings\ListingsToPostQueue;
+use App\Services\Events\EventAnswers;
 use App\Services\Integrations\PluginPathResolver;
 use App\Support\Api\PathRecords;
 use App\Support\Hooks\HookListeners;
@@ -21,6 +24,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -28,13 +32,26 @@ use Illuminate\Support\ServiceProvider;
  * it is posted to, by program where the place allows it, and waiting in a queue for an admin to post by
  * hand where it does not.
  *
- * It resolves the path parameter `publisherId`, a place by its plugin's id; registers its holder of
+ * It keeps one answer of whether the table of the places' defaults is there yet, and hands the events'
+ * answers where each event is posted at its first use, since what a listing says is itself built from the
+ * events' answers. It resolves the path parameter `publisherId`, a place by its plugin's id; registers its holder of
  * references to people for a merge; declares the three posts of an event to a shared place and the events
  * role's queue of listings to post; and listens for an event published, changed and canceled. Its
  * operations are in `routes/api/eventListings.php`.
  */
 final class EventListingsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind the guard of the defaults' table, and break the loop between the events' answers and a listing's.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(EventPublisherDefaultsTable::class);
+        $this->app->when(EventAnswers::class)->needs(EventListingAnswers::class)->give(static fn (Application $app): EventListingAnswers => (new \ReflectionClass(EventListingAnswers::class))
+            ->newLazyProxy(static fn (): EventListingAnswers => $app->make(EventListingAnswers::class)));
+    }
+
     /**
      * Declare the part's path parameter, holder, notices and queue, and listen for the events' hooks.
      */

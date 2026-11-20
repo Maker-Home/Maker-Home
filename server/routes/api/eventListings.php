@@ -2,7 +2,8 @@
 
 /*
  * The operations of the event listings tag (docs/design.md EVT-13, EVT-38, QUE-3): the places an event can
- * be posted to now, and marking a listing that waits for a person as posted by hand. Open to a person and to
+ * be posted to now, each place's default by type of event, and marking a listing that waits for a person as
+ * posted by hand. Open to a person and to
  * an integration key alike. Loaded under /api/v1 in the api group.
  */
 
@@ -15,6 +16,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\EventListings\ListEventPublishers;
 use App\Http\Controllers\Api\EventListings\MarkEventListingPosted;
+use App\Http\Controllers\Api\EventListings\SetEventPublisherDefaults;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -27,6 +29,13 @@ Route::get('/eventPublishers', [ListEventPublishers::class, '__invoke'])->middle
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
+]);
+Route::put('/eventPublishers/{publisherId}/defaults', [SetEventPublisherDefaults::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
+    DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::put('/events/{eventId}/listings/{publisherId}/posting', [MarkEventListingPosted::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),

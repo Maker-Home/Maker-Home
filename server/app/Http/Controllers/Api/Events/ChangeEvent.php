@@ -8,12 +8,14 @@ use App\Http\Requests\Events\ChangeEventRequest;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\EventListings\EventListingChoices;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
 
 /**
  * Change an event's facts (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-28, EVT-29): everything but its
@@ -21,7 +23,8 @@ use App\Support\Refusal;
  * never made private, and a canceled one changes no more. A draft given a course, or another course, is
  * refused while anyone named on it is not on that course's list of instructors (CERT-11); the refusal
  * names them only where the caller may see each of their names (SEC-10). A change to a published event
- * announces `event.changed` with the fields that changed.
+ * announces `event.changed` with the fields that changed. Where it is posted is sent whole and replaces
+ * every choice before (EVT-13, EVT-38).
  */
 final readonly class ChangeEvent
 {
@@ -30,12 +33,16 @@ final readonly class ChangeEvent
      * @param  EventAnswers  $answers  The answer.
      * @param  EventAudiences  $audiences  Which price the caller would pay.
      * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
+     * @param  EventListingChoices  $choices  Where it is posted.
+     * @param  ConnectionInterface  $database  The transaction its facts and its choices are written in.
      */
     public function __construct(
         private EventBook $book,
         private EventAnswers $answers,
         private EventAudiences $audiences,
         private PersonViews $views,
+        private EventListingChoices $choices,
+        private ConnectionInterface $database,
     ) {}
 
     /**
@@ -45,12 +52,29 @@ final readonly class ChangeEvent
      * @param  Event  $eventId  The event the path names.
      * @return ManagedEvent|Refusal A refusal: `eventCanceled`; `privateNotPublished` naming `audience`;
      *                              `unknownReference`, `currencyRefused`, `ageBandUnknown` or `malformed`
-     *                              naming the fact at fault; `notCourseInstructor` naming `courseId`.
+     *                              naming the fact at fault; `notCourseInstructor` naming `courseId`;
+     *                              `malformed` naming `listingChoices` for a repeat, and
+     *                              `unknownReference` naming the choice of a place that is no option of it.
      */
     public function __invoke(ChangeEventRequest $request, Event $eventId): ManagedEvent|Refusal
     {
         $caller = Caller::of($request);
-        $event = $this->book->change($eventId, $request->facts(), fn (Person $person): bool => $this->views->mayName($person, $caller));
+        $choices = $request->listingChoices();
+        $event = $this->database->transaction(function () use ($request, $eventId, $caller, $choices): Event|Refusal {
+            $locked = $choices === null ? null : $this->choices->locked($eventId);
+            if ($locked !== null) {
+                $refused = $this->choices->refusal($locked, $choices);
+                if ($refused !== null) {
+                    return $refused;
+                }
+            }
+            $event = $this->book->change($eventId, $request->facts(), fn (Person $person): bool => $this->views->mayName($person, $caller));
+            if ($event instanceof Event && $locked !== null) {
+                $this->choices->write($locked, $choices);
+            }
+
+            return $event;
+        });
 
         return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf($caller))[0];
     }

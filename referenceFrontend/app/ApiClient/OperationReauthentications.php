@@ -471,6 +471,7 @@ final class OperationReauthentications
         'readManagedEventNeighbors' => Reauthentication::None,
         'readClassScheduling' => Reauthentication::None,
         'listEventPublishers' => Reauthentication::None,
+        'setEventPublisherDefaults' => Reauthentication::None,
         'markEventListingPosted' => Reauthentication::None,
         'readEventInstructorPhoto' => Reauthentication::None,
         'readCalendarFeed' => Reauthentication::None,

@@ -16,13 +16,13 @@ final readonly class QueueItemEventListing
      *
      * @param  string  $eventId  The event's id, the first of its run for a run of repeats.
      * @param  string  $eventTitle  What the event is called.
-     * @param  EventPublisher  $publisher  The place it is posted to.
+     * @param  EventPublisherSummary  $publisher  The place it is posted to.
      * @param  EventListingDue|string  $due  What is due there: a post, a change or a cancel.
      */
     public function __construct(
         public string $eventId,
         public string $eventTitle,
-        public EventPublisher $publisher,
+        public EventPublisherSummary $publisher,
         public EventListingDue|string $due,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class QueueItemEventListing
         return new self(
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
-            publisher: EventPublisher::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
+            publisher: EventPublisherSummary::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
             due: Decode::caseOrValue(EventListingDue::class, Decode::asString(Decode::field($data, 'due'))),
         );
     }

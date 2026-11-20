@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\EventListings\MarkEventListingPostedRequest;
+use App\Http\Requests\EventListings\SetEventPublisherDefaultsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Jobs\EventListings\PostEventListing;
 use App\Listeners\EventListings\CancelListingsOfCanceledEvent;
@@ -87,7 +88,7 @@ abstract class EventListingsTestCase extends EventsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, MarkEventListingPostedRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, MarkEventListingPostedRequest::class, SetEventPublisherDefaultsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

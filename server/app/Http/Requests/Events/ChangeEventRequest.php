@@ -9,6 +9,7 @@ use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
+use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use Illuminate\Validation\Validator;
 
@@ -49,6 +50,9 @@ use Illuminate\Validation\Validator;
 #[Describes('When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]
 #[Describes('How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.', field: 'guestLimit')]
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, it stays as it is.', field: 'waitlistMode')]
+#[Describes(EventFields::LISTING_CHOICES_WORDS.' Left out, the choices stay as they are.', field: 'listingChoices', checkedBeyondRules: true)]
+#[Describes('The place, by the id listEventPublishers gives it.', field: 'listingChoices.*.publisherId')]
+#[Describes('Whether the event is posted there.', field: 'listingChoices.*.posted')]
 final class ChangeEventRequest extends ApiRequest
 {
     /**
@@ -59,7 +63,17 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return EventFields::factRules();
+        return [...EventFields::factRules(), ...EventFields::listingChoiceRules()];
+    }
+
+    /**
+     * Where it is posted; null where that was not sent.
+     *
+     * @return ?list<ListingChoice>
+     */
+    public function listingChoices(): ?array
+    {
+        return EventFields::listingChoices($this);
     }
 
     /**

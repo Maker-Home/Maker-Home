@@ -30,6 +30,7 @@ final readonly class ChangeEventRequest
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.
      * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, it stays as it is.
+     * @param  list<ChangeEventRequestListingChoices>|Omitted  $listingChoices  Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with malformed. Left out, the choices stay as they are.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,
@@ -48,6 +49,7 @@ final readonly class ChangeEventRequest
         public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
         public int|Omitted $guestLimit = Omitted::Field,
         public WaitlistMode|null|Omitted $waitlistMode = Omitted::Field,
+        public array|Omitted $listingChoices = Omitted::Field,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class ChangeEventRequest
             registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
             guestLimit: array_key_exists('guestLimit', $data) ? (Decode::asInt($data['guestLimit'])) : Omitted::Field,
             waitlistMode: array_key_exists('waitlistMode', $data) ? (($data['waitlistMode']) === null ? null : Decode::case(WaitlistMode::class, Decode::asString($data['waitlistMode']))) : Omitted::Field,
+            listingChoices: array_key_exists('listingChoices', $data) ? (array_map(static fn (mixed $item): ChangeEventRequestListingChoices => ChangeEventRequestListingChoices::fromArray(Decode::asObject($item)), Decode::asList($data['listingChoices']))) : Omitted::Field,
         );
     }
 
@@ -134,6 +137,9 @@ final readonly class ChangeEventRequest
         }
         if ($this->waitlistMode !== Omitted::Field) {
             $fields['waitlistMode'] = $this->waitlistMode === null ? null : $this->waitlistMode->value;
+        }
+        if ($this->listingChoices !== Omitted::Field) {
+            $fields['listingChoices'] = array_map(static fn (ChangeEventRequestListingChoices $item): array => $item->toArray(), $this->listingChoices);
         }
 
         return $fields;

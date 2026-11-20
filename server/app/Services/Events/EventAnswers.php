@@ -50,6 +50,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
+use App\Services\EventListings\EventListingAnswers;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
@@ -98,6 +99,7 @@ final readonly class EventAnswers
      * @param  ClassSignUps  $signUps  Which classes anybody is signed up for, for an instructor who may ask to move or cancel them.
      * @param  PayArrangementReader  $pay  How each event's instructors are paid, for a caller who sees money.
      * @param  RosterTypes  $rosterTypes  Each class's roster type in force, from its course's.
+     * @param  EventListingAnswers  $listings  Where each event is posted, for an admin's read.
      */
     public function __construct(
         private EventBook $book,
@@ -122,6 +124,7 @@ final readonly class EventAnswers
         private ClassSignUps $signUps,
         private PayArrangementReader $pay,
         private RosterTypes $rosterTypes,
+        private EventListingAnswers $listings,
     ) {}
 
     /**
@@ -359,9 +362,10 @@ final readonly class EventAnswers
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
      * @param  ?Caller  $asking  The call, which says whose roster the caller may read whose attendance they may take, and of which classes it is told the request waiting; null to tell none of these.
+     * @param  bool  $rows  Whether they are the rows of a list, built without where each is posted, which a row leaves out.
      * @return list<ManagedEvent> In the order given.
      */
-    public function managed(array $events, CalendarViewer $viewer, ?Caller $asking = null): array
+    public function managed(array $events, CalendarViewer $viewer, ?Caller $asking = null, bool $rows = false): array
     {
         $rules = $this->rules->of($events);
         $rights = $asking === null || $events === [] ? [[], [], [], []] : $this->rosterRights($asking, $events, $asking->signedInPersonId() !== null);
@@ -377,6 +381,7 @@ final readonly class EventAnswers
         $access = $this->places->answers(array_map(static fn (Event $event): EventAccess => $stored[$event->id], $events));
         // Read for every caller, in a few statements for the page: the answer writer gives it only to one who sees money.
         $pay = $this->pay->ofEvents($events);
+        $listings = $rows ? [] : $this->listings->ofEvents($events);
 
         return array_map(static fn (Event $event, CalendarEvent $answer, EventAccessAnswer $access): ManagedEvent => new ManagedEvent(
             $answer,
@@ -393,6 +398,7 @@ final readonly class EventAnswers
             $event->waitlist_mode !== null,
             in_array($event->id, $readers, true) ? in_array($event->id, $takers, true) : null,
             $pay[$event->id] ?? null,
+            $listings[$event->id] ?? null,
         ), $events, $calendar, $access);
     }
 
