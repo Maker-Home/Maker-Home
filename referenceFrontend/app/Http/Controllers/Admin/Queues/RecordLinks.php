@@ -29,6 +29,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved;
  * a paid line to the Paid tab, filtered to its instructor where the item names them; and a line whose
  * instructor's question waits for an answer to its row of the Questions tab, whatever its status.
+ * An item of the queue out of step with the source, about the person a membership billed here covers,
+ * leads to that membership's page (MIG-42), beside the person's own page its heading leads to.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -58,6 +60,7 @@ final readonly class RecordLinks
         'instructorEarningApproved' => ['admin.instructorPay.approved', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
         'instructorEarningPaid' => ['admin.instructorPay.paid', PermissionKey::MoneyInstructorPayView, 'The instructor\'s payments'],
         'instructorEarningQuestioned' => ['admin.instructorPay.questions', PermissionKey::MoneyInstructorPayView, 'The question'],
+        'sourceRoll' => ['admin.memberships.show', PermissionKey::MembersMembershipView, 'The membership'],
     ];
 
     /**
@@ -73,6 +76,20 @@ final readonly class RecordLinks
     public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning'];
 
     /**
+     * Whether an item about a person leads on to another screen as well as to the person's page: one of a
+     * record of {@see OWN_PAGE}, or of the queue out of step with the source, whose membership is worked on
+     * its own page.
+     *
+     * @param  QueueItem  $item  The item.
+     */
+    public static function leadsOn(QueueItem $item): bool
+    {
+        $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
+
+        return $item->sourceRoll !== null || in_array($type, self::OWN_PAGE, true);
+    }
+
+    /**
      * @param  UrlGenerator  $urls  The screens' addresses.
      * @param  CurrentPerson  $access  What the person may do.
      */
@@ -82,7 +99,8 @@ final readonly class RecordLinks
     ) {}
 
     /**
-     * Where an item about anything but a person, or about a record of {@see OWN_PAGE}, leads.
+     * Where an item about anything but a person, about a record of {@see OWN_PAGE}, or of the queue out of
+     * step with the source ({@see leadsOn()}), leads.
      *
      * @param  QueueItem  $item  The item.
      * @return ?array{label: string, address: string} Null where the person may not open that screen, or
@@ -93,6 +111,7 @@ final readonly class RecordLinks
         $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
         $queue = $item->queueKey instanceof QueueKey ? $item->queueKey->value : $item->queueKey;
         $screen = match (true) {
+            $item->sourceRoll !== null => 'sourceRoll',
             $type === 'logEntry' && $item->staleBackup === true => 'staleBackup',
             $type === 'pluginFault' && $item->pluginId !== null => 'pluginFaultAt',
             $type === 'course' && $queue === QueueKey::ClassDemand->value => 'courseNotMeetingDemand',
@@ -124,6 +143,7 @@ final readonly class RecordLinks
             'registrationBlock' => ['registrationBlockId' => $id],
             'noShowAppeal' => ['noShowAppealId' => $id],
             'instructorEarningPaid' => $item->person === null ? [] : ['personId' => $item->person->id],
+            'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);

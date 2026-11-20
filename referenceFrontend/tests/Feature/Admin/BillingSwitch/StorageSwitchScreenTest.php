@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\BillingSwitch;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\BillingSwitch\ListStorageAtTheStore;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\IdempotencyKeys;
+use Tests\Feature\Admin\AdminScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+use Tests\Support\ItemAnswers as I;
+
+/**
+ * The Storage billed at the store tab of the Billing switch page (docs/design.md MIG-28), with the client
+ * faked: the tabs, which switch in place; each holding the store bills, asked of the list by who bills
+ * it; Switch, which sends the day typed as the day the store is paid through, with its own key, and
+ * redraws the rows in place, from which the holding has left; a refusal drawn in its open box with the
+ * day kept; the dialog that confirms it is you; and Switch drawn disabled with its words for a person who
+ * may not switch billing.
+ */
+final class StorageSwitchScreenTest extends AdminScreenTestCase
+{
+    /** The list's path on the API. */
+    private const string LIST = '/api/v1/recurringItems';
+
+    /** The tab's address. */
+    private const string PAGE = 'http://localhost/admin/billingSwitch/storage';
+
+    /** The permissions of an admin who may switch storage. */
+    private const array SWITCHER = ['money.switch.view', 'money.switch.manage', 'members.recurringItem.list'];
+
+    public function test_the_tab_lists_the_storage_the_store_bills_and_the_tabs_switch_in_place(): void
+    {
+        $this->signInHolding(self::SWITCHER);
+        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')], 'nextRows'));
+
+        $page = $this->get(self::PAGE);
+
+        self::assertAdminPage($page);
+        $this->assertSame(['billedBy' => 'importSource'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $page->assertSeeInOrder(['Holder', 'Item', 'Unit', 'Paid through', 'Sample Holder', 'Storage tote', '14, Rack B', '31 Jan 2030']);
+        $page->assertSee('href="http://localhost/admin/billingSwitch" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
+        $this->assertMatchesRegularExpression('#id="tab-admin-billingSwitch-storage"\s+aria-current="page"\s*>Storage billed at the store</a>#', (string) $page->getContent());
+        $page->assertSee('Switch this storage to billing here. Stop its charge at the store at the same time.');
+        $page->assertSee('href="http://localhost/admin/billingSwitch/storage?cursor=nextRows"', false);
+    }
+
+    public function test_switch_sends_the_day_as_typed_with_its_key_in_place_and_the_row_leaves(): void
+    {
+        $this->signInHolding(self::SWITCHER);
+        $put = '/api/v1/recurringItems/'.A::id('tote').'/biller';
+        $this->api->answer('PUT', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('shelf', 'Other Holder')]));
+        $key = str_repeat('a', 32);
+
+        $this->call('PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListStorageAtTheStore::ROWS, self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ListStorageAtTheStore::ROWS))->assertOk()->getContent();
+
+        $sent = $this->api->callsTo('PUT', $put);
+        $this->assertSame(['billedBy' => 'here', 'paidThrough' => '2030-02-28'], $sent[0]['body']);
+        $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
+        $rows = InPlace::part($html, ListStorageAtTheStore::ROWS);
+        $this->assertStringNotContainsString('Sample Holder', $rows, 'The switched holding has left the tab.');
+        $this->assertStringContainsString('Other Holder', $rows);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Sample Holder&#039;s Storage tote is billed here now. Stop its charge at the store.', $html);
+    }
+
+    public function test_a_refused_switch_is_drawn_in_its_open_box_with_the_day_kept(): void
+    {
+        $this->signInHolding(self::SWITCHER);
+        $message = 'The store bills a term at a time, so the day it is paid through can\'t be more than a term from today. Check the day and try again.';
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.A::id('tote').'/biller', 400, A::refusal('malformed', $message, ['paidThrough' => $message]));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+
+        $this->from(self::PAGE)->put('/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2032-06-30', IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect(self::PAGE);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="storageSwitch" open="" data-mh-confirm-action-opens=""', $html);
+        $this->assertStringContainsString('The store bills a term at a time, so the day it is paid through can\'t be more than a term from today.', $html);
+        $this->assertMatchesRegularExpression('#<input type="date" class="form-control is-invalid" id="storage-'.A::id('tote').'-paidThrough" name="paidThrough" value="2032-06-30"#', $html);
+    }
+
+    public function test_a_switch_the_server_asks_to_confirm_opens_the_dialog_and_is_sent_again_as_typed(): void
+    {
+        $this->signInHolding(self::SWITCHER);
+        $put = '/api/v1/recurringItems/'.A::id('tote').'/biller';
+
+        $again = $this->sendThroughReauthentication(
+            'PUT', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']),
+            self::PAGE, 'PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller',
+            ['paidThrough' => '2030-02-28', IdempotencyKeys::FIELD => str_repeat('c', 32)], 'setRecurringItemBiller', ['recurringItemId' => A::id('tote')],
+        );
+
+        $again->assertRedirect(self::PAGE);
+        $this->assertSame(['billedBy' => 'here', 'paidThrough' => '2030-02-28'], $this->api->callsTo('PUT', $put)[1]['body']);
+    }
+
+    public function test_switch_is_drawn_disabled_with_its_words_for_a_person_who_may_not_switch_billing(): void
+    {
+        $this->signInHolding(['money.switch.view', 'members.recurringItem.list']);
+        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+
+        $rows = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ListStorageAtTheStore::ROWS);
+
+        InPlace::assertDisabledIn($rows, 'storageSwitch', 'Needs permission to switch billing');
+        $this->assertStringNotContainsString('<form', $rows);
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersRecurringItemList], function (): void {
+            $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+        });
+    }
+
+    /**
+     * A holding the store bills, as the list answers it.
+     *
+     * @param  string  $word  Its id's word, and its holder's.
+     * @param  string  $name  Its holder's name.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function atTheStore(string $word, string $name, array $fields = []): array
+    {
+        return I::holding($word, $word.'Holder', $name, ['billedBy' => 'importSource', 'paidThrough' => '2030-01-31', ...$fields]);
+    }
+}

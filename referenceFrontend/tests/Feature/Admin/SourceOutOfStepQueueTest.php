@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+
+/**
+ * The items of the queue Out of step with the source (docs/design.md MIG-42), with the client faked:
+ * each says what the source should show of its person, with the two days paid through where both are
+ * given, and leads to its person's page and, for a person who may open memberships, to the membership's.
+ */
+final class SourceOutOfStepQueueTest extends AdminTestCase
+{
+    private const string ITEMS = '/api/v1/queues/sourceOutOfStep/items';
+
+    public function test_each_item_says_what_the_source_should_show_with_both_days_and_leads_to_the_person_and_the_membership(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView);
+        $this->api->answer('GET', self::ITEMS, 200, self::page([
+            self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Active Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => '2030-01-10', 'paidThroughHere' => '2030-02-10']),
+            self::item('ItemItemItemItemItem02', 'PersonPersonPerson0002', 'Ended Example', ['membershipId' => 'MembershipMembership02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => '2030-02-10']),
+            self::item('ItemItemItemItemItem03', 'PersonPersonPerson0003', 'Added Example', ['membershipId' => 'MembershipMembership03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
+        ]));
+
+        $page = $this->get('/admin/queues/sourceOutOfStep')->assertOk();
+
+        $page->assertSee('Out of step with the source');
+        $page->assertSeeInOrder([
+            'Active Example', 'Should be active at the source', 'Paid through here 10 Feb 2030; at the source 10 Jan 2030',
+            'Ended Example', 'Should be ended at the source',
+            'Added Example', 'Not at the source',
+        ]);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'Paid through here'), 'The two days are said only where both are given.');
+        $page->assertSee('href="http://localhost/admin/people/PersonPersonPerson0001"', false);
+        $page->assertSee('href="http://localhost/admin/memberships/MembershipMembership01" data-testid="itemLeadsTo">The membership</a>', false);
+        $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'));
+    }
+
+    public function test_an_item_leads_to_no_membership_for_a_person_who_may_not_open_memberships(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([
+            self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Active Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
+        ]));
+
+        $page = $this->get('/admin/queues/sourceOutOfStep')->assertOk();
+
+        $page->assertSee('href="http://localhost/admin/people/PersonPersonPerson0001"', false);
+        $page->assertDontSee('data-testid="itemLeadsTo"', false);
+    }
+
+    /**
+     * An item of the queue, about the person a membership billed here covers.
+     *
+     * @param  string  $id  The item's id.
+     * @param  string  $personId  Its person's id.
+     * @param  string  $name  Its person's name.
+     * @param  array<string, mixed>  $roll  What the source should show, and the two days.
+     * @return array<string, mixed>
+     */
+    private static function item(string $id, string $personId, string $name, array $roll): array
+    {
+        return [
+            'id' => $id, 'queueKey' => 'sourceOutOfStep', 'record' => ['type' => 'person', 'id' => $personId], 'person' => ['id' => $personId, 'name' => $name],
+            'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+            'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
+            'sourceRoll' => $roll,
+        ];
+    }
+}

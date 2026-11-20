@@ -7,8 +7,10 @@ namespace App\Support\Admin;
 use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\QueueItemInstructorEarning;
 use App\ApiClient\QueueItemRefundNotMade;
+use App\ApiClient\QueueItemSourceRoll;
 use App\ApiClient\QueueKey;
 use App\ApiClient\RefundNotMadeCause;
+use App\ApiClient\SourceRollWanted;
 
 /**
  * What each queue is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
@@ -16,7 +18,9 @@ use App\ApiClient\RefundNotMadeCause;
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
  * words ({@see Words::of()}). An item about a course or a class is called by what its queue says of it.
  * A payment's item whose refund for a canceled event was not made says why, with the amount owed back.
- * An item of instructor pay says whose pay it is, how much, for which class, and where it stands.
+ * An item of instructor pay says whose pay it is, how much, for which class, and where it stands. An
+ * item of the queue out of step with the source says what the source should show of its person, and the
+ * two days paid through where both are given.
  */
 final class QueueWords
 {
@@ -39,6 +43,7 @@ final class QueueWords
         'noShows' => ['No-show to confirm', 'No-shows to confirm'],
         'instructorApplications' => ['Instructor application', 'Instructor applications'],
         'instructorPay' => ['Instructor pay to review', 'Instructor pay to review'],
+        'sourceOutOfStep' => ['Out of step with the source', 'Out of step with the source'],
     ];
 
     /**
@@ -125,5 +130,36 @@ final class QueueWords
     public static function refundsHere(QueueItemRefundNotMade $owed): bool
     {
         return $owed->cause !== RefundNotMadeCause::PaidOutside;
+    }
+
+    /**
+     * What an item of the queue out of step with the source says the source should show of its person
+     * (docs/design.md MIG-42): their record there active, ended, or added where there is none.
+     *
+     * @param  QueueItemSourceRoll  $roll  The item's comparison.
+     */
+    public static function sourceRollWanted(QueueItemSourceRoll $roll): string
+    {
+        return match ($roll->wanted) {
+            SourceRollWanted::InForce => 'Should be active at the source',
+            SourceRollWanted::NotInForce => 'Should be ended at the source',
+            SourceRollWanted::Added => 'Not at the source',
+            default => Words::of($roll->wanted),
+        };
+    }
+
+    /**
+     * The two days an item of the queue out of step with the source compares: the last paid here and the
+     * last the source gives; null unless both are given.
+     *
+     * @param  QueueItemSourceRoll  $roll  The item's comparison.
+     */
+    public static function sourceRollDays(QueueItemSourceRoll $roll): ?string
+    {
+        if ($roll->paidThroughHere === null || $roll->sourcePaidThrough === null) {
+            return null;
+        }
+
+        return 'Paid through here '.MembershipWords::day($roll->paidThroughHere).'; at the source '.MembershipWords::day($roll->sourcePaidThrough);
     }
 }

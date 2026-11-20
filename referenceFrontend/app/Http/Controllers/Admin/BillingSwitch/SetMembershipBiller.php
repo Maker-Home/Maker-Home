@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\BillingSwitch;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\MembershipBiller;
+use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\ApiClient\SetMembershipBillerRequest;
+use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `PUT /admin/billingSwitch/memberships/{membershipId}/biller`: switch one membership to billing here, or
+ * hand it back to the source (docs/design.md MIG-14, W-78 step 5, W-86, setMembershipBiller), from its
+ * row's "are you sure" on the Billing switch page. The form says which (`billedBy`: `here` or
+ * `importSource`) and carries the reason as typed, which is sent where it is not empty, and its own
+ * idempotency key ({@see IdempotencyKeys}), which comes back after an answer whose outcome is not known.
+ * Whether it may be done is the server's alone: nothing is checked here, so a hand-back with no reason is
+ * sent and refused in the server's words. Back to the list as it was filtered, with what was done; a
+ * refusal goes back to it with the row's box open, the server's words in it and the reason put back, and
+ * a reauthentication the server asks for opens the dialog that confirms it is you. What was done is said
+ * by who bills the membership in the server's answer, not by what was sent.
+ */
+final readonly class SetMembershipBiller
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The list's address.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  MoneyForms  $forms  A form that cannot be sent.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private MoneyForms $forms,
+    ) {}
+
+    /**
+     * The name of a row's form on the page, as its refusal names it: one for each way, Switch and Hand
+     * back, so a key kept for one is never sent with the other.
+     *
+     * @param  string  $membershipId  The row's membership.
+     * @param  ?MembershipBiller  $billedBy  Who the form makes bill it; null for a form that names neither.
+     */
+    public static function form(string $membershipId, ?MembershipBiller $billedBy): string
+    {
+        return 'biller-'.$membershipId.($billedBy === null ? '' : '-'.$billedBy->value);
+    }
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with `billedBy`, `reason` and the idempotency key.
+     * @param  string  $membershipId  The membership's id, from the path.
+     */
+    public function __invoke(Request $request, string $membershipId): RedirectResponse
+    {
+        $list = $this->urls->route(BillerSwitchList::ROUTE);
+        $backTo = MoneyForms::backToList($request, $list) ?? $list;
+        $billedBy = MembershipBiller::tryFrom(FormInput::text($request, 'billedBy'));
+        $form = self::form($membershipId, $billedBy);
+        if ($billedBy === null) {
+            return $this->forms->notSent($request, $form, $backTo, ['billedBy' => 'Use Switch or Hand back in the membership\'s row.']);
+        }
+        $reason = trim(FormInput::text($request, 'reason'));
+        $answer = $this->api->setMembershipBiller($membershipId, new SetMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($answer instanceof Refusal) {
+            return $this->outcome->refused($request, $answer, 'setMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
+        }
+        $name = $answer->membership->person->name;
+
+        return $this->outcome->done($request, $backTo, $answer->billedBy === MembershipBiller::Here
+            ? "{$name}'s membership is billed here now."
+            : "{$name}'s membership is handed back to the source. Turn its automatic renewal back on there.");
+    }
+}

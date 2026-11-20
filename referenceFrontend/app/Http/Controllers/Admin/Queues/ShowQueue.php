@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Queues;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
-use App\ApiClient\QueueRecordType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
 use App\Services\Admin\AdminAnswers;
@@ -33,7 +32,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * one paid outside this site) and Record a refund made outside, each in a modal holding the amount owed
  * and the item's lines ({@see RefundOfItem}), drawn
  * disabled for a person who may not refund. A refund made outside, saved, redraws the items in place;
- * a refund ordered leads on to the order's page, where it is confirmed, as from the payment's page.
+ * a refund ordered leads on to the order's page, where it is confirmed, as from the payment's page. An
+ * item of the queue out of step with the source says what the source should show of its person and the
+ * two days paid through (QueueWords::sourceRollWanted()), and leads to the membership's page as well as to the
+ * person's ({@see RecordLinks::leadsOn()}).
  *
  * Take it, Keep it, Let it go and Add the note act in place (public/assets/parts.js), and so does a save
  * of the queue's settings in their modal: each redraws the items ({@see ITEMS}), with its refusal beside
@@ -92,8 +94,7 @@ final readonly class ShowQueue
 
         $links = [];
         foreach ($items->items as $item) {
-            $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
-            $links[$item->id] = $item->person === null || in_array($type, RecordLinks::OWN_PAGE, true) ? $this->links->for($item) : null;
+            $links[$item->id] = $item->person === null || RecordLinks::leadsOn($item) ? $this->links->for($item) : null;
         }
         $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items), ...$this->attendanceDue->of($items->items), ...$this->classDemand->of($items->items)];
         foreach ($notEarned as $itemId => $shown) {
