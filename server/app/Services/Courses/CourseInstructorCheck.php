@@ -69,6 +69,23 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     }
 
     /**
+     * Of some certifications, those a course names as its instructor certification, retired courses
+     * included (CERT-11), in one statement.
+     *
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return list<int> Their row keys, in ascending order.
+     */
+    public function instructorCertificationKeys(array $certificationKeys): array
+    {
+        if ($certificationKeys === []) {
+            return [];
+        }
+
+        return array_values(array_map(intval(...), Course::query()->whereIn('instructor_certification_id', array_values(array_unique($certificationKeys)))
+            ->distinct()->orderBy('instructor_certification_id')->pluck('instructor_certification_id')->all()));
+    }
+
+    /**
      * The people on a course's list who are active for it. While the migration that adds who is active is
      * pending, everyone on the list.
      *

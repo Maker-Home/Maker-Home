@@ -260,6 +260,23 @@ final readonly class ImportLinks
     }
 
     /**
+     * Of some people, those a person's record of any source leads to by a link that has not ended: the
+     * people an import brought, as against those who joined here. One statement.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int> Their row keys, in ascending order.
+     */
+    public function broughtAmong(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_values(array_map(intval(...), ImportLink::query()->where('type', ImportLinkType::Person->value)->whereNull('ended_at')
+            ->whereIn('person_id', array_values(array_unique($personKeys)))->distinct()->orderBy('person_id')->pluck('person_id')->all()));
+    }
+
+    /**
      * Link a source's record to a local record. Called inside the transaction that made or found it.
      *
      * @param  int  $pluginId  The source's plugin record.
