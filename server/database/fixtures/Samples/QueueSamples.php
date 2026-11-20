@@ -22,7 +22,6 @@ use App\Services\Items\Items;
 use App\Services\Items\RecurringItems;
 use App\Services\Ledger\Ledger;
 use App\Services\Notifications\DoNotSendList;
-use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Page;
@@ -41,7 +40,7 @@ use Illuminate\Database\ConnectionInterface;
  *
  * - Expired services (SVC-4, SVC-6): lockers given by the sample admin without charge, two months before
  *   the real now or as the walk begins, and never paid for again, so each has expired with its unit held.
- * - Leaving (MEM-19): the lapsed members who kept a printed code, or who hold one of those lockers.
+ * - Leaving (MEM-19): the lapsed members who hold one of those lockers.
  * - Guardian missing (AGE-8): the member of seventeen who joined alone, and two young members of
  *   households whose guardian was taken off their record.
  * - Unreachable (NTF-6): people with no number whose email bounced for good, as the transport reports it.
@@ -84,7 +83,6 @@ final readonly class QueueSamples implements SampleChapter
     /**
      * @param  Items  $items  Finds the lockers.
      * @param  RecurringItems  $holdings  Gives each locker.
-     * @param  PrintedCodes  $codes  The printed codes of the lapsed members.
      * @param  Guardianships  $guardianships  Takes a guardian off a young member's record.
      * @param  DeliveryReports  $deliveries  Takes the reports of the bounces.
      * @param  DoNotSendList  $doNotSend  Whether an address is listed already.
@@ -98,7 +96,6 @@ final readonly class QueueSamples implements SampleChapter
     public function __construct(
         private Items $items,
         private RecurringItems $holdings,
-        private PrintedCodes $codes,
         private Guardianships $guardianships,
         private DeliveryReports $deliveries,
         private DoNotSendList $doNotSend,
@@ -176,7 +173,7 @@ final readonly class QueueSamples implements SampleChapter
     }
 
     /**
-     * At the real now: the codes the lapsed members kept, the guardians taken off, the bounces, the
+     * At the real now: the guardians taken off, the bounces, the
      * wrong passwords and the payment kept awaiting a decision.
      *
      * @param  SampleContext  $context  The load.
@@ -189,10 +186,6 @@ final readonly class QueueSamples implements SampleChapter
             $person = $context->people[$sample->number] ?? null;
             if ($person === null) {
                 continue;
-            }
-            if ($sample->standing === SamplePerson::LAPSED && $sample->printedCode && $this->codesOf($person) === 0) {
-                $this->codes->make($person, SampleSetWords::CODE_LABEL);
-                $made++;
             }
             if (in_array($sample->number, self::UNGUARDED, true) && $sample->guardian !== null && isset($context->people[$sample->guardian])) {
                 $guardian = $context->people[$sample->guardian];
@@ -250,16 +243,6 @@ final readonly class QueueSamples implements SampleChapter
         }
 
         return null;
-    }
-
-    /**
-     * How many printed codes a person holds.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function codesOf(Person $person): int
-    {
-        return count(self::every(fn (PageRequest $page): Page|Refusal => $this->codes->page($person, $page)));
     }
 
     /**

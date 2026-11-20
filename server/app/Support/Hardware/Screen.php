@@ -6,7 +6,6 @@ namespace App\Support\Hardware;
 
 use App\Enums\Catalogue\HardwareLayout;
 use App\Support\IntegrationKeys\KeyText;
-use App\Support\PrintedCodes\PrintedCodeText;
 
 /**
  * What a piece of hardware is told to show while it waits (docs/design.md INT-14, R519, D38): the name of
@@ -55,11 +54,10 @@ final readonly class Screen
     private const string VALUE_PATTERN = '/\A[^\p{Cc}<>]*\z/u';
 
     /**
-     * How the texts this system makes as secrets begin: an integration key's, a printed code's and a
-     * set-up code's. A
+     * How the texts this system makes as secrets begin: an integration key's and a set-up code's. A
      * value that begins so, in any case and after any spaces, is refused.
      */
-    private const array SECRET_STARTS = [KeyText::PREFIX, PrintedCodeText::PREFIX, SetUpCodeText::PREFIX];
+    private const array SECRET_STARTS = [KeyText::PREFIX, SetUpCodeText::PREFIX];
 
     /**
      * @param  string  $layout  The layout's name; empty for none.

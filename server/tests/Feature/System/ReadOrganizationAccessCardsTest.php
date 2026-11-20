@@ -60,7 +60,7 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
     {
         $this->alone(function (): void {
             $this->add(AccessCredentialType::codes());
-            $this->add([AccessCredentialType::PrintedCode]);
+            $this->add([AccessCredentialType::Badge]);
 
             $this->assertFalse($this->readsAccessCards());
         });

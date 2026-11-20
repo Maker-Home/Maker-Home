@@ -35,7 +35,7 @@ final class BadgeCodeTest extends TestCase
         $payload = BadgeCode::payloadOf(self::PERSON, self::ENROLLMENT, 1_700_000_000);
         $good = BadgeCode::textOf($payload, str_repeat("\x07", 64));
         $texts = [
-            'mhc_SampleTextOfAPrintedCodeFortyThreeChars0',
+            'mhp_'.str_repeat('a', 43),
             'mb.v2.'.substr($good, 6),
             $good.'.extra',
             substr($good, 0, -1),

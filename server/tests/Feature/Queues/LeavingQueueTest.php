@@ -18,7 +18,6 @@ use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
-use App\Services\PrintedCodes\PrintedCodes;
 use App\Support\ActedBy;
 use App\Support\Queues\HeldCount;
 use App\Support\Queues\QueueDeclarations;
@@ -26,7 +25,6 @@ use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\MembershipFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Badges\PhoneKey;
@@ -34,7 +32,7 @@ use Tests\Support\Badges\PhoneKey;
 /**
  * The Leaving queue (docs/design.md MEM-19, QUE-2, QUE-3): a person whose membership lapsed or ended,
  * whom none covers now, is an item while they still hold something any part reports (a unit of a
- * service, a coming registration, a printed code, a phone with their badge), counted by type. Each thing
+ * service, a coming registration, a phone with their badge), counted by type. Each thing
  * given up leaves the count, and the item goes when nothing is held, or when they join again.
  */
 final class LeavingQueueTest extends RegistrationsTestCase
@@ -48,18 +46,14 @@ final class LeavingQueueTest extends RegistrationsTestCase
         $unit = $item->unit($kept);
         $this->app->make(RecurringItemFixture::class)->brought($person, $item->term($kept, PlanTerm::Yearly), $unit, -25);
         $registration = $this->registrations->byAdmin($this->twoPriceClass(), $person, $admin);
-        $code = $this->app->make(PrintedCodeFixture::class)->code($person)->code;
-        $phone = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
-        $this->assertInstanceOf(BadgeEnrollment::class, $phone);
+        $phone = $this->phoneOf($person);
 
-        $this->assertSame([HeldType::Unit->value => 1, HeldType::Registration->value => 1, HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person));
+        $this->assertSame([HeldType::Unit->value => 1, HeldType::Registration->value => 1, HeldType::Phone->value => 1], $this->heldOf($person));
 
         $this->assertInstanceOf(UnitRelease::class, $this->app->make(RecurringItems::class)->confirmEmpty($unit, ActedBy::person($admin)));
-        $this->assertSame([HeldType::Registration->value => 1, HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A unit found empty is held no more.');
+        $this->assertSame([HeldType::Registration->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A unit found empty is held no more.');
         $this->registrations->canceled($registration, $admin);
-        $this->assertSame([HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A canceled registration is held no more.');
-        $this->app->make(PrintedCodes::class)->revoke($code);
-        $this->assertSame([HeldType::Phone->value => 1], $this->heldOf($person), 'A revoked code is held no more.');
+        $this->assertSame([HeldType::Phone->value => 1], $this->heldOf($person), 'A canceled registration is held no more.');
         $this->app->make(BadgeEnrollments::class)->revoke($phone);
 
         $this->assertNull($this->reader()->find($person->publicId()), 'Nothing is held, so the item has gone.');
@@ -72,7 +66,7 @@ final class LeavingQueueTest extends RegistrationsTestCase
         $grace = $this->holderOf($this->fixture->inGrace());
         $nonmember = $this->people->person();
         foreach ([$good, $grace, $nonmember] as $person) {
-            $this->app->make(PrintedCodeFixture::class)->code($person);
+            $this->phoneOf($person);
         }
 
         $listed = $this->listed();
@@ -83,10 +77,10 @@ final class LeavingQueueTest extends RegistrationsTestCase
         }
     }
 
-    public function test_a_past_event_and_a_revoked_code_are_not_held(): void
+    public function test_a_past_event_and_a_revoked_phone_are_not_held(): void
     {
         $person = $this->holderOf($this->fixture->lapsed());
-        $this->app->make(PrintedCodeFixture::class)->revoked($person);
+        $this->app->make(BadgeEnrollments::class)->revoke($this->phoneOf($person));
         $this->registrations->byAdmin($this->twoPriceClass(), $person, $this->people->person());
         $this->assertSame([HeldType::Registration->value => 1], $this->heldOf($person));
 
@@ -99,7 +93,7 @@ final class LeavingQueueTest extends RegistrationsTestCase
     {
         $membership = $this->fixture->inGoodStanding();
         $person = $this->holderOf($membership);
-        $this->app->make(PrintedCodeFixture::class)->code($person);
+        $this->phoneOf($person);
         $lapsedOn = $this->fixture->day(20 + MembershipFixture::GRACE_DAYS + 1);
         $before = $this->reader()->find($person->publicId());
         $this->assertNull($before, 'In good standing, they are no item.');
@@ -108,7 +102,7 @@ final class LeavingQueueTest extends RegistrationsTestCase
 
         $fact = $this->reader()->find($person->publicId());
         $this->assertNotNull($fact);
-        $this->assertSame($lapsedOn, $this->app->make(MembershipDays::class)->dayOf($fact->since), 'The fact holds from the day its grace ran out, the code being older.');
+        $this->assertSame($lapsedOn, $this->app->make(MembershipDays::class)->dayOf($fact->since), 'The fact holds from the day its grace ran out, the phone being older.');
 
         $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-1), $this->fixture->day(29), MembershipWriter::Payment));
 
@@ -119,12 +113,11 @@ final class LeavingQueueTest extends RegistrationsTestCase
     public function test_an_item_returned_after_everything_was_given_back_holds_since_it_returned(): void
     {
         $person = $this->holderOf($this->fixture->lapsed());
-        $code = $this->app->make(PrintedCodeFixture::class)->code($person)->code;
-        $this->app->make(PrintedCodes::class)->revoke($code);
+        $this->app->make(BadgeEnrollments::class)->revoke($this->phoneOf($person));
         $this->travel(2)->days();
         $made = CarbonImmutable::now();
 
-        $this->app->make(PrintedCodeFixture::class)->code($person);
+        $this->phoneOf($person);
 
         $fact = $this->reader()->find($person->publicId());
         $this->assertNotNull($fact);
@@ -139,6 +132,19 @@ final class LeavingQueueTest extends RegistrationsTestCase
     private function holderOf(Membership $membership): Person
     {
         return $this->stored(Person::class)->whereKey($membership->person_id)->firstOrFail();
+    }
+
+    /**
+     * A phone enrolled for a person's badge, through the badges part.
+     *
+     * @param  Person  $person  Whose it is.
+     */
+    private function phoneOf(Person $person): BadgeEnrollment
+    {
+        $phone = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $phone);
+
+        return $phone;
     }
 
     /**

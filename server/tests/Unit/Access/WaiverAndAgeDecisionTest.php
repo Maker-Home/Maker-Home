@@ -204,7 +204,7 @@ final class WaiverAndAgeDecisionTest extends TestCase
         $passed = $this->ask($door);
         $this->assertSame([true, true], [$passed->allowed, $passed->waiverNotAsked], 'Before the day: let in, and the waiver was not asked.');
         $this->assertSame(['Welcome', 'Go ahead'], self::lines($passed));
-        foreach ([AccessCredentialType::Badge, AccessCredentialType::PrintedCode] as $type) {
+        foreach ([AccessCredentialType::Badge, AccessCredentialType::AccessCard] as $type) {
             $this->assertTrue($this->decision->decide(new AccessQuestion($this->person, $this->at, true, null, $type, 1, $door))->waiverNotAsked, $type->value);
         }
         $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([1], [], 7200, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))]);

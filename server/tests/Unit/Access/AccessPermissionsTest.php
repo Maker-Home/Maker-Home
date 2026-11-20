@@ -16,14 +16,15 @@ use Tests\Unit\Api\Catalogue\AccessPermissions;
 
 /**
  * The permission keys of the area access (docs/design.md PRM-1, PRM-2, PRM-12, PRM-14, ACC-4, ACC-8,
- * ACC-13): the three of the first slice of access and the one that reads the access record. Each sits
- * in the area access at its level, with its marks, as its row in the table says; a key may hold the
- * check and never the making of a code; and the system admin's starting role gives all four.
+ * ACC-13): the check of the first slice of access, the badge's, the access card's and the others of the
+ * area. Each sits in the area access at its level, with its marks, as its row in the table says; no
+ * permission of the printed code is left; and the system admin's starting role gives every one but the
+ * enrolling of one's own phone.
  */
 final class AccessPermissionsTest extends TestCase
 {
     /** The keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.accessCard.view', 'access.accessCard.assign', 'access.accessCard.unassign', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view', 'access.presence.view'];
+    private const array KEYS = ['access.check.start', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.accessCard.view', 'access.accessCard.assign', 'access.accessCard.unassign', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view', 'access.presence.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {
@@ -50,12 +51,11 @@ final class AccessPermissionsTest extends TestCase
         $this->assertFalse(Permission::AccessCheckStart->readsPersonalData(), 'So a key that holds it needs no end and no export permission.');
     }
 
-    public function test_listing_codes_reads_personal_data_and_making_one_is_for_a_person_only(): void
+    public function test_no_permission_of_the_printed_code_is_left(): void
     {
-        $this->assertSame(Level::View, Permission::AccessPrintedCodeView->level());
-        $this->assertTrue(Permission::AccessPrintedCodeView->readsPersonalData());
-        $this->assertSame(Level::Manage, Permission::AccessPrintedCodeManage->level());
-        $this->assertFalse(Permission::AccessPrintedCodeManage->readsPersonalData());
+        foreach (Permission::cases() as $permission) {
+            $this->assertStringNotContainsString('printedCode', $permission->value, 'The printed code is withdrawn, with its permissions.');
+        }
     }
 
     public function test_reading_the_access_record_is_at_view_and_reads_personal_data(): void

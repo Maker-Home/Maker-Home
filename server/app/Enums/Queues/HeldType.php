@@ -20,11 +20,6 @@ enum HeldType: string
     /** A registration for an event that has not ended. */
     case Registration = 'registration';
 
-    // The printed codes part.
-
-    /** A printed code that is not revoked. */
-    case PrintedCode = 'printedCode';
-
     // The badges part.
 
     /** A phone with the person's badge that is not revoked. */

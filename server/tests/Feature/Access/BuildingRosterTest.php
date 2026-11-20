@@ -24,7 +24,6 @@ use App\Support\Refusal;
 use App\Support\Settings\SettingView;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\SettingFixture;
 use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\Events\QueryExecuted;
@@ -32,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Certifications\CertificationsTestCase;
+use Tests\Support\Badges\BadgeCodes;
 
 /**
  * Who is in the building (docs/design.md HW-10, R592, ACC-29, P6), the clock stopped: an allowed scan at an
@@ -268,12 +268,12 @@ final class BuildingRosterTest extends CertificationsTestCase
     }
 
     /**
-     * A person, current in the waiver, with a printed code: a member in good standing unless asked.
+     * A person, current in the waiver, with a badge: a member in good standing unless asked.
      *
      * @param  ?\DateTimeImmutable  $born  Their date of birth; an adult's when null.
      * @param  bool  $signs  Whether they are current in the waiver.
      * @param  bool  $member  Whether they are a member in good standing.
-     * @return array{0: Person, 1: string} The person and their code's text.
+     * @return array{0: Person, 1: string} The person and a code of their badge.
      */
     private function member(?\DateTimeImmutable $born = null, bool $signs = true, bool $member = true): array
     {
@@ -285,7 +285,7 @@ final class BuildingRosterTest extends CertificationsTestCase
             $this->app->make(WaiverFixture::class)->current($person);
         }
 
-        return [$person, $this->app->make(PrintedCodeFixture::class)->code($person)->text->text()];
+        return [$person, $this->app->make(BadgeCodes::class)->codeOf($person)];
     }
 
     /**

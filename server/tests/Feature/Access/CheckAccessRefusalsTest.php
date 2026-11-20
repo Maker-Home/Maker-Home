@@ -89,12 +89,12 @@ final class CheckAccessRefusalsTest extends AccessTestCase
     public function test_a_key_calling_from_an_address_new_to_it_is_answered_and_the_event_is_counted(): void
     {
         $made = $this->makeKey($this->admin()['headers']);
-        $code = $this->codeOf($this->states->inGoodStanding());
-        $this->check($code, $made['headers'])->assertStatus(200);
+        $person = $this->states->inGoodStanding();
+        $this->check($this->codeOf($person), $made['headers'])->assertStatus(200);
         $this->assertSame(0, $this->newAddressEvents($made['id']));
 
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:541:'.dechex(random_int(1, 0xFFFF)).'::7']);
-        $this->check($code, $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($this->codeOf($person), $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
 
         $this->assertSame(1, $this->newAddressEvents($made['id']));
     }
@@ -120,7 +120,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
         $this->assertSame(0, $this->codeReads);
         $this->assertSame([], $this->recordsAfter($before));
 
-        foreach ([str_repeat('x', 512), 'x', " mhc_\t"] as $text) {
+        foreach ([str_repeat('x', 512), 'x', " code_\t"] as $text) {
             $this->check($text, $reader)->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
         }
         $this->assertCount(3, $this->recordsAfter($before));

@@ -102,7 +102,7 @@ How the reference reader is written, for the people who write it and the people 
 
 ## Setting up with the server's code
 - An admin adds the reader on the server, which shows a set-up code as text and as a QR code, good once and for ten minutes. This is the main way to set a reader up.
-- A set-up code is `mhs_` and 12 capitals and digits, with 0, 1, I, L, O and U left out. A credential that is printed begins `mhc_`, and a key `mhk_`.
+- A set-up code is `mhs_` and 12 capitals and digits, with 0, 1, I, L, O and U left out.
 - A set-up code as scanned is the code alone, or the code, one space and the address of the server that made it: `mhs_7KQM3XWDP2HN https://members.example.org:8443`. The address is https, a host name or an IP address (IPv4, or IPv6 in brackets), and a port or none, with nothing after it but one slash.
 - The reader tells a set-up code from a credential by that form alone, in one function. A scan that begins `mhs_` and is not of that form is neither a code nor a credential. The reader says it could not read it, and sends it nowhere.
 - A reader belongs to one server. Where its settings name `server`, that is its server, fixed: an address in a code never changes it. Where they name none, the reader takes the server named by the first set-up code it is set up with, and saves it with the key in its own folder. From then on that is its server, across restarts.

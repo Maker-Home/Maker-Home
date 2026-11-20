@@ -10,7 +10,6 @@ use App\Models\AccessCards\AccessCard;
 use App\Models\Hardware\Hardware;
 use App\Services\AccessCards\AccessCardNumbers;
 use App\Services\AccessCards\AccessCardResolver;
-use App\Services\PrintedCodes\PrintedCodes;
 use App\Support\Database\RuntimeEnvironment;
 use Database\Fixtures\AccessBenchFixture;
 
@@ -29,13 +28,13 @@ final class AccessCardSamplesTest extends AccessCardsTestCase
         $lines = $bench->bench();
         $bench->bench();
         $resolver = $this->app->make(AccessCardResolver::class);
-        $codes = $this->app->make(PrintedCodes::class);
         $now = now()->toDateTimeImmutable();
 
-        foreach (AccessBenchFixture::CARDS as $code => $number) {
-            $this->assertSame($codes->holderAt($code, $now)?->value, $resolver->resolve($number, $now)?->personId->value, "{$number} is the card of the person of {$code}.");
+        foreach (AccessBenchFixture::CARDS as $key => $number) {
+            $this->assertSame($bench->personOf($key)?->public_id, $resolver->resolve($number, $now)?->personId->value, "{$number} is the card of the person of {$key}.");
             $this->assertNotNull($resolver->resolve($number, $now));
-            $this->assertContains(AccessBenchFixture::CARD_NAME.' for '.AccessBenchFixture::PEOPLE[$code][0].": {$number}", $lines);
+            [$name, $standing] = AccessBenchFixture::PEOPLE[$key];
+            $this->assertContains(AccessBenchFixture::CARD_NAME." for {$name}, {$standing}: {$number}", $lines);
         }
         $numbers = $this->app->make(AccessCardNumbers::class);
         foreach (AccessBenchFixture::CARDS as $number) {

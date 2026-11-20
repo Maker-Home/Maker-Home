@@ -27,8 +27,7 @@ import (
 // belongs to a server uses nothing from a code that names another, and is moved only by a reset at the
 // reader. The address is never sent: the server is handed the code alone.
 
-// SetUpPrefix is how a set-up code begins. A printed code that is a credential begins mhc_, and a key
-// mhk_.
+// SetUpPrefix is how a set-up code begins. A key begins mhk_.
 const SetUpPrefix = "mhs_"
 
 // setUpForm is the whole form of a set-up code, as the server makes it: the prefix and 12 capitals and

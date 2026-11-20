@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\PrintedCodes;
+namespace Tests\Feature\Access;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
+use App\Models\AccessCards\AccessCard;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
-use App\Models\PrintedCodes\PrintedCode;
+use App\Services\Access\CredentialResolvers;
 use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -21,27 +23,32 @@ use App\Services\Tools\Tools;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
-use App\Support\PrintedCodes\PrintedCodeText;
+use App\Support\People\DetailsChange;
+use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleAgreements;
+use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
  * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209), as `mh db load-samples` makes
  * them: a reader named Sample reader, which is hardware with the words it shows, whose key holds the
- * access check, made by the sample admin and not expected to call; one sample person in each standing the check answers for a person, each with one code of a
- * known text that resolves to them, and one more code, revoked, that resolves to nobody. Loading them
- * twice makes the set once, each person stays in their standing years on, and the command prints the key
- * and each code with its label, and that anyone who can reach the server can use them, each time. The
+ * access check, made by the sample admin and not expected to call; one sample person in each standing the
+ * check answers for a person, each but the member under 16 with one access card of a known number that
+ * resolves to them, and no printed code. Loading them twice makes the set once, each person stays in their
+ * standing years on, and the command prints the key and each person with their card, and that anyone who
+ * can reach the server can use them, each time. The
  * building's network that lists nothing is set to a development site's, so the bench reader is answered
  * from an address of the containers' network, and a list someone set is kept. A check-in tablet, not set up,
- * waits at the bench's area, and a wall display showing who's here, not set up, at the site.
+ * waits at the bench's area, and a wall display showing who's here, not set up, at the site. A load after
+ * one that gave its people made-up addresses finds each again, by their card or as their guardian's child,
+ * makes nobody, assigns no card twice and gives each their sample address.
  */
-final class AccessBenchFixtureTest extends PrintedCodesTestCase
+final class AccessBenchFixtureTest extends MembershipsTestCase
 {
-    /** The standing each sample person is in, by their code; null for none. */
+    /** The standing each sample person is in, by their key; null for none. */
     private const array STANDINGS = [
         AccessBenchFixture::GOOD_STANDING => Standing::Good,
         AccessBenchFixture::IN_GRACE => Standing::Grace,
@@ -70,41 +77,64 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertSame([0, 0], [$firstExit, $secondExit], $first.$second);
         $sampleAdmin = $this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id;
         $this->assertSame(1, $this->stored(IntegrationKey::class)->where('name', AccessBenchFixture::KEY_NAME)->where('made_by_person', $sampleAdmin)->whereNull('revoked_at')->count(), 'Other tests of the run make keys of that name; the sample admin makes one.');
-        foreach ([...array_keys(AccessBenchFixture::PEOPLE), AccessBenchFixture::REVOKED] as $code) {
-            $this->assertSame(1, $this->stored(PrintedCode::class)->where('fingerprint', hash('sha256', $code))->count(), "One code is {$code}.");
-        }
         // Other tests of the run make people of any name, so the people are counted, not looked for by name:
-        // the next test holds each code to its own person's name.
+        // the next test holds each card to its own person's name.
         $this->assertSame($peopleAfterTheFirst, $this->stored(Person::class)->count(), 'The second load makes nobody.');
         foreach ([$first, $second] as $output) {
             $this->assertSame(1, substr_count($output, AccessBenchFixture::KEY));
-            foreach (AccessBenchFixture::PEOPLE as $code => [$name, $standing]) {
-                $this->assertSame(1, substr_count($output, AccessBenchFixture::LABEL." for {$name}, {$standing}: {$code}"));
+            foreach (AccessBenchFixture::CARDS as $key => $number) {
+                [$name, $standing] = AccessBenchFixture::PEOPLE[$key];
+                $this->assertSame(1, substr_count($output, AccessBenchFixture::CARD_NAME." for {$name}, {$standing}: {$number}"));
             }
-            $this->assertSame(1, substr_count($output, AccessBenchFixture::REVOKED));
-            $this->assertSame(1, substr_count($output, 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.'));
+            [$name, $standing] = AccessBenchFixture::PEOPLE[AccessBenchFixture::UNDER_16];
+            $this->assertSame(1, substr_count($output, "{$name}, {$standing}, holds no sample card and is reached by a badge."));
+            $this->assertStringNotContainsString('mhc_', $output, 'No printed code is made or printed.');
+            $this->assertSame(1, substr_count($output, 'Anyone who can reach this server can use this key and these cards, since they are in the repository.'));
         }
     }
 
-    public function test_each_sample_code_resolves_to_a_person_who_stands_as_its_label_says_now_and_years_on(): void
+    public function test_a_load_after_one_that_gave_made_up_addresses_makes_nobody_again_and_assigns_no_card_twice(): void
+    {
+        $bench = $this->app->make(AccessBenchFixture::class);
+        $records = $this->app->make(PersonRecords::class);
+        $bench->bench();
+        $found = [];
+        foreach (array_keys(AccessBenchFixture::PEOPLE) as $key) {
+            $person = $bench->personOf($key);
+            $this->assertInstanceOf(Person::class, $person);
+            $found[$key] = $person->id;
+            $this->assertNotInstanceOf(Refusal::class, $records->changeDetails($person, new DetailsChange(changesEmail: true, email: 'person-'.bin2hex(random_bytes(4)).'@example.org', emailConfirmed: true)));
+        }
+        $people = $this->stored(Person::class)->count();
+        $cards = $this->stored(AccessCard::class)->count();
+
+        $bench->bench();
+
+        $this->assertSame([$people, $cards], [$this->stored(Person::class)->count(), $this->stored(AccessCard::class)->count()], 'Nobody is made again and no card is assigned twice.');
+        foreach ($found as $key => $id) {
+            $person = $bench->personOf($key);
+            $this->assertSame($id, $person?->id, "The person of {$key} is found again.");
+            $this->assertSame(AccessBenchFixture::addressOf($key), $records->email($person)?->value, "The person of {$key} is given their sample address.");
+        }
+    }
+
+    public function test_each_sample_card_resolves_to_a_person_who_stands_as_the_lines_say_now_and_years_on(): void
     {
         $this->runCommand('mh:db:load-samples');
         $standings = $this->app->make(MembershipStandings::class);
+        $bench = $this->app->make(AccessBenchFixture::class);
 
         foreach ([0, 5 * 365] as $daysOn) {
             $this->travel($daysOn)->days();
-            foreach (self::STANDINGS as $code => $standing) {
-                $holder = $this->holderOf($code);
-                $this->assertNotNull($holder, "{$code} resolves.");
+            foreach (self::STANDINGS as $key => $standing) {
+                $holder = $this->app->make(CredentialResolvers::class)->resolve(AccessBenchFixture::CARDS[$key], now()->toDateTimeImmutable())?->personId->value;
+                $this->assertNotNull($holder, "The card of {$key} resolves.");
                 $person = $this->stored(Person::class)->where('public_id', $holder)->sole();
-                $this->assertSame(AccessBenchFixture::PEOPLE[$code][0], $person->display_name);
-                $this->assertSame($standing, $standings->personAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$code][1]." stands so {$daysOn} days on.");
+                $this->assertSame([AccessBenchFixture::PEOPLE[$key][0], $bench->personOf($key)?->id], [$person->display_name, $person->id]);
+                $this->assertSame($standing, $standings->personAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
             }
-            $this->assertNull($this->holderOf(AccessBenchFixture::REVOKED), 'The revoked code resolves to nobody.');
             $this->travelBack();
         }
-        $revoked = $this->stored(PrintedCode::class)->where('fingerprint', PrintedCodeText::fingerprintOf(AccessBenchFixture::REVOKED))->sole();
-        $this->assertSame($this->holderOf(AccessBenchFixture::GOOD_STANDING), $this->stored(Person::class)->whereKey($revoked->person_id)->value('public_id'));
     }
 
     public function test_the_bench_reader_is_hardware_whose_key_holds_the_check_made_by_the_sample_admin_and_is_not_expected_to_call(): void

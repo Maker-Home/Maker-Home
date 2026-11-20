@@ -49,7 +49,7 @@ use Tests\Support\TableText;
  * caller does not teach is refused before the code is used; a caller not shown the person is answered as
  * for nobody, and a kept answer is served again only while its person is shown, its registration still
  * names that person and its people can be read; a pass of a class the caller may not read names no class; a scan takes a badge and
- * a pass alone; past the check-in class's failure number every scan and every tap of that person is
+ * a pass alone, and a text of the shape a printed code had is a code not known; past the check-in class's failure number every scan and every tap of that person is
  * refused to the minute's end, before the code is looked at, while another person goes on, and the count
  * is kept through a rollback; a revoked phone and a person waiting are said to be so; the notice of a new phone is left for
  * a reader, where the code that checked them in, and an older one, are used already; a personal token is counted apart; a refused scan is logged; and nothing of what was scanned
@@ -220,7 +220,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->scan($event, 'one more', $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
-    public function test_a_scan_takes_a_badge_and_a_pass_and_nothing_else(): void
+    public function test_a_scan_takes_a_badge_and_a_pass_and_nothing_else_a_card_and_a_text_that_was_a_printed_code_among_them(): void
     {
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
@@ -234,6 +234,8 @@ final class CheckInScanTest extends AttendanceTestCase
         [, $as] = $this->signedIn(person: $teacher);
 
         $this->scan($event, $number, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
+        $formerPrintedCode = 'mhc_'.substr($this->unknownId()->value.$this->unknownId()->value, 0, 43);
+        $this->scan($event, $formerPrintedCode, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
 
         $this->assertSame(0, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Nobody is checked in.');
     }

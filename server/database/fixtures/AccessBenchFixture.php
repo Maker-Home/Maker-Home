@@ -18,10 +18,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Memberships\MembershipWriter;
+use App\Enums\People\ContactPointType;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\AccessCards\AccessCards;
@@ -33,7 +35,6 @@ use App\Services\Certifications\Certifications;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
-use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Tools\Tools;
 use App\Support\AccessCards\AccessCardNumber;
@@ -45,23 +46,23 @@ use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
+use App\Support\People\DetailsChange;
 use App\Support\People\PostalAddress;
-use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\Refusal;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleIdentityChecks;
 use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
-use Psr\Clock\ClockInterface;
 
 /**
  * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209, D38): a reader, which is
  * hardware with a key of a known text, and one sample person in each standing the check answers for a
- * person, each with one printed code of a known text, and one more code that is revoked, and each with
- * one access card of a known number ({@see CARDS}). `mh db load-samples` makes them. The bench reader
- * reads every type of credential, the access card included, so the reader's team can try the sample cards
- * as well as the codes; it is given them as it is added, so what an admin sets later is kept. Every other
- * reader starts from the codes alone.
+ * person, each but the member under 16 with one access card of a known number ({@see CARDS}). Each is
+ * reached at the bench by their card, or by their badge once they enroll a phone, as any member is.
+ * `mh db load-samples` makes them. The bench reader reads every type of credential, the access card
+ * included, so the reader's team can try the sample cards as well as the badges and class passes; it is
+ * given them as it is added, so what an admin sets later is kept. Every other reader starts from the codes
+ * a camera or a 2D scanner reads.
  *
  * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
  * holds the reader's shape, `access.check.start`, and is not marked as expected to call, so a machine with
@@ -79,9 +80,9 @@ use Psr\Clock\ClockInterface;
  * Each person stays in their standing for years, whatever the day:
  * a member in good standing is paid for years ahead, one in grace is under a plan whose grace lasts
  * years, a lapsed one stays so until someone acts, and one whose joining is not finished
- * holds a membership with nothing paid. The texts are this class's constants and are in the repository,
- * so anyone who can reach the server can use them: they are development's own, as the development
- * frontend's key is, and the services that take a given text refuse in production.
+ * holds a membership with nothing paid. The key's text and the cards' numbers are this class's constants
+ * and are in the repository, so anyone who can reach the server can use them: they are development's own,
+ * as the development frontend's key is, and the services that take a given text refuse in production.
  *
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
  * each load, since the sample building marks it as required ({@see CertificationSamples}), their ID check
@@ -94,8 +95,11 @@ use Psr\Clock\ClockInterface;
  * has no line of its own, so the bench reader refuses them until their guardian scans, and lets them in
  * after (AGE-4, AGE-5). They turn 16 a year after they are made, and the reader then lets them in alone.
  *
- * Everything is made through the services, in one transaction, and a sample whose code or key is already
- * there is left as it is, so loading the samples twice makes the set once. The caller sets who is acting.
+ * Everything is made through the services, in one transaction. A sample person is found by the bench card
+ * they hold, then by their email address ({@see addressOf()}), as the sample set's people are, and the
+ * member under 16, who holds no card, as their guardian's child; a key is found by its short id. A person
+ * found whose address is still the made-up one an earlier load gave is given their sample address, and one already there is left as it is, so loading the samples twice makes the
+ * set once. The caller sets who is acting.
  */
 final readonly class AccessBenchFixture
 {
@@ -108,38 +112,35 @@ final readonly class AccessBenchFixture
     /** The name the sample reader's key is given. */
     public const string KEY_NAME = 'Sample reader';
 
-    /** The code of a member in good standing. */
-    public const string GOOD_STANDING = 'mhc_devSampleGoodStandingCodeForDevelopmentOnly';
+    /** The sample member in good standing. */
+    public const string GOOD_STANDING = 'goodStanding';
 
-    /** The code of a member whose payment is overdue, inside the grace period. */
-    public const string IN_GRACE = 'mhc_devSampleInGraceCodeForDevelopmentOnly00000';
+    /** The sample member whose payment is overdue, inside the grace period. */
+    public const string IN_GRACE = 'inGrace';
 
-    /** The code of a suspended person, whose membership is in good standing. */
-    public const string SUSPENDED = 'mhc_devSampleSuspendedCodeForDevelopmentOnly000';
+    /** The sample suspended person, whose membership is in good standing. */
+    public const string SUSPENDED = 'suspended';
 
-    /** The code of a person with no membership. */
-    public const string NO_MEMBERSHIP = 'mhc_devSampleNoMembershipCodeForDevelopmentOnly';
+    /** The sample person with no membership. */
+    public const string NO_MEMBERSHIP = 'noMembership';
 
-    /** The code of a person whose joining is not finished. */
-    public const string NOT_JOINED_YET = 'mhc_devSampleNotJoinedYetCodeForDevelopmentOnly';
+    /** The sample person whose joining is not finished. */
+    public const string NOT_JOINED_YET = 'notJoinedYet';
 
-    /** The code of a member past the grace period. */
-    public const string LAPSED = 'mhc_devSampleLapsedCodeForDevelopmentOnly000000';
+    /** The sample member past the grace period. */
+    public const string LAPSED = 'lapsed';
 
     /**
-     * The code of a member in good standing aged 15, whose guardian on record is the member in good standing,
+     * The sample member in good standing aged 15, whose guardian on record is the member in good standing,
      * and who has signed the waiver with them.
      */
-    public const string UNDER_16 = 'mhc_devSampleUnder16CodeForDevelopmentOnly00000';
+    public const string UNDER_16 = 'under16';
 
     /** The age the member under 16 is made at. */
     public const int UNDER_16_AGE = 15;
 
-    /** A code of the member in good standing that was revoked, which works for nobody. */
-    public const string REVOKED = 'mhc_devSampleRevokedCodeForDevelopmentOnly00000';
-
     /**
-     * The number of each sample person's access card, by the code of the same person: development's own
+     * The number of each sample person's access card, by the same person's key: development's own
      * numbers, in the repository, which only a development environment assigns.
      */
     public const array CARDS = [
@@ -151,10 +152,13 @@ final readonly class AccessBenchFixture
         self::LAPSED => '0000510006',
     ];
 
+    /** The shape of the made-up address an earlier load gave a sample person. */
+    private const string MADE_UP_ADDRESS = '/^person-[0-9a-f]{8}@example\.org$/';
+
     /** The name every sample card is given. */
     public const string CARD_NAME = 'Sample card';
 
-    /** Each sample person's code, with their name and their standing in words, in the order they are made. */
+    /** Each sample person by their key, with their name and their standing in words, in the order they are made. */
     public const array PEOPLE = [
         self::GOOD_STANDING => ['Ansel Sample', 'a member in good standing'],
         self::IN_GRACE => ['Bruno Sample', 'a member whose payment is overdue, inside the grace period'],
@@ -216,9 +220,6 @@ final readonly class AccessBenchFixture
     /** The note of each sample person's orientation. */
     private const string ORIENTED = 'Walked through the building at the bench.';
 
-    /** The label every sample code is given. */
-    public const string LABEL = 'Sample tag';
-
     /** How long a sample member is paid ahead, and how long a sample plan's grace lasts, in days: years. */
     private const int YEARS_IN_DAYS = 3650;
 
@@ -229,18 +230,16 @@ final readonly class AccessBenchFixture
      *                                     the words it shows while it waits.
      * @param  SampleAdminFixture  $sampleAdmin  The key's maker, who suspends.
      * @param  PersonFixture  $people  Makes the people.
+     * @param  PersonRecords  $records  Reads a person's address, and gives one found by card their sample address.
      * @param  MembershipFixture  $plans  Makes the plans.
      * @param  Memberships  $memberships  Opens the memberships and records their spans.
      * @param  Suspensions  $suspensions  Suspends a person.
-     * @param  PrintedCodes  $codes  Makes and revokes the codes.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
      * @param  SettingFixture  $setting  Sets the building's network.
      * @param  Areas  $areas  Makes the sample areas.
      * @param  Tools  $tools  Makes the sample tools.
      * @param  AccessCards  $cards  Assigns the sample cards.
-     * @param  PersonRecords  $records  Finds the person a sample code is of.
-     * @param  ClockInterface  $clock  The moment a sample code is looked up at.
      * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
      * @param  Certifications  $certifications  Finds the sample orientation.
      * @param  CertificationHoldings  $holdings  Grants it.
@@ -258,18 +257,16 @@ final readonly class AccessBenchFixture
         private HardwareService $hardware,
         private SampleAdminFixture $sampleAdmin,
         private PersonFixture $people,
+        private PersonRecords $records,
         private MembershipFixture $plans,
         private Memberships $memberships,
         private Suspensions $suspensions,
-        private PrintedCodes $codes,
         private MembershipDays $days,
         private SettingsReader $settings,
         private SettingFixture $setting,
         private Areas $areas,
         private Tools $tools,
         private AccessCards $cards,
-        private PersonRecords $records,
-        private ClockInterface $clock,
         private RuntimeEnvironment $environment,
         private Certifications $certifications,
         private CertificationHoldings $holdings,
@@ -283,7 +280,7 @@ final readonly class AccessBenchFixture
     ) {}
 
     /**
-     * Make what is not there yet, and say what there is: the key and each code with its label, each
+     * Make what is not there yet, and say what there is: the key, each sample person with their card, each
      * time, and that anyone who can reach the server can use them.
      *
      * @return list<string> The lines to print.
@@ -306,24 +303,25 @@ final readonly class AccessBenchFixture
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
             }
-            $made = array_filter(array_keys(self::PEOPLE), fn (string $code): bool => $this->codes->ofText(self::code($code)) === null);
-            $plan = null;
-            foreach ($made as $code) {
-                $plan ??= $this->plans->plan(graceDays: self::YEARS_IN_DAYS);
-                $person = $this->people->person(age: $code === self::UNDER_16 ? self::UNDER_16_AGE : 34, name: self::PEOPLE[$code][0]);
-                if ($code === self::UNDER_16) {
-                    $this->tieGuardian($person);
-                }
-                $this->stand($code, $person, $admin, $plan);
-                $this->codes->makeKnown($person, self::LABEL, self::code($code));
-                if ($code === self::GOOD_STANDING && $this->codes->ofText(self::code(self::REVOKED)) === null) {
-                    $this->codes->revoke($this->codes->makeKnown($person, self::LABEL, self::code(self::REVOKED))->code);
+            foreach (array_keys(self::PEOPLE) as $key) {
+                $found = $this->personOf($key);
+                if ($found !== null) {
+                    $this->giveAddress($key, $found);
                 }
             }
+            $made = array_filter(array_keys(self::PEOPLE), fn (string $key): bool => $this->personOf($key) === null);
+            $plan = null;
+            foreach ($made as $key) {
+                $plan ??= $this->plans->plan(graceDays: self::YEARS_IN_DAYS);
+                $person = $this->people->person(age: $key === self::UNDER_16 ? self::UNDER_16_AGE : 34, name: self::PEOPLE[$key][0], email: self::addressOf($key));
+                if ($key === self::UNDER_16) {
+                    $this->tieGuardian($person);
+                }
+                $this->stand($key, $person, $admin, $plan);
+            }
             $this->cards();
-            foreach (array_keys(self::PEOPLE) as $code) {
-                $holder = $this->codes->holderAt($code, $this->days->now());
-                $person = $holder === null ? null : $this->records->find($holder->value);
+            foreach (array_keys(self::PEOPLE) as $key) {
+                $person = $this->personOf($key);
                 if ($person !== null) {
                     $this->orient($person, $admin);
                     $this->signWaiver($person);
@@ -335,7 +333,60 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Assign each sample person their card where it is not assigned yet, a person found by their code, so
+     * The sample person of a key: the person their bench card is assigned to now, else the first on record
+     * with their sample address, else, for the member under 16, the first child of the member in good
+     * standing; never one merged away, and null where none is.
+     *
+     * @param  string  $key  One of {@see PEOPLE}'s keys.
+     */
+    public function personOf(string $key): ?Person
+    {
+        $card = isset(self::CARDS[$key]) ? $this->cards->assignedOf(self::accepted(AccessCardNumber::parse(self::CARDS[$key]))) : null;
+        if ($card !== null) {
+            $holder = (new Person)->newQuery()->whereKey($card->person_id)->whereNull('merged_into_person_id')->first();
+            if ($holder !== null) {
+                return $holder;
+            }
+        }
+        $holders = (new ContactPoint)->newQuery()->where('type', ContactPointType::Email->value)->where('value', self::addressOf($key))->select('person_id');
+        $addressed = (new Person)->newQuery()->whereIn('id', $holders)->whereNull('merged_into_person_id')->orderBy('id')->first();
+        if ($addressed !== null || $key !== self::UNDER_16) {
+            return $addressed;
+        }
+        $guardian = $this->personOf(self::GOOD_STANDING);
+
+        return $guardian === null ? null : ($this->guardianships->childrenOf($guardian)[0] ?? null);
+    }
+
+    /**
+     * Give a sample person found their sample address where theirs is still the made-up one an earlier
+     * load gave ({@see PersonFixture::person()}); an address someone set is kept.
+     *
+     * @param  string  $key  One of {@see PEOPLE}'s keys.
+     * @param  Person  $person  The person found.
+     */
+    private function giveAddress(string $key, Person $person): void
+    {
+        $address = $this->records->email($person)?->value;
+        if ($address === null || preg_match(self::MADE_UP_ADDRESS, $address) !== 1) {
+            return;
+        }
+        self::accepted($this->records->changeDetails($person, new DetailsChange(changesEmail: true, email: self::addressOf($key), emailConfirmed: true)));
+    }
+
+    /**
+     * The email address a sample person of a key is made with, which finds them again: development's own,
+     * at the domain kept for examples.
+     *
+     * @param  string  $key  One of {@see PEOPLE}'s keys.
+     */
+    public static function addressOf(string $key): string
+    {
+        return 'bench-'.strtolower($key).'@example.org';
+    }
+
+    /**
+     * Assign each sample person their card where it is not assigned yet, a person found by their address, so
      * a set loaded before the cards gains them.
      *
      * @throws \LogicException In production, where no card of a number in the repository is assigned, or
@@ -346,13 +397,12 @@ final readonly class AccessBenchFixture
         if ($this->environment->isProduction()) {
             throw new \LogicException('The sample access cards are assigned only in development and in a test run.');
         }
-        foreach (self::CARDS as $code => $text) {
+        foreach (self::CARDS as $key => $text) {
             $number = self::accepted(AccessCardNumber::parse($text));
             if ($this->cards->assignedOf($number) !== null) {
                 continue;
             }
-            $holder = self::accepted($this->codes->holderAt($code, $this->clock->now()));
-            $person = self::accepted($this->records->find($holder->value));
+            $person = self::accepted($this->personOf($key));
             self::accepted($this->cards->assign($person, $number, self::CARD_NAME, null, ActedBy::system()));
         }
     }
@@ -410,8 +460,7 @@ final readonly class AccessBenchFixture
      */
     private function tieGuardian(Person $child): void
     {
-        $holder = self::accepted($this->codes->holderAt(self::GOOD_STANDING, $this->clock->now()));
-        $guardian = self::accepted($this->records->find($holder->value));
+        $guardian = self::accepted($this->personOf(self::GOOD_STANDING));
         $tied = $this->guardianships->add($guardian, $child);
         if ($tied instanceof Refusal) {
             self::accepted($tied);
@@ -512,16 +561,16 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Put a sample person in the standing their code is for.
+     * Put a sample person in the standing their key is for.
      *
-     * @param  string  $code  The code, which says the standing.
+     * @param  string  $key  Their key, which says the standing.
      * @param  Person  $person  The person.
      * @param  Person  $admin  The sample admin, who suspends.
      * @param  Plan  $plan  The plan whose grace lasts years.
      */
-    private function stand(string $code, Person $person, Person $admin, Plan $plan): void
+    private function stand(string $key, Person $person, Person $admin, Plan $plan): void
     {
-        match ($code) {
+        match ($key) {
             self::GOOD_STANDING, self::UNDER_16 => $this->paid($person, $plan, -10, self::YEARS_IN_DAYS),
             self::IN_GRACE => $this->paid($person, $plan, -40, -10),
             self::SUSPENDED => $this->suspend($person, $admin, $plan),
@@ -571,9 +620,8 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * What the command prints: the key, or what became of it, each code with its label and its person,
-     * each card's number with its person, where the reader is placed, where the wall display is, and
-     * the warning.
+     * What the command prints: the key, or what became of it, each sample person with their standing and
+     * their card's number, where the reader is placed, where the wall display is, and the warning.
      *
      * @return list<string>
      */
@@ -584,17 +632,15 @@ final readonly class AccessBenchFixture
         $lines = [$key === null
             ? 'The bench reader\'s key was revoked, so it is left as it is.'
             : 'The sample reader, '.self::KEY_NAME.', checks access with this key: '.self::KEY];
-        foreach (self::PEOPLE as $code => [$name, $standing]) {
-            $lines[] = self::LABEL." for {$name}, {$standing}: {$code}";
-        }
-        $lines[] = self::LABEL.' for '.self::PEOPLE[self::GOOD_STANDING][0].', revoked, so it works for nobody: '.self::REVOKED;
-        foreach (self::CARDS as $code => $number) {
-            $lines[] = self::CARD_NAME.' for '.self::PEOPLE[$code][0].": {$number}";
+        foreach (self::PEOPLE as $key => [$name, $standing]) {
+            $lines[] = isset(self::CARDS[$key])
+                ? self::CARD_NAME." for {$name}, {$standing}: ".self::CARDS[$key]
+                : "{$name}, {$standing}, holds no sample card and is reached by a badge.";
         }
         $place = $reader === null ? null : $this->hardware->locationOf($reader);
         $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
         $lines[] = 'The '.lcfirst(self::WALL_DISPLAY_NAME).' is placed at '.self::SITE.' and is not set up: make a set-up code for it on the hardware page.';
-        $lines[] = 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.';
+        $lines[] = 'Anyone who can reach this server can use this key and these cards, since they are in the repository.';
 
         return $lines;
     }
@@ -609,18 +655,6 @@ final readonly class AccessBenchFixture
     private static function text(#[\SensitiveParameter] string $text): KeyText
     {
         return self::accepted(KeyText::parse($text));
-    }
-
-    /**
-     * A sample code's text.
-     *
-     * @param  string  $text  One of this class's code texts.
-     *
-     * @throws \LogicException When it is not the shape of a code.
-     */
-    private static function code(#[\SensitiveParameter] string $text): PrintedCodeText
-    {
-        return self::accepted(PrintedCodeText::parse($text));
     }
 
     /**

@@ -138,7 +138,7 @@ final class BadgeCheckTest extends BadgesTestCase
         $reader = $this->reader();
         $person = $this->states->inGoodStanding();
         $phone = $this->phoneOf($person);
-        $texts = [$this->codeOfPhone($phone, $person), PhoneKey::make()->code($person->public_id, $this->ids->next()->value, now()->getTimestamp()), 'not a code', $this->codeOf($person)];
+        $texts = [$this->codeOfPhone($phone, $person), PhoneKey::make()->code($person->public_id, $this->ids->next()->value, now()->getTimestamp()), 'not a code', $this->formerPrintedCode()];
 
         $reads = 0;
         DB::listen(static function (QueryExecuted $query) use (&$reads): void {
@@ -184,18 +184,6 @@ final class BadgeCheckTest extends BadgesTestCase
         $this->check($code, $reader)->assertJson(['allowed' => false, 'reason' => 'badgeReplayed']);
 
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($suspendedPhone['enrollment']->id)->value('revoked_at'), 'A suspension revokes nothing.');
-    }
-
-    public function test_a_printed_code_still_checks_beside_badges(): void
-    {
-        $reader = $this->reader();
-        $person = $this->states->inGoodStanding('Sample Member One');
-        $this->phoneOf($person);
-        $code = $this->codeOf($person);
-
-        $this->check($code, $reader)->assertJson(['allowed' => true, 'line2' => 'Go ahead']);
-        $this->check($code, $reader)->assertJson(['allowed' => true, 'line2' => 'Go ahead']);
-        $this->assertSame(AccessCredentialType::PrintedCode, $this->recordsAfter($this->lastRecord() - 1)[0]->credential_type);
     }
 
     public function test_nothing_of_a_code_is_in_any_table_or_log_line_after_its_checks(): void

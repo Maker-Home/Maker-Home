@@ -55,17 +55,17 @@ final class CheckDuringDemonstrationTest extends AccessTestCase
     {
         $admin = $this->admin();
         $reader = $this->setUpReader($admin['headers']);
-        $member = $this->codeOf($this->states->inGoodStanding('Sample Member Two'));
+        $member = $this->states->inGoodStanding('Sample Member Two');
         $this->demonstrate($reader['id'], ['name' => 'laserFree', 'endsAt' => CarbonImmutable::now('UTC')->addMinutes(5)->format('Y-m-d\TH:i:s\Z')], $admin['headers'])->assertStatus(200);
-        $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'keyInDemonstration');
+        $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'keyInDemonstration');
 
         $this->travel(6)->minutes();
 
-        $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member Two');
+        $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member Two');
         $this->demonstrate($reader['id'], ['name' => 'laserFree'], $admin['headers'])->assertStatus(200);
-        $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'keyInDemonstration');
+        $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'keyInDemonstration');
         $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/demonstration', headers: $admin['headers'])->assertStatus(200);
-        $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
     }
 
     /**

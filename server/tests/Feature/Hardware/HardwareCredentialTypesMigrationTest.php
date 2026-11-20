@@ -43,7 +43,7 @@ final class HardwareCredentialTypesMigrationTest extends TestCase
                 DB::statement('ALTER TABLE hardware DROP COLUMN credential_types');
                 $migration->up();
             });
-            $this->assertSame(['printedCode', 'badge', 'classPass'], $this->typesOf($id));
+            $this->assertSame(['badge', 'classPass'], $this->typesOf($id));
 
             $window->during(static function () use ($migration, $id): void {
                 DB::table('hardware')->where('id', $id)->update(['credential_types' => json_encode(['accessCard'])]);

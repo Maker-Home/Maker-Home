@@ -153,7 +153,6 @@ return [
     'App\\Http\\Resources\\Pricing\\DiscountCodeList' => null,
     'App\\Http\\Resources\\Pricing\\DiscountCodeWithClaims' => null,
     'App\\Http\\Resources\\Pricing\\TaxTable' => null,
-    'App\\Http\\Resources\\PrintedCodes\\PrintedCode' => null,
     'App\\Http\\Resources\\Purchases\\Purchase' => null,
     'App\\Http\\Resources\\Purchases\\PurchaseList' => null,
     'App\\Http\\Resources\\Queues\\Queue' => null,

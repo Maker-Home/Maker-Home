@@ -42,7 +42,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class HardwareCredentialTypesTest extends KeyActsTestCase
 {
     /** The codes a camera reads, which a reader starts from. */
-    private const array CODES = ['printedCode', 'badge', 'classPass'];
+    private const array CODES = ['badge', 'classPass'];
 
     public function test_an_admin_sets_what_a_reader_reads_and_the_same_types_in_another_order_write_nothing(): void
     {
@@ -63,7 +63,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
 
-        $this->add($as, ['credentialTypes' => ['accessCard', 'printedCode', 'badge', 'classPass']])->assertJsonPath('hardware.credentialTypes', ['printedCode', 'badge', 'classPass', 'accessCard']);
+        $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'classPass']])->assertJsonPath('hardware.credentialTypes', ['badge', 'classPass', 'accessCard']);
         $this->add($as, ['credentialTypes' => ['accessCard']])->assertJsonPath('hardware.credentialTypes', ['accessCard']);
         $this->add($as)->assertJsonPath('hardware.credentialTypes', self::CODES);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader of nothing', 'type' => 'reader', 'credentialTypes' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -78,7 +78,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         foreach ([
             'none' => [],
             'a type twice' => ['badge', 'badge'],
-            'five' => ['printedCode', 'badge', 'classPass', 'accessCard', 'badge'],
+            'four' => ['badge', 'classPass', 'accessCard', 'badge'],
             'a type not in the catalogue' => ['phone'],
             'a text in place of a list' => 'badge',
             'a list keyed by name' => ['first' => 'badge'],
@@ -131,11 +131,11 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $without = $this->key([Permission::AccessHardwareView]);
 
         $this->set($pieceId, ['accessCard'], KeysAlone::headers($without))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->set($pieceId, ['printedCode', 'accessCard'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('credentialTypes', ['printedCode', 'accessCard']);
+        $this->set($pieceId, ['badge', 'accessCard'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('credentialTypes', ['badge', 'accessCard']);
 
         $this->assertActorIsTheKey($pieceId, $made);
         $piece = $this->stored(Hardware::class)->where('public_id', $pieceId)->sole();
-        $this->assertSame(['printedCode', 'accessCard'], $piece->credential_types);
+        $this->assertSame(['badge', 'accessCard'], $piece->credential_types);
     }
 
     public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_act_as_the_person(): void

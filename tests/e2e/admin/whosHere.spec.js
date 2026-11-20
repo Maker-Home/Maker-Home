@@ -9,8 +9,8 @@ import { openAdminPage, signInAsAdmin } from './adminSession.js';
 /** The bench's reader's key, a development value the bench's samples make. */
 const READER_KEY = 'mhk_devBenchRead_sampleReaderKeyForDevelopmentUse';
 
-/** The code of the bench's member in good standing, a development value the bench's samples make. */
-const MEMBER_CODE = 'mhc_devSampleGoodStandingCodeForDevelopmentOnly';
+/** The access card of the bench's member in good standing, a development value the bench's samples make. */
+const MEMBER_CARD = '0000510001';
 
 /** The first name of that member, as the bench's samples name them. */
 const MEMBER_NAME = 'Ansel';
@@ -21,7 +21,7 @@ test('the admin\'s Who\'s here page shows the member the bench lets in', async (
 
     const scan = await request.post(`${stage.serverUrl}/api/v1/access/check`, {
         headers: { 'MH-Integration-Key': READER_KEY, Accept: 'application/json' },
-        data: { credential: MEMBER_CODE, action: 'start' },
+        data: { credential: MEMBER_CARD, action: 'start' },
     });
     expect(scan.status(), 'The access check answers the bench\'s reader').toBe(200);
     expect((await scan.json()).allowed).toBe(true);

@@ -15,7 +15,7 @@ final readonly class SetHardwareScreenRequest
      * The fields, as the contract names them.
      *
      * @param  string  $layout  The name of a layout the hardware knows, which its maker lists: empty, or a letter followed by letters and digits, at most 32 of them. For a type that states its layouts (x-catalogues.hardwareTypes, layouts), it is one of them or empty. For any other type the server knows no layout, and keeps any name of that shape.
-     * @param  array<string, string>  $values  Up to eight named lines, in the order they are to be kept. Each name is a letter followed by letters and digits, at most 32 of them; each line is one line of plain text with no control character, neither < nor >, and nothing that begins as a key (mhk_), a printed code (mhc_) or a set-up code (mhs_). Lines need a layout: with an empty layout, send none. A type that states its layouts takes none.
+     * @param  array<string, string>  $values  Up to eight named lines, in the order they are to be kept. Each name is a letter followed by letters and digits, at most 32 of them; each line is one line of plain text with no control character, neither < nor >, and nothing that begins as a key (mhk_) or a set-up code (mhs_). Lines need a layout: with an empty layout, send none. A type that states its layouts takes none.
      */
     public function __construct(
         public string $layout,

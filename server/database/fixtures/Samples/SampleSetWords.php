@@ -392,9 +392,6 @@ final class SampleSetWords
     /** The row of the coming class whose course requires what the woodshop class grants, which Ada registers for on the strength of her seat there. */
     public const string RESTS_ON_WOODSHOP = 'jointerPlanerBandsaw';
 
-    /** The label of each sample person's printed code. */
-    public const string CODE_LABEL = 'Member tag';
-
     /** The amount each person in credit is given. */
     public const int CREDIT = 2000;
 }

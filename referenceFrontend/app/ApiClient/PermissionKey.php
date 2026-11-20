@@ -156,8 +156,6 @@ enum PermissionKey: string
     case SystemCheckoutManage = 'system.checkout.manage';
     case SystemSignInPass = 'system.signIn.pass';
     case AccessCheckStart = 'access.check.start';
-    case AccessPrintedCodeView = 'access.printedCode.view';
-    case AccessPrintedCodeManage = 'access.printedCode.manage';
     case AccessBadgeEnrollmentEnroll = 'access.badgeEnrollment.enroll';
     case AccessBadgeEnrollmentView = 'access.badgeEnrollment.view';
     case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';

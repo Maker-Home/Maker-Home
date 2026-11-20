@@ -59,7 +59,6 @@ final readonly class SamplePerson
      * @param  ?string  $role  The key of the starting role they hold; null for none.
      * @param  bool  $listed  Whether they are in the directory.
      * @param  bool  $photo  Whether they have a photo there.
-     * @param  bool  $printedCode  Whether they hold a printed code.
      * @param  bool  $changesNotices  Whether they changed a notification preference.
      * @param  bool  $signsMemberAgreement  Whether they signed the member agreement.
      * @param  bool  $takesClass  Whether they took a class that charged them.
@@ -86,7 +85,6 @@ final readonly class SamplePerson
         public ?string $role = null,
         public bool $listed = false,
         public bool $photo = false,
-        public bool $printedCode = false,
         public bool $changesNotices = false,
         public bool $signsMemberAgreement = true,
         public bool $takesClass = false,

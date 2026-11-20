@@ -202,7 +202,7 @@ func TestReadCodeTakesTheReadersForms(t *testing.T) {
 			t.Errorf("%q read as %q, %q, %v", line, code, named, err)
 		}
 	}
-	for _, line := range []string{"", "mhs_7KQM3XWDP2H", "mhs_7KQM3XWDP2HI", "mhs_7kqm3xwdp2hn", "mhs_7KQM3XWDP2HN http://members.example.org", "mhs_7KQM3XWDP2HN https://members.example.org/path", "mhs_7KQM3XWDP2HN  https://members.example.org", "mhc_7KQM3XWDP2HN"} {
+	for _, line := range []string{"", "mhs_7KQM3XWDP2H", "mhs_7KQM3XWDP2HI", "mhs_7kqm3xwdp2hn", "mhs_7KQM3XWDP2HN http://members.example.org", "mhs_7KQM3XWDP2HN https://members.example.org/path", "mhs_7KQM3XWDP2HN  https://members.example.org", "mhp_7KQM3XWDP2HN"} {
 		if _, _, err := server.ReadCode(line); err == nil {
 			t.Errorf("%q was read as a code", line)
 		}

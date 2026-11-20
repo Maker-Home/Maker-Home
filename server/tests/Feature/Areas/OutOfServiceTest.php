@@ -16,10 +16,11 @@ use App\Models\Tools\Tool;
 use App\Services\SignIn\ReauthenticationService;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\WaiverFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Badges\BadgeCodes;
+use Tests\Support\Badges\PhoneKey;
 
 /**
  * Out of service, and what the access record keeps (docs/design.md ACC-12, ACC-13, R598, HW-5, D285): a
@@ -32,6 +33,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class OutOfServiceTest extends AreasTestCase
 {
+    /** Each person's badge, a phone enrolled for them at their first code. */
+    private ?BadgeCodes $badges = null;
+
     public function test_a_mark_turns_the_tool_and_its_hardware_out_of_service_and_refuses_the_check_until_it_is_lifted(): void
     {
         $admin = $this->manager();
@@ -39,7 +43,7 @@ final class OutOfServiceTest extends AreasTestCase
         $reader = $this->reader($admin['headers']);
         $elsewhere = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
-        $code = $this->memberCode();
+        $holder = $this->member();
 
         $marked = $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Blade being replaced today'], $admin['headers'])->assertStatus(200);
         $this->assertAnswersAsDeclared($marked);
@@ -48,10 +52,10 @@ final class OutOfServiceTest extends AreasTestCase
         $own = $this->current($reader['key'])->assertStatus(200);
         $this->assertSame([false, 'Blade being replaced today', $toolId], [$own->json('hardware.inService'), $own->json('hardware.outOfServiceReason'), $own->json('hardware.location.id')]);
         $this->assertArrayNotHasKey('inService', (array) $own->json(), 'The two fields are inside hardware alone.');
-        $refused = $this->check($code, $reader['key']);
+        $refused = $this->check($this->badgeOf($holder), $reader['key']);
         $this->assertSame([false, 'outOfService', 'Out of service', 'Blade being replaced'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line1'), $refused->json('line2')]);
-        $this->assertSame('credentialUnknown', $this->check('mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43), $reader['key'])->json('reason'));
-        $this->assertTrue($this->check($code, $elsewhere['key'])->json('allowed'), 'Hardware located nowhere is untouched.');
+        $this->assertSame('credentialUnknown', $this->check(PhoneKey::make()->code($this->ids->next()->value, $this->ids->next()->value, now()->getTimestamp()), $reader['key'])->json('reason'));
+        $this->assertTrue($this->check($this->badgeOf($holder), $elsewhere['key'])->json('allowed'), 'Hardware located nowhere is untouched.');
         $this->assertTrue($this->current($elsewhere['key'])->json('hardware.inService'));
 
         $again = $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Waiting for a part'], $admin['headers'])->assertStatus(200);
@@ -61,7 +65,7 @@ final class OutOfServiceTest extends AreasTestCase
         $lifted = $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([true, null, null], [$lifted->json('inService'), $lifted->json('outOfServiceReason'), $lifted->json('outOfServiceSince')]);
         $this->assertTrue($this->current($reader['key'])->json('hardware.inService'));
-        $this->assertTrue($this->check($code, $reader['key'])->json('allowed'));
+        $this->assertTrue($this->check($this->badgeOf($holder), $reader['key'])->json('allowed'));
     }
 
     public function test_returning_a_tool_or_an_area_to_service_asks_a_recent_reauthentication_and_taking_one_out_asks_none(): void
@@ -108,7 +112,7 @@ final class OutOfServiceTest extends AreasTestCase
         $this->locate($admin['headers'], $reader['id'], 'area', $areaId)->assertStatus(200);
         $this->callOperation('PUT', '/api/v1/areas/'.$areaId.'/outOfServiceMark', ['reason' => 'Lock broken'], $admin['headers'])->assertStatus(200);
 
-        $this->assertSame(['outOfService', 'Lock broken'], [$this->check($this->memberCode(), $reader['key'])->json('reason'), $this->check($this->memberCode(), $reader['key'])->json('line2')]);
+        $this->assertSame(['outOfService', 'Lock broken'], [$this->check($this->badgeOf($this->member()), $reader['key'])->json('reason'), $this->check($this->badgeOf($this->member()), $reader['key'])->json('line2')]);
         $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());
     }
 
@@ -121,7 +125,7 @@ final class OutOfServiceTest extends AreasTestCase
         $atTool = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $atRoom['id'], 'area', $room)->assertStatus(200);
         $this->locate($admin['headers'], $atTool['id'], 'tool', $toolId)->assertStatus(200);
-        $code = $this->memberCode();
+        $holder = $this->member();
         $this->callOperation('PUT', '/api/v1/areas/'.$site.'/outOfServiceMark', ['reason' => 'Power cut on the site'], $admin['headers'])->assertStatus(200);
 
         foreach ([$building, $shop, $room] as $inside) {
@@ -135,7 +139,7 @@ final class OutOfServiceTest extends AreasTestCase
         $this->assertSame([false, 'Power cut on the site', $site], [$tool->json('inService'), $tool->json('outOfServiceReason'), $tool->json('outOfServiceInheritedFrom.id')]);
         foreach ([$atRoom, $atTool] as $reader) {
             $this->assertSame([false, 'Power cut on the site'], [$this->current($reader['key'])->json('hardware.inService'), $this->current($reader['key'])->json('hardware.outOfServiceReason')]);
-            $refused = $this->check($code, $reader['key']);
+            $refused = $this->check($this->badgeOf($holder), $reader['key']);
             $this->assertSame(['outOfService', 'Out of service', 'Power cut on the sit'], [$refused->json('reason'), $refused->json('line1'), $refused->json('line2')]);
         }
 
@@ -144,7 +148,7 @@ final class OutOfServiceTest extends AreasTestCase
         $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers']);
         $this->assertSame(['Belt off', null], [$marked->json('outOfServiceReason'), $marked->json('outOfServiceInheritedFrom')], 'An own mark wins.');
-        $this->assertSame('Belt off', $this->check($code, $atTool['key'])->json('line2'));
+        $this->assertSame('Belt off', $this->check($this->badgeOf($holder), $atTool['key'])->json('line2'));
 
         $this->assertNotContains($room, $this->ids($this->callOperation('GET', '/api/v1/areas?inService=true&parentId='.$shop, headers: $admin['headers'])));
         $this->assertContains($room, $this->ids($this->callOperation('GET', '/api/v1/areas?inService=false&parentId='.$shop, headers: $admin['headers'])));
@@ -153,7 +157,7 @@ final class OutOfServiceTest extends AreasTestCase
         $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('outOfServiceReason', 'Dust collector off');
         $this->callOperation('DELETE', '/api/v1/areas/'.$shop.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
         $this->callOperation('DELETE', '/api/v1/areas/'.$site.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
-        $this->assertTrue($this->check($code, $atRoom['key'])->json('allowed'));
+        $this->assertTrue($this->check($this->badgeOf($holder), $atRoom['key'])->json('allowed'));
         $this->assertContains($room, $this->ids($this->callOperation('GET', '/api/v1/areas?inService=true&parentId='.$shop, headers: $admin['headers'])));
         $this->assertContains($toolId, $this->ids($this->callOperation('GET', '/api/v1/tools?inService=true&areaId='.$site, headers: $admin['headers'])));
     }
@@ -164,12 +168,12 @@ final class OutOfServiceTest extends AreasTestCase
         $toolId = $this->tool($admin['headers']);
         $areaId = $this->area($admin['headers']);
         $reader = $this->reader($admin['headers']);
-        $code = $this->memberCode();
+        $holder = $this->member();
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
-        $this->check($code, $reader['key'])->assertStatus(200);
+        $this->check($this->badgeOf($holder), $reader['key'])->assertStatus(200);
         $atTool = $this->newestRecord();
         $this->locate($admin['headers'], $reader['id'], 'area', $areaId)->assertStatus(200);
-        $this->check($code, $reader['key'])->assertStatus(200);
+        $this->check($this->badgeOf($holder), $reader['key'])->assertStatus(200);
         $atArea = $this->newestRecord();
 
         $tool = $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail();
@@ -192,15 +196,27 @@ final class OutOfServiceTest extends AreasTestCase
     }
 
     /**
-     * A new printed code of a member in good standing.
+     * A new member in good standing, current in the waiver.
      */
-    private function memberCode(): string
+    private function member(): Person
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
         $this->app->make(WaiverFixture::class)->current($person);
 
-        return $this->app->make(PrintedCodeFixture::class)->code($person)->text->text();
+        return $person;
+    }
+
+    /**
+     * A new code of a person's badge, as their phone shows it now.
+     *
+     * @param  Person  $person  Whose it is.
+     */
+    private function badgeOf(Person $person): string
+    {
+        $this->badges ??= $this->app->make(BadgeCodes::class);
+
+        return $this->badges->codeOf($person);
     }
 
     /**

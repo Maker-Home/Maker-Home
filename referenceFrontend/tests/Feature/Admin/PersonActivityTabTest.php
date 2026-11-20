@@ -77,7 +77,7 @@ final class PersonActivityTabTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
             self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
-            self::line('scan', 'allowed', ['credentialType' => 'printedCode', 'areaId' => 'AreaAreaAreaAreaArea01', 'area' => 'Wood shop'], 'Wood shop'),
+            self::line('scan', 'allowed', ['credentialType' => 'badge', 'areaId' => 'AreaAreaAreaAreaArea01', 'area' => 'Wood shop'], 'Wood shop'),
             self::line('scan', 'refused', ['credentialType' => 'badge', 'reason' => 'membershipLapsed', 'tool' => 'Lathe']),
             self::line('scan', 'refused', ['reason' => 'credentialUnknown']),
             self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
@@ -115,7 +115,7 @@ final class PersonActivityTabTest extends AdminTestCase
         $page->assertSeeInOrder([
             'id="tabPanel"', 'data-testid="activity"', '<time',
             'Let in at Laser cutter with badge.',
-            'Let in at Wood shop with printed code.',
+            'Let in at Wood shop with badge.',
             'Turned away at Lathe: Membership lapsed.',
             'Turned away at a reader: Unknown credential.',
             'Events: reminder, by email: Delivered.',

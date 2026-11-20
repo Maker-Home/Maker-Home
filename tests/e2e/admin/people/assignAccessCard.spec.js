@@ -122,7 +122,7 @@ test('an admin sets the sample reader to read access cards, and the list says so
     await row.getByTestId('setCredentialTypes').click();
     await expect(modal.getByRole('heading', { name: `What ${READER} reads` })).toBeVisible();
     await checkAccessibility(page);
-    const ticks = ['Printed code', 'Badge', 'Class pass', 'Access card'];
+    const ticks = ['Badge', 'Class pass', 'Access card'];
     const was = {};
     for (const tick of ticks) {
         was[tick] = await modal.getByLabel(tick).isChecked();

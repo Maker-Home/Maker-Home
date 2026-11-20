@@ -8,12 +8,14 @@ use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Queues\HeldType;
+use App\Models\Badges\BadgeEnrollment;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
+use App\Services\Badges\BadgeEnrollments;
 use App\Support\Memberships\NewMembership;
 use Database\Fixtures\MembershipFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Tests\ApiTestCase;
+use Tests\Support\Badges\PhoneKey;
 
 /**
  * An item of the Leaving queue through the API (docs/design.md MEM-19, QUE-2): it is about the person,
@@ -32,9 +34,10 @@ final class LeavingQueueItemsTest extends QueuesTestCase
         $membership = $this->app->make(Memberships::class)->open(new NewMembership($person, $memberships->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $memberships->day(-60), $memberships->day(-30), MembershipWriter::Payment));
-        $codes = $this->app->make(PrintedCodeFixture::class);
-        $codes->code($person);
-        $codes->code($person, 'Second tag');
+        $enrollments = $this->app->make(BadgeEnrollments::class);
+        foreach (['Sample phone', 'Second phone'] as $name) {
+            $this->assertInstanceOf(BadgeEnrollment::class, $enrollments->enroll($person, PhoneKey::make()->publicKey(), $name));
+        }
         $minor = $this->minorWithoutGuardian();
 
         $item = $this->itemsOf(QueueKey::Leaving, $worker['headers'])[$person->public_id] ?? null;
@@ -42,7 +45,7 @@ final class LeavingQueueItemsTest extends QueuesTestCase
         $this->assertNotNull($item, 'The person is an item.');
         $this->assertSame(['type' => 'person', 'id' => $person->public_id], ApiTestCase::withoutTags($item['record']));
         $this->assertSame($person->public_id, $item['person']['id'] ?? null);
-        $this->assertSame([['type' => HeldType::PrintedCode->value, 'count' => 2]], ApiTestCase::withoutTags($item['held']));
+        $this->assertSame([['type' => HeldType::Phone->value, 'count' => 2]], ApiTestCase::withoutTags($item['held']));
         $other = $this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])[$minor->public_id] ?? null;
         $this->assertNotNull($other);
         $this->assertArrayHasKey('held', $other);

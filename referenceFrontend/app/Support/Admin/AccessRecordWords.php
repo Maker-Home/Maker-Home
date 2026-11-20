@@ -39,7 +39,6 @@ final readonly class AccessRecordWords
     /** The type of a credential, in words, by the type's value. */
     private const array CREDENTIAL_TYPES = [
         'badge' => 'Badge',
-        'printedCode' => 'Printed code',
         'classPass' => 'Class pass',
         'accessCard' => 'Access card',
     ];

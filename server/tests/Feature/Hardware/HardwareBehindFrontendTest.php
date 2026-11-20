@@ -111,7 +111,7 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
 
         $this->assertSame([Permission::AccessPresenceView], HardwareType::WallDisplay->shapeShowing(HardwareLayout::WhosHere->value));
         $this->current($screen['key'])->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.presence.view'])->assertJsonPath('hardware.inService', true);
-        $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'mhc_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($screen['key']))
+        $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'code_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($screen['key']))
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.check.start');
         $this->asBrowser('GET', '/api/v1/people', $screen['key'], $frontend, self::INSIDE)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

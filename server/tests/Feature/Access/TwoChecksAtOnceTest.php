@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Support\Registrations\RegistrationSettings;
+use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -13,7 +14,8 @@ use Tests\Support\Access\ConcurrentAccessCheck;
 /**
  * The same check sent twice at the same moment, each in a process of its own, released together from a
  * gate (docs/design.md ACC-8, ACC-13): both are answered alike, and each is recorded, so two records are
- * written. A check takes no lock and keeps nothing to be claimed, so neither waits on the other.
+ * written. The credential is an access card at a reader that reads cards: a check of one takes no lock
+ * and keeps nothing to be claimed, so neither waits on the other.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -22,14 +24,18 @@ final class TwoChecksAtOnceTest extends AccessTestCase
 {
     public function test_the_same_check_twice_at_once_is_answered_alike_and_recorded_twice(): void
     {
-        $made = $this->makeKey($this->admin()['headers']);
+        $as = $this->admin()['headers'];
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Card reader '.$this->ids->next()->value, 'type' => 'reader', 'credentialTypes' => ['accessCard']], $as)->assertStatus(201);
+        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
         $person = $this->states->inGrace('Sample Member One');
-        $code = $this->codeOf($person);
+        $cards = $this->app->make(AccessCardFixture::class);
+        $code = $cards->newNumber();
+        $cards->assign($person, $code);
         // The other processes read the stored settings, so the test's waiver is named there too.
         $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT));
         $before = $this->lastRecord();
 
-        $answers = $this->together(['code' => $code, 'key' => $made['key'], 'address' => $this->address], 2);
+        $answers = $this->together(['code' => $code, 'key' => $key, 'address' => $this->address], 2);
 
         $expected = '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Payment overdue","sessionId":"","seconds":0}';
         $this->assertSame([$expected, $expected], $answers);

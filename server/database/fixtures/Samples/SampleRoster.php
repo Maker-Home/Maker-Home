@@ -14,8 +14,7 @@ namespace Database\Fixtures\Samples;
  * family households (eight paid by the month, four by the year), 6 given a membership at no charge and 4
  * whose joining is not finished. Thirty more took a class and hold no membership, and six are on record
  * with nothing else, two of them likely duplicates of a member by their number. Every lapsed member pays
- * by the month, so each has two terms overdue. Three members are suspended, and three lapsed members kept
- * their printed code.
+ * by the month, so each has two terms overdue. Three members are suspended.
  */
 final class SampleRoster
 {
@@ -78,8 +77,6 @@ final class SampleRoster
                 'photo' => $standing === SamplePerson::GOOD && $place < 12 && $place !== 11,
                 // The first member, and some who take classes, so a roster shows the orientation photo.
                 'orientationPhoto' => $standing === SamplePerson::GOOD && ($place === 0 || ($place >= 12 && $place < 16)),
-                // A lapsed member who kept their code is on the Leaving queue.
-                'printedCode' => ($standing === SamplePerson::GOOD && $place < 13) || in_array($place, [2, 42, 43], true),
                 'changesNotices' => $place < 20,
                 'signsMemberAgreement' => $place < 30 || $place >= 36,
                 'takesClass' => $standing === SamplePerson::GOOD && $place >= 12 && $place < 20,

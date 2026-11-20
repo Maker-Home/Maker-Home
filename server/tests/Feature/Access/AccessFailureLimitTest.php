@@ -23,7 +23,7 @@ use Tests\Support\TableText;
 /**
  * The access check's failure limit (docs/design.md SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
  * stopped: a check whose credential belongs to nobody is a failure of the calling key, in every way it
- * can belong to nobody, and a check refused for a person's standing, their phone's code or a key's
+ * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code or a key's
  * demonstration never is. Forty failures in a minute from one reader hold that reader alone: every check
  * from it, a member's good code included, is answered `overLimit` with the seconds to the minute's end and
  * recorded nowhere, while another reader is answered as ever; a known code between unknown ones clears
@@ -46,7 +46,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         return [
             'text that is no code' => ['noCode', 'credentialUnknown', true],
             'a code never made' => ['neverMade', 'credentialUnknown', true],
-            'a code no longer working' => ['revoked', 'credentialUnknown', true],
+            'a text that was a printed code' => ['formerPrintedCode', 'credentialUnknown', true],
             'a type the reader does not read' => ['otherType', 'credentialUnknown', true],
             'suspended' => ['suspended', 'suspended', false],
             'no membership' => ['nonmember', 'noMembership', false],
@@ -70,7 +70,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         $answered = match ($outcome) {
             'noCode' => $this->checked('not a code at all', $reader['headers']),
             'neverMade' => $this->checked($this->newCode(), $reader['headers']),
-            'revoked' => $this->checked($this->revokedCode(), $reader['headers']),
+            'formerPrintedCode' => $this->checked($this->formerPrintedCode(), $reader['headers']),
             'otherType' => $this->checked($this->cardNumberOf($this->states->inGoodStanding()), $this->reader()),
             'suspended' => $this->checked($this->codeOf($this->states->suspended()), $reader['headers']),
             'nonmember' => $this->checked($this->codeOf($this->states->nonmember()), $reader['headers']),
@@ -98,7 +98,8 @@ final class AccessFailureLimitTest extends AccessTestCase
         $admin = $this->admin();
         $front = $this->setUpReader($admin['headers']);
         $back = $this->setUpReader($admin['headers']);
-        $member = $this->codeOf($this->states->inGoodStanding('Sample Member One'));
+        $person = $this->states->inGoodStanding('Sample Member One');
+        $member = $this->codeOf($person);
         $sent = [];
 
         foreach (range(1, 40) as $scan) {
@@ -115,7 +116,8 @@ final class AccessFailureLimitTest extends AccessTestCase
             $this->assertSame($wait, $held->headers->get('Retry-After'), 'The wait is the seconds to the end of the minute.');
         }
         $this->assertSame([], $this->recordsAfter($before), 'A held check is recorded nowhere.');
-        $this->check($member, $back['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $sent[] = $again = $this->codeOf($person);
+        $this->check($again, $back['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
 
         $events = $this->reachedOf($front['id']);
         $this->assertSame(1, $events, 'Reaching the number is written once, naming the class and the key.');
@@ -126,7 +128,7 @@ final class AccessFailureLimitTest extends AccessTestCase
 
         // Two minutes on, so the reader's calls of the first minute no longer count toward its calls a minute.
         $this->travelTo(CarbonImmutable::now()->addMinutes(2)->startOfMinute());
-        $this->check($member, $front['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($this->codeOf($person), $front['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
         foreach (range(1, 40) as $scan) {
             $this->check($this->newCode(), $front['headers'])->assertStatus(200);
         }

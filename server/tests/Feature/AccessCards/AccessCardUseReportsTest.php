@@ -102,7 +102,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $shop = $this->place('area');
         $refusedOnly = $this->place('area');
         $before = $this->place('tool');
-        foreach ([AccessCredentialType::AccessCard, AccessCredentialType::AccessCard, AccessCredentialType::Badge, AccessCredentialType::PrintedCode] as $type) {
+        foreach ([AccessCredentialType::AccessCard, AccessCredentialType::AccessCard, AccessCredentialType::Badge, AccessCredentialType::Badge] as $type) {
             $this->entry($person, $type, $lathe);
         }
         $this->entry($person, AccessCredentialType::AccessCard, $lathe, allowed: false);
@@ -119,7 +119,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $names = [$lathe['name'], $shop['name']];
         sort($names);
         $this->assertSame($names, array_keys($rows), 'A place with only a refused entry, or none in the period, is not a row.');
-        $this->assertSame(['cardEntries' => 2, 'entries' => 4, 'cardShare' => 50], ApiTestCase::withoutTags($rows[$lathe['name']]), 'A badge and a printed code are entries; a refused check is not.');
+        $this->assertSame(['cardEntries' => 2, 'entries' => 4, 'cardShare' => 50], ApiTestCase::withoutTags($rows[$lathe['name']]), 'Two badges are entries; a refused check is not.');
         $this->assertSame(['cardEntries' => 1, 'entries' => 1, 'cardShare' => 100], ApiTestCase::withoutTags($rows[$shop['name']]), 'The period\'s first day is counted whole.');
         $this->assertSame([['column' => 'cardEntries', 'value' => 3, 'currency' => null], ['column' => 'entries', 'value' => 5, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')), 'The totals head it, an entry at no place left out.');
     }

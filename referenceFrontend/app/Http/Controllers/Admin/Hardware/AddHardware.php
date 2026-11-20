@@ -43,7 +43,7 @@ final readonly class AddHardware
      *
      * @var list<string>
      */
-    public const array STARTING_TICKS = ['printedCode', 'badge', 'classPass'];
+    public const array STARTING_TICKS = ['badge', 'classPass'];
 
     /**
      * @param  ApiClient  $api  The API.

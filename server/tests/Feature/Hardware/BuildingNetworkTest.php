@@ -48,7 +48,7 @@ final class BuildingNetworkTest extends HardwareTestCase
         BuildingNetwork::set([]);
 
         $read = $this->current($reader['key']);
-        $check = $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'mhc_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($reader['key']));
+        $check = $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'code_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($reader['key']));
 
         foreach ([$read, $check] as $refused) {
             $refused->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed')->assertJsonPath('error.message', 'This hardware works only on the building\'s network.');
@@ -109,7 +109,7 @@ final class BuildingNetworkTest extends HardwareTestCase
         $this->current($general['key'])->assertStatus(200)->assertJsonPath('hardware', null);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->callers->signedIn()['headers'], ...$this->withKey($frontend['key'])])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'mhc_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($general['key']))->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'code_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($general['key']))->assertStatus(200);
 
         $key = (string) $this->handIn($added['code'])->assertStatus(201)->json('key');
         $this->current($key)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');

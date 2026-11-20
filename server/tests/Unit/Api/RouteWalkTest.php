@@ -130,8 +130,8 @@ final class RouteWalkTest extends TestCase
         }
         sort($each);
 
-        // The printed code is named until it is withdrawn; every other action asks a standing reauthentication (SEC-59).
-        $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'changeOwnPassword', 'makePrintedCode', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange'], $each);
+        // Every other action asks a standing reauthentication (SEC-59).
+        $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'changeOwnPassword', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange'], $each);
     }
 
     public function test_the_walk_fails_include_on_a_list_and_a_list_include_continued_by_what_does_not_continue_it(): void

@@ -32,7 +32,7 @@ final class FakeCredentialResolver implements CredentialResolver
     /**
      * @param  AccessCredentialType  $type  The type it resolves.
      */
-    public function __construct(private readonly AccessCredentialType $type = AccessCredentialType::PrintedCode) {}
+    public function __construct(private readonly AccessCredentialType $type = AccessCredentialType::Badge) {}
 
     /**
      * Say that a text is a working credential of this type, of a person.

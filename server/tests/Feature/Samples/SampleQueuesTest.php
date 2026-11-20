@@ -17,7 +17,7 @@ use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Areas\Areas;
-use App\Services\PrintedCodes\PrintedCodes;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Areas\AreaChange;
@@ -34,6 +34,7 @@ use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Badges\PhoneKey;
 
 /**
  * The work the small sample set leaves in the queues an admin opens (docs/design.md QUE-1 to QUE-4),
@@ -71,7 +72,7 @@ final class SampleQueuesTest extends ApiTestCase
         $about = fn (QueueKey $key, string $firstName): bool => array_filter($this->items($key), fn (QueueFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
 
         $this->assertTrue($about(QueueKey::ExpiredItems, 'Cora'), 'The locker given two months ago has expired with its unit held.');
-        $this->assertTrue($about(QueueKey::Leaving, 'Cora'), 'The lapsed member still holds a locker and a code.');
+        $this->assertTrue($about(QueueKey::Leaving, 'Cora'), 'The lapsed member still holds a locker.');
         $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
         $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
         $this->assertTrue($about(QueueKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
@@ -114,7 +115,7 @@ final class SampleQueuesTest extends ApiTestCase
         $outsider = (new Person)->newQuery()->whereKey($membership->person_id)->sole();
         $this->asSystem(function () use ($outsider): void {
             $this->app->make(LedgerFixture::class)->invoice($outsider);
-            $this->app->make(PrintedCodes::class)->make($outsider, 'A tag of their own');
+            $this->app->make(BadgeEnrollments::class)->enroll($outsider, PhoneKey::make()->publicKey(), 'A phone of their own');
             $address = (string) DB::table('contact_points')->where('person_id', $outsider->id)->where('type', ContactPointType::Email->value)->value('value');
             DB::transaction(fn (): true => $this->app->make(DeliveryReports::class)->record(new DeliveryReport('outsider-'.$outsider->public_id, DeliveryReportType::Bounced, $address, true, new \DateTimeImmutable)));
         });
@@ -204,7 +205,7 @@ final class SampleQueuesTest extends ApiTestCase
     }
 
     /**
-     * What is on file of a person: their row, their memberships, their invoices, their codes and the
+     * What is on file of a person: their row, their memberships, their invoices, their phones and the
      * queue items about them.
      *
      * @param  Person  $person  The person.
@@ -227,7 +228,7 @@ final class SampleQueuesTest extends ApiTestCase
             'contactPoints' => DB::table('contact_points')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
             'memberships' => DB::table('memberships')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
             'invoices' => DB::table('invoices')->where('payer_person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
-            'codes' => DB::table('printed_codes')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
+            'phones' => DB::table('badge_enrollments')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
             'queues' => $queues,
         ];
     }

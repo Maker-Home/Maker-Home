@@ -145,7 +145,8 @@ final class CertificationSamplesTest extends ApiTestCase
             AccessBenchFixture::LAPSED => [false, [AccessReason::MembershipLapsed], null],
         ];
         foreach ($expected as $code => $answer) {
-            $person = (new Person)->newQuery()->where('display_name', AccessBenchFixture::PEOPLE[$code][0])->sole();
+            $person = $this->app->make(AccessBenchFixture::class)->personOf($code);
+            $this->assertInstanceOf(Person::class, $person);
             $given = $ask($person, $building);
             $this->assertSame($answer, [$given->allowed, $given->reasons, $given->notice], AccessBenchFixture::PEOPLE[$code][0].' answers as before at the bench reader\'s place.');
         }

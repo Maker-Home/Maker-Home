@@ -35,7 +35,7 @@ final class AccessCardResolverTest extends AccessCardsTestCase
         $used = $resolver->useOnce($resolved, now()->toDateTimeImmutable());
         $this->assertNull($used->refusal);
         $this->assertSame($before, (int) DB::table('audit_entries')->max('sequence'));
-        $this->assertThrows(fn (): mixed => $resolver->useOnce(new ResolvedCredential(AccessCredentialType::PrintedCode, $person->publicId()), now()->toDateTimeImmutable()), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): mixed => $resolver->useOnce(new ResolvedCredential(AccessCredentialType::Badge, $person->publicId()), now()->toDateTimeImmutable()), \InvalidArgumentException::class);
     }
 
     public function test_text_that_is_no_card_assigned_resolves_to_nobody_each_by_the_same_one_read(): void

@@ -115,7 +115,7 @@ final class ScreenOperationsTest extends HardwareTestCase
             'a tab' => ['welcome', ['heading' => "A\ttab"], 'values.heading'],
             'a control character past the first block' => ['welcome', ['heading' => "Next\u{0085}line"], 'values.heading'],
             'the start of a key' => ['welcome', ['heading' => 'mhk_abcdefghijkl_rest'], 'values.heading'],
-            'the start of a printed code, in capitals and after a space' => ['welcome', ['heading' => ' MHC_abc'], 'values.heading'],
+            'the start of a set-up code, in capitals and after a space' => ['welcome', ['heading' => ' MHS_abc'], 'values.heading'],
             'an empty value' => ['welcome', ['heading' => ''], 'values.heading'],
             'a value of spaces' => ['welcome', ['heading' => '   '], 'values.heading'],
             'a value that is a list' => ['welcome', ['heading' => ['Welcome']], 'values.heading'],

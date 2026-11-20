@@ -17,12 +17,14 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Queues\QueueRecordType;
+use App\Models\Badges\BadgeEnrollment;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\BillingSwitch\SourceOutOfStepQueue;
 use App\Services\Imports\ImportedMembershipRecords;
 use App\Services\Imports\ImportLinks;
@@ -39,10 +41,10 @@ use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use App\Support\Seams\WaitingSeams;
-use Database\Fixtures\PrintedCodeFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
+use Tests\Support\Badges\PhoneKey;
 
 /**
  * The queue Out of step with the source (docs/design.md MIG-42, QUE-2, QUE-3), with the clock stopped:
@@ -235,7 +237,7 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
     {
         $today = $this->billingToday();
         [$payer, $membership] = $this->switched(MembershipTermDays::after($today, -1));
-        $this->app->make(PrintedCodeFixture::class)->code($payer);
+        $this->assertInstanceOf(BadgeEnrollment::class, $this->app->make(BadgeEnrollments::class)->enroll($payer, PhoneKey::make()->publicKey(), 'Sample phone'));
         $this->onDay(MembershipTermDays::after($today, 7));
         [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueManage]);

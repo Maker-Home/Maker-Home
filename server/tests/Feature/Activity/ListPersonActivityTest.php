@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\Activity\ActivityReader;
 use App\Services\Activity\ActivitySources;
 use App\Support\Activity\ActivityLine;
-use Database\Fixtures\PrintedCodeFixture;
+use Database\Fixtures\AccessCardFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -296,12 +296,12 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
     public function test_a_cursor_another_list_sealed_is_refused(): void
     {
-        [, $as] = $this->signedIn([...self::READER, Permission::AccessPrintedCodeView]);
+        [, $as] = $this->signedIn([...self::READER, Permission::AccessAccessCardView]);
         $person = $this->people->person();
-        $codes = $this->app->make(PrintedCodeFixture::class);
-        $codes->code($person);
-        $codes->code($person);
-        $other = (string) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/printedCodes?limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
+        $cards = $this->app->make(AccessCardFixture::class);
+        $cards->assign($person);
+        $cards->assign($person);
+        $other = (string) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/accessCards?limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
         $this->assertNotSame('', $other);
 
         $this->callOperation('GET', $this->activityOf($person).'?cursor='.urlencode($other), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);

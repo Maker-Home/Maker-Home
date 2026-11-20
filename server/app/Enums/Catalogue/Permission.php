@@ -1066,22 +1066,6 @@ enum Permission: string
      */
     case AccessCheckStart = 'access.check.start';
 
-    // The printed codes part.
-
-    /**
-     * List a person's printed codes, the revoked ones included, but never a code itself.
-     *
-     * @see docs/design.md ACC-4
-     */
-    case AccessPrintedCodeView = 'access.printedCode.view';
-
-    /**
-     * Create a printed code for a person, and revoke one.
-     *
-     * @see docs/design.md ACC-4, PRM-14
-     */
-    case AccessPrintedCodeManage = 'access.printedCode.manage';
-
     // The badges part.
 
     /**
@@ -1897,9 +1881,6 @@ enum Permission: string
             self::SystemSignInPass => Area::System,
             // The access part.
             self::AccessCheckStart => Area::Access,
-            // The printed codes part.
-            self::AccessPrintedCodeView,
-            self::AccessPrintedCodeManage,
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,
             self::AccessBadgeEnrollmentRevoke => Area::Access,
@@ -2177,9 +2158,6 @@ enum Permission: string
             self::SystemSignInPass => null,
             // The access part.
             self::AccessCheckStart => Level::Manage,
-            // The printed codes part.
-            self::AccessPrintedCodeView => Level::View,
-            self::AccessPrintedCodeManage => Level::Manage,
             // The badges part: enrolling is one's own alone, which no level gives; revoking another's stands
             // apart, given to the role that binds cards (ACC-18).
             self::AccessBadgeEnrollmentEnroll => Level::None,
@@ -2358,9 +2336,6 @@ enum Permission: string
             self::ReportsSavedViewOwn => [Relationship::Own],
             // The access part: no relationship gives the check.
             self::AccessCheckStart => [],
-            // The printed codes part: a person neither lists nor makes their own.
-            self::AccessPrintedCodeView,
-            self::AccessPrintedCodeManage => [],
             // The badges part: a person enrolls, lists and revokes their own phones.
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,
@@ -2521,9 +2496,6 @@ enum Permission: string
             self::ReportsReportRun => true,
             // The access part: the check names only the holder of the code shown, by a short name.
             self::AccessCheckStart => false,
-            // The printed codes part: listing reads whose codes they are.
-            self::AccessPrintedCodeView => true,
-            self::AccessPrintedCodeManage => false,
             // The badges part: listing reads whose phones they are.
             self::AccessBadgeEnrollmentView => true,
             self::AccessBadgeEnrollmentEnroll,
@@ -2608,9 +2580,6 @@ enum Permission: string
             self::MembersDirectorySearch => true,
             // The access part.
             self::AccessCheckStart => false,
-            // The printed codes part.
-            self::AccessPrintedCodeView,
-            self::AccessPrintedCodeManage => false,
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
@@ -2643,9 +2612,6 @@ enum Permission: string
             self::MessagesBlastSend => [HoldingLimitType::MailingList],
             // The access part.
             self::AccessCheckStart => [],
-            // The printed codes part.
-            self::AccessPrintedCodeView,
-            self::AccessPrintedCodeManage => [],
             // The badges part.
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,

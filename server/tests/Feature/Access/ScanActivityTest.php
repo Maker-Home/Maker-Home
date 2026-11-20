@@ -33,7 +33,6 @@ use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -41,6 +40,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldReach;
+use Tests\Support\Badges\BadgeCodes;
 
 /**
  * The scans in a person's activity (docs/design.md ADM-2, ACC-13, SEC-8, SEC-59, AUD-2, MEM-14), through
@@ -58,6 +58,9 @@ final class ScanActivityTest extends AreasTestCase
 {
     private CarbonImmutable $now;
 
+    /** Each person's badge, a phone enrolled for them at their first code. */
+    private ?BadgeCodes $badges = null;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -73,12 +76,13 @@ final class ScanActivityTest extends AreasTestCase
         $toolId = $this->tool($admin['headers'], $areaId);
         $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
         $atArea = $this->readerAt($admin['headers'], 'area', $areaId);
-        [$member, $code] = $this->member();
+        $member = $this->member();
         $nonmember = $this->app->make(PersonFixture::class)->person();
-        $refusedCode = $this->app->make(PrintedCodeFixture::class)->code($nonmember)->text->text();
+        $refusedCode = $this->badgeOf($nonmember);
+        $code = $this->badgeOf($member);
         $this->scan($code, $atTool['key']);
         $this->travelTo($this->now->addMinute());
-        $this->scan($code, $atArea['key']);
+        $this->scan($this->badgeOf($member), $atArea['key']);
         $this->scan($refusedCode, $atArea['key']);
 
         $response = $this->activity($member, $admin['headers'])->assertStatus(200);
@@ -87,9 +91,9 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertSame(['allowed', 'allowed'], $response->json('items.*.what'));
         [$atAreaLine, $atToolLine] = (array) $response->json('items');
         $this->assertSame($this->recordIdsOf($member), [$atAreaLine['recordId'], $atToolLine['recordId']], 'Newest first.');
-        $this->assertSame(['credentialType' => 'printedCode', 'areaId' => $areaId, 'area' => $this->areaName($areaId)], ApiTestCase::withoutTags($atAreaLine['facts']));
+        $this->assertSame(['credentialType' => 'badge', 'areaId' => $areaId, 'area' => $this->areaName($areaId)], ApiTestCase::withoutTags($atAreaLine['facts']));
         $this->assertSame([$areaId, $this->keyOf($atAreaLine['recordId'])], [$atAreaLine['place'], $atAreaLine['byKey']]);
-        $this->assertSame(['credentialType' => 'printedCode', 'toolId' => $toolId, 'tool' => $this->toolName($toolId)], ApiTestCase::withoutTags($atToolLine['facts']));
+        $this->assertSame(['credentialType' => 'badge', 'toolId' => $toolId, 'tool' => $this->toolName($toolId)], ApiTestCase::withoutTags($atToolLine['facts']));
         $this->assertSame([null, $this->keyOf($atToolLine['recordId'])], [$atToolLine['place'], $atToolLine['byKey']]);
         $this->assertNotSame($atAreaLine['byKey'], $atToolLine['byKey']);
         $this->assertStringNotContainsString($code, (string) $response->getContent(), 'Nothing scanned is in a line.');
@@ -106,16 +110,16 @@ final class ScanActivityTest extends AreasTestCase
         $admin = $this->recordReader();
         $areaId = $this->area($admin['headers']);
         $toolId = $this->tool($admin['headers'], $areaId);
-        [$person, $code] = $this->member();
-        $this->scan($code, $this->readerAt($admin['headers'], 'tool', $toolId)['key']);
-        $this->scan($code, $this->readerAt($admin['headers'], 'area', $areaId)['key']);
+        $person = $this->member();
+        $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'tool', $toolId)['key']);
+        $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $areaId)['key']);
         $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView]));
 
         $items = (array) $this->activity($person, $admin['headers'])->assertStatus(200)->json('items');
 
         $this->assertCount(2, $items, 'The record\'s own permission is held for every record.');
         foreach ($items as $item) {
-            $this->assertSame(['credentialType' => 'printedCode'], ApiTestCase::withoutTags($item['facts']));
+            $this->assertSame(['credentialType' => 'badge'], ApiTestCase::withoutTags($item['facts']));
             $this->assertNull($item['place']);
             $this->assertNotNull($item['byKey']);
         }
@@ -124,9 +128,9 @@ final class ScanActivityTest extends AreasTestCase
     public function test_the_scans_are_held_back_without_a_reauthentication_and_each_call_that_asks_them_records_one_read(): void
     {
         $admin = $this->recordReader();
-        [$person, $code] = $this->member();
-        $this->scan($code, $this->reader($admin['headers'])['key']);
-        $this->scan($code, $this->reader($admin['headers'])['key']);
+        $person = $this->member();
+        $this->scan($this->badgeOf($person), $this->reader($admin['headers'])['key']);
+        $this->scan($this->badgeOf($person), $this->reader($admin['headers'])['key']);
         $before = $this->readsOf($person);
         $this->reauthentications->given = false;
 
@@ -154,7 +158,7 @@ final class ScanActivityTest extends AreasTestCase
     {
         $admin = $this->recordReader();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $admin['person']);
-        $this->scan($this->app->make(PrintedCodeFixture::class)->code($admin['person'])->text->text(), $this->reader($admin['headers'])['key']);
+        $this->scan($this->badgeOf($admin['person']), $this->reader($admin['headers'])['key']);
         $before = $this->readsOf($admin['person']);
 
         $this->activity($admin['person'], $admin['headers'], 'types=scan')->assertStatus(200)->assertJsonCount(1, 'items');
@@ -165,8 +169,8 @@ final class ScanActivityTest extends AreasTestCase
     public function test_a_caller_without_the_access_records_permission_is_given_no_scan_and_the_type_is_not_offered(): void
     {
         $reader = $this->recordReader();
-        [$person, $code] = $this->member();
-        $this->scan($code, $this->reader($reader['headers'])['key']);
+        $person = $this->member();
+        $this->scan($this->badgeOf($person), $this->reader($reader['headers'])['key']);
         $viewer = $this->admin([Area::Members->value => Level::View]);
         $before = $this->readsOf($person);
 
@@ -183,10 +187,10 @@ final class ScanActivityTest extends AreasTestCase
         $admin = $this->recordReader();
         $areaId = $this->area($admin['headers']);
         $readers = [$this->readerAt($admin['headers'], 'area', $areaId), $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $areaId))];
-        [$person, $code] = $this->member();
+        $person = $this->member();
         foreach ([0, 0, 0, 1, 1, 2] as $index => $minutes) {
             $this->travelTo($this->now->addMinutes($minutes));
-            $this->scan($code, $readers[$index % 2]['key']);
+            $this->scan($this->badgeOf($person), $readers[$index % 2]['key']);
         }
         $whole = $this->activity($person, $admin['headers'], 'types=scan')->assertStatus(200)->json('items.*.recordId');
         $this->assertSame($this->recordIdsOf($person), $whole, 'Newest first, and at one moment by the record\'s id, the greater first.');
@@ -210,11 +214,11 @@ final class ScanActivityTest extends AreasTestCase
     {
         $admin = $this->recordReader();
         $reader = $this->reader($admin['headers'])['key'];
-        [$kept, $keptCode] = $this->member();
-        [$merged, $mergedCode] = $this->member();
-        $this->scan($mergedCode, $reader);
+        $kept = $this->member();
+        $merged = $this->member();
+        $this->scan($this->badgeOf($merged), $reader);
         $this->travelTo($this->now->addMinute());
-        $this->scan($keptCode, $reader);
+        $this->scan($this->badgeOf($kept), $reader);
         $mergedRecord = $this->stored(AccessRecord::class)->where('person_id', $merged->id)->sole()->getAttribute('public_id');
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
 
@@ -227,8 +231,8 @@ final class ScanActivityTest extends AreasTestCase
     public function test_the_key_that_asked_is_named_only_to_a_caller_who_may_see_integration_keys(): void
     {
         $maker = $this->recordReader();
-        [$person, $code] = $this->member();
-        $this->scan($code, $this->reader($maker['headers'])['key']);
+        $person = $this->member();
+        $this->scan($this->badgeOf($person), $this->reader($maker['headers'])['key']);
         $record = $this->recordIdsOf($person)[0];
 
         $without = $this->activity($person, $this->recordReader(seesKeys: false)['headers'])->assertStatus(200);
@@ -243,10 +247,10 @@ final class ScanActivityTest extends AreasTestCase
         $admin = $this->recordReader();
         $own = $this->area($admin['headers']);
         $other = $this->area($admin['headers']);
-        [$person, $code] = $this->member();
-        $this->scan($code, $this->readerAt($admin['headers'], 'area', $own)['key']);
-        $this->scan($code, $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $own))['key']);
-        $this->scan($code, $this->readerAt($admin['headers'], 'area', $other)['key']);
+        $person = $this->member();
+        $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $own)['key']);
+        $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $own))['key']);
+        $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $other)['key']);
         $steward = $this->callers->admin();
         $this->giveRole($steward['person'], [Area::Access->value => Level::Manage], new HoldingLimit(HoldingLimitType::Area, $own));
         $this->giveRole($steward['person'], [Area::Members->value => Level::View]);
@@ -267,8 +271,8 @@ final class ScanActivityTest extends AreasTestCase
     public function test_an_integration_key_that_holds_the_permissions_reads_the_scans_and_its_reading_is_recorded(): void
     {
         $maker = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        [$person, $code] = $this->member();
-        $this->scan($code, $this->reader($maker['headers'])['key']);
+        $person = $this->member();
+        $this->scan($this->badgeOf($person), $this->reader($maker['headers'])['key']);
         $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'access.record.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
         $before = $this->readsOf($person);
         $this->reauthentications->given = false;
@@ -355,17 +359,27 @@ final class ScanActivityTest extends AreasTestCase
     }
 
     /**
-     * A member in good standing, current in the waiver, and the text of a printed code they hold.
-     *
-     * @return array{0: Person, 1: string}
+     * A member in good standing, current in the waiver.
      */
-    private function member(): array
+    private function member(): Person
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
         $this->app->make(WaiverFixture::class)->current($person);
 
-        return [$person, $this->app->make(PrintedCodeFixture::class)->code($person)->text->text()];
+        return $person;
+    }
+
+    /**
+     * A new code of a person's badge, as their phone shows it now.
+     *
+     * @param  Person  $person  Whose it is.
+     */
+    private function badgeOf(Person $person): string
+    {
+        $this->badges ??= $this->app->make(BadgeCodes::class);
+
+        return $this->badges->codeOf($person);
     }
 
     /**

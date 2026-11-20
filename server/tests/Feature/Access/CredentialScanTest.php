@@ -22,8 +22,8 @@ use Tests\Support\Access\FakeCredentialResolver;
 
 /**
  * The scan of a credential by itself, with no decider and no record (docs/design.md ACC-4, ACC-5,
- * SEC-10): a text that is nobody's, a credential nobody holds and one of a person merged away each
- * answer nobody; a badge's code too old answers its reason and is not used; a code that works is used
+ * SEC-10): a text that is nobody's, a text of the shape a printed code had and a credential of a person
+ * merged away each answer nobody; a badge's code too old answers its reason and is not used; a code that works is used
  * once and answers its person, its type and what using it told, whatever the person's standing; the
  * second use of one code answers that it was used. Each answer takes the same reads, whatever the text.
  * The scan writes no access record and logs nothing.
@@ -35,7 +35,7 @@ final class CredentialScanTest extends BadgesTestCase
         $scan = $this->app->make(CredentialScan::class);
 
         $this->assertEquals(ScannedCredential::nobody(), $scan->scan($this->newCode(), $this->at()));
-        $this->assertEquals(ScannedCredential::nobody(), $scan->scan($this->revokedCode(), $this->at()), 'A credential nobody holds now is nobody\'s.');
+        $this->assertEquals(ScannedCredential::nobody(), $scan->scan($this->formerPrintedCode(), $this->at()), 'A text of the shape a printed code had is nobody\'s.');
         $this->assertEquals(ScannedCredential::nobody(), $scan->scan('not a credential at all', $this->at()));
     }
 
@@ -43,10 +43,10 @@ final class CredentialScanTest extends BadgesTestCase
     {
         $merged = $this->people->person(name: 'Sample Merged Member');
         $fake = new FakeCredentialResolver;
-        $fake->holds('mhc_held', $this->idOf($merged));
+        $fake->holds('code_held', $this->idOf($merged));
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($this->people->person(name: 'Sample Kept Member'), $merged));
 
-        $this->assertEquals(ScannedCredential::nobody(), $this->scanWith($fake)->scan('mhc_held', $this->at()));
+        $this->assertEquals(ScannedCredential::nobody(), $this->scanWith($fake)->scan('code_held', $this->at()));
         $this->assertSame(0, $fake->timesUsed(), 'Nobody\'s credential is not used.');
     }
 
@@ -59,7 +59,7 @@ final class CredentialScanTest extends BadgesTestCase
 
         $scanned = DB::transaction(fn (): ScannedCredential => $this->app->make(CredentialScan::class)->scan($code, $this->at()));
 
-        $this->assertSame([$person->id, AccessCredentialType::PrintedCode, null, null], [$scanned->person?->id, $scanned->type, $scanned->refusal, $scanned->notice], 'The scan decides nothing: a suspended person\'s code is theirs.');
+        $this->assertSame([$person->id, AccessCredentialType::Badge, null, null], [$scanned->person?->id, $scanned->type, $scanned->refusal, $scanned->notice], 'The scan decides nothing: a suspended person\'s code is theirs.');
         $this->assertSame([], $this->recordsAfter($before), 'No access record is written.');
         $this->assertCount($logged, $this->log->entries(), 'Nothing is logged.');
     }
@@ -110,8 +110,8 @@ final class CredentialScanTest extends BadgesTestCase
         $standing = $this->people->person(name: 'Sample Member One');
         $merged = $this->people->person(name: 'Sample Merged Member');
         $fake = new FakeCredentialResolver;
-        $fake->holds('mhc_standing', $this->idOf($standing));
-        $fake->holds('mhc_merged', $this->idOf($merged));
+        $fake->holds('code_standing', $this->idOf($standing));
+        $fake->holds('code_merged', $this->idOf($merged));
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($this->people->person(name: 'Sample Kept Member'), $merged));
         $scan = $this->scanWith($fake);
         $queries = [];
@@ -120,15 +120,15 @@ final class CredentialScanTest extends BadgesTestCase
         });
 
         $reads = [];
-        foreach (['mhc_nobody', 'mhc_merged', 'mhc_standing'] as $text) {
+        foreach (['code_nobody', 'code_merged', 'code_standing'] as $text) {
             $queries = [];
             $scan->scan($text, $this->at());
             $reads[$text] = $queries;
         }
 
-        $this->assertNotSame([], $reads['mhc_nobody'], 'A text that is nobody\'s is still looked up.');
-        $this->assertSame($reads['mhc_standing'], $reads['mhc_nobody'], 'Nobody\'s text takes the reads a person\'s takes.');
-        $this->assertSame($reads['mhc_standing'], $reads['mhc_merged'], 'A merged person\'s credential takes the reads a person\'s takes.');
+        $this->assertNotSame([], $reads['code_nobody'], 'A text that is nobody\'s is still looked up.');
+        $this->assertSame($reads['code_standing'], $reads['code_nobody'], 'Nobody\'s text takes the reads a person\'s takes.');
+        $this->assertSame($reads['code_standing'], $reads['code_merged'], 'A merged person\'s credential takes the reads a person\'s takes.');
         $this->assertSame(3, $fake->timesAsked(), 'The resolver is asked for every text.');
         $this->assertSame(1, $fake->timesUsed(), 'Only the credential of a person who stands is used.');
     }
@@ -147,7 +147,7 @@ final class CredentialScanTest extends BadgesTestCase
     private function scanWith(FakeCredentialResolver $fake): CredentialScan
     {
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => $fake);
+        $registry->add(AccessCredentialType::Badge, static fn (): CredentialResolver => $fake);
 
         return new CredentialScan($registry, $this->app->make(PersonRecords::class), $this->ids);
     }

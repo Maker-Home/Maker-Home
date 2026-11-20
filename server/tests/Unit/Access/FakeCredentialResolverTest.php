@@ -21,18 +21,18 @@ final class FakeCredentialResolverTest extends TestCase
         $one = PublicId::fromBits(str_repeat("\x03", 16));
         $two = PublicId::fromBits(str_repeat("\x04", 16));
         $fake = new FakeCredentialResolver;
-        $fake->holds('mhc_one', $one);
-        $fake->holds('mhc_two', $two);
+        $fake->holds('code_one', $one);
+        $fake->holds('code_two', $two);
 
-        $first = $fake->resolve('mhc_one', $at);
-        $second = $fake->resolve('mhc_two', $at);
+        $first = $fake->resolve('code_one', $at);
+        $second = $fake->resolve('code_two', $at);
         $this->assertNotNull($first);
         $this->assertNotNull($second);
         $this->assertSame($one->value, $first->personId->value);
         $this->assertSame($two->value, $second->personId->value);
-        $this->assertSame(AccessCredentialType::PrintedCode, $first->type);
-        $this->assertNull($fake->resolve('mhc_on', $at));
-        $this->assertNull($fake->resolve('mhc_one ', $at));
+        $this->assertSame(AccessCredentialType::Badge, $first->type);
+        $this->assertNull($fake->resolve('code_on', $at));
+        $this->assertNull($fake->resolve('code_one ', $at));
         $this->assertNull($fake->resolve(str_repeat('x', 512), $at));
         $this->assertSame(5, $fake->timesAsked());
     }

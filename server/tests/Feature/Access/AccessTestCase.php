@@ -16,7 +16,6 @@ use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
 use App\Http\Requests\Hardware\SetUpHardwareRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
-use App\Http\Requests\PrintedCodes\MakePrintedCodeRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
@@ -32,7 +31,6 @@ use App\Support\SettingDeclarations;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\PersonFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +42,8 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
+use Tests\Support\Badges\BadgeCodes;
+use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\MemoryLogger;
@@ -52,19 +52,20 @@ use Tests\Support\StaticSettings;
 /**
  * The base of the access part's tests: every step real, end to end. A key is made through its operation
  * by an admin whose role gives the access check, and presented in `MH-Integration-Key`; the permission
- * function is the real one. A person's code is a real printed code, made through the printed codes part,
- * and resolved by its real resolver; each read of the codes' table is counted, so a test can say that a
- * call refused before any decision resolved nothing.
+ * function is the real one. A person's code is a real badge's code, signed by a phone enrolled for them
+ * through the badges part, and resolved by its real resolver; each read of the enrollments' table is
+ * counted, so a test can say that a call refused before any decision resolved nothing.
  * A waiver of the test's own is named as the waiver, which the people the access check fixture makes sign.
  * The log is recorded in memory, settings are their defaults as values a test may change, reauthentications
  * are given, and each test calls from an address of its own.
  */
 abstract class AccessTestCase extends ApiTestCase
 {
-    protected PrintedCodeFixture $codes;
-
-    /** How many reads of the printed codes' table this test has made to resolve a text, the making of a code not counted. */
+    /** How many reads of the badge enrollments' table this test has made to resolve a text, the making of a code not counted. */
     protected int $codeReads = 0;
+
+    /** Each person's badge, a phone enrolled for them at their first code. */
+    private ?BadgeCodes $badges = null;
 
     protected MemoryLogger $log;
 
@@ -105,9 +106,8 @@ abstract class AccessTestCase extends ApiTestCase
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
         $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
-        $this->codes = $this->app->make(PrintedCodeFixture::class);
         DB::listen(function (QueryExecuted $query): void {
-            if (str_starts_with(strtolower(ltrim($query->sql)), 'select') && str_contains($query->sql, 'printed_codes')) {
+            if (str_starts_with(strtolower(ltrim($query->sql)), 'select') && str_contains($query->sql, 'badge_enrollments')) {
                 $this->codeReads++;
             }
         });
@@ -140,7 +140,7 @@ abstract class AccessTestCase extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, MakePrintedCodeRequest::class, AddHardwareRequest::class, SetUpHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
+        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetUpHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -212,37 +212,38 @@ abstract class AccessTestCase extends ApiTestCase
     }
 
     /**
-     * A printed code's text of a production shape, `mhc_` and 43 characters, that nobody holds yet.
+     * A badge's code of the production shape that nobody holds: signed by a phone no person enrolled, for
+     * a person and an enrollment of new ids, made now.
      */
     protected function newCode(): string
     {
-        return 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+        return PhoneKey::make()->code($this->ids->next()->value, $this->ids->next()->value, now()->getTimestamp());
     }
 
     /**
-     * The text of a new printed code that a person holds, made through the printed codes part.
+     * A new badge's code of a person, as their phone shows it a moment after the last one
+     * ({@see BadgeCodes}): no answer carries the notice of a new phone, and no code is refused as shown
+     * already.
      *
      * @param  Person  $person  Whose it is.
      */
     protected function codeOf(Person $person): string
     {
         $reads = $this->codeReads;
-        $text = $this->codes->code($person)->text->text();
+        $this->badges ??= $this->app->make(BadgeCodes::class);
+        $text = $this->badges->codeOf($person);
         $this->codeReads = $reads;
 
         return $text;
     }
 
     /**
-     * The text of a printed code that was made for a person and then revoked.
+     * A text of the shape a printed code had, `mhc_` and 43 letters and digits: the printed code is
+     * withdrawn, so it is a text that belongs to nobody, as any other is.
      */
-    protected function revokedCode(): string
+    protected function formerPrintedCode(): string
     {
-        $reads = $this->codeReads;
-        $text = $this->codes->revoked()->text->text();
-        $this->codeReads = $reads;
-
-        return $text;
+        return 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
     }
 
     /**

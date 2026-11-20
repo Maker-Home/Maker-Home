@@ -16,9 +16,6 @@ use App\Services\Access\CredentialResolvers;
  */
 enum AccessCredentialType: string
 {
-    /** A long random code bound to one person, which an admin makes and a scanner reads (ACC-4). */
-    case PrintedCode = 'printedCode';
-
     /** The code a member's enrolled phone makes anew every few seconds and shows as a QR code (ACC-5). */
     case Badge = 'badge';
 

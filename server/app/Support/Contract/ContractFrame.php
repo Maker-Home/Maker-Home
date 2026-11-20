@@ -287,7 +287,6 @@ TEXT;
         'shadowBilling' => 'What this system would charge while the import source bills, and how it compares (MIG-15).',
         'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
         'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
-        'printedCodes' => 'The printed codes people carry, which an admin makes for a person and revokes (ACC-4).',
         'accessCards' => 'The access cards people carry, each assigned to one person at a time: listing a person\'s cards, assigning one or replacing one in the same step, and unassigning one. A card\'s number is never shown (ACC-6, ACC-18).',
         'badges' => 'The phones enrolled for a person\'s badge, the QR code a phone makes anew every few seconds: enrolling one\'s own, listing them and revoking one (ACC-5, ACC-26, ACC-28, POR-5).',
         'hardware' => 'What the organization attaches or places, such as a reader: adding it, setting it up with a one-time code that the hardware hands in for its key, cutting it off and retiring it, what it shows and its demonstration (D38, R586).',
@@ -625,7 +624,7 @@ TEXT;
                                 'waiverSigners' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; waiverStillToSign is always among them. Null for a class that asks none.'],
                                 'late' => ['type' => 'boolean', 'description' => 'Whether they came late.'],
                                 'leftEarly' => ['type' => 'boolean', 'description' => 'Whether they left before the meeting ended.'],
-                                'credentialType' => ['type' => ['string', 'null'], 'enum' => ['printedCode', 'badge', 'classPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in; null where they were checked in by a tap on their name.'],
+                                'credentialType' => ['type' => ['string', 'null'], 'enum' => ['badge', 'classPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in; null where they were checked in by a tap on their name.'],
                             ],
                         ],
                         'heldUp' => [

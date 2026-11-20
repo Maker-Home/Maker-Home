@@ -10,10 +10,10 @@ use App\Enums\Catalogue\Permission;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * What a key may be given of the area access (docs/design.md PRM-12, PRM-14, ACC-8, ACC-4): an admin who
+ * What a key may be given of the area access (docs/design.md PRM-12, PRM-14, ACC-8, ACC-13): an admin who
  * holds the area at manage gives a key the check, with no end and no export permission, since it reads no
- * personal data, and is refused making printed codes, which is for a person only, however much the admin
- * holds. Listing codes reads personal data, so a key given it needs an end and a maker who may export.
+ * personal data. Reading the access record reads personal data, so a key given it needs an end and a maker
+ * who may export.
  */
 final class AccessKeyPermissionsTest extends IntegrationKeysTestCase
 {
@@ -27,11 +27,11 @@ final class AccessKeyPermissionsTest extends IntegrationKeysTestCase
             ->assertOk()->assertJsonPath('permissions', [Permission::AccessCheckStart->value]);
     }
 
-    public function test_a_key_that_lists_codes_needs_the_export_permission_and_an_end(): void
+    public function test_a_key_that_reads_the_access_record_needs_the_export_permission_and_an_end(): void
     {
         $plain = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $exporter = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        $listing = ['name' => 'Lists codes', 'permissions' => [Permission::AccessPrintedCodeView->value]];
+        $listing = ['name' => 'Reads the access record', 'permissions' => [Permission::AccessRecordView->value]];
 
         $this->callOperation('POST', '/api/v1/integrationKeys', $listing, $plain['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');

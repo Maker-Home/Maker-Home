@@ -15,7 +15,7 @@ use App\Support\Hardware\HardwareFields;
  * whole list, which replaces what it read.
  */
 #[Describes('The types of credential it reads, one or more, each once, sent whole: what its maker says it reads. A credential of another type shown to it is answered as one that belongs to nobody, so a reader that has no card reader never reads an access card\'s number.', field: 'credentialTypes')]
-#[Example(['credentialTypes' => ['printedCode', 'badge', 'classPass', 'accessCard']])]
+#[Example(['credentialTypes' => ['badge', 'classPass', 'accessCard']])]
 final class SetHardwareCredentialTypesRequest extends ApiRequest
 {
     /**

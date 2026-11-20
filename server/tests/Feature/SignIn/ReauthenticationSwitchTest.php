@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The install's switch for asking a reauthentication at all (docs/design.md SEC-59, API-10): off, an operation
- * that declares one, `recent`, `each` or `recentForOthers`, is taken from a caller who gave none and nothing is
+ * that declares one, `recent` or `recentForOthers`, is taken from a caller who gave none and nothing is
  * claimed; on, each is refused as it declares. The tests' environment turns it on, so every other test of a
  * reauthentication tests it as it is asked.
  */
@@ -32,7 +32,6 @@ final class ReauthenticationSwitchTest extends SignInTestCase
     {
         return [
             'recent: changing a system setting' => ['PUT', '/api/v1/settings/reauthenticationSeconds', ['value' => 3600], 200],
-            'each: making a printed code' => ['POST', '/api/v1/people/{person}/printedCodes', ['label' => 'Sample tag'], 201],
             'recentForOthers: unassigning another person\'s card' => ['DELETE', '/api/v1/people/{person}/accessCards/{card}', null, 200],
         ];
     }

@@ -25,20 +25,23 @@ use Tests\ApiTestCase;
  * The access check (docs/design.md ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10): each
  * state a person can be in is answered with its two lines word for word, in all six fields, always 200;
  * the display name is shown, cut to fit, and never the legal name; nobody's credential is one answer,
- * whichever way it is nobody's; every check is one record, a second scan included; and one check makes a
- * fixed number of statements however many people are on record.
+ * whichever way it is nobody's, a text of the shape a printed code had among them; every check is one
+ * record, a second scan included; and one check makes a fixed number of statements however many people
+ * are on record.
  */
 final class CheckAccessTest extends AccessTestCase
 {
     /**
      * The statements one check of a member's code makes, once its key has called in the last ten
-     * seconds: the API layer's, whether the key was made for hardware among them, the code's one read, the badge's one read of an enrollment by a random id, the class pass's one read by its fingerprint, the access card's one read by its digest,
+     * seconds: the API layer's, whether the key was made for hardware among them, the badge's one read of
+     * its enrollment and the claim of its moment, the class pass's one read by its fingerprint, the access
+     * card's one read by its digest,
      * the person's read, their standing's reads (the terms given back with the paid-through day moved
      * back and the terms voided and given back whole among them, and the changes of plan, whose grace counts
      * by the day, the admins' extensions of grace read with the spans), the key's row, the record, its audit
      * entry and the values of it kept apart.
      */
-    private const int STATEMENTS_OF_ONE_CHECK = 43;
+    private const int STATEMENTS_OF_ONE_CHECK = 45;
 
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {
@@ -64,7 +67,7 @@ final class CheckAccessTest extends AccessTestCase
             $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($response->json()));
             $records = $this->recordsAfter($before);
             $this->assertCount(1, $records);
-            $this->assertSame([$person?->id, $person === null ? null : AccessCredentialType::PrintedCode, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
+            $this->assertSame([$person?->id, $person === null ? null : AccessCredentialType::Badge, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
                 $records[0]->person_id, $records[0]->credential_type, $records[0]->allowed, $records[0]->reason,
             ]);
             if (! $allowed && $person !== null) {
@@ -102,11 +105,11 @@ final class CheckAccessTest extends AccessTestCase
     public function test_a_second_scan_is_answered_as_the_first_and_recorded_again(): void
     {
         $reader = $this->reader();
-        $code = $this->codeOf($this->states->inGoodStanding());
+        $person = $this->states->inGoodStanding();
         $before = $this->lastRecord();
 
-        $first = $this->check($code, $reader)->assertStatus(200)->json();
-        $second = $this->check($code, $reader)->assertStatus(200)->json();
+        $first = $this->check($this->codeOf($person), $reader)->assertStatus(200)->json();
+        $second = $this->check($this->codeOf($person), $reader)->assertStatus(200)->json();
 
         $this->assertSame($first, $second);
         $this->assertCount(2, $this->recordsAfter($before));
@@ -116,13 +119,13 @@ final class CheckAccessTest extends AccessTestCase
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers']);
-        $code = $this->codeOf($this->states->inGoodStanding());
+        $person = $this->states->inGoodStanding();
         $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
         $this->assertInstanceOf(IntegrationKey::class, $key);
 
         $before = $this->lastRecord();
-        $this->check($code, $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
-        $this->check($code, $admin['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($this->codeOf($person), $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($this->codeOf($person), $admin['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
 
         $records = $this->recordsAfter($before);
         $this->assertSame([$key->id, null], [$records[0]->integration_key_id, $records[1]->integration_key_id]);
@@ -134,14 +137,13 @@ final class CheckAccessTest extends AccessTestCase
     public function test_nobodys_credential_is_one_answer_one_record_one_log_line_and_the_same_work(): void
     {
         $reader = $this->reader();
-        $revoked = $this->revokedCode();
         $this->check($this->newCode(), $reader)->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
 
         $answers = [];
         $statements = [];
         $records = [];
         $logs = [];
-        foreach (['not a code at all', $this->newCode(), $revoked] as $credential) {
+        foreach (['not a code at all', $this->newCode(), $this->formerPrintedCode()] as $credential) {
             $before = $this->lastRecord();
             $logged = count($this->log->entries());
             $statements[] = $this->statementsOf(function () use ($credential, $reader, &$answers): void {
@@ -170,14 +172,16 @@ final class CheckAccessTest extends AccessTestCase
         // that took that long to make the people between the two counts would save the second its stamp.
         $this->freezeTime();
         $reader = $this->reader();
-        $code = $this->codeOf($this->states->inGoodStanding());
-        $this->check($code, $reader)->assertStatus(200);
+        $member = $this->states->inGoodStanding();
+        $this->check($this->codeOf($member), $reader)->assertStatus(200);
 
+        $code = $this->codeOf($member);
         $alone = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
         for ($i = 0; $i < 25; $i++) {
             $this->codeOf($this->states->inGoodStanding());
             $this->codeOf($this->states->lapsed());
         }
+        $code = $this->codeOf($member);
         $many = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
 
         $this->assertSame([self::STATEMENTS_OF_ONE_CHECK, self::STATEMENTS_OF_ONE_CHECK], [$alone, $many]);
@@ -202,7 +206,20 @@ final class CheckAccessTest extends AccessTestCase
         $this->assertSame([AccessReason::MembershipLapsed], $today->reasons);
     }
 
-    public function test_a_merge_moves_a_persons_records_to_the_person_kept_and_their_code_still_checks_as_theirs(): void
+    public function test_a_text_of_the_shape_a_printed_code_had_is_nobodys_as_any_unknown_text_is(): void
+    {
+        $reader = $this->reader();
+        $before = $this->lastRecord();
+
+        $answer = $this->check($this->formerPrintedCode(), $reader)->assertStatus(200);
+
+        $this->assertSame(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($answer->json()));
+        $records = $this->recordsAfter($before);
+        $this->assertCount(1, $records);
+        $this->assertSame([null, null, false, AccessReason::CredentialUnknown], [$records[0]->person_id, $records[0]->credential_type, $records[0]->allowed, $records[0]->reason]);
+    }
+
+    public function test_a_merge_moves_a_persons_records_to_the_person_kept(): void
     {
         $reader = $this->reader();
         $merged = $this->states->inGoodStanding();

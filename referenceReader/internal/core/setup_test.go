@@ -68,7 +68,7 @@ func TestASetUpCodeIsToldFromACredentialByItsForm(t *testing.T) {
 		"mhs_7KQM-3XWD-P2HN": aBadSetUpCode,
 		" mhs_7KQM3XWDP2HN":  aCredential,
 		"MHS_7KQM3XWDP2HN":   aCredential,
-		"mhc_7KQM3XWDP2HN":   aCredential,
+		"mhp_7KQM3XWDP2HN":   aCredential,
 		"mhk_7KQM3XWDP2HN":   aCredential,
 		"member":             aCredential,
 		"mb.v1.one":          aCredential,

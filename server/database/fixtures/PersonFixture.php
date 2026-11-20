@@ -55,15 +55,16 @@ final readonly class PersonFixture
      *
      * @param  int  $age  Their age today, in whole years.
      * @param  ?string  $name  Their name, both legal and display; a made-up one when null.
+     * @param  ?string  $email  Their email address; a made-up one when null.
      */
-    public function person(int $age = 34, ?string $name = null): Person
+    public function person(int $age = 34, ?string $name = null, ?string $email = null): Person
     {
         $tail = $this->tail();
 
         return $this->people->create(new NewPerson(
             legalName: $name ?? "Sample Person {$tail}",
             dateOfBirth: $this->bornYearsAgo($age),
-            email: "person-{$tail}@example.org",
+            email: $email ?? "person-{$tail}@example.org",
         ));
     }
 

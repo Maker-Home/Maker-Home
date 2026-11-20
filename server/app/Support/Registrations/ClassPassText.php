@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Registrations;
 
 use App\Contracts\RandomSource;
-use App\Support\PrintedCodes\PrintedCodeText;
+use App\Support\PublicId;
 
 /**
- * The text of a class pass (docs/design.md EVT-33, SEC-36, LOG-3): `mhp_` and 43 characters of the
- * alphabet the public ids use, which write 256 random bits from the system's random source, as a printed
- * code's text does after its own prefix.
+ * The text of a class pass (docs/design.md EVT-33, SEC-36, LOG-3): `mhp_` and {@see LENGTH} characters of
+ * the alphabet the public ids use, which write 256 random bits from the system's random source.
  *
  * The fixed prefix tells a pass from the other types of credential, and lets one pasted somewhere public
  * be found by a search. The server keeps the SHA-256 of the whole text alone, as its fingerprint, and the
@@ -22,6 +21,12 @@ final readonly class ClassPassText
     /** The fixed prefix every pass begins with. */
     public const string PREFIX = 'mhp_';
 
+    /** The characters after the prefix: 43 base62 digits hold any 256-bit number. */
+    public const int LENGTH = 43;
+
+    /** How many random bytes a pass is made from. */
+    public const int RANDOM_BYTES = 32;
+
     /** The shape of a pass's text. */
     private const string PATTERN = '/^mhp_[0-9A-Za-z]{43}\z/';
 
@@ -31,13 +36,13 @@ final readonly class ClassPassText
     private function __construct(#[\SensitiveParameter] private string $text) {}
 
     /**
-     * A new pass's text, from 256 random bits, written as a printed code's digits are.
+     * A new pass's text, from 256 random bits.
      *
      * @param  RandomSource  $random  The system's random source.
      */
     public static function made(RandomSource $random): self
     {
-        return new self(self::PREFIX.substr(PrintedCodeText::made($random)->text(), strlen(PrintedCodeText::PREFIX)));
+        return new self(self::PREFIX.self::base62($random->bytes(self::RANDOM_BYTES)));
     }
 
     /**
@@ -64,7 +69,7 @@ final readonly class ClassPassText
      */
     public function fingerprint(): string
     {
-        return PrintedCodeText::fingerprintOf($this->text);
+        return hash('sha256', $this->text);
     }
 
     /**
@@ -75,5 +80,28 @@ final readonly class ClassPassText
     public function __debugInfo(): array
     {
         return ['text' => '(hidden)'];
+    }
+
+    /**
+     * Bytes as a big-endian number written in {@see LENGTH} base62 digits, every bit kept.
+     *
+     * @param  string  $bytes  Exactly {@see RANDOM_BYTES} bytes.
+     */
+    private static function base62(#[\SensitiveParameter] string $bytes): string
+    {
+        /** @var list<int> $digitValues */
+        $digitValues = array_values((array) unpack('C*', $bytes));
+        $characters = '';
+        for ($position = 0; $position < self::LENGTH; $position++) {
+            $remainder = 0;
+            foreach ($digitValues as $index => $byteValue) {
+                $accumulated = ($remainder << 8) | $byteValue;
+                $digitValues[$index] = intdiv($accumulated, 62);
+                $remainder = $accumulated % 62;
+            }
+            $characters = PublicId::ALPHABET[$remainder].$characters;
+        }
+
+        return $characters;
     }
 }

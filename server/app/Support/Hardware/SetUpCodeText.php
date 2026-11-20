@@ -10,9 +10,9 @@ use App\Contracts\RandomSource;
  * The text of a set-up code (docs/design.md R586, LOG-3): `mhs_` and {@see LENGTH} characters of
  * {@see ALPHABET}, drawn one by one from the system's random source, 16 characters in all.
  *
- * The fixed prefix tells a scanned set-up code from a credential, as `mhk_` begins a key and `mhc_` a
- * printed code. The alphabet is upper case and leaves out the characters a person misreads (0, 1, I, L,
- * O and U), so a code can be typed from a screen. The server keeps the SHA-256 of the whole text alone,
+ * The fixed prefix tells a scanned set-up code from a credential, as `mhk_` begins a key. The alphabet
+ * is upper case and leaves out the characters a person misreads (0, 1, I, L, O and U), so a code can be
+ * typed from a screen. The server keeps the SHA-256 of the whole text alone,
  * as its fingerprint, and the text exists only while it is being made and shown, or checked. Only the
  * exact form is a code: nothing is changed in what is sent. It is never written to a log, and a dump
  * hides it.

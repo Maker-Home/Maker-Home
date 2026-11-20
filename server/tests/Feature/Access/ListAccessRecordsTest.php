@@ -15,13 +15,14 @@ use App\Models\People\Person;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
-use Database\Fixtures\PrintedCodeFixture;
 use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldReach;
+use Tests\Support\Badges\BadgeCodes;
+use Tests\Support\Badges\PhoneKey;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
@@ -34,6 +35,9 @@ use Tests\Support\Lists\OrganizationDays;
  */
 final class ListAccessRecordsTest extends AreasTestCase
 {
+    /** Each person's badge, a phone enrolled for them at their first code. */
+    private ?BadgeCodes $badges = null;
+
     public function test_an_admin_lists_every_check_newest_first_with_what_it_names_and_never_what_was_scanned(): void
     {
         $admin = $this->recordReader();
@@ -43,7 +47,8 @@ final class ListAccessRecordsTest extends AreasTestCase
         $atArea = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $atTool['id'], 'tool', $toolId)->assertStatus(200);
         $this->locate($admin['headers'], $atArea['id'], 'area', $areaId)->assertStatus(200);
-        [$person, $code] = $this->member();
+        $person = $this->member();
+        $code = $this->badgeOf($person);
         $unknown = $this->unknownCode();
         $this->scan($code, $atTool['key']);
         $this->scan($unknown, $atArea['key']);
@@ -56,7 +61,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         [$refused, $allowed] = $items;
         $this->assertSame([false, 'credentialUnknown', null, null, null], [$refused['allowed'], $refused['reason'], $refused['credentialType'], $refused['person'], $refused['tool']]);
         $this->assertSame([$areaId, $atArea['id']], [$refused['area']['id'], $refused['hardware']['id']]);
-        $this->assertSame([true, null, 'printedCode', $person->public_id, $person->display_name], [$allowed['allowed'], $allowed['reason'], $allowed['credentialType'], $allowed['person']['id'], $allowed['person']['name']]);
+        $this->assertSame([true, null, 'badge', $person->public_id, $person->display_name], [$allowed['allowed'], $allowed['reason'], $allowed['credentialType'], $allowed['person']['id'], $allowed['person']['name']]);
         $this->assertSame([$toolId, null, $atTool['id']], [$allowed['tool']['id'], $allowed['area'], $allowed['hardware']['id']]);
         $this->assertGreaterThanOrEqual($allowed['checkedAt'], $refused['checkedAt'], 'Newest first.');
         $this->assertNull($response->json('nextCursor'));
@@ -79,11 +84,12 @@ final class ListAccessRecordsTest extends AreasTestCase
         $atTop = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $atTool['id'], 'tool', $toolId)->assertStatus(200);
         $this->locate($admin['headers'], $atTop['id'], 'area', $top)->assertStatus(200);
-        [$person, $code] = $this->member();
-        [, $otherCode] = $this->member();
+        $person = $this->member();
+        $code = $this->badgeOf($person);
+        $other = $this->member();
         $this->scan($code, $atTool['key']);
         $this->travel(2)->minutes();
-        $this->scan($otherCode, $atTop['key']);
+        $this->scan($this->badgeOf($other), $atTop['key']);
         $this->travel(2)->minutes();
         $this->scan($this->unknownCode(), $atTop['key']);
         $whole = $this->list('areaId='.$top, $admin['headers']);
@@ -128,9 +134,9 @@ final class ListAccessRecordsTest extends AreasTestCase
             'lone tool' => $this->readerAt($admin['headers'], 'tool', $loneTool),
             'nowhere' => $this->reader($admin['headers']),
         ];
-        [$person, $code] = $this->member();
+        $person = $this->member();
         foreach ($readers as $reader) {
-            $this->scan($code, $reader['key']);
+            $this->scan($this->badgeOf($person), $reader['key']);
         }
         $steward = $this->steward($own);
 
@@ -171,10 +177,11 @@ final class ListAccessRecordsTest extends AreasTestCase
     {
         $admin = $this->recordReader();
         $reader = $this->reader($admin['headers']);
-        [$person, $code] = $this->member();
+        $person = $this->member();
+        $code = $this->badgeOf($person);
         $this->scan($code, $reader['key']);
-        $this->scan($code, $reader['key']);
-        $own = $this->app->make(PrintedCodeFixture::class)->code($admin['person'])->text->text();
+        $this->scan($this->badgeOf($person), $reader['key']);
+        $own = $this->badgeOf($admin['person']);
         $this->scan($own, $reader['key']);
         $before = $this->readsOf($person);
         $ownBefore = $this->readsOf($admin['person']);
@@ -194,10 +201,11 @@ final class ListAccessRecordsTest extends AreasTestCase
         $admin = $this->recordReader();
         [$top] = $this->chain($admin['headers'], 1);
         $reader = $this->readerAt($admin['headers'], 'area', $top);
-        [, $code] = $this->member();
+        $holder = $this->member();
+        $code = $this->badgeOf($holder);
         $this->scan($code, $reader['key']);
         $this->travelTo($now);
-        $this->scan($code, $reader['key']);
+        $this->scan($this->badgeOf($holder), $reader['key']);
         $as = $this->recordReader()['headers'];
         $days = $this->app->make(OrganizationDays::class);
 
@@ -210,7 +218,7 @@ final class ListAccessRecordsTest extends AreasTestCase
     public function test_a_look_up_of_one_person_is_recorded_as_read_even_where_it_finds_nothing(): void
     {
         $admin = $this->recordReader();
-        [$person] = $this->member();
+        $person = $this->member();
         $before = $this->readsOf($person);
         $ownBefore = $this->readsOf($admin['person']);
         $from = now()->utc()->subDays(2)->format('Y-m-d\\TH:i:s\\Z');
@@ -232,9 +240,10 @@ final class ListAccessRecordsTest extends AreasTestCase
         $toolId = $this->tool($admin['headers'], $areaId);
         $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
         $atArea = $this->readerAt($admin['headers'], 'area', $areaId);
-        [$person, $code] = $this->member();
+        $person = $this->member();
+        $code = $this->badgeOf($person);
         $this->scan($code, $atTool['key']);
-        $this->scan($code, $atArea['key']);
+        $this->scan($this->badgeOf($person), $atArea['key']);
         // The levels give the three with the record's own, so the caller who holds the record's alone is made here.
         $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView]));
 
@@ -256,7 +265,8 @@ final class ListAccessRecordsTest extends AreasTestCase
         $admin = $this->recordReader();
         $areaId = $this->area($admin['headers']);
         $atArea = $this->readerAt($admin['headers'], 'area', $areaId);
-        [$person, $code] = $this->member();
+        $person = $this->member();
+        $code = $this->badgeOf($person);
         $this->scan($code, $atArea['key']);
         $record = $this->stored(AccessRecord::class)->where('person_id', $person->id)->sole();
         $this->assertInstanceOf(AccessRecord::class, $record);
@@ -325,25 +335,35 @@ final class ListAccessRecordsTest extends AreasTestCase
     }
 
     /**
-     * A member in good standing, current in the waiver, and the text of a printed code they hold.
-     *
-     * @return array{0: Person, 1: string}
+     * A member in good standing, current in the waiver.
      */
-    private function member(): array
+    private function member(): Person
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
         $this->app->make(WaiverFixture::class)->current($person);
 
-        return [$person, $this->app->make(PrintedCodeFixture::class)->code($person)->text->text()];
+        return $person;
     }
 
     /**
-     * A printed code's text of a production shape that nobody holds.
+     * A new code of a person's badge, as their phone shows it now.
+     *
+     * @param  Person  $person  Whose it is.
+     */
+    private function badgeOf(Person $person): string
+    {
+        $this->badges ??= $this->app->make(BadgeCodes::class);
+
+        return $this->badges->codeOf($person);
+    }
+
+    /**
+     * A badge's code of the production shape that nobody holds.
      */
     private function unknownCode(): string
     {
-        return 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+        return PhoneKey::make()->code($this->ids->next()->value, $this->ids->next()->value, now()->getTimestamp());
     }
 
     /**

@@ -57,7 +57,7 @@ final class ApiCallMasking
      * The fields of the contract's schemas that hold a one-time code or a credential shown once, whose
      * names are no secret elsewhere: by the generated client's class for the schema. The contract marks
      * no value of an answer secret, so each was found in it by its schema's words: the sign-in's code,
-     * a printed code and a hardware's set-up code with the QR images that hold them, the authenticator's
+     * a hardware's set-up code with the QR image that holds it, the authenticator's
      * QR image of its secret, recovery codes, the key an integration key or a hardware is given, and the
      * address of a person's calendar feed, which holds its secret. A test holds each to the contract.
      *
@@ -65,7 +65,6 @@ final class ApiCallMasking
      */
     public const array CREDENTIAL_FIELDS = [
         'SignInCode' => ['code'],
-        'MadePrintedCode' => ['code', 'qrCode'],
         'HardwareSetUp' => ['code', 'qrCode'],
         'AuthenticatorSetUp' => ['qrCode'],
         'ConfirmedAuthenticator' => ['recoveryCodes'],

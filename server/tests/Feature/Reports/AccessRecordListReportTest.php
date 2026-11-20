@@ -39,10 +39,11 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\PrintedCodeFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Badges\BadgeCodes;
+use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Reports\WithheldForEveryRecord;
@@ -88,7 +89,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $reader = $this->reader($manager);
         $person = $this->people->person();
         $other = $this->people->person();
-        $this->entry($person, ['tool_id' => $tool['key'], 'area_id' => null], CarbonImmutable::now()->subMinutes(30), true, null, AccessCredentialType::PrintedCode, $reader['keyRow']);
+        $this->entry($person, ['tool_id' => $tool['key'], 'area_id' => null], CarbonImmutable::now()->subMinutes(30), true, null, AccessCredentialType::AccessCard, $reader['keyRow']);
         $this->entry($other, ['tool_id' => null, 'area_id' => $top['key']], CarbonImmutable::now()->subMinutes(20), true, null, AccessCredentialType::Badge);
         $this->entry(null, ['tool_id' => null, 'area_id' => $top['key']], CarbonImmutable::now()->subMinutes(10), false, AccessReason::CredentialUnknown, null, $reader['keyRow']);
         $this->entry($person, ['tool_id' => null, 'area_id' => $inside['key']], CarbonImmutable::now()->subDays(3), false, AccessReason::Suspended, AccessCredentialType::Badge);
@@ -119,7 +120,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame([null, $other->display_name, $person->display_name, $person->display_name], array_column($rows, 'person'), 'Newest first, a check of nobody naming nobody.');
         $this->assertSame([false, true, true, false], array_column($rows, 'allowed'));
         $this->assertSame(['credentialUnknown', null, null, 'suspended'], array_column($rows, 'reason'));
-        $this->assertSame([null, 'badge', 'printedCode', 'badge'], array_column($rows, 'credentialType'));
+        $this->assertSame([null, 'badge', 'accessCard', 'badge'], array_column($rows, 'credentialType'));
         $this->assertCount(3, $this->rows($this->runReport(['areaId' => $top['id'], 'checkedAtPreset' => 'today'], $admin)), 'A preset is resolved on the run\'s day.');
     }
 
@@ -223,15 +224,15 @@ final class AccessRecordListReportTest extends ReportsTestCase
         BuildingNetwork::allowLoopback('2001:db8:17::/48');
         $reader = $this->reader($this->manager());
         $person = $this->people->person();
-        $code = $this->app->make(PrintedCodeFixture::class)->code($person)->text->text();
-        $unknown = 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+        $code = $this->app->make(BadgeCodes::class)->codeOf($person);
+        $unknown = PhoneKey::make()->code($this->ids->next()->value, $this->ids->next()->value, now()->getTimestamp());
         foreach ([$code, $unknown] as $scanned) {
             $this->callOperation('POST', '/api/v1/access/check', ['credential' => $scanned, 'action' => 'start'], ['MH-Integration-Key' => $reader['key']])->assertStatus(200);
         }
         [, $exporter] = $this->signedIn([...self::READS, Permission::ReportsPersonalDataExport]);
 
         $run = $this->runReport(['hardwareId' => $reader['id']], $exporter);
-        $this->assertSame([null, 'printedCode'], array_column($this->rows($run), 'credentialType'));
+        $this->assertSame([null, 'badge'], array_column($this->rows($run), 'credentialType'));
         $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/personalExports', null, $exporter)->assertStatus(200)->streamedContent();
         $this->assertStringStartsWith('"Checked at",Person,Tool,Area,Hardware,Allowed,Reason,Credential', $csv);
         $this->assertStringContainsString($person->display_name, $csv);
@@ -516,7 +517,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
      * @param  CarbonImmutable  $at  When it was answered for.
      * @param  bool  $allowed  Whether it allowed.
      * @param  ?AccessReason  $reason  Why it refused; null when it allowed.
-     * @param  ?AccessCredentialType  $type  The credential's type; a printed code for a person when null.
+     * @param  ?AccessCredentialType  $type  The credential's type; a badge for a person when null.
      * @param  ?int  $keyRow  The key that asked, by its row; null for none.
      */
     private function entry(?Person $person, array $place, CarbonImmutable $at, bool $allowed = true, ?AccessReason $reason = null, ?AccessCredentialType $type = null, ?int $keyRow = null): void
@@ -524,7 +525,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => (new AccessRecord([
             'integration_key_id' => $keyRow,
             'person_id' => $person?->id,
-            'credential_type' => $type ?? ($person === null ? null : AccessCredentialType::PrintedCode),
+            'credential_type' => $type ?? ($person === null ? null : AccessCredentialType::Badge),
             'allowed' => $allowed,
             'reason' => $reason,
             'checked_at' => $at->utc(),
