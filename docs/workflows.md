@@ -711,12 +711,13 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 **Needs:** HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, SEC-16.
 
 ### W-33 Another system asks whether a person may use something
-1. Another system asks "may this person use this tool now?" Its integration key holds the permission to ask, which is a permission of its own.
-2. It makes the same access check a reader makes, saying it is only asking. It gets the same answer and reasons. Nothing is opened and no access record is written: the question shows only in the request log.
+1. Another system asks "may this person use this tool now?" with its integration key, which may make the access check.
+2. It makes the same access check a reader makes, saying it is only asking, with a scanned credential or with the person and the tool or area. It gets the same answer and reasons.
+3. Nothing opens, and no tool session starts, is extended or ends. The check is recorded in the access record, marked as an ask, and left out of what counts visits.
 
 Asking with no scan comes with phase 4: the first slice of access does not build it (`design.md` section 18).
 
-**Goes wrong:** a reader's key or the card system's key is used to ask (refused: neither ever holds the permission, so a key taken from a reader cannot try codes without a record of each).
+**Goes wrong:** the code belongs to nobody (answered and recorded as at any check).
 **Needs:** ACC-13, ACC-14, ACC-24, API-7.
 
 ## Certifications

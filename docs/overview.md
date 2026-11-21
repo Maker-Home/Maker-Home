@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 273 of 344. Partly built: 29. Not started: 42.
+In the whole section, built: 274 of 344. Partly built: 28. Not started: 42.
 
 ### Members and plans
 Built: 28 of 34.
@@ -319,7 +319,7 @@ Built: 19 of 23.
 | A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | ✓ |
 
 ### Notifications, mailing lists and blasts
-Built: 14 of 16.
+Built: 15 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -332,7 +332,7 @@ Built: 14 of 16.
 | Payment notices sent on every channel a person has, whatever they chose: a payment that failed, a saved card expired or about to expire, a dispute | Launch | Asked | NTF-9, PAY-20, PAY-23 | ✓ |
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
-| Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | Part: the server and the admin's screens write, preview, test, send now or at a set time, cancel and count a blast's results; Send does not yet take the version its window showed |
+| Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
 | Announcements: an announcement shows on the homepage, and whoever posts it ticks where else it goes, the website and each messaging plugin's own places one by one, with no level or type | Launch | Asked | MSG-12 | |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 | ✓ |
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
@@ -461,7 +461,7 @@ Built: 14 of 15.
 | Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
 | Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169 | ✓ |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |
-| A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | Part: every record an answer gives carries its version tag, and a save from an older version is refused for documents and the writes of people, sign-in, the directory, roles, keys, settings, messages, signatures, memberships, billing, the ledger, payments, purchases, pricing, legacy subscriptions, checkout, tools, areas, hardware, access, cards, badges, certifications, items and the Store's waitlists and recurring items; not yet for events, courses, registrations, blasts, hooks, the system's areas and the rest that `design.md` API-26 names |
+| A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | Part: every record an answer gives carries its version tag, and a save from an older version is refused for every write but four, with its form; not yet for setting who bills a membership or a recurring item, marking an event's listing posted, or setting which types of event a place posts by default |
 | App data: an app keeps what it needs to remember about a person, as one JSON object for that app and that person, which the server stores and never reads into. The first use is the website remembering that a person took a guided tour. It is shown on no profile and no admin screen | Launch | Asked | API-27, POR-21 | ✓ |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
 | An integration key does whatever its permissions allow, money included, never more than its maker holds, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
