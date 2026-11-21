@@ -6,6 +6,7 @@ namespace App\Services\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -20,7 +21,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The list of cases of failed payments across people (docs/design.md PAY-35, ADM-12, P6): every case, the
- * oldest first, kept to what the filter asks, paged by a sealed cursor.
+ * oldest first, kept to what the filter asks, paged by a sealed cursor; and the list of the cases one person
+ * pays for, the newest first, kept to standings the same way (PAY-22, POR-6).
  *
  * Every filter but standing is a condition of the query: the type, the day the case's first line was due,
  * whether a personal contact was logged, and whether a hold is in force today, each read from the records
@@ -68,6 +70,24 @@ final readonly class RecoveryCaseListing
         }
 
         return $this->pageByStanding($query, $filter->standings, $page);
+    }
+
+    /**
+     * One page of the cases a person pays for, the newest first, kept to standings where any are named,
+     * as the list across people is kept to them. The caller has been allowed the person already.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  list<RecoveryCaseStanding>  $standings  Only cases that stand so now; every case where empty.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<RecoveryCase>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function ofPayer(Person $payer, array $standings, PageRequest $page): Page|Refusal
+    {
+        if ($standings === []) {
+            return $this->reader->casesOf($payer, $page);
+        }
+
+        return $this->pageByStanding($this->reader->casesOfQuery($payer), $standings, $page);
     }
 
     /**

@@ -31,6 +31,7 @@ use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryReferenceHolder;
 use App\Services\Recovery\RecoveryRetries;
+use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationSequences;
@@ -133,9 +134,12 @@ final class RecoveryServiceProvider extends ServiceProvider
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(RetryFailedCharges::class);
         $jobs->register(AnnounceRecoveryMoments::class);
-        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+        // The moments are announced at noon in the organization's own time zone, inside the decent hours
+        // of texts, so a final notice that goes by text goes with them (NTF-7).
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->job(RetryFailedCharges::class)->name(RetryFailedCharges::key())->hourly();
-            $schedule->job(AnnounceRecoveryMoments::class)->name(AnnounceRecoveryMoments::key())->daily();
+            $schedule->job(AnnounceRecoveryMoments::class)->name(AnnounceRecoveryMoments::key())->dailyAt('12:00')
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
     }
 }

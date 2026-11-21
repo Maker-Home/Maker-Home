@@ -40,6 +40,6 @@ final class RecoverySettingsTest extends TestCase
             $defaults[$declaration->name] = $declaration->default;
         }
 
-        $this->assertSame([RecoverySettings::RETRY_DAYS => [3, 7], RecoverySettings::NEEDS_CONTACT_DAY => 7, RecoverySettings::FINAL_NOTICE_DAYS_BEFORE => 2], $defaults);
+        $this->assertSame([RecoverySettings::RETRY_DAYS => [3, 7], RecoverySettings::NEEDS_CONTACT_DAY => 7, RecoverySettings::FINAL_NOTICE_DAYS_BEFORE => 2, RecoverySettings::FINAL_NOTICE_BY_TEXT => false], $defaults);
     }
 }

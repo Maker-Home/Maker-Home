@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
  * The input of listing the cases of failed payments across people (docs/design.md PAY-35): what the list is
  * kept to, each if wanted, and the page.
  */
-#[Describes('Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.', field: 'standing')]
+#[Describes(self::STANDING_DESCRIPTION, field: 'standing')]
 #[Describes('Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.', field: 'type')]
 #[Describes('Only cases whose first line was due on this day or later, in the organization\'s time zone.', field: 'from')]
 #[Describes('Only cases whose first line was due on this day or earlier, in the organization\'s time zone.', field: 'until')]
@@ -42,6 +42,9 @@ final class ListRecoveryCasesRequest extends ApiRequest
     use DayRangeFields;
     use PagedRequest;
 
+    /** What the field `standing` asks, which a person's list of cases takes too. */
+    public const string STANDING_DESCRIPTION = 'Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.';
+
     /**
      * The filters, then the page.
      *
@@ -50,11 +53,10 @@ final class ListRecoveryCasesRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        $standing = '(?:'.implode('|', array_map(static fn (RecoveryCaseStanding $standing): string => $standing->value, RecoveryCaseStanding::cases())).')';
         $type = '(?:'.implode('|', array_map(static fn (InvoiceLineType $type): string => $type->value, InvoiceLineType::cases())).')';
 
         return [
-            'standing' => ['sometimes', 'string', 'max:128', 'regex:/^'.$standing.'(?:,'.$standing.')*$/'],
+            'standing' => self::standingRules(),
             'type' => ['sometimes', 'string', 'max:256', 'regex:/^'.$type.'(?:,'.$type.')*$/'],
             'from' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
             'until' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
@@ -63,6 +65,19 @@ final class ListRecoveryCasesRequest extends ApiRequest
             'held' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
+    }
+
+    /**
+     * The rules of the field `standing`, which a person's list of cases takes too: the standings by their
+     * values with a comma between.
+     *
+     * @return list<string>
+     */
+    public static function standingRules(): array
+    {
+        $standing = '(?:'.implode('|', array_map(static fn (RecoveryCaseStanding $standing): string => $standing->value, RecoveryCaseStanding::cases())).')';
+
+        return ['sometimes', 'string', 'max:128', 'regex:/^'.$standing.'(?:,'.$standing.')*$/'];
     }
 
     /**

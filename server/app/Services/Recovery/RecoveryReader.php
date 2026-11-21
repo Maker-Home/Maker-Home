@@ -692,10 +692,21 @@ final readonly class RecoveryReader
     public function casesOf(Person $payer, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = RecoveryCase::query()->whereRaw(PresentPayer::ofCase().' = ?', [$payer->id])->orderByDesc('id');
+        $query = $this->casesOfQuery($payer);
 
         /** @var Page<RecoveryCase>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A query of the cases a person pays for now, a household's among them, the newest first.
+     *
+     * @param  Person  $payer  The payer.
+     * @return Builder<RecoveryCase>
+     */
+    public function casesOfQuery(Person $payer): Builder
+    {
+        return RecoveryCase::query()->whereRaw(PresentPayer::ofCase().' = ?', [$payer->id])->orderByDesc('id');
     }
 
     /**

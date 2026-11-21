@@ -15,6 +15,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSequence;
 use App\Support\Notifications\SequenceStep;
 use App\Support\Notifications\Wording;
+use App\Support\Recovery\RecoverySettings;
 
 /**
  * The notices and the sequences of recovery (docs/design.md PAY-21, PAY-23, PAY-24, PAY-28, PAY-29,
@@ -23,26 +24,28 @@ use App\Support\Notifications\Wording;
  *
  * A case's sequence widens as it goes: on the day it opens an email, then on day 3 and day 7 the same
  * problem again on every channel the member has, a text among them where they agreed to texts. Only the
- * payment problem may go by text (D94). Every message about a case carries the case's own link, made as
- * the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
+ * payment problem and the final notice may go by text (D94), the final notice only while the setting
+ * {@see RecoverySettings::FINAL_NOTICE_BY_TEXT} is on. Every message about a case carries the case's own
+ * link, made as the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
  * ends goes to every person on the plan, the payer with the link and the others without; the come-back
  * after a lapse leads to the join pages, where the person starts a new term that day (PAY-29, D269). Each
  * notice is about the person's own money, so none may be switched off (NTF-3), and each names the check
  * that its reason still holds, since each is sent later than what caused it. Each notice to the payer of a
  * payment that failed, the final one among them, goes on every channel the payer has, whatever they chose,
  * since missing one costs them their membership (NTF-9); the step that opens a case goes so too, though it
- * names email alone, and a text still goes only in a step that names it.
+ * names email alone, and a text still goes only in a step that names it, or with the final notice while
+ * the setting asks for it.
  */
 final readonly class RecoveryNotices
 {
     /** The first notice of a case: the payment did not go through. */
     public const string PAYMENT_FAILED = 'recovery.paymentFailed';
 
-    /** A later step of a case: the payment is still due. The one notice of the part that may go by text. */
+    /** A later step of a case: the payment is still due. It may go by text, as the final notice may. */
     public const string PAYMENT_PROBLEM = TextNotice::PaymentProblem->value;
 
-    /** The final notice to the payer before a membership's grace ends. */
-    public const string FINAL_NOTICE = 'recovery.finalNotice';
+    /** The final notice to the payer before a membership's grace ends. It may go by text while the setting asks for it. */
+    public const string FINAL_NOTICE = TextNotice::FinalNotice->value;
 
     /** The final notice to the other people on a plan before its grace ends (PAY-28). */
     public const string FINAL_NOTICE_HOUSEHOLD = 'recovery.finalNoticeHousehold';
@@ -106,7 +109,7 @@ final readonly class RecoveryNotices
                 'Your payment to {organization} is still due',
                 'Hello {name}. Your payment of {amount} for {what} is still due. {whatToDo} You can pay it here: {payLink}',
                 '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', ['payLink'], everywhere: true),
-            self::entry(self::FINAL_NOTICE, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
+            self::entry(self::FINAL_NOTICE, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. Your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. You can pay it here: {payLink}',
                 '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', ['payLink'], everywhere: true),

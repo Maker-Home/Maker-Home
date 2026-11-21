@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The settings of texts and the notices that may use them (docs/design.md MSG-9, D94): a consent
  * wording's version follows its words, the words of a wording or a reply are checked, and exactly the
- * three notices D94 names may go by text.
+ * notices D94 names may go by text.
  */
 final class TextSettingsTest extends TestCase
 {
@@ -39,9 +39,9 @@ final class TextSettingsTest extends TestCase
         $this->assertNotNull(TextSettings::countryCodeProblem(1));
     }
 
-    public function test_only_the_three_notices_d94_names_and_the_code_that_confirms_a_number_may_go_by_text(): void
+    public function test_only_the_notices_d94_names_and_the_code_that_confirms_a_number_may_go_by_text(): void
     {
-        $this->assertSame(['recovery.paymentProblem', 'events.waitlistPlace', 'events.closure', 'events.closureLifted', 'notifications.phoneConfirmationCode'], array_column(TextNotice::cases(), 'value'));
+        $this->assertSame(['recovery.paymentProblem', 'recovery.finalNotice', 'events.waitlistPlace', 'events.closure', 'events.closureLifted', 'notifications.phoneConfirmationCode'], array_column(TextNotice::cases(), 'value'));
         $this->assertTrue(TextNotice::allows('recovery.paymentProblem'));
         $this->assertFalse(TextNotice::allows('invoice.raised'));
     }

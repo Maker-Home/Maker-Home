@@ -9,8 +9,8 @@ use App\Support\SettingDeclaration;
 
 /**
  * The settings of recovery (docs/design.md PAY-21, PAY-23, PAY-26, D63): the days after a case opens on
- * which a charge that may work later is tried again, the day the admins step in personally, and how many
- * days before grace ends the final notice goes. The steps of each sequence are the notifications part's
+ * which a charge that may work later is tried again, the day the admins step in personally, how many
+ * days before grace ends the final notice goes, and whether it also goes by text, which starts off. The steps of each sequence are the notifications part's
  * settings, one for each sequence, declared with it.
  */
 final readonly class RecoverySettings
@@ -23,6 +23,9 @@ final readonly class RecoverySettings
 
     /** How many days before a membership's grace ends its final notice goes. */
     public const string FINAL_NOTICE_DAYS_BEFORE = 'recoveryFinalNoticeDaysBefore';
+
+    /** Whether the final notice before a membership's grace ends also goes by text, to a payer who agreed to texts. */
+    public const string FINAL_NOTICE_BY_TEXT = 'recoveryFinalNoticeByText';
 
     /** The default days of the retries (D63). */
     public const array DEFAULT_RETRY_DAYS = [3, 7];
@@ -50,6 +53,7 @@ final readonly class RecoverySettings
             new SettingDeclaration(self::RETRY_DAYS, SettingType::Structured, self::DEFAULT_RETRY_DAYS),
             new SettingDeclaration(self::NEEDS_CONTACT_DAY, SettingType::Integer, self::DEFAULT_NEEDS_CONTACT_DAY),
             new SettingDeclaration(self::FINAL_NOTICE_DAYS_BEFORE, SettingType::Integer, self::DEFAULT_FINAL_NOTICE_DAYS_BEFORE),
+            new SettingDeclaration(self::FINAL_NOTICE_BY_TEXT, SettingType::Boolean, false),
         ];
     }
 

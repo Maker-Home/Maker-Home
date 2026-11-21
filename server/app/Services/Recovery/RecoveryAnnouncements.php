@@ -25,6 +25,9 @@ final readonly class RecoveryAnnouncements
     /** The final notice before grace ends went (PAY-23, PAY-28). */
     public const string FINAL_NOTICE = 'finalNotice';
 
+    /** The final notice went to the payer by text as well, or was sent so in the decent hours (PAY-23, NTF-7). */
+    public const string FINAL_NOTICE_TEXT = 'finalNoticeText';
+
     /** The schedule asked for the retry of a day, which the day's number after the case opened follows (PAY-9). */
     public const string RETRY_ASKED = 'retryAsked:';
 

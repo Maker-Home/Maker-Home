@@ -8147,10 +8147,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null): RecoveryCaseDetailList|Refusal
+    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?string $standing = null): RecoveryCaseDetailList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -8158,6 +8159,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($standing !== null) {
+            $query['standing'] = $standing;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/recoveryCases', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
