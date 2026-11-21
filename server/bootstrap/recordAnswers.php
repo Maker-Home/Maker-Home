@@ -18,6 +18,7 @@ return [
     'App\\Http\\Resources\\Activity\\PersonActivityLine' => null,
     'App\\Http\\Resources\\Agreements\\PersonAgreement' => null,
     'App\\Http\\Resources\\Agreements\\PersonAgreementList' => null,
+    'App\\Http\\Resources\\AppData\\AppData' => null,
     'App\\Http\\Resources\\Areas\\AccessArea' => null,
     'App\\Http\\Resources\\Areas\\AreaSummary' => null,
     'App\\Http\\Resources\\Audit\\AuditEntry' => null,

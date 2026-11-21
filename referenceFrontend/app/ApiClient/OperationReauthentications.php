@@ -296,6 +296,8 @@ final class OperationReauthentications
         'createProfileField' => Reauthentication::None,
         'changeProfileField' => Reauthentication::None,
         'retireProfileField' => Reauthentication::None,
+        'readAppData' => Reauthentication::None,
+        'changeAppData' => Reauthentication::None,
         'listDocuments' => Reauthentication::None,
         'createDocument' => Reauthentication::None,
         'readDocument' => Reauthentication::None,

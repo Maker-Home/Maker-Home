@@ -46,7 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
  * a backed enum as its values, another resource class as an object, and `array` as the list or the map
  * its doc comment declares (`@param list<Plan> $plans`, `array<string, PublicId> $ids`, and
  * `array<string, mixed>` for an object whose values the contract leaves open). A union of plain types
- * (`string|float|bool|null`), as a property's type or a doc comment's, is a value of any of them. A nullable type may also be null, or, where the
+ * (`string|float|bool|null`), as a property's type or a doc comment's, is a value of any of them. A `\stdClass` is a JSON object kept as one, of any properties. A nullable type may also be null, or, where the
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and its {@see SeenBeyondClass} where it has one, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. A field that a row of a list leaves out says
@@ -774,6 +774,10 @@ final readonly class TypeSchemas
         }
         if ($name === PublicId::class) {
             return SchemaRegistry::refTo(ContractFrame::ID_SCHEMA);
+        }
+        if ($name === \stdClass::class) {
+            // A JSON object kept as one, whose properties the contract leaves to what the field holds.
+            return ['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true];
         }
         if (! class_exists($name) && ! interface_exists($name)) {
             throw new ContractError(["{$where}: {$name} is not a type an answer can carry"]);

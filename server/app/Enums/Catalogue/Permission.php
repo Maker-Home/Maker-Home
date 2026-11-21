@@ -680,6 +680,18 @@ enum Permission: string
      */
     case MembersCourseFieldSet = 'members.courseField.set';
 
+    // The app data part.
+
+    /**
+     * Read and change what an app keeps about oneself, such as that one took a guided tour: through an app,
+     * that app's own; with a personal token, any app's. Only one's own: no role gives it, and no key holds it.
+     *
+     * @summary Read and change what an app keeps about you
+     *
+     * @see docs/design.md API-27
+     */
+    case MembersAppDataOwn = 'members.appData.own';
+
     // The services part.
 
     /**
@@ -2321,6 +2333,8 @@ enum Permission: string
             self::MembersDirectorySearch,
             self::MembersPrivatePhotoSet => Area::Members,
             self::MembersCourseFieldSet => Area::Members,
+            // The app data part.
+            self::MembersAppDataOwn => Area::Members,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -2600,6 +2614,8 @@ enum Permission: string
             self::MembersDirectorySearch => Level::None,
             self::MembersPrivatePhotoSet => null,
             self::MembersCourseFieldSet => null,
+            // The app data part.
+            self::MembersAppDataOwn => Level::None,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -2843,6 +2859,8 @@ enum Permission: string
             self::MembersLinkTokenEnd => [Relationship::ScopeSubject],
             // The directory part.
             self::MembersDirectoryOwn => [Relationship::Own],
+            // The app data part.
+            self::MembersAppDataOwn => [Relationship::Own],
             // The services part.
             // A monthly donation's stop link reads and ends its one recurring item (PAY-18, SEC-32).
             self::MembersRecurringItemView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],

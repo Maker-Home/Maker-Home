@@ -267,6 +267,7 @@ TEXT;
         'links' => 'Single-purpose links exchanged for a token of one scope (SEC-32, API-19, API-20).',
         'mailingLists' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).',
         'directory' => 'The member directory and the profile fields a member fills in (DIR-1 to DIR-5, POR-9).',
+        'appData' => 'What an app keeps about a person, one object for one app and one person, read and changed by that person alone (API-27).',
         'documents' => 'Documents for an audience, and their files (CNT-1 to CNT-6).',
         'reports' => 'The catalogue of reports, running them for any date, saved views and schedules (REP-1 to REP-9).',
         'metrics' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).',

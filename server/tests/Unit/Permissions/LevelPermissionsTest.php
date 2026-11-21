@@ -88,7 +88,7 @@ final class LevelPermissionsTest extends TestCase
         $this->assertSame([
             'members.signIn.own', 'system.queue.work', 'members.agreement.sign', 'members.membershipInvitation.respond',
             'members.joining.own', 'members.handOver.use', 'members.linkToken.end', 'members.directory.own',
-            'members.directory.search', 'members.recurringItem.take', 'members.itemWaitlist.join', 'money.paymentMethod.change',
+            'members.directory.search', 'members.appData.own', 'members.recurringItem.take', 'members.itemWaitlist.join', 'money.paymentMethod.change',
             'money.donation.stop', 'messages.preference.change', 'messages.textConsent.give', 'messages.subscription.own',
             'messages.document.read', 'reports.savedView.own', 'access.badgeEnrollment.enroll', 'events.event.read',
             'events.class.schedule', 'events.registration.register', 'events.registration.confirmAddress', 'events.calendarFeed.manage',

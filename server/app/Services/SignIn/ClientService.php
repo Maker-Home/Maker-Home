@@ -7,6 +7,7 @@ namespace App\Services\SignIn;
 use App\Contracts\NamedLock;
 use App\Contracts\RandomSource;
 use App\Models\SignIn\Client;
+use App\Services\AppData\AppDataService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -29,7 +30,8 @@ use Illuminate\Database\Eloquent\Model;
  * tokens that name it keep a client to name, and Passport refuses it everywhere from then on. Removing
  * it also revokes, in the same transaction, every live first-party frontend's key that names it as the
  * client it serves, each on the keys' own audit path (API-17); the first-party step reads the client at
- * every call as well, so nothing passes in between.
+ * every call as well, so nothing passes in between. It removes what the client kept about people with it
+ * (API-27).
  *
  * A development environment or a browser stage registers its frontend with an id and a secret it already
  * names ({@see registerKnown()}); that is refused in production, where an id and a secret come only from
@@ -54,6 +56,7 @@ final readonly class ClientService
      * @param  NamedLock  $locks  The lock on the personal tokens' client.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one registration production refuses.
      * @param  IntegrationKeyService  $keys  Revokes the keys of a client removed.
+     * @param  AppDataService  $appData  Removes what a client removed kept about people.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -62,6 +65,7 @@ final readonly class ClientService
         private NamedLock $locks,
         private RuntimeEnvironment $environment,
         private IntegrationKeyService $keys,
+        private AppDataService $appData,
     ) {}
 
     /**
@@ -204,7 +208,8 @@ final readonly class ClientService
     /**
      * Remove a client: from now on it can send nobody to the sign-in pages, exchange no code and renew
      * no token, and no token issued to it is accepted; and every live key that names it as the client it
-     * serves is revoked with it, in the same transaction. The client's row is locked first, so a key being
+     * serves is revoked with it, and everything it kept about people is removed, in the same transaction
+     * (API-27). The client's row is locked first, so a key being
      * made for it, which holds the row ({@see findHeld()}), commits before the keys are read and is
      * revoked with the others, and a key made after waits and finds the client gone. The caller has its
      * actor set.
@@ -220,6 +225,7 @@ final readonly class ClientService
             foreach ($this->keys->liveKeysServing($client->public_id) as $key) {
                 $this->keys->revoke($key);
             }
+            $this->appData->removeAllOf($client);
         });
     }
 

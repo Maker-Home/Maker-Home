@@ -6746,6 +6746,47 @@ final readonly class ApiClient
     }
 
     /**
+     * Read what an app keeps about a person.
+     *
+     * `GET /api/v1/people/{personId}/appData/{clientId}`, permission members.appData.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $clientId  The client's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readAppData(string $personId, string $clientId): AppData|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/appData/{clientId}', ['{personId}' => rawurlencode((string) $personId), '{clientId}' => rawurlencode((string) $clientId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AppData::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change what an app keeps about a person, by a JSON Merge Patch (RFC 7396) of the object.
+     *
+     * `PATCH /api/v1/people/{personId}/appData/{clientId}`, permission members.appData.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $clientId  The client's id.
+     * @param  ChangeAppDataRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeAppData(string $personId, string $clientId, ChangeAppDataRequest $body): AppData|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/people/{personId}/appData/{clientId}', ['{personId}' => rawurlencode((string) $personId), '{clientId}' => rawurlencode((string) $clientId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AppData::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the documents.
      *
      * `GET /api/v1/documents`, public.
