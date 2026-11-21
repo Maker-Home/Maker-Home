@@ -33,15 +33,22 @@ final class MarkedKeyClientTest extends SignInTestCase
         $tail = strtolower(Str::random(8));
         $clients = $this->app->make(ClientService::class);
         $rules = $this->app->make(KeyGrantRules::class);
-        $unmatched = $clients->register('Unmatched '.$tail, ['https://[2001:db8::7]/signIn/return', 'https://front_'.$tail.'.example.org/signIn/return'])->client;
-        $matched = $clients->register('Matched '.$tail, ['https://[2001:db8::8]/signIn/return', 'https://front-'.$tail.'.example.org/signIn/return'])->client;
+        // The run's tests share one database, and a client whose return address is no URI would break the
+        // contract's check of every later list of clients, so what is registered here is rolled back.
+        DB::beginTransaction();
+        try {
+            $unmatched = $clients->register('Unmatched '.$tail, ['https://[2001:db8::7]/signIn/return', 'https://front_'.$tail.'.example.org/signIn/return'])->client;
+            $matched = $clients->register('Matched '.$tail, ['https://[2001:db8::8]/signIn/return', 'https://front-'.$tail.'.example.org/signIn/return'])->client;
 
-        $refused = $rules->clientFor(self::MARKED, $unmatched->public_id);
+            $refused = $rules->clientFor(self::MARKED, $unmatched->public_id);
 
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame('malformed', $refused->code->value);
-        $this->assertSame(['clientId'], array_keys($refused->fields));
-        $this->assertTrue($rules->clientFor(self::MARKED, $matched->public_id), 'One address the step can match is enough.');
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame('malformed', $refused->code->value);
+            $this->assertSame(['clientId'], array_keys($refused->fields));
+            $this->assertTrue($rules->clientFor(self::MARKED, $matched->public_id), 'One address the step can match is enough.');
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_the_command_makes_no_client_and_no_marked_key_where_no_return_address_can_be_matched(): void
