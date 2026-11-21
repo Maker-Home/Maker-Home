@@ -45,6 +45,7 @@
                                                 <form method="post" action="{{ route('admin.instructorPay.approve', ['instructorEarningId' => $line->id]) }}" class="d-inline" data-mh-target="waitingList">
                                                     @csrf
                                                     @method('PUT')
+                                                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\InstructorPay\ApproveEarning::form($line->id), $line->etag)" />
                                                     <button type="submit" class="btn btn-sm btn-primary" data-testid="approve">Approve<span class="visually-hidden"> {{ $line->instructor->name }}'s pay</span></button>
                                                 </form>
                                             </x-permitted-action>

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Reports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,9 +42,14 @@ final readonly class RemoveSavedView
      */
     public function __invoke(Request $request, string $reportKey, string $savedViewId): RedirectResponse
     {
-        $removed = $this->api->removeSavedView($savedViewId);
+        $page = $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'removeSavedView', self::FORM, $page);
+        }
+        $removed = $this->api->removeSavedView($savedViewId, $etag);
         if ($removed instanceof Refusal) {
-            return $this->outcome->refused($request, $removed, 'removeSavedView', self::FORM, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId]));
+            return $this->outcome->refused($request, $removed, 'removeSavedView', self::FORM, $page);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.reports.show', ['reportKey' => $reportKey]), 'The view was deleted.');

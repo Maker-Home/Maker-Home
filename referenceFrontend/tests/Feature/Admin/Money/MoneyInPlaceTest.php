@@ -415,7 +415,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="caseNote"', InPlace::part($html, 'notesList'));
         $this->assertNotice($html, 'The note is added.');
 
-        $html = $this->savedInModal($page.'/hold', ['_method' => 'PUT', 'reason' => 'Lost their job.'], $page, ShowRecoveryCase::HEAD);
+        $html = $this->savedInModal($page.'/hold', ['_method' => 'PUT', 'reason' => 'Lost their job.', 'etag' => '"rTestTag"'], $page, ShowRecoveryCase::HEAD);
         $this->assertStringContainsString('data-testid="releaseHold"', InPlace::part($html, 'caseHead'));
         $this->assertStringContainsString('Lost their job.', InPlace::part($html, 'caseSummary'));
         $this->assertNotice($html, 'The case is on hold. No message or retry follows until it is released.');
@@ -423,7 +423,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $html = $this->savedInModal($page.'/notes', ['form' => 'logContact', 'words' => 'Texted them.', 'idempotencyKey' => str_repeat('r', 32)], $page, ShowRecoveryCase::HEAD);
         $this->assertNotice($html, 'The contact is logged.');
 
-        $html = $this->savedInModal($page.'/closure', ['reason' => 'Moved away.'], $page, ShowRecoveryCase::HEAD);
+        $html = $this->savedInModal($page.'/closure', ['reason' => 'Moved away.', 'etag' => '"rTestTag"'], $page, ShowRecoveryCase::HEAD);
         $parts = InPlace::parts($html, ShowRecoveryCase::HEAD);
         $this->assertStringNotContainsString('data-testid="closeCase"', $parts['caseHead']);
         $this->assertStringContainsString('data-testid="closedAt"', $parts['caseSummary']);

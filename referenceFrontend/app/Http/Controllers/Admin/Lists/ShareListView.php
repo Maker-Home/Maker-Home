@@ -9,6 +9,7 @@ use App\ApiClient\ChangeSavedViewRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -48,7 +49,11 @@ final readonly class ShareListView
             return $this->forms->noList('Share view');
         }
         $shared = FormInput::ticked($request, self::SHARED);
-        $changed = $this->api->changeSavedView($savedViewId, new ChangeSavedViewRequest(shared: $shared));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));
+        }
+        $changed = $this->api->changeSavedView($savedViewId, new ChangeSavedViewRequest(shared: $shared), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));
         }

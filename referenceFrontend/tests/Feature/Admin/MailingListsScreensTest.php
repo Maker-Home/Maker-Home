@@ -29,6 +29,9 @@ use Tests\Support\InPlace;
  */
 final class MailingListsScreensTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** A key a form sent. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
@@ -200,6 +203,25 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->get('/admin/mailingLists/new')->assertSee('value="'.self::KEY.'"', false)->assertSee('The member system is busy. Try again in a moment.');
     }
 
+    public function test_an_edit_goes_with_the_tag_it_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_list_as_it_stands(): void
+    {
+        $this->signInHolding(['messages.list.view', 'messages.list.manage']);
+        $drawn = '"raa20a4fd88512d404a622f9eba6368d4"';
+        $edit = url('/admin/mailingLists/'.A::id('news').'/edit');
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::list('news', 'News and notes', 'subscribed'));
+
+        $this->get($edit)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+        $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['etag' => $drawn, 'name' => 'The newsletter'], [], [], InPlace::fromModal(url('/admin/mailingLists/'.A::id('news'))))->assertRedirect($edit);
+
+        $this->assertSame($drawn, $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['headers']['If-Match'] ?? null);
+        $form = $this->get($edit)->assertOk();
+        $form->assertSeeInOrder(['Edit News and notes', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $form->assertSee('value="The newsletter"', false)->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+    }
+
     public function test_editing_a_list_starts_from_what_it_says_and_redraws_its_details_in_place(): void
     {
         $this->signInHolding(['messages.list.view', 'messages.list.manage']);
@@ -215,7 +237,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Edit Newsletter', 'The type and the people are fixed once the list is made.', 'Name', 'Description', 'News.', 'Open to the public', 'Save']);
         $form->assertSee('value="Newsletter"', false)->assertSee('name="openToPublic" value="1" checked', false)->assertDontSee('name="type"', false)->assertDontSee(IdempotencyKeys::FIELD);
-        $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['name' => 'The newsletter', 'description' => 'News.'], [], [], InPlace::fromModal($page))
+        $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['etag' => self::TAG, 'name' => 'The newsletter', 'description' => 'News.'], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->assertOk()->getContent();
 
@@ -272,7 +294,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
 
         $shown = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/mailingLists/'.A::id('imported').'/takeOver', [], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('POST', '/admin/mailingLists/'.A::id('imported').'/takeOver', ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
 
         $head = InPlace::part($shown, 'mailingListHead');
@@ -298,9 +320,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
 
         $shown = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', [], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
-        $refused = $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', [], [], [], ['HTTP_REFERER' => $page]);
+        $refused = $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', ['etag' => self::TAG], [], [], ['HTTP_REFERER' => $page]);
 
         $this->assertStringContainsString('Retire Newsletter?', $shown);
         $this->assertStringContainsString('Nothing more is sent to it.', $shown);

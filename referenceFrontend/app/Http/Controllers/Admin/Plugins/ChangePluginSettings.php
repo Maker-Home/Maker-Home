@@ -14,6 +14,7 @@ use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PluginPage;
 use App\Support\Admin\ReauthenticationFor;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,11 @@ final readonly class ChangePluginSettings
         $typed = FormInput::named($request, 'settings');
         $cleared = array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1'));
         $changes = self::changes($plugin, $typed, FormInput::named($request, 'drawn'), $cleared);
+        $etag = RecordTags::sent($request);
+        $kept = ['settings' => self::withoutSecrets($plugin, $typed), RecordTags::FIELD => $etag ?? ''];
+        if ($etag === null) {
+            return $this->answers->untagged('changePluginSettings', $page, $kept);
+        }
         if ($changes === []) {
             $this->feedback->done('Nothing was changed.');
 
@@ -78,12 +84,12 @@ final readonly class ChangePluginSettings
         }
 
         return $this->answers->settle(
-            $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes)),
+            $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes), $etag),
             'changePluginSettings',
             $page,
             'The settings were saved.',
             new ReauthenticationFor(['pluginId' => $pluginId], $request),
-            ['settings' => self::withoutSecrets($plugin, $typed)],
+            $kept,
         );
     }
 

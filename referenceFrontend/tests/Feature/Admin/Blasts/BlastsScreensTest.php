@@ -28,6 +28,9 @@ final class BlastsScreensTest extends AdminScreenTestCase
 
     private const string API = '/api/v1/blasts/'.self::BLAST;
 
+    /** The blast's version tag, as its reads answer it. */
+    private const string TAG = '"r943c7bdb5fd4a29432336e66989c2918"';
+
     private const string PAGE = '/admin/blasts/'.self::BLAST;
 
     private const array ALL = ['messages.blast.view', 'messages.blast.write', 'messages.blast.send', 'messages.list.view'];
@@ -234,7 +237,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::API, 200, self::blast(['name' => 'Summer open house']));
         $form = $this->get(self::PAGE.'/edit')->assertOk();
 
-        $this->call('PATCH', self::PAGE, [
+        $this->call('PATCH', self::PAGE, ['etag' => self::TAG,
             'name' => 'Summer open house', 'channels' => ['email' => '1'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => ['body' => ''],
             'listsShown' => '1', 'lists' => [A::id('members')],
@@ -260,7 +263,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::API, 200, self::blast());
 
         $form = $this->get(self::PAGE.'/edit')->assertOk();
-        $this->call('PATCH', self::PAGE, ['name' => 'Spring open house', 'channels' => ['email' => '1'], 'longVersion' => ['subject' => 'S', 'body' => 'B']]);
+        $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'name' => 'Spring open house', 'channels' => ['email' => '1'], 'longVersion' => ['subject' => 'S', 'body' => 'B']]);
 
         $form->assertSee('You can\'t see mailing lists.', false);
         $this->assertMatchesRegularExpression('#<fieldset[^>]*data-testid="blastLists"[^>]*disabled#', (string) $form->getContent());
@@ -366,9 +369,9 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', self::API.'/send', 202, self::blast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
         $this->api->answer('GET', self::API, 200, self::sending());
 
-        $this->call('PUT', self::PAGE.'/send', ['when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $now = (string) $this->get(self::PAGE, InPlace::read(ShowBlast::SEND))->assertOk()->getContent();
-        $this->call('PUT', self::PAGE.'/send', ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'], [], [], InPlace::fromModal($page))->assertNoContent();
+        $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'], [], [], InPlace::fromModal($page))->assertNoContent();
         $later = (string) $this->get(self::PAGE, InPlace::read(ShowBlast::SEND))->assertOk()->getContent();
 
         $this->assertSame([['sendAt' => null], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('PUT', self::API.'/send'), 'body'));
@@ -379,14 +382,32 @@ final class BlastsScreensTest extends AdminScreenTestCase
         }
     }
 
+    public function test_the_send_goes_with_the_tag_its_window_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_blast_as_it_stands(): void
+    {
+        $this->signInHolding(self::ALL);
+        $window = url(self::PAGE.'/send');
+        $this->api->answer('GET', self::API, 200, self::blast());
+        $this->api->answer('PUT', self::API.'/send', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', self::API, 200, self::blast(['etag' => '"r0000000000000000000000000000beef"', 'name' => 'Summer open house']));
+
+        $this->get($window)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        $this->call('PUT', $window, ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal(url(self::PAGE)))->assertRedirect($window);
+
+        $this->assertSame(self::TAG, $this->api->callsTo('PUT', self::API.'/send')[0]['headers']['If-Match'] ?? null);
+        $again = $this->get($window)->assertOk();
+        $again->assertSeeInOrder(['Send Summer open house', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $again->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        $this->assertCount(1, $this->api->callsTo('PUT', self::API.'/send'), 'Nothing is sent but the one press.');
+    }
+
     public function test_a_press_that_is_not_the_one_when_asks_for_sends_nothing(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::blast());
 
-        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['when' => 'now', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
-        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['when' => 'later', 'sendAt' => '2030-01-20T18:00'])->assertRedirect(url(self::PAGE.'/send'));
-        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['when' => 'later', 'sendAt' => '', 'press' => 'later']);
+        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
+        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00'])->assertRedirect(url(self::PAGE.'/send'));
+        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '', 'press' => 'later']);
         $window = $this->get(self::PAGE.'/send')->assertOk();
 
         $this->assertSame([], $this->api->callsTo('PUT', self::API.'/send'));
@@ -400,7 +421,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::API, 200, self::blast());
 
         $again = $this->sendThroughReauthentication('PUT', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
-            ['when' => 'now'], 'sendBlast', ['blastId' => self::BLAST]);
+            ['when' => 'now', 'etag' => self::TAG], 'sendBlast', ['blastId' => self::BLAST]);
 
         $again->assertRedirect(url(self::PAGE));
         $this->assertSame('Sent.', session('admin.done'));
@@ -413,7 +434,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::API, 200, self::blast());
 
         $again = $this->sendThroughReauthentication('PUT', self::API.'/send', 202, self::blast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
-            ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'], 'sendBlast', ['blastId' => self::BLAST]);
+            ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later', 'etag' => self::TAG], 'sendBlast', ['blastId' => self::BLAST]);
 
         $again->assertRedirect(url(self::PAGE));
         $this->assertSame('Scheduled for 20 Jan 2030, 18:00 EST.', session('admin.done'));
@@ -429,9 +450,9 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $window = (string) $this->get(self::PAGE.'/send')->assertOk()->getContent();
         // Enter in a field presses the form's first submit button, which is Schedule.
         $this->assertMatchesRegularExpression('#data-testid="schedule">Schedule</button>\s*<button type="submit" class="btn btn-primary" data-mh-shown-when="when:now">Send now</button>#', $window);
-        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['when' => 'now', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
+        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
         $this->assertSame([], $this->api->callsTo('PUT', self::API.'/send'), 'A mismatch is refused before any call.');
-        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE));
+        $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE));
 
         $this->assertSame([['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('PUT', self::API.'/send'), 'body'));
     }
@@ -454,7 +475,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
 
         $drawn = [];
         foreach ($refusals as [$status, $refusal]) {
-            $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
+            $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
             $drawn[] = (string) $this->get(self::PAGE.'/send')->assertOk()->getContent();
         }
 
@@ -475,11 +496,11 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', self::API.'/send', 409, A::refusal('alreadySent', 'This send has finished.'));
         $this->api->answer('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
 
-        $this->call('DELETE', self::PAGE.'/send', [], [], [], InPlace::pressed(ShowBlast::SEND, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBlast::SEND, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $draft = session('admin.done');
-        $this->call('DELETE', self::PAGE.'/send', [], [], [], InPlace::pressed(ShowBlast::SEND, $page))->assertNoContent();
+        $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBlast::SEND, $page))->assertNoContent();
         $stopped = (string) $this->get(self::PAGE, InPlace::read(ShowBlast::SEND))->assertOk()->getContent();
-        $this->call('DELETE', self::PAGE.'/send', [], [], [], InPlace::pressed(ShowBlast::SEND, $page))->assertRedirect($page);
+        $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBlast::SEND, $page))->assertRedirect($page);
 
         $this->assertSame('The send was canceled. The blast is a draft again.', $draft);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The send was stopped.</div>', $stopped);
@@ -494,8 +515,8 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', self::API, 409, A::refusal('alreadySent', 'A blast with a test on record is kept.'));
         $this->api->answer('GET', self::API, 200, self::blast());
 
-        $this->delete(self::PAGE)->assertRedirect(url('/admin/blasts'))->assertSessionHas('admin.done', 'Deleted.');
-        $this->from(self::PAGE)->delete(self::PAGE)->assertRedirect(url(self::PAGE));
+        $this->delete(self::PAGE, ['etag' => self::TAG])->assertRedirect(url('/admin/blasts'))->assertSessionHas('admin.done', 'Deleted.');
+        $this->from(self::PAGE)->delete(self::PAGE, ['etag' => self::TAG])->assertRedirect(url(self::PAGE));
         $actions = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blastActions');
 
         $this->assertMatchesRegularExpression('#data-testid="removeBlast".*A blast with a test on record is kept\.#s', $actions);

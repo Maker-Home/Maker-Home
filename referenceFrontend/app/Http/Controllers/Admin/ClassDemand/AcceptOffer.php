@@ -15,6 +15,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -70,8 +71,12 @@ final readonly class AcceptOffer
         $backTo = $forCourse
             ? $this->urls->route('admin.classDemand.offers.accept', ['teachingOfferId' => $teachingOfferId])
             : ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.offers'));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'acceptTeachingOffer', self::form($teachingOfferId), $backTo);
+        }
         $body = $forCourse ? $this->courseBody($request) : new AcceptTeachingOfferRequest;
-        $accepted = $body instanceof Refusal ? $body : $this->api->acceptTeachingOffer($teachingOfferId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
+        $accepted = $body instanceof Refusal ? $body : $this->api->acceptTeachingOffer($teachingOfferId, $body, $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($accepted instanceof Refusal) {
             return $this->outcome->refused($request, $accepted, 'acceptTeachingOffer', self::form($teachingOfferId), $backTo);
         }

@@ -41,7 +41,9 @@
                         <td>
                             <x-permitted-action :when="$mayManage" label="Delete" testid="deleteChannel" small>
                                 <x-confirm-action :id="'deleteChannel-'.$channel->id" testid="deleteChannel" label="Delete" :title="ChannelWords::DELETE_TITLE" confirm="Delete"
-                                                  :action="route('admin.channels.delete', ['automaticChannelId' => $channel->id])" method="delete" small target="channelsList">
+                                                  :action="route('admin.channels.delete', ['automaticChannelId' => $channel->id])" method="delete" small target="channelsList"
+                                                  :etag="old(DeleteChannel::CHANNEL) === $channel->id ? \App\Support\Admin\RecordTags::forForm(request(), DeleteChannel::FORM, $channel->etag) : $channel->etag">
+                                    <x-slot:fields><input type="hidden" name="{{ DeleteChannel::CHANNEL }}" value="{{ $channel->id }}"></x-slot:fields>
                                     <p>{{ ChannelWords::DELETE_SAYS }}</p>
                                 </x-confirm-action>
                             </x-permitted-action>

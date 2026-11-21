@@ -20,7 +20,11 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * who may read the pay of instructors, and on an event only for a class. Edit, the form's address, is not
  * given on a class once the class is canceled or its attendance submitted, and neither is the address of
  * Use the course's, which is given only where a class of a course has an arrangement of its own. Each is
- * drawn disabled for a person who may not set the arrangement (`mayChange`).
+ * drawn disabled for a person who may not set the arrangement (`mayChange`). `etag` is the course's or the
+ * class's, as the page read it, which Use the course's sends back (App\Support\Admin\RecordTags). A
+ * change of the arrangement moves that tag, so Edit's save and Use the course's redraw the card with every
+ * other part of the page whose form carries that tag: App\Http\Controllers\Admin\Courses\ShowCourse::PAY_SAVED
+ * on a course's page (`ofCourse`), App\Http\Controllers\Admin\Events\ShowEvent::PAY_SAVED on a class's.
  */
 final readonly class InstructorPayCard
 {
@@ -40,7 +44,7 @@ final readonly class InstructorPayCard
      * The card of a course's page.
      *
      * @param  Course  $course  The course, as readCourse answered it.
-     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool} Null where the card is not drawn.
+     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool, etag: string, ofCourse: bool} Null where the card is not drawn.
      */
     public function ofCourse(Course $course): ?array
     {
@@ -56,6 +60,8 @@ final readonly class InstructorPayCard
             'edit' => $this->urls->route('admin.courses.payArrangement.edit', ['courseId' => $course->id]),
             'clear' => null,
             'mayChange' => $this->access->holds(PermissionKey::MoneyPayArrangementSet),
+            'etag' => $course->etag,
+            'ofCourse' => true,
         ];
     }
 
@@ -63,7 +69,7 @@ final readonly class InstructorPayCard
      * The card of an event's page.
      *
      * @param  CalendarEvent  $managed  The event, as readEvent answered it.
-     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool} Null where the card is not drawn.
+     * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool, etag: string, ofCourse: bool} Null where the card is not drawn.
      */
     public function ofEvent(CalendarEvent $managed): ?array
     {
@@ -83,6 +89,8 @@ final readonly class InstructorPayCard
             'edit' => $changes ? $this->urls->route('admin.events.payArrangement.edit', ['eventId' => $event->id]) : null,
             'clear' => $changes && $event->course !== null && $arrangement->type !== null && ! $arrangement->fromCourse ? $this->urls->route('admin.events.payArrangement.clear', ['eventId' => $event->id]) : null,
             'mayChange' => $this->access->holds(PermissionKey::MoneyPayArrangementSet),
+            'etag' => $event->etag,
+            'ofCourse' => false,
         ];
     }
 }

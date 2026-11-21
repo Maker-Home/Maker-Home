@@ -23,6 +23,9 @@ use Tests\Support\InPlace;
  */
 final class EventPageInPlaceTest extends EventsScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The event's page. */
     private const string PAGE = 'http://localhost/admin/events/'.self::EVENT;
 
@@ -156,12 +159,12 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowEvent::INSTRUCTORS);
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::INSTRUCTORS.'"', $parts['eventInstructors']);
         $this->assertStringContainsString('data-testid="payLine"', $parts['instructorPay']);
-        $this->assertStringContainsString('data-mh-target="instructorPay"', $parts['instructorPay'], 'Edit and Use the course\'s name the pay\'s part.');
+        $this->assertStringContainsString('data-mh-target="'.ShowEvent::PAY_SAVED.'"', $parts['instructorPay'], 'Edit and Use the course\'s name the pay with every part that carries the event\'s tag.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.RemoveEventInstructor::DONE.'</div>', $html);
 
-        $this->call('DELETE', self::PAGE.'/payArrangement', [], [], [], InPlace::pressed('instructorPay', self::PAGE))
+        $this->call('DELETE', self::PAGE.'/payArrangement', ['etag' => self::TAG], [], [], InPlace::pressed(ShowEvent::PAY_SAVED, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The class uses the course&#039;s instructor pay.</div>', $this->read('instructorPay'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The class uses the course&#039;s instructor pay.</div>', $this->read(ShowEvent::PAY_SAVED));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/events/'.self::EVENT.'/payArrangement'), 'One press makes one call.');
     }
 
@@ -171,11 +174,37 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->scriptPage();
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement', 200, self::pay());
 
-        $this->call('PUT', self::PAGE.'/payArrangement', ['currency' => 'USD', 'type' => 'flat', 'flatAmount' => '50', 'per' => 'class'], [], [], InPlace::fromModal(self::PAGE))
+        $this->call('PUT', self::PAGE.'/payArrangement', ['etag' => self::TAG, 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '50', 'per' => 'class'], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
 
         $this->assertStringContainsString('data-mh-notice data-testid="done">Instructor pay saved.</div>', $this->read('instructorPay'));
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement'));
+    }
+
+    public function test_a_pay_save_redraws_every_part_whose_form_carries_the_events_tag_so_the_next_press_sends_the_new_one(): void
+    {
+        $this->signedInToManage();
+        $moved = '"r0000000000000000000000000000beef"';
+        $taught = ['instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'hasPhoto' => false]]];
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay()], $taught));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => [...self::pay(), 'amount' => ['amount' => 6000, 'currency' => 'USD']], 'etag' => $moved], $taught));
+        $this->scriptPage();
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement', 200, self::pay());
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publication', 200, self::managed(['state' => 'published']));
+        $tags = static fn (string $html): array => preg_match_all('#name="etag" value="([^"]*)"#', $html, $found) > 0 ? array_values(array_unique(array_map('html_entity_decode', $found[1]))) : [];
+
+        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->call('PUT', self::PAGE.'/payArrangement', ['etag' => self::EVENT_TAG, 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '60', 'per' => 'class'], [], [], InPlace::fromModal(self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $parts = InPlace::parts($this->read(ShowEvent::PAY_SAVED), ShowEvent::PAY_SAVED);
+        $this->call('POST', self::PAGE.'/publication', ['etag' => $tags($parts['eventHead'])[0] ?? '', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))
+            ->assertNoContent();
+
+        $this->assertStringContainsString('data-mh-target="'.ShowEvent::PAY_SAVED.'"', InPlace::part($page, 'instructorPay'), 'Edit names the pay with every part that carries the event\'s tag.');
+        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame([$moved], $tags($parts['eventHead']), 'The head is drawn again with the tag the save moved.');
+        $this->assertSame([$moved], $tags($parts['eventInstructors']));
+        $this->assertSame($moved, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/publication')[0]['headers']['If-Match'] ?? null, 'Publish, pressed with no reload, sends the new tag.');
     }
 
     public function test_cancel_redraws_the_whole_page_as_canceled_with_one_call(): void

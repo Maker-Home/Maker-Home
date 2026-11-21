@@ -21,6 +21,9 @@ use Tests\Support\InPlace;
  */
 final class InstructorPayQuestionsTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The treasurer's permissions for instructor pay. */
     private const array TREASURER = ['money.instructorPay.view', 'money.instructorPay.manage'];
 
@@ -111,7 +114,7 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
 
         $path = '/api/v1/instructorEarnings/'.A::id('asked').'/question/answer';
         $this->api->answer('PUT', $path, 200, self::line('asked', ['question' => ['note' => 'Was the second meeting counted?', 'askedAt' => A::MOMENT, 'answer' => 'Yes.', 'answeredAt' => A::MOMENT, 'answeredBy' => null, 'answeredByIntegrationKeyId' => null]]));
-        $this->call('PUT', self::form('asked'), ['note' => ' Yes, both are in it. ', 'cursor' => 'pageTwo'], [], [], InPlace::fromModal(url(self::TAB.'?cursor=pageTwo')))
+        $this->call('PUT', self::form('asked'), ['etag' => self::TAG, 'note' => ' Yes, both are in it. ', 'cursor' => 'pageTwo'], [], [], InPlace::fromModal(url(self::TAB.'?cursor=pageTwo')))
             ->assertNoContent()->assertHeader('MH-Go', url(self::TAB.'?cursor=pageTwo'));
         $this->assertSame(['note' => 'Yes, both are in it.'], $this->api->callsTo('PUT', $path)[0]['body']);
 
@@ -132,10 +135,10 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
         $path = '/api/v1/instructorEarnings/'.A::id('asked').'/question/answer';
         $this->api->answer('PUT', $path, 400, A::refusal('malformed', 'Some of what was sent is not right.', ['note' => 'Keep the answer under 2,000 characters.']));
 
-        $this->from(self::form('asked'))->put(self::form('asked'), ['note' => 'Too long'])->assertRedirect(self::form('asked'));
+        $this->from(self::form('asked'))->put(self::form('asked'), ['etag' => self::TAG, 'note' => 'Too long'])->assertRedirect(self::form('asked'));
         $this->get(self::form('asked'))->assertSee('Keep the answer under 2,000 characters.')->assertSee('Too long')->assertDontSee('A developer\'s message the page never shows.');
 
-        $this->from(self::form('asked'))->put(self::form('asked'), ['note' => ''])->assertRedirect(self::form('asked'));
+        $this->from(self::form('asked'))->put(self::form('asked'), ['etag' => self::TAG, 'note' => ''])->assertRedirect(self::form('asked'));
         $this->get(self::form('asked'))->assertSee('Write the answer.');
         $this->assertCount(1, $this->api->callsTo('PUT', $path));
     }
@@ -152,7 +155,7 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('asked').'/question/answer', 404, A::refusal('notFound', 'That was not found.'));
-        $this->from(self::form('asked'))->put(self::form('asked'), ['note' => 'Yes, it was.'])->assertRedirect(self::form('asked'));
+        $this->from(self::form('asked'))->put(self::form('asked'), ['etag' => self::TAG, 'note' => 'Yes, it was.'])->assertRedirect(self::form('asked'));
 
         $this->api->answer('GET', self::LIST, 200, A::list([self::line('asked', ['question' => ['note' => 'Was it counted?', 'askedAt' => A::MOMENT, 'answer' => 'Yes, it was.', 'answeredAt' => A::MOMENT, 'answeredBy' => null, 'answeredByIntegrationKeyId' => null]])]));
         $page = $this->get(self::form('asked'));

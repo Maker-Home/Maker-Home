@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Blasts;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,14 +36,19 @@ final readonly class RemoveBlast
     /**
      * Delete it.
      *
-     * @param  Request  $request  The box's form.
+     * @param  Request  $request  The box's form, with the tag it was drawn with.
      * @param  string  $blastId  The blast's id, from the path.
      */
     public function __invoke(Request $request, string $blastId): RedirectResponse
     {
-        $removed = $this->api->removeBlast($blastId);
+        $page = $this->urls->route('admin.blasts.show', ['blastId' => $blastId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'removeBlast', self::FORM, $page);
+        }
+        $removed = $this->api->removeBlast($blastId, $etag);
         if ($removed instanceof Refusal) {
-            return $this->outcome->refused($request, $removed, 'removeBlast', self::FORM, $this->urls->route('admin.blasts.show', ['blastId' => $blastId]));
+            return $this->outcome->refused($request, $removed, 'removeBlast', self::FORM, $page);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.blasts.index'), 'Deleted.');

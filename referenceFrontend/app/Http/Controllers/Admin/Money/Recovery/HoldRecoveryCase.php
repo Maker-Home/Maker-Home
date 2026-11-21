@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,11 @@ final readonly class HoldRecoveryCase
         if ($faults !== []) {
             return $this->forms->notSent($request, ShowHoldRecoveryCase::FORM, $backTo, $faults);
         }
-        $held = $this->api->holdRecoveryCase($recoveryCaseId, new HoldRecoveryCaseRequest($reason, $day ?? Omitted::Field));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'holdRecoveryCase', ShowHoldRecoveryCase::FORM, $backTo);
+        }
+        $held = $this->api->holdRecoveryCase($recoveryCaseId, new HoldRecoveryCaseRequest($reason, $day ?? Omitted::Field), $etag);
         if ($held instanceof Refusal) {
             return $this->outcome->refused($request, $held, 'holdRecoveryCase', ShowHoldRecoveryCase::FORM, $backTo);
         }

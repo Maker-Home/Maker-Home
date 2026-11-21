@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Teaching;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,9 @@ final readonly class WithdrawTeachingOffer
 {
     /** The press's name, as its refusal names it. */
     public const string FORM = 'withdrawTeachingOffer';
+
+    /** The field of a row's Withdraw that names its offer, so that after a refusal only that row carries the tag that was sent. */
+    public const string OFFER = 'teachingOfferId';
 
     /** What Teaching says once the offer is withdrawn. */
     public const string WITHDRAWN = 'Offer withdrawn';
@@ -45,7 +49,11 @@ final readonly class WithdrawTeachingOffer
     public function __invoke(Request $request, string $teachingOfferId): RedirectResponse
     {
         $teaching = $this->urls->route('portal.teaching');
-        $withdrawn = $this->api->withdrawTeachingOffer($teachingOfferId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'withdrawTeachingOffer', self::FORM, $teaching);
+        }
+        $withdrawn = $this->api->withdrawTeachingOffer($teachingOfferId, $etag);
         if ($withdrawn instanceof Refusal) {
             return $this->outcome->refused($request, $withdrawn, 'withdrawTeachingOffer', self::FORM, $teaching);
         }

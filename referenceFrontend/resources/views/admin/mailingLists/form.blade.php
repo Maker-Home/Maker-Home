@@ -36,7 +36,7 @@
     <x-modal-page :title="$title" id="mailingList" testid="mailingListForm" :save="$list === null ? 'Create mailing list' : 'Save'" :method="$list === null ? 'post' : 'patch'"
                   :back="$list === null ? route('admin.mailingLists.index') : route('admin.mailingLists.show', ['mailingListId' => $list->id])"
                   :action="$list === null ? route('admin.mailingLists.add') : route('admin.mailingLists.change', ['mailingListId' => $list->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $list?->etag)">
         <x-slot:line>{{ $list === null ? '' : 'The type and the people are fixed once the list is made.' }}</x-slot:line>
         @if ($list === null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

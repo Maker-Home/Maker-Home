@@ -13,6 +13,7 @@ use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The payments board and the work on a recovery case (docs/design.md PAY-26, PAY-35, ADM-12, ADM-1), with
@@ -24,6 +25,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class RecoveryCaseWorkTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** Everything an admin who works cases holds. */
     private const array WORKS = ['money.recovery.list', 'money.recovery.view', 'money.recovery.work', 'members.person.view', 'money.account.view'];
 
@@ -401,6 +405,24 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
             self::OPEN_VIEW, 'This case is recovered.');
     }
 
+    public function test_hold_goes_with_the_tag_its_form_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_case_as_it_stands(): void
+    {
+        $this->signInHolding(self::WORKS);
+        $drawn = '"r133e6d80b3de0ec06c8a382d938baa87"';
+        $formPage = 'http://localhost/admin/recoveryCases/'.A::id('case').'/hold';
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case'));
+        $this->api->answer('PUT', '/api/v1/recoveryCases/'.A::id('case').'/hold', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['etag' => '"r0000000000000000000000000000beef"', 'payer' => A::personSummary('payer', 'Sample Renamed')]));
+
+        $this->get($formPage)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+        $this->call('PUT', $formPage, ['etag' => $drawn, 'reason' => 'Promised to pay.', 'expectedPaymentOn' => ''], [], [], InPlace::fromModal('http://localhost/admin/recoveryCases/'.A::id('case')))->assertRedirect($formPage);
+
+        $this->assertSame($drawn, $this->api->callsTo('PUT', '/api/v1/recoveryCases/'.A::id('case').'/hold')[0]['headers']['If-Match'] ?? null);
+        $form = $this->get($formPage)->assertOk();
+        $form->assertSeeInOrder(['Hold the case of Sample Renamed', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $form->assertSee('Promised to pay.')->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+    }
+
     public function test_a_case_is_held_with_its_reason_and_day_and_a_form_that_cannot_be_sent_sends_nothing(): void
     {
         $this->signInHolding(self::WORKS);
@@ -415,20 +437,20 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSee('Hold the case of Sample Payer')->assertSee('Expected payment date')->assertSee('name="_method" value="PUT"', false);
 
-        $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['reason' => '', 'expectedPaymentOn' => 'soon']),
+        $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => '', 'expectedPaymentOn' => 'soon']),
             $formPage, 'Nothing was sent. Correct the fields marked.', 'holdCase-expectedPaymentOn');
         $this->assertCount(0, $this->api->callsTo('PUT', $path));
 
-        $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'])
+        $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertSame(['reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'], $this->api->callsTo('PUT', $path)[0]['body']);
         $this->assertSame('The case is on hold until 25 Jan 2030. No message or retry follows until then.', session('admin.done'));
 
-        $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['reason' => 'Lost their job.', 'expectedPaymentOn' => '']);
+        $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Lost their job.', 'expectedPaymentOn' => '']);
         $this->assertSame(['reason' => 'Lost their job.'], $this->api->callsTo('PUT', $path)[1]['body']);
         $this->assertSame('The case is on hold. No message or retry follows until it is released.', session('admin.done'));
 
-        $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['reason' => 'Late.']), $formPage, 'This case is recovered, so it is not held.');
+        $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Late.']), $formPage, 'This case is recovered, so it is not held.');
     }
 
     public function test_a_hold_is_released_and_a_refusal_is_shown_on_the_case(): void
@@ -439,11 +461,11 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $path, 200, self::workedCase('case'));
         $this->api->answer('DELETE', $path, 409, A::refusal('caseNotOpen', 'This case is ended, so it has no hold to release.'));
 
-        $this->delete('/admin/recoveryCases/'.A::id('case').'/hold')->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
+        $this->delete('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
         $this->assertSame('The hold is released. The messages start again from the first.', session('admin.done'));
 
-        $this->assertBackWithRefusal($this->delete('/admin/recoveryCases/'.A::id('case').'/hold'),
+        $this->assertBackWithRefusal($this->delete('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG]),
             'http://localhost/admin/recoveryCases/'.A::id('case'), 'This case is ended, so it has no hold to release.');
     }
 

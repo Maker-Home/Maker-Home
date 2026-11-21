@@ -10,7 +10,7 @@
     <x-modal-page title="Update view" id="changeView" testid="changeViewForm" save="Update the view" method="patch"
                   :back="route('admin.reports.view', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :action="route('admin.reports.views.change', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $view->etag)">
         <x-slot:line>Your view of {{ $report->name }}, with the filters shown on the report's page now.</x-slot:line>
         @include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $view->name])
         @include('admin.reports.viewKeeps')

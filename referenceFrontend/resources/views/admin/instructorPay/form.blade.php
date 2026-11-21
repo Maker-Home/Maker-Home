@@ -7,6 +7,7 @@
     script off every field is drawn and only the chosen type's are sent. An amount is typed in $currency.
     $shares, for a class taught by more than one, is each instructor with the percent in force, which must
     total 100; empty otherwise. A fault the API names is drawn on its field: `amount` on the chosen type's.
+    $etag is the course's or the class's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementInput')
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
@@ -34,7 +35,8 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Instructor pay" id="instructorPay" testid="instructorPayForm" save="Save" method="put" :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
+    <x-modal-page title="Instructor pay" id="instructorPay" testid="instructorPayForm" save="Save" method="put" :back="$back" :action="$action" :refusal="$faults->refusalFor($form)"
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $etag)">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $currency }}">
         <fieldset class="mb-3">
             <legend class="form-label required">Type</legend>

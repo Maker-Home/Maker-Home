@@ -67,7 +67,8 @@
                                     @if ($job->id !== null)
                                         <x-permitted-action :when="$maySchedule" label="Remove" :testid="'remove-'.$job->id" small>
                                             <x-confirm-action :id="'remove-'.$job->id" :testid="'remove-'.$job->id" :label="'Remove'" :title="'Remove '.$jobName.' from the schedule?'" confirm="Remove" small
-                                                              :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])" :target="\App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST">
+                                                              :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])" :target="\App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST"
+                                                              :etag="$refusedFor === $job->id ? \App\Support\Admin\RecordTags::forForm(request(), null, $job->etag) : $job->etag">
                                                 <x-slot:fields>@if ($cursor !== null)<input type="hidden" name="{{ ListScheduledJobs::CURSOR }}" value="{{ $cursor }}">@endif</x-slot:fields>
                                                 <p class="mb-0">It runs {{ strtolower(trim(view('admin.jobs.scheduleWords', ['schedule' => $job->schedule, 'runAt' => null, 'zone' => $zone])->render())) }} now and will not run again. Its past runs stay listed for a week.</p>
                                             </x-confirm-action>

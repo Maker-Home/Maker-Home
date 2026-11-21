@@ -20,6 +20,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class InstructorPayWaitingTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The treasurer's permissions for instructor pay. */
     private const array TREASURER = ['money.instructorPay.view', 'money.instructorPay.manage'];
 
@@ -137,7 +140,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
 
         $this->get('/admin/instructorPay')->assertSee('action="http://localhost/admin/instructorPay/earnings/'.A::id('pay').'/approval" class="d-inline" data-mh-target="waitingList"', false);
         $again = $this->sendThroughReauthentication('PUT', $path, 200, self::line('pay', ['status' => 'approved']), '/admin/instructorPay', 'PUT',
-            '/admin/instructorPay/earnings/'.A::id('pay').'/approval', [], 'approveInstructorEarning', ['instructorEarningId' => A::id('pay')]);
+            '/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG], 'approveInstructorEarning', ['instructorEarningId' => A::id('pay')]);
 
         $again->assertRedirect('/admin/instructorPay');
         $this->get('/admin/instructorPay')->assertSee('Sample Instructor&#039;s pay for Laser cutter basics is approved.', false)->assertDontSee('data-testid="waitingRow"', false);
@@ -163,7 +166,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $path = '/api/v1/instructorEarnings/'.A::id('pay').'/corrections';
         $again = $this->sendThroughReauthentication('POST', $path, 201, self::line('set', ['type' => 'correction', 'corrects' => A::id('pay'), 'reason' => 'Taught an extra hour.', 'status' => 'approved']), $form, 'POST',
             '/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections',
-            ['amount' => '60', 'reason' => 'Taught an extra hour.', 'currency' => 'USD', 'cursor' => 'pageTwo', 'idempotencyKey' => str_repeat('e', 32)], 'correctInstructorEarning', ['instructorEarningId' => A::id('pay')]);
+            ['etag' => self::TAG, 'amount' => '60', 'reason' => 'Taught an extra hour.', 'currency' => 'USD', 'cursor' => 'pageTwo', 'idempotencyKey' => str_repeat('e', 32)], 'correctInstructorEarning', ['instructorEarningId' => A::id('pay')]);
 
         $sent = $this->api->callsTo('POST', $path);
         $this->assertSame(['amount' => ['amount' => 6000, 'currency' => 'USD'], 'reason' => 'Taught an extra hour.'], $sent[1]['body']);
@@ -181,7 +184,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $form = '/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/amount';
         $key = str_repeat('a', 32);
 
-        $this->from($form)->post('/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['amount' => '60', 'reason' => 'x', 'currency' => 'USD', 'idempotencyKey' => $key])
+        $this->from($form)->post('/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['etag' => self::TAG, 'amount' => '60', 'reason' => 'x', 'currency' => 'USD', 'idempotencyKey' => $key])
             ->assertRedirect($form);
 
         $this->get($form)->assertSee('name="idempotencyKey" value="'.$key.'"', false);
@@ -198,13 +201,33 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::LIST));
     }
 
+    public function test_approve_goes_with_its_lines_own_tag_and_after_a_change_since_only_that_row_keeps_the_tag_it_sent(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $drawn = '"r00000000000000000000000000000001"';
+        $other = '"r00000000000000000000000000000002"';
+        $this->api->answer('GET', self::LIST, 200, A::list([self::line('pay', ['etag' => $drawn]), self::line('other', ['etag' => $other])]));
+        $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('pay').'/approval', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::line('pay', ['etag' => '"r0000000000000000000000000000beef"']), self::line('other', ['etag' => $other])]));
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/instructorPay/earnings/'.A::id($word).'/approval".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = (string) $this->get('/admin/instructorPay')->assertOk()->getContent();
+        $this->from('/admin/instructorPay')->put('/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => $drawn])->assertRedirect('/admin/instructorPay');
+        $again = (string) $this->get('/admin/instructorPay')->assertOk()->getContent();
+
+        $this->assertSame([$drawn, $other], [$rowTag($first, 'pay'), $rowTag($first, 'other')]);
+        $this->assertSame($drawn, $this->api->callsTo('PUT', '/api/v1/instructorEarnings/'.A::id('pay').'/approval')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $again);
+        $this->assertSame([$drawn, $other], [$rowTag($again, 'pay'), $rowTag($again, 'other')], 'The refused row keeps the tag it sent; the other carries its own.');
+    }
+
     public function test_a_refusal_of_approve_is_drawn_in_its_row(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::LIST, 200, A::list([self::line('pay'), self::line('other')]));
         $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('pay').'/approval', 403, A::refusal('permissionMissing', 'You can\'t approve instructor pay.', [], 'money.instructorPay.manage'));
 
-        $this->from('/admin/instructorPay')->put('/admin/instructorPay/earnings/'.A::id('pay').'/approval')->assertRedirect('/admin/instructorPay');
+        $this->from('/admin/instructorPay')->put('/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG])->assertRedirect('/admin/instructorPay');
 
         $page = $this->get('/admin/instructorPay');
         $rows = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
@@ -219,7 +242,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/instructorEarnings/'.A::id('pay').'/corrections', 400, A::refusal('malformed', 'The currency is not the line\'s.', ['amount.currency' => 'Give the amount in the line\'s currency, USD.']));
         $form = '/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/amount';
 
-        $this->from($form)->post('/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['amount' => '10', 'reason' => 'x', 'currency' => 'EUR', 'idempotencyKey' => str_repeat('f', 32)])
+        $this->from($form)->post('/admin/instructorPay/classes/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['etag' => self::TAG, 'amount' => '10', 'reason' => 'x', 'currency' => 'EUR', 'idempotencyKey' => str_repeat('f', 32)])
             ->assertRedirect($form);
 
         $page = $this->get($form);

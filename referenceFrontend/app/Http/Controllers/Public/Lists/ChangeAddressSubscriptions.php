@@ -13,6 +13,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,8 @@ use Psr\Clock\ClockInterface;
  * signed-in person's. Save the choices sends the lists ticked, and every other list shown is left; Leave
  * every list, one press, leaves them all, a list everyone gets included. Back to the page, which says
  * what was done, or shows the API's refusal. Where this browser holds no token for the address, the page
- * says to open the link again.
+ * says to open the link again. Each press goes with the version tag the page was drawn with
+ * ({@see RecordTags}), and a change made since is refused in the server's words.
  */
 final readonly class ChangeAddressSubscriptions
 {
@@ -64,11 +66,19 @@ final readonly class ChangeAddressSubscriptions
         if ($token === null) {
             return $page;
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            $this->feedback->refused($this->refusals->untagged('changeAddressSubscriptions'), ShowAddressSubscriptions::FORM);
+            $request->flashOnly([RecordTags::FIELD]);
+
+            return $page;
+        }
         $leaveAll = FormInput::ticked($request, self::LEAVE_ALL_FIELD);
         $lists = $leaveAll ? [] : array_values(array_unique(array_filter(FormInput::values($request, self::LISTS_FIELD), static fn (string $id): bool => preg_match('/^[A-Za-z0-9]{22}$/', $id) === 1)));
-        $changed = $this->links->client($token)->changeAddressSubscriptions(new ChangeAddressSubscriptionsRequest($lists, $leaveAll ? true : Omitted::Field));
+        $changed = $this->links->client($token)->changeAddressSubscriptions(new ChangeAddressSubscriptionsRequest($lists, $leaveAll ? true : Omitted::Field), $etag);
         if ($changed instanceof Refusal) {
             $this->feedback->refused($this->refusals->forPerson($changed, 'changeAddressSubscriptions'), ShowAddressSubscriptions::FORM);
+            $request->flashOnly([RecordTags::FIELD]);
 
             return $page;
         }

@@ -47,8 +47,8 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowPlugin
 {
-    /** The parts a change of the plugin's state redraws: the head, the notice that it is not used here, and what it is. */
-    public const string STATE = 'pluginHead pluginUnfit pluginManifest';
+    /** The parts a change of the plugin's state redraws: the head, the notice that it is not used here, what it is, and the settings, whose form carries the plugin's version tag. */
+    public const string STATE = 'pluginHead pluginUnfit pluginManifest pluginSettings';
 
     /** The parts Test it now redraws: the head, with the test's new key, and the recent problems, which a failed test may add to. */
     public const string TEST = 'pluginHead faultsList';

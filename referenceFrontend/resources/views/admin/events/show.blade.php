@@ -27,7 +27,8 @@
     Edit, Times and location (or Move), Give it a time and Repeat the whole page (WHOLE); a registration's
     Cancel the list, the summary's seats, the waiting list and the seats held (REGISTRATIONS); Release
     the seats held and the summary (HOLDS); the instructors' Add and Remove the instructors with their pay
-    (INSTRUCTORS); the save of Edit access the Access card (ACCESS); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
+    (INSTRUCTORS); the pay's Edit and Use the course's the pay with every part whose form carries the
+    event's version tag (PAY_SAVED); the save of Edit access the Access card (ACCESS); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
     of publishing is drawn under the head, inside the body; a refusal of canceling is drawn in the box,
     which opens again over the page with it, or, where Cancel is no longer offered, under the head as
     Publish's is.

@@ -46,14 +46,14 @@
                                 <div class="btn-list flex-nowrap">
                                     <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
                                         <x-confirm-action :id="'accept-'.$application->id" testid="accept" label="Accept" small tone="primary" title="Accept this application?" confirm="Accept"
-                                                          :action="route('admin.classDemand.applications.acceptance', ['instructorApplicationId' => $application->id])" target="applicationsList">
+                                                          :action="route('admin.classDemand.applications.acceptance', ['instructorApplicationId' => $application->id])" target="applicationsList" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\AcceptApplication::form($application->id), $application->etag)">
                                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$application->id]['accept'] }}"></x-slot:fields>
                                             <p class="mb-0">{{ $application->person?->name ?? 'This person' }} becomes an instructor of {{ $application->course->name }}.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
                                     <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
                                         <x-confirm-action :id="'decline-'.$application->id" testid="decline" label="Decline" small title="Decline this application?" confirm="Decline"
-                                                          :action="route('admin.classDemand.applications.decline', ['instructorApplicationId' => $application->id])" target="applicationsList">
+                                                          :action="route('admin.classDemand.applications.decline', ['instructorApplicationId' => $application->id])" target="applicationsList" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\DeclineApplication::form($application->id), $application->etag)">
                                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$application->id]['decline'] }}"></x-slot:fields>
                                             <div class="mb-0">
                                                 <label class="form-label required" for="decline-{{ $application->id }}-reason">Reason</label>

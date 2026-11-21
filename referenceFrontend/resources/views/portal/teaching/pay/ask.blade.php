@@ -5,12 +5,13 @@
     question, and Send. It
     carries the page of lines and the year it was opened from ($kept), so Send goes back to them. A refusal
     is drawn at the top in the server's words (asked already, or a line that is not found) and beside Your
-    question where it names the note, what was typed kept.
+    question where it names the note, what was typed kept. It carries $etag, the line's version tag as the
+    page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="askAboutEarning" testid="askAboutEarningForm" save="Send" method="put"
-                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
+                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>The treasurer reads it and answers on Your pay.</x-slot:line>
         @if ($line !== null)
             <dl class="row mb-3" data-testid="askLine">

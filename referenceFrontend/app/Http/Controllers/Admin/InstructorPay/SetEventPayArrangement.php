@@ -13,6 +13,7 @@ use App\ApiClient\SetEventPayArrangementRequestShares;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,10 @@ final readonly class SetEventPayArrangement
         if ($input->type === null || $shares === null || $faults !== []) {
             return $this->fields->notSent($request, PayArrangementInput::FORM, $backTo, $faults);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setEventPayArrangement', PayArrangementInput::FORM, $backTo);
+        }
         $set = $this->api->setEventPayArrangement($eventId, new SetEventPayArrangementRequest(
             $input->type,
             $input->amount === null ? Omitted::Field : new SetEventPayArrangementRequestAmount($input->amount, $input->currency),
@@ -63,7 +68,7 @@ final readonly class SetEventPayArrangement
             $input->percent ?? Omitted::Field,
             $input->materialsFeeCounts ?? Omitted::Field,
             $shares === [] ? Omitted::Field : $shares,
-        ));
+        ), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setEventPayArrangement', PayArrangementInput::FORM, $backTo);
         }

@@ -35,6 +35,7 @@
                 <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="addressListsForm">
                     @csrf
                     @method('PUT')
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::FORM, $subscriptions->etag)" />
                     <fieldset class="mb-3">
                         <legend class="form-label">Send this address</legend>
                         @foreach ($subscriptions->lists as $list)
@@ -62,6 +63,7 @@
                 <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" class="mt-3" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="leaveAllForm">
                     @csrf
                     @method('PUT')
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::FORM, $subscriptions->etag)" />
                     <input type="hidden" name="{{ ChangeAddressSubscriptions::LEAVE_ALL_FIELD }}" value="1">
                     <button type="submit" class="btn btn-outline-danger">Leave every list</button>
                 </form>

@@ -25,6 +25,9 @@ use Tests\Support\InPlace;
  */
 final class TeachingBoardTest extends PortalTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The listing of courses. */
     private const string COURSES = '/api/v1/courses';
 
@@ -286,7 +289,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('Withdraw your offer?', $card);
 
         $this->api->answer('DELETE', '/api/v1/teachingOffers/'.A::id('courseOffer'), 200, ['etag' => '"r725e977fe0db587b9705f1ca622fddf8"', ...$this->offer('courseOffer', 'laser'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
-        $this->delete('/portal/teaching/offers/'.A::id('courseOffer'))->assertStatus(303)->assertRedirect(url('/portal/teaching'));
+        $this->delete('/portal/teaching/offers/'.A::id('courseOffer'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/teachingOffers/'.A::id('courseOffer')));
 
         $this->drawAgain();

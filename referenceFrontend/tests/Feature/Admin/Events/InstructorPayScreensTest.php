@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Courses\ShowCourse;
+use App\Http\Controllers\Admin\Events\ShowEvent;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -17,6 +19,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class InstructorPayScreensTest extends EventsScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The course's path on the API. */
     private const string COURSE_PATH = '/api/v1/courses/'.self::COURSE;
 
@@ -100,7 +105,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Instructors', 'Instructor pay', 'Flat fee: $50.00 for the class']);
-        $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'/payArrangement" data-mh-modal data-mh-target="instructorPay" data-testid="editInstructorPay">Edit</a>', false);
+        $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'/payArrangement" data-mh-modal data-mh-target="'.ShowCourse::PAY_SAVED.'" data-testid="editInstructorPay">Edit</a>', false);
         $page->assertDontSee('From the course.')->assertDontSee('data-testid="useCoursePay"', false);
 
         $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSee('Sample course')->assertDontSee('data-testid="instructorPay"', false);
@@ -165,7 +170,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->scriptEvent(self::eventArrangement([...self::flat(), 'fromCourse' => true]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/payArrangement" data-mh-modal data-mh-target="instructorPay" data-testid="editInstructorPay">Edit</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/payArrangement" data-mh-modal data-mh-target="'.ShowEvent::PAY_SAVED.'" data-testid="editInstructorPay">Edit</a>', false);
         $page->assertSee('data-testid="useCoursePay"', false)->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/payArrangement"', false);
 
         $following = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -224,6 +229,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
             'Amount an hour', 'Hours', 'Scheduled', 'Taught', 'Instructors press Start class, and submitting attendance ends it.', 'Amount for each person', 'Percent', 'Count the materials fee', 'Save']);
         $form->assertSee('name="type" value="flat" checked', false)->assertSee('data-mh-shown-when="type:hourly"', false)->assertSee('data-mh-shown-when="hours:taught"', false);
         $form->assertSee('action="http://localhost/admin/courses/'.self::COURSE.'/payArrangement"', false)->assertDontSee('They must total 100.');
+        $form->assertSee('<input type="hidden" name="etag" value="'.e('"rf371eb1b77066eaae54a8f29a4c8ff01"').'">', false);
 
         $every = ['currency' => 'USD', 'flatAmount' => '50', 'per' => 'meeting', 'hourlyAmount' => '25.50', 'hours' => 'taught', 'perAttendeeAmount' => '5', 'percent' => '60', 'materialsFeeCounts' => '1'];
         $sent = [
@@ -235,9 +241,10 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         ];
         foreach ($sent as $type => $body) {
             $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement($body));
-            $this->put('/admin/courses/'.self::COURSE.'/payArrangement', [...$every, 'type' => $type])->assertRedirect('http://localhost/admin/courses/'.self::COURSE);
+            $this->put('/admin/courses/'.self::COURSE.'/payArrangement', ['etag' => self::TAG, ...$every, 'type' => $type])->assertRedirect('http://localhost/admin/courses/'.self::COURSE);
             $calls = $this->api->callsTo('PUT', self::COURSE_PATH.'/payArrangement');
             $this->assertSame($body, end($calls)['body'] ?? null, $type);
+            $this->assertSame(self::TAG, end($calls)['headers']['If-Match'] ?? null, 'The arrangement goes with the course\'s tag the form sent.');
         }
     }
 
@@ -254,7 +261,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $form->assertSee('name="shares['.A::id('ann').']" value="50"', false)->assertSee('name="shares['.A::id('bo').']" value="50"', false);
 
         $this->api->answer('PUT', self::EVENT_PAY, 200, self::eventArrangement(self::flat()));
-        $this->put('/admin/events/'.self::EVENT.'/payArrangement', ['currency' => 'USD', 'type' => 'flat', 'flatAmount' => '50', 'per' => 'class', 'hourlyAmount' => '25', 'hours' => 'taught',
+        $this->put('/admin/events/'.self::EVENT.'/payArrangement', ['etag' => self::TAG, 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '50', 'per' => 'class', 'hourlyAmount' => '25', 'hours' => 'taught',
             'shares' => [A::id('ann') => '70', A::id('bo') => '30']])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class',
@@ -267,7 +274,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', self::EVENT_PAY, 409, self::refused('attendanceSubmitted', 'You can\'t change the instructor pay once attendance is submitted.'));
         $form = 'http://localhost/admin/events/'.self::EVENT.'/payArrangement';
 
-        $this->from($form)->put($form, ['currency' => 'USD', 'type' => 'perAttendee', 'perAttendeeAmount' => '7.25'])->assertRedirect($form);
+        $this->from($form)->put($form, ['etag' => self::TAG, 'currency' => 'USD', 'type' => 'perAttendee', 'perAttendeeAmount' => '7.25'])->assertRedirect($form);
 
         $this->scriptEvent(self::eventArrangement(self::flat()));
         $again = $this->get($form)->assertOk();
@@ -282,7 +289,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSeeInOrder(['Use the course&#039;s', 'Use the course&#039;s instructor pay?', 'Use the course&#039;s'], false);
 
         $this->api->answer('DELETE', self::EVENT_PAY, 200, self::eventArrangement([...self::flat(), 'fromCourse' => true]));
-        $this->delete('/admin/events/'.self::EVENT.'/payArrangement')->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->delete('/admin/events/'.self::EVENT.'/payArrangement', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::EVENT_PAY));
     }

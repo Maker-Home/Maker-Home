@@ -29,7 +29,7 @@
                     </x-permitted-action>
                     <x-permitted-action :when="$mayManage" label="Retire" testid="retireMailingList">
                         <x-confirm-action id="retireMailingList" testid="retireMailingList" label="Retire" :title="'Retire '.$list->name.'?'" confirm="Retire" :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::PARTS"
-                                          :action="route('admin.mailingLists.retire', ['mailingListId' => $list->id])">
+                                          :action="route('admin.mailingLists.retire', ['mailingListId' => $list->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $list->etag)">
                             <p class="mb-0">Nothing more is sent to it. It stays in the list as retired.</p>
                         </x-confirm-action>
                     </x-permitted-action>
@@ -37,7 +37,7 @@
                 @if ($imported)
                     <x-permitted-action :when="$mayManage" label="Take over from the import" testid="takeOverMailingList">
                         <x-confirm-action id="takeOverMailingList" testid="takeOverMailingList" label="Take over from the import" :title="'Take over '.$list->name.' from the import?'" confirm="Take over" tone="primary" :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::PARTS"
-                                          :action="route('admin.mailingLists.takeOver', ['mailingListId' => $list->id])">
+                                          :action="route('admin.mailingLists.takeOver', ['mailingListId' => $list->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $list->etag)">
                             <p class="mb-0">From then on the list is kept here, and the import no longer changes it.</p>
                         </x-confirm-action>
                     </x-permitted-action>

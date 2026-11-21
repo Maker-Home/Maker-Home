@@ -44,7 +44,8 @@
     drawn in the card. Add an instructor opens the page that finds a person in a modal, whose Add redraws
     the same parts. Schedule a class opens the event form in a modal, and its save goes on to the new
     event's page. Add a channel's save and a channel's Delete redraw the channel's card
-    (CourseChannelCard::PART), a Delete's refusal drawn in the card.
+    (CourseChannelCard::PART), a Delete's refusal drawn in the card. The pay's Edit redraws the pay and
+    the head (ShowCourse::PAY_SAVED), whose Delete carries the course's version tag, which the save moves.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\ApiClient\PeopleSetRecordType')
@@ -268,8 +269,9 @@
                                 <td>
                                     <x-permitted-action :when="$channel['mayManage']" label="Delete" testid="deleteCourseChannel" small>
                                         <x-confirm-action :id="'deleteCourseChannel-'.$row->id" testid="deleteCourseChannel" label="Delete" :title="ChannelWords::DELETE_TITLE" confirm="Delete"
-                                                          :action="route('admin.channels.delete', ['automaticChannelId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseChannelCard::PART">
-                                            <x-slot:fields><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
+                                                          :action="route('admin.channels.delete', ['automaticChannelId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseChannelCard::PART"
+                                                          :etag="old(DeleteChannel::CHANNEL) === $row->id ? RecordTags::forForm(request(), DeleteChannel::FORM, $row->etag) : $row->etag">
+                                            <x-slot:fields><input type="hidden" name="{{ DeleteChannel::CHANNEL }}" value="{{ $row->id }}"><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
                                             <p>{{ ChannelWords::DELETE_SAYS }}</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

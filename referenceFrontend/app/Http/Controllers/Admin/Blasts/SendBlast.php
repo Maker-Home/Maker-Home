@@ -12,6 +12,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -82,7 +83,11 @@ final readonly class SendBlast
                 return $this->back($request, $window, new ShownRefusal(RefusalCode::Malformed->value, 'Give the date and time to send it at.', ['sendAt' => 'Give a date and a time.']));
             }
         }
-        $ordered = $this->api->sendBlast($blastId, new SendBlastRequest($sendAt));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'sendBlast', self::FORM, $window);
+        }
+        $ordered = $this->api->sendBlast($blastId, new SendBlastRequest($sendAt), $etag);
         if ($ordered instanceof Refusal) {
             return $this->outcome->refused($request, $ordered, 'sendBlast', self::FORM, $window, ['blastId' => $blastId]);
         }

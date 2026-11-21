@@ -12,6 +12,7 @@ use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IntegrationWords;
 use App\Support\Admin\ReauthenticationFor;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -49,12 +50,18 @@ final readonly class ChangePluginState
             return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose what to set the plugin to.', ['state' => 'Choose one.']), $page);
         }
 
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->answers->untagged('changePluginState', $page, [RecordTags::FIELD => '']);
+        }
+
         return $this->answers->settle(
-            $this->api->changePluginState($pluginId, new ChangePluginStateRequest($state)),
+            $this->api->changePluginState($pluginId, new ChangePluginStateRequest($state), $etag),
             'changePluginState',
             $page,
             IntegrationWords::pluginStateDone($state),
             new ReauthenticationFor(['pluginId' => $pluginId], $request),
+            [RecordTags::FIELD => $etag],
         );
     }
 }

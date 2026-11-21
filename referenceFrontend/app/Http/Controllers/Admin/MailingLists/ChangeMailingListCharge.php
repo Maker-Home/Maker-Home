@@ -9,6 +9,7 @@ use App\ApiClient\ChangeMailingListRequest;
 use App\ApiClient\ChangeMailingListRequestInCharge;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,14 +60,18 @@ final readonly class ChangeMailingListCharge
     /**
      * Send the change and go back to the list's page.
      *
-     * @param  Request  $request  The form.
+     * @param  Request  $request  The form, with the tag the list's page was drawn with.
      * @param  string  $mailingListId  The list's id.
      * @param  ChangeMailingListRequest  $change  The change.
      * @param  string  $done  What was done, after the list's name.
      */
     private function send(Request $request, string $mailingListId, ChangeMailingListRequest $change, string $done): RedirectResponse
     {
-        $changed = $this->api->changeMailingList($mailingListId, $change);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->answers->untagged('changeMailingList', $request);
+        }
+        $changed = $this->api->changeMailingList($mailingListId, $change, $etag);
         if ($changed instanceof Refusal) {
             return $this->answers->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request);
         }

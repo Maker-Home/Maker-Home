@@ -101,6 +101,12 @@ final readonly class ShowEvent
     public const string INSTRUCTORS = 'eventInstructors instructorPay eventHead eventSummaryCard';
 
     /**
+     * The parts Edit's save of how its instructors are paid, and Use the course's, redraw: that card, with
+     * every other part whose form carries the event's version tag, which the change moves.
+     */
+    public const string PAY_SAVED = 'instructorPay eventHead eventSummaryCard eventInstructors';
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the person may do.

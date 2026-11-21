@@ -12,6 +12,7 @@ use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,10 +55,14 @@ final readonly class DeclineApplication
     public function __invoke(Request $request, string $instructorApplicationId): RedirectResponse
     {
         $backTo = ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.applications'));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'declineInstructorApplication', self::form($instructorApplicationId), $backTo);
+        }
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null))
-            : $this->api->declineInstructorApplication($instructorApplicationId, new DeclineInstructorApplicationRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
+            : $this->api->declineInstructorApplication($instructorApplicationId, new DeclineInstructorApplicationRequest($reason), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($declined instanceof Refusal) {
             return $this->outcome->refused($request, $declined, 'declineInstructorApplication', self::form($instructorApplicationId), $backTo);
         }

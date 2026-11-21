@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Controllers\Admin\Channels\DeleteChannel;
 use App\Http\Controllers\Admin\Courses\CourseChannelCard;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\IdempotencyKeys;
@@ -21,6 +22,9 @@ use Tests\Support\InPlace;
  */
 final class CourseChannelScreensTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** A key a form sent. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
@@ -130,7 +134,7 @@ final class CourseChannelScreensTest extends AdminScreenTestCase
         $this->scriptCourse([]);
 
         $card = InPlace::part((string) $this->get($page)->assertOk()->getContent(), CourseChannelCard::PART);
-        $this->call('DELETE', '/admin/channels/'.A::id('laser'), ['courseId' => A::id('course')], [], [], InPlace::pressed(CourseChannelCard::PART, $page))
+        $this->call('DELETE', '/admin/channels/'.A::id('laser'), ['etag' => self::TAG, 'courseId' => A::id('course')], [], [], InPlace::pressed(CourseChannelCard::PART, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(CourseChannelCard::PART))->assertOk()->getContent();
 
@@ -139,6 +143,28 @@ final class CourseChannelScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="courseId" value="'.A::id('course').'">', $card);
         $this->assertStringContainsString('No channel.', InPlace::part($html, CourseChannelCard::PART));
         $this->assertStringContainsString('data-testid="done">The channel is no longer automatic.</div>', $html);
+    }
+
+    public function test_each_rows_delete_sends_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $page = url($this->page());
+        $drawn = '"r00000000000000000000000000000001"';
+        $other = '"r00000000000000000000000000000002"';
+        $this->scriptCourse([['etag' => $drawn] + self::channel('laser', 'laser-cutting'), ['etag' => $other] + self::channel('wood', 'woodshop')]);
+        $this->api->answer('DELETE', self::CHANNELS.'/'.A::id('laser'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->scriptCourse([['etag' => '"r0000000000000000000000000000beef"'] + self::channel('laser', 'laser-cutting'), ['etag' => $other] + self::channel('wood', 'woodshop')]);
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/channels/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), CourseChannelCard::PART);
+        $this->call('DELETE', '/admin/channels/'.A::id('laser'), ['etag' => $rowTag($first, 'laser'), DeleteChannel::CHANNEL => A::id('laser'), 'courseId' => A::id('course')], [], [], InPlace::pressed(CourseChannelCard::PART, $page))
+            ->assertRedirect($page);
+        $card = InPlace::part((string) $this->get($page, InPlace::read(CourseChannelCard::PART))->assertOk()->getContent(), CourseChannelCard::PART);
+
+        $this->assertSame([$drawn, $other], [$rowTag($first, 'laser'), $rowTag($first, 'wood')]);
+        $this->assertSame($drawn, $this->api->callsTo('DELETE', self::CHANNELS.'/'.A::id('laser'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $card);
+        $this->assertSame([$drawn, $other], [$rowTag($card, 'laser'), $rowTag($card, 'wood')], 'The refused row keeps the tag it sent; the other carries its own.');
     }
 
     public function test_the_card_says_who_may_not_see_channels_cannot_and_reads_none(): void

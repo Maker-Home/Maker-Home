@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,11 @@ final readonly class ClearEventPayArrangement
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
-        $cleared = $this->api->clearEventPayArrangement($eventId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearEventPayArrangement', InstructorPayCard::CLEAR_FORM, $page);
+        }
+        $cleared = $this->api->clearEventPayArrangement($eventId, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearEventPayArrangement', InstructorPayCard::CLEAR_FORM, $page);
         }

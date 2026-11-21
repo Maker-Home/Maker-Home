@@ -52,7 +52,7 @@
         </x-card>
     </x-slot:side>
 
-    <x-card title="Settings and keys" id="settingsTitle">
+    <x-card title="Settings and keys" id="settingsTitle" part="pluginSettings">
         @if ($devModeWords !== null)
             <p data-testid="pluginDevMode"><strong>Dev mode:</strong> {{ $devModeWords }}</p>
         @endif
@@ -62,6 +62,7 @@
             <form method="post" action="{{ route('admin.plugins.settings', ['pluginId' => $plugin->id]) }}" data-testid="settingsForm" novalidate>
                 @csrf
                 @method('PUT')
+                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)" />
                 <fieldset {{ $mayChangeSettings ? '' : 'disabled' }}>
                     @foreach ($changeable as $setting)
                         @php

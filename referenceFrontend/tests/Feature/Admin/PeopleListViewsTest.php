@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Lists\ListViewForms;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class PeopleListViewsTest extends AdminTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     private const string PEOPLE = '/api/v1/people';
 
     private const string VIEWS = '/api/v1/savedViews';
@@ -140,9 +144,9 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'grace'], 'displayName', true));
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['planId' => 'PlanPlanPlanPlanPlan01'], null, true));
-        $this->patch('/admin/listViews/'.self::MINE.'/filters', ['from' => '/admin/people?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE])
+        $this->patch('/admin/listViews/'.self::MINE.'/filters', ['etag' => self::TAG, 'from' => '/admin/people?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE])
             ->assertRedirect(self::LIST.'?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
-        $this->patch('/admin/listViews/'.self::MINE.'/filters', ['from' => '/admin/people?planId=PlanPlanPlanPlanPlan01'])->assertRedirect(self::LIST.'?planId=PlanPlanPlanPlanPlan01');
+        $this->patch('/admin/listViews/'.self::MINE.'/filters', ['etag' => self::TAG, 'from' => '/admin/people?planId=PlanPlanPlanPlanPlan01'])->assertRedirect(self::LIST.'?planId=PlanPlanPlanPlanPlan01');
 
         $this->assertSame([
             ['sort' => 'displayName', 'parameters' => ['standing' => 'grace', 'savedMethod' => 'none']],
@@ -192,7 +196,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->listed([]);
         $this->api->answer('DELETE', self::VIEWS.'/'.self::MINE, 204);
 
-        $sent = $this->delete('/admin/listViews/'.self::MINE, ['from' => '/admin/people?standing=lapsed&view='.self::MINE]);
+        $sent = $this->delete('/admin/listViews/'.self::MINE, ['etag' => self::TAG, 'from' => '/admin/people?standing=lapsed&view='.self::MINE]);
 
         $sent->assertRedirect(self::LIST.'?standing=lapsed');
         $this->get('/admin/people?standing=lapsed')->assertOk()->assertSee('The view was deleted.');
@@ -230,11 +234,40 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true));
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true, null, false));
 
-        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['shared' => '1', 'from' => '/admin/people?standing=lapsed&view='.self::MINE])
+        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => self::TAG, 'shared' => '1', 'from' => '/admin/people?standing=lapsed&view='.self::MINE])
             ->assertRedirect(self::LIST.'?standing=lapsed&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view is shared.');
-        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['shared' => '0', 'from' => '/admin/people'])->assertSessionHas(AdminFeedback::DONE, 'The view is no longer shared.');
+        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => self::TAG, 'shared' => '0', 'from' => '/admin/people'])->assertSessionHas(AdminFeedback::DONE, 'The view is no longer shared.');
 
         $this->assertSame([['shared' => true], ['shared' => false]], array_column($this->api->callsTo('PATCH', self::VIEWS.'/'.self::MINE), 'body'));
+    }
+
+    public function test_each_views_share_goes_with_its_own_tag_and_after_a_change_since_only_that_view_keeps_the_tag_it_sent(): void
+    {
+        $this->holding(...self::KEEPS_VIEWS);
+        $second = 'SecondSecondSecondSec01';
+        $drawn = '"r00000000000000000000000000000001"';
+        $other = '"r00000000000000000000000000000002"';
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->answer('GET', self::VIEWS, 200, self::page([
+            ['etag' => $drawn] + self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true, null, false),
+            ['etag' => $other] + self::savedView($second, 'Second', ['standing' => 'grace'], null, true, null, false),
+        ]));
+        $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', self::VIEWS, 200, self::page([
+            ['etag' => '"r0000000000000000000000000000beef"'] + self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true, null, false),
+            ['etag' => $other] + self::savedView($second, 'Second', ['standing' => 'grace'], null, true, null, false),
+        ]));
+        $viewTag = static fn (string $html, string $id): string => preg_match('#data-testid="view-'.$id.'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = (string) $this->get('/admin/people')->assertOk()->getContent();
+        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => $drawn, ListViewForms::VIEW_FIELD => self::MINE, 'shared' => '1', 'from' => '/admin/people'])->assertRedirect(self::LIST);
+        $again = (string) $this->get('/admin/people')->assertOk()->getContent();
+
+        $this->assertSame([$drawn, $other], [$viewTag($first, self::MINE), $viewTag($first, $second)]);
+        $this->assertSame($drawn, $this->api->callsTo('PATCH', self::VIEWS.'/'.self::MINE)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $again);
+        $this->assertSame([$drawn, $other], [$viewTag($again, self::MINE), $viewTag($again, $second)], 'The refused view keeps the tag it sent; the other carries its own.');
     }
 
     public function test_a_refused_share_is_drawn_as_the_pages_notice_so_a_press_in_place_says_it(): void
@@ -242,7 +275,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->listed([self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true, null, false)]);
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 404, self::refusal('notFound', 'There is no such view.'));
 
-        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['shared' => '1', 'from' => '/admin/people'])->assertRedirect(self::LIST);
+        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => self::TAG, 'shared' => '1', 'from' => '/admin/people'])->assertRedirect(self::LIST);
         $html = (string) $this->get('/admin/people')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="refusal" data-code="notFound" data-mh-notice\s*>#', $html, 'The refusal is marked a notice, which the parts\' script says.');
@@ -254,7 +287,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->holding(...self::KEEPS_VIEWS);
         $this->api->answer('DELETE', self::VIEWS.'/'.self::MINE, 204);
 
-        $this->delete('/admin/listViews/'.self::MINE, ['from' => '/admin/people?standing=lapsed'])
+        $this->delete('/admin/listViews/'.self::MINE, ['etag' => self::TAG, 'from' => '/admin/people?standing=lapsed'])
             ->assertRedirect(self::LIST.'?standing=lapsed')->assertSessionHas(AdminFeedback::DONE, 'The view was deleted.');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::VIEWS.'/'.self::MINE));
@@ -264,7 +297,7 @@ final class PeopleListViewsTest extends AdminTestCase
     {
         $this->holding(...self::KEEPS_VIEWS);
 
-        $this->delete('/admin/listViews/'.self::MINE, ['from' => '/admin/disputes?state=open'])->assertNotFound();
+        $this->delete('/admin/listViews/'.self::MINE, ['etag' => self::TAG, 'from' => '/admin/disputes?state=open'])->assertNotFound();
 
         $this->assertSame([], $this->api->callsTo('DELETE', self::VIEWS.'/'.self::MINE));
     }

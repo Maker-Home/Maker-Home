@@ -31,7 +31,10 @@
                     </div>
                     @if ($need->withdraw !== null)
                         <x-confirm-action :id="'withdrawOffer'.$index" testid="withdrawOffer" label="Withdraw" title="Withdraw your offer?" confirm="Withdraw" method="delete"
-                                          :action="$need->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD" />
+                                          :action="$need->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD"
+                                          :etag="old(\App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::OFFER) === $need->offerId ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::FORM, $need->etag) : $need->etag">
+                            <x-slot:fields><input type="hidden" name="{{ \App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::OFFER }}" value="{{ $need->offerId }}"></x-slot:fields>
+                        </x-confirm-action>
                     @elseif ($need->offer !== null)
                         <a class="btn btn-sm btn-outline-primary" href="{{ $need->offer }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}" data-testid="offerToTeach">Offer to teach</a>
                     @endif

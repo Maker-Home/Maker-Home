@@ -32,7 +32,8 @@
         </section>
     @else
         <x-modal-page :title="$title" id="answerQuestion" testid="answerQuestionForm" save="Send" method="put" :back="$back"
-                      :action="route('admin.instructorPay.answer', ['eventId' => $line->event->id, 'instructorEarningId' => $line->id])" :refusal="$faults->refusalFor($form)">
+                      :action="route('admin.instructorPay.answer', ['eventId' => $line->event->id, 'instructorEarningId' => $line->id])" :refusal="$faults->refusalFor($form)"
+                      :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $line->etag)">
             <x-slot:line>The instructor reads the answer with the line on their page of pay.</x-slot:line>
             @if ($cursor !== null)
                 <input type="hidden" name="cursor" value="{{ $cursor }}">

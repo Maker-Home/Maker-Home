@@ -28,7 +28,7 @@
     </x-slot:scripts>
     <x-modal-page :title="$title" id="sendBlast" testid="sendForm" save="Send now" save-shown-when="when:now" method="put"
                   :back="route('admin.blasts.show', ['blastId' => $blast->id])" :action="route('admin.blasts.order', ['blastId' => $blast->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Blasts\SendBlast::FORM, $blast->etag)">
         <x-slot:line>Nothing is sent until you press Send now or Schedule.</x-slot:line>
         <dl class="row mb-3" data-testid="sendFacts">
             <dt class="col-4">Subject</dt>

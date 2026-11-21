@@ -15,6 +15,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\ReauthenticationFor;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -68,6 +69,11 @@ final readonly class ChangeWebhookSubscription
         $hookNames = FormInput::values($request, 'hooks');
         $carriesPersonalData = FormInput::ticked($request, 'carriesPersonalData');
         $drawn = FormInput::named($request, 'drawn');
+        $etag = RecordTags::sent($request);
+        $typed = ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0', RecordTags::FIELD => $etag ?? ''];
+        if ($etag === null) {
+            return $this->answers->untagged('changeWebhookSubscription', $page, $typed);
+        }
         $body = self::changes(self::drawnOrCurrent($current, $drawn), $address, $hookNames, $carriesPersonalData);
         if ($body === null) {
             $this->feedback->done('Nothing was changed.');
@@ -76,14 +82,14 @@ final readonly class ChangeWebhookSubscription
         }
 
         return self::answer(
-            $this->api->changeWebhookSubscription($webhookSubscriptionId, $body),
+            $this->api->changeWebhookSubscription($webhookSubscriptionId, $body, $etag),
             $webhookSubscriptionId,
             $this->answers,
             $this->feedback,
             $this->views,
             $this->urls,
             new ReauthenticationFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request),
-            ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0'],
+            $typed,
         );
     }
 

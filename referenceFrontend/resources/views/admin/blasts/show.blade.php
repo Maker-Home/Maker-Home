@@ -112,7 +112,7 @@
                             </x-permitted-action>
                             <x-permitted-action :when="$mayWrite" label="Delete" testid="removeBlast">
                                 <x-confirm-action id="removeBlast" testid="removeBlast" label="Delete" :title="'Delete '.$blast->name.'?'" confirm="Delete it" method="delete" page
-                                                  :action="route('admin.blasts.remove', ['blastId' => $blast->id])">
+                                                  :action="route('admin.blasts.remove', ['blastId' => $blast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), RemoveBlast::FORM, $blast->etag)">
                                     <p class="mb-0">It is removed for good. A blast with a test on record is kept.</p>
                                 </x-confirm-action>
                             </x-permitted-action>
@@ -127,12 +127,12 @@
                         <x-permitted-action :when="$maySend" label="Cancel send" testid="cancelSend">
                             @if ($status === BlastStatus::Scheduled)
                                 <x-confirm-action id="cancelSend" testid="cancelSend" label="Cancel send" title="Cancel this send?" confirm="Cancel send" keep-label="Keep it" method="delete"
-                                                  :target="\App\Http\Controllers\Admin\Blasts\ShowBlast::SEND" :action="route('admin.blasts.cancel', ['blastId' => $blast->id])">
+                                                  :target="\App\Http\Controllers\Admin\Blasts\ShowBlast::SEND" :action="route('admin.blasts.cancel', ['blastId' => $blast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelBlastSend::FORM, $blast->etag)">
                                     <p class="mb-0">The blast goes back to a draft.</p>
                                 </x-confirm-action>
                             @else
                                 <x-confirm-action id="cancelSend" testid="cancelSend" label="Cancel send" title="Stop this send?" confirm="Stop the send" keep-label="Keep sending" method="delete"
-                                                  :target="\App\Http\Controllers\Admin\Blasts\ShowBlast::SEND" :action="route('admin.blasts.cancel', ['blastId' => $blast->id])">
+                                                  :target="\App\Http\Controllers\Admin\Blasts\ShowBlast::SEND" :action="route('admin.blasts.cancel', ['blastId' => $blast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelBlastSend::FORM, $blast->etag)">
                                     <p class="mb-0">Those not yet sent to are not sent to.</p>
                                 </x-confirm-action>
                             @endif

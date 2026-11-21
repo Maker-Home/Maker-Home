@@ -15,6 +15,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SharedPlaceInput;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -101,15 +102,20 @@ final readonly class ChangeQueue
         if ($change->toArray() === []) {
             return $this->outcome->done($request, $doneTo, 'Nothing was changed.');
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeQueue', self::FORM, $backTo);
+        }
         if ($change->roleIds === [] && ! $request->boolean(self::CONFIRMED)) {
             return new Response($this->views->make('admin.queues.confirmNoRole', [
                 'queue' => $queue,
                 'mode' => $mode,
                 'places' => array_values($rows),
-                'sent' => self::hidden($request->except(['_token', self::CONFIRMED])),
+                'sent' => self::hidden($request->except(['_token', self::CONFIRMED, RecordTags::FIELD])),
+                'etag' => $etag,
             ])->render());
         }
-        $changed = $this->api->changeQueue($queue, $change);
+        $changed = $this->api->changeQueue($queue, $change, $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, self::onFormRows($changed, array_keys($rows)), 'changeQueue', self::FORM, $backTo);
         }

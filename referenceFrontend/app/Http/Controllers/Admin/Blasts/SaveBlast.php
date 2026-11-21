@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Notifications\ChangeNotification;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,16 +42,22 @@ final readonly class SaveBlast
     /**
      * Send it.
      *
-     * @param  Request  $request  The form ({@see BlastInput}), with a new one's `idempotencyKey`.
+     * @param  Request  $request  The form ({@see BlastInput}), with a new one's `idempotencyKey` or a draft's tag it was drawn with.
      * @param  ?string  $blastId  The blast changed, from the path; null for a new one.
      */
     public function __invoke(Request $request, ?string $blastId = null): RedirectResponse
     {
         $input = BlastInput::fromRequest($request);
         $backTo = $blastId === null ? $this->urls->route('admin.blasts.create') : $this->urls->route('admin.blasts.edit', ['blastId' => $blastId]);
-        $saved = $blastId === null
-            ? $this->api->createBlast($input->toCreate(), FormInput::text($request, IdempotencyKeys::FIELD))
-            : $this->api->changeBlast($blastId, $input->toChange());
+        if ($blastId === null) {
+            $saved = $this->api->createBlast($input->toCreate(), FormInput::text($request, IdempotencyKeys::FIELD));
+        } else {
+            $etag = RecordTags::sent($request);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, 'changeBlast', self::FORM, $backTo);
+            }
+            $saved = $this->api->changeBlast($blastId, $input->toChange(), $etag);
+        }
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->placeRows()), $blastId === null ? 'createBlast' : 'changeBlast', self::FORM, $backTo);
         }

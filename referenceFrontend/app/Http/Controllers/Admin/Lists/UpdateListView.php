@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -48,10 +49,14 @@ final readonly class UpdateListView
         if ($list === null) {
             return $this->forms->noList('Save view');
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));
+        }
         $changed = $this->api->changeSavedView($savedViewId, new ChangeSavedViewRequest(
             sort: $list->query->get(ListDeclaration::SORT),
             parameters: $list->list->reportParameters($list->query, $this->time->zone()),
-        ));
+        ), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));
         }

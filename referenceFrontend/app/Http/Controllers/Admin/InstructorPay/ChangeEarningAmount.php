@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,11 @@ final readonly class ChangeEarningAmount
         if ($amount === null || $reason === '') {
             return $this->forms->notSent($request, ShowChangeEarningAmount::FORM, $backTo, $faults);
         }
-        $corrected = $this->api->correctInstructorEarning($instructorEarningId, new CorrectInstructorEarningRequest(new CorrectInstructorEarningRequestAmount($amount, $currency), $reason), MoneyForms::key($request));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'correctInstructorEarning', ShowChangeEarningAmount::FORM, $backTo);
+        }
+        $corrected = $this->api->correctInstructorEarning($instructorEarningId, new CorrectInstructorEarningRequest(new CorrectInstructorEarningRequestAmount($amount, $currency), $reason), MoneyForms::key($request), $etag);
         if ($corrected instanceof Refusal) {
             return $this->outcome->refused($request, $corrected, 'correctInstructorEarning', ShowChangeEarningAmount::FORM, $backTo, ['instructorEarningId' => $instructorEarningId]);
         }

@@ -25,6 +25,9 @@ final readonly class ListViewForms
     /** The name on the list's page of the forms of Save view, Share, Unshare and Delete, whose refusal it shows. */
     public const string FORM = 'listView';
 
+    /** The field of Save view, Share, Unshare and Delete that names their view, so that after a refusal only that view's forms carry the tag that was sent. */
+    public const string VIEW_FIELD = 'savedViewId';
+
     /** What a person reads where the address names no list of this site that keeps views. */
     private const string NO_LIST = 'This list was not found.';
 

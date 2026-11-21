@@ -74,7 +74,9 @@
                         </td>
                         <td>
                             <x-confirm-action :id="'removeSchedule'.$loop->index" testid="removeSchedule" label="Delete" title="Delete this schedule?" confirm="Delete it" method="delete" small target="schedulesList"
-                                              :action="route('admin.reports.schedules.remove', ['reportScheduleId' => $schedule->id])">
+                                              :action="route('admin.reports.schedules.remove', ['reportScheduleId' => $schedule->id])"
+                                              :etag="old(\App\Http\Controllers\Admin\Reports\RemoveReportSchedule::SCHEDULE) === $schedule->id ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM, $schedule->etag) : $schedule->etag">
+                                <x-slot:fields><input type="hidden" name="{{ \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::SCHEDULE }}" value="{{ $schedule->id }}"></x-slot:fields>
                                 <p class="mb-0">{{ $reportName($schedule->reportKey) }} stops being sent. Nothing more is sent to {{ $sentTo($schedule) }}.</p>
                             </x-confirm-action>
                         </td>

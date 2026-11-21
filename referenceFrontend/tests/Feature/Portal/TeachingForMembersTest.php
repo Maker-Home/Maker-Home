@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowTeaching;
+use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
@@ -25,6 +26,9 @@ use Tests\Support\CalendarAnswers as C;
  */
 final class TeachingForMembersTest extends PortalTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The listing of courses. */
     private const string COURSES = '/api/v1/courses';
 
@@ -205,12 +209,33 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowTeaching::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
 
         $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
-        $this->delete('/portal/teaching/applications/'.A::id('mine'))->assertStatus(303)->assertRedirect(url('/portal/teaching'));
+        $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine')));
         $this->api->forgetAnswers();
         $this->signIn();
         $this->scriptPage([]);
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Application withdrawn</div>', false)->assertDontSee('data-testid="instructorApplications"', false);
+    }
+
+    public function test_withdraw_goes_with_the_applications_tag_and_a_change_since_is_drawn_with_the_row_keeping_the_tag_it_sent(): void
+    {
+        $drawn = '"r00000000000000000000000000000001"';
+        $tagOf = static fn (string $card): string => preg_match('#action="http://localhost/portal/teaching/applications/'.A::id('mine').'".*?name="etag" value="([^"]*)"#s', $card, $found) === 1 ? html_entity_decode($found[1]) : '';
+        $this->signIn();
+        $this->scriptPage([], [[...$this->application('mine', 'laser', 'Laser cutting'), 'etag' => $drawn]]);
+        $first = self::cardOf($this->get('/portal/teaching')->assertOk(), 'instructorApplications');
+        $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => $drawn, WithdrawInstructorApplication::APPLICATION => A::id('mine')])->assertRedirect(url('/portal/teaching'));
+        $sent = $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine'))[0]['headers']['If-Match'] ?? null;
+        $this->api->forgetAnswers();
+        $this->signIn();
+        $this->scriptPage([], [[...$this->application('mine', 'laser', 'Laser cutting'), 'etag' => '"r0000000000000000000000000000beef"']]);
+        $page = $this->get('/portal/teaching')->assertOk();
+
+        $this->assertSame($drawn, $tagOf($first));
+        $this->assertSame($drawn, $sent);
+        $page->assertSee('Someone changed this since you opened it. Open it again and make your change there.');
+        $this->assertSame($drawn, $tagOf(self::cardOf($page, 'instructorApplications')), 'The refused row keeps the tag it sent.');
     }
 
     public function test_i_can_teach_that_asks_what_you_know_and_sends_it_with_the_key_working_with_script_off(): void

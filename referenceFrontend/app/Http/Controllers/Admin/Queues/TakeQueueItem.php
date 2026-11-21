@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Queues;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -39,7 +40,11 @@ final readonly class TakeQueueItem
     {
         $queue = $this->forms->queue($queueKey);
         $backTo = $this->forms->backTo($request, $queue);
-        $answer = $this->api->takeQueueItem($queue, $queueItemId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'takeQueueItem', QueueItemForm::name('take', $queueItemId), $backTo);
+        }
+        $answer = $this->api->takeQueueItem($queue, $queueItemId, $etag);
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, 'takeQueueItem', QueueItemForm::name('take', $queueItemId), $backTo);
         }

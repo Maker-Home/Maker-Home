@@ -6,7 +6,9 @@
     course's is a box that asks first; each is drawn only where $pay gives its address, and disabled where
     the person may not set the arrangement ($pay['mayChange']). A refusal of Use the
     course's is drawn at the card in the server's words. Every part works with script off. Each page that
-    draws the card draws it inside its part #instructorPay, which Edit's save and Use the course's redraw.
+    draws the card draws it inside its part #instructorPay, which Edit's save and Use the course's redraw
+    with the page's other parts whose forms carry the course's or the class's version tag
+    (ShowCourse::PAY_SAVED, or ShowEvent::PAY_SAVED; Use the course's is drawn on a class's page alone).
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayCard')
 @php
@@ -19,12 +21,17 @@
             <div class="card-actions btn-list">
                 @if ($pay['edit'] !== null)
                     <x-permitted-action :when="$pay['mayChange']" label="Edit" testid="editInstructorPay" small>
-                        <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-mh-target="instructorPay" data-testid="editInstructorPay">Edit</a>
+                        @if ($pay['ofCourse'])
+                            <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::PAY_SAVED }}" data-testid="editInstructorPay">Edit</a>
+                        @else
+                            <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::PAY_SAVED }}" data-testid="editInstructorPay">Edit</a>
+                        @endif
                     </x-permitted-action>
                 @endif
                 @if ($pay['clear'] !== null)
                     <x-permitted-action :when="$pay['mayChange']" label="Use the course's" testid="useCoursePay" small>
-                        <x-confirm-action id="useCoursePay" testid="useCoursePay" label="Use the course's" small title="Use the course's instructor pay?" confirm="Use the course's" method="delete" :action="$pay['clear']" target="instructorPay">
+                        <x-confirm-action id="useCoursePay" testid="useCoursePay" label="Use the course's" small title="Use the course's instructor pay?" confirm="Use the course's" method="delete" :action="$pay['clear']" :target="\App\Http\Controllers\Admin\Events\ShowEvent::PAY_SAVED"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), InstructorPayCard::CLEAR_FORM, $pay['etag'])">
                             <p class="mb-0">This class's own instructor pay is removed.</p>
                         </x-confirm-action>
                     </x-permitted-action>

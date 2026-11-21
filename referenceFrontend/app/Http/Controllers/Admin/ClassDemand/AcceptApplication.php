@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,7 +53,11 @@ final readonly class AcceptApplication
     public function __invoke(Request $request, string $instructorApplicationId): RedirectResponse
     {
         $backTo = ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.applications'));
-        $accepted = $this->api->acceptInstructorApplication($instructorApplicationId, FormInput::text($request, IdempotencyKeys::FIELD));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'acceptInstructorApplication', self::form($instructorApplicationId), $backTo);
+        }
+        $accepted = $this->api->acceptInstructorApplication($instructorApplicationId, $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($accepted instanceof Refusal) {
             return $this->outcome->refused($request, $accepted, 'acceptInstructorApplication', self::form($instructorApplicationId), $backTo, ['instructorApplicationId' => $instructorApplicationId]);
         }

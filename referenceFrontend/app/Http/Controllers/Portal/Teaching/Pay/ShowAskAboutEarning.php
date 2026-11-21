@@ -10,6 +10,7 @@ use App\ApiClient\InstructorEarning;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -59,10 +60,12 @@ final readonly class ShowAskAboutEarning
     public function __invoke(Request $request, string $instructorEarningId): Response
     {
         $kept = self::keptOf($request);
+        $line = $this->line($instructorEarningId, $kept[ShowPay::CURSOR] ?? null);
 
         return new Response($this->views->make('portal.teaching.pay.ask', [
             'title' => self::TITLE,
-            'line' => $this->line($instructorEarningId, $kept[ShowPay::CURSOR] ?? null),
+            'line' => $line,
+            'etag' => RecordTags::forForm($request, self::FORM, $line?->etag),
             'form' => self::FORM,
             'kept' => $kept,
             'faults' => FormFaults::fromSession($this->session),

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Reports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,9 @@ final readonly class RemoveReportSchedule
 {
     /** The form's name on the list of schedules. */
     public const string FORM = 'removeSchedule';
+
+    /** The field of a row's Delete that names its schedule, so that after a refusal only that row carries the tag that was sent. */
+    public const string SCHEDULE = 'reportScheduleId';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -41,7 +45,11 @@ final readonly class RemoveReportSchedule
     public function __invoke(Request $request, string $reportScheduleId): RedirectResponse
     {
         $list = $this->urls->route('admin.reports.schedules.index');
-        $removed = $this->api->removeReportSchedule($reportScheduleId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'removeReportSchedule', self::FORM, $list);
+        }
+        $removed = $this->api->removeReportSchedule($reportScheduleId, $etag);
         if ($removed instanceof Refusal) {
             return $this->outcome->refused($request, $removed, 'removeReportSchedule', self::FORM, $list);
         }

@@ -163,6 +163,7 @@
                                 @if ($item->takenAt === null)
                                     <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" class="mb-3" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                         @csrf
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Queues\QueueItemForm::name('take', $item->id), $item->etag)" />
                                         @include('admin.queues.backTo')
                                         <button type="submit" class="btn btn-primary">Take it</button>
                                     </form>
@@ -171,11 +172,13 @@
                                     <div class="btn-list mb-3">
                                         <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                             @csrf
+                                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Queues\QueueItemForm::name('take', $item->id), $item->etag)" />
                                             @include('admin.queues.backTo')
                                             <button type="submit" class="btn btn-primary">Keep it</button>
                                         </form>
                                         <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                             @csrf
+                                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Queues\QueueItemForm::name('release', $item->id), $item->etag)" />
                                             @include('admin.queues.backTo')
                                             <button type="submit" class="btn btn-secondary">Let it go</button>
                                         </form>

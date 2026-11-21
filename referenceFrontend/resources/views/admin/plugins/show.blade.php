@@ -41,7 +41,8 @@
                 @if ($settings !== null)
                     @if ($settings->state === PluginState::InUse)
                         <x-permitted-action :when="$mayManage" label="Disable" testid="switchOffForm">
-                            <x-confirm-action id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="$stateRoute" method="put" :target="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE">
+                            <x-confirm-action id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="$stateRoute" method="put" :target="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)">
                                 <x-slot:fields><input type="hidden" name="state" value="{{ PluginState::Off->value }}"></x-slot:fields>
                                 <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
                                 <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
@@ -54,6 +55,7 @@
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="state" value="{{ PluginState::InUse->value }}">
+                                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)" />
                                 <button type="submit" class="btn btn-primary">Enable</button>
                             </form>
                         </x-permitted-action>

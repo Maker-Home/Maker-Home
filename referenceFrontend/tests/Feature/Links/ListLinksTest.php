@@ -24,6 +24,9 @@ use Tests\Support\InPlace;
  */
 final class ListLinksTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     private const string LINK_SECRET = 'aListLinkSecretOfAtLeastOneHundredTwentyEightBits0123';
 
     private const string LINK_TOKEN = 'theListLinksOwnTokenGivenOnce';
@@ -169,7 +172,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->holdToken($this->addressId, 'manageSubscriptions');
         $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
 
-        $this->put('/lists/addresses/'.$this->addressId, ['lists' => [A::id('classes'), 'not an id']])->assertRedirect('/lists/addresses/'.$this->addressId);
+        $this->put('/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'lists' => [A::id('classes'), 'not an id']])->assertRedirect('/lists/addresses/'.$this->addressId);
 
         $this->assertSame(['subscribed' => [A::id('classes')]], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['body']);
     }
@@ -179,7 +182,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->holdToken($this->addressId, 'manageSubscriptions');
         $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
 
-        $this->put('/lists/addresses/'.$this->addressId, ['leaveAll' => '1'])->assertRedirect('/lists/addresses/'.$this->addressId);
+        $this->put('/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'leaveAll' => '1'])->assertRedirect('/lists/addresses/'.$this->addressId);
 
         $this->assertSame(['subscribed' => [], 'unsubscribedFromEveryList' => true], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['body']);
         $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
@@ -192,7 +195,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $page = url('/lists/addresses/'.$this->addressId);
         $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
 
-        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['lists' => [A::id('news'), A::id('classes')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))
+        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'lists' => [A::id('news'), A::id('classes')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/lists/addresses/'.$this->addressId);
         $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
             MailingListsTest::option('news', 'Sample news', true),
@@ -212,7 +215,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->holdToken($this->addressId, 'manageSubscriptions');
         $this->api->answer('PUT', '/api/v1/addressSubscriptions', 503, A::refusal('unavailable', 'Your lists could not be changed. Try again in a minute.'));
 
-        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['leaveAll' => '1'], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, url('/lists/addresses/'.$this->addressId)))
+        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'leaveAll' => '1'], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, url('/lists/addresses/'.$this->addressId)))
             ->assertRedirect('/lists/addresses/'.$this->addressId);
         $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
         $html = (string) $this->get('/lists/addresses/'.$this->addressId, InPlace::read(ShowAddressSubscriptions::PART))->assertOk()->getContent();
@@ -220,9 +223,28 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="addressListsRefused">.*Your lists could not be changed\. Try again in a minute\..*data-testid="addressListsForm"#s', InPlace::part($html, ShowAddressSubscriptions::PART));
     }
 
+    public function test_saving_goes_with_the_tag_the_page_was_drawn_with_and_a_change_since_is_drawn_in_place_keeping_that_tag(): void
+    {
+        $drawn = '"r22344530271854d9e79be55caa618ee1"';
+        $page = url('/lists/addresses/'.$this->addressId);
+        $this->holdToken($this->addressId, 'manageSubscriptions');
+        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::addressLists());
+
+        $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowAddressSubscriptions::PART);
+        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => $drawn, 'lists' => [A::id('news')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))->assertRedirect('/lists/addresses/'.$this->addressId);
+        $card = InPlace::part((string) $this->get($page, InPlace::read(ShowAddressSubscriptions::PART))->assertOk()->getContent(), ShowAddressSubscriptions::PART);
+
+        $this->assertSame(2, substr_count($first, '<input type="hidden" name="etag" value="'.e($drawn).'">'), 'Both presses carry the tag the page was drawn with.');
+        $this->assertSame($drawn, $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $card);
+        $this->assertSame(2, substr_count($card, '<input type="hidden" name="etag" value="'.e($drawn).'">'), 'After the refusal both keep the tag that was sent.');
+    }
+
     public function test_a_press_with_no_token_sends_nothing(): void
     {
-        $this->put('/lists/addresses/'.$this->addressId, ['leaveAll' => '1'])->assertRedirect('/lists/addresses/'.$this->addressId);
+        $this->put('/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'leaveAll' => '1'])->assertRedirect('/lists/addresses/'.$this->addressId);
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions'));

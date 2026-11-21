@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,11 @@ final readonly class AnswerQuestion
         if ($note === '') {
             return $this->forms->notSent($request, ShowAnswerQuestion::FORM, $backTo, ['note' => 'Write the answer.']);
         }
-        $answered = $this->api->answerInstructorEarningQuestion($instructorEarningId, new AnswerInstructorEarningQuestionRequest($note));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'answerInstructorEarningQuestion', ShowAnswerQuestion::FORM, $backTo);
+        }
+        $answered = $this->api->answerInstructorEarningQuestion($instructorEarningId, new AnswerInstructorEarningQuestionRequest($note), $etag);
         if ($answered instanceof Refusal) {
             return $this->outcome->refused($request, $answered, 'answerInstructorEarningQuestion', ShowAnswerQuestion::FORM, $backTo);
         }

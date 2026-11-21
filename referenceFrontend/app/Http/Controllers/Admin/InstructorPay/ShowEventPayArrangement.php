@@ -66,6 +66,7 @@ final readonly class ShowEventPayArrangement
             'currency' => $this->organization->organization()->currency ?? 'USD',
             'drawn' => PayArrangementInput::drawn($arrangement),
             'shares' => count($shares) > 1 ? $shares : [],
+            'etag' => $managed->etag,
         ])->render());
     }
 }

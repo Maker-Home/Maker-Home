@@ -9,6 +9,7 @@ use App\ApiClient\ChangeSavedViewRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,13 +45,18 @@ final readonly class ChangeSavedView
     public function __invoke(Request $request, string $reportKey, string $savedViewId): RedirectResponse
     {
         $choices = ReportChoices::ofViewForm($request);
+        $backTo = $this->urls->route('admin.reports.views.edit', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId, ...$choices->query()]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeSavedView', self::FORM, $backTo);
+        }
         $changed = $this->api->changeSavedView($savedViewId, new ChangeSavedViewRequest(
             name: FormInput::text($request, 'name'),
             groupBy: $choices->groupBy === '' ? null : $choices->groupBy,
             parameters: $choices->given(),
-        ));
+        ), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeSavedView', self::FORM, $this->urls->route('admin.reports.views.edit', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId, ...$choices->query()]));
+            return $this->outcome->refused($request, $changed, 'changeSavedView', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId]), 'The view was updated.');

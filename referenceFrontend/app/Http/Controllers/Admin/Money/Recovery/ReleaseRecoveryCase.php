@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Recovery;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,11 @@ final readonly class ReleaseRecoveryCase
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]);
-        $released = $this->api->releaseRecoveryCase($recoveryCaseId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'releaseRecoveryCase', ShowRecoveryCase::RELEASE_FORM, $backTo);
+        }
+        $released = $this->api->releaseRecoveryCase($recoveryCaseId, $etag);
         if ($released instanceof Refusal) {
             return $this->outcome->refused($request, $released, 'releaseRecoveryCase', ShowRecoveryCase::RELEASE_FORM, $backTo);
         }

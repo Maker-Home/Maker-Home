@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,11 @@ final readonly class CloseRecoveryCase
         if ($reason === '') {
             return $this->forms->notSent($request, ShowCloseRecoveryCase::FORM, $backTo, ['reason' => 'Say why the case is closed.']);
         }
-        $closed = $this->api->closeRecoveryCase($recoveryCaseId, new CloseRecoveryCaseRequest($reason));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'closeRecoveryCase', ShowCloseRecoveryCase::FORM, $backTo);
+        }
+        $closed = $this->api->closeRecoveryCase($recoveryCaseId, new CloseRecoveryCaseRequest($reason), $etag);
         if ($closed instanceof Refusal) {
             return $this->outcome->refused($request, $closed, 'closeRecoveryCase', ShowCloseRecoveryCase::FORM, $backTo);
         }

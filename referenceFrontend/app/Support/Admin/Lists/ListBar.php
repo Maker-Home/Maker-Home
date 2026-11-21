@@ -57,6 +57,7 @@ final readonly class ListBar
      * @param  array<string, string>  $from  What a row's link to a record adds to its query: the list's address, where it may be carried.
      * @param  string  $address  The list's address as it stands, its path and query without the page, which the forms of its views carry.
      * @param  list<BarSetElsewhere>  $setElsewhere  The filters another page set, which the form carries in hidden fields and the page says in a line.
+     * @param  string  $saveViewEtag  The open view's version tag, which Save view sends back, while it is the person's own; empty otherwise.
      */
     public function __construct(
         public string $action,
@@ -76,5 +77,6 @@ final readonly class ListBar
         public array $from,
         public string $address,
         public array $setElsewhere = [],
+        public string $saveViewEtag = '',
     ) {}
 }

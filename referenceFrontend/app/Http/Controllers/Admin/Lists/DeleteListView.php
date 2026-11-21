@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Lists;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -43,7 +44,11 @@ final readonly class DeleteListView
         if ($list === null) {
             return $this->forms->noList('Delete view');
         }
-        $removed = $this->api->removeSavedView($savedViewId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'removeSavedView', ListViewForms::FORM, $this->forms->back($list));
+        }
+        $removed = $this->api->removeSavedView($savedViewId, $etag);
         if ($removed instanceof Refusal) {
             return $this->outcome->refused($request, $removed, 'removeSavedView', ListViewForms::FORM, $this->forms->back($list));
         }

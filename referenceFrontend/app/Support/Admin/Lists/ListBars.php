@@ -204,6 +204,7 @@ final readonly class ListBars
                 $mine ? null : $one->madeBy?->name,
                 $mine ? $this->urls->route('admin.listViews.share', $at) : null,
                 $mine ? $this->urls->route('admin.listViews.remove', $at) : null,
+                $one->etag,
             );
         }
         $search = $list->search;
@@ -232,6 +233,7 @@ final readonly class ListBars
             strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [],
             $here,
             $elsewhere,
+            $openOwn->etag ?? '',
         );
     }
 

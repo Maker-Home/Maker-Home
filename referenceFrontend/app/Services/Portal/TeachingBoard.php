@@ -161,6 +161,8 @@ final readonly class TeachingBoard
             $application->note,
             $application->createdAt->setTimezone($zone)->format(CourseCard::DAY),
             $this->urls->route('portal.teaching.applications.withdraw', ['instructorApplicationId' => $application->id]),
+            $application->id,
+            $application->etag,
         ), array_filter($applications->items, static fn (InstructorApplication $application): bool => $application->status === InstructorApplicationStatus::Open)));
     }
 
@@ -226,6 +228,8 @@ final readonly class TeachingBoard
             $line,
             $offer === null ? $this->urls->route('portal.teaching.offers.new', $for) : null,
             $offer === null ? null : $this->urls->route('portal.teaching.offers.withdraw', ['teachingOfferId' => $offer->id]),
+            $offer->id ?? '',
+            $offer->etag ?? '',
         );
     }
 

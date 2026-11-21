@@ -17,6 +17,9 @@ use Tests\Support\Admin\MoneyAnswers as M;
  */
 final class RecoveryScreensTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** Everything an admin who follows failed payments does. */
     private const array FOLLOWS = ['money.recovery.view', 'money.recovery.work', 'money.account.view', 'members.person.view', 'money.billing.view'];
 
@@ -102,11 +105,11 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSee('Close the case of Sample Payer')->assertSee('The $50.00 it owes stays owed, and no money moves.');
 
-        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['reason' => '  ']),
+        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => '  ']),
             '/admin/recoveryCases/'.A::id('case').'/close', 'Nothing was sent. Correct the fields marked.', 'closeRecoveryCase-reason');
         $this->assertCount(0, $this->api->callsTo('PUT', $path));
 
-        $this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['reason' => 'Moved away; agreed with the treasurer.'])
+        $this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Moved away; agreed with the treasurer.'])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertSame(['reason' => 'Moved away; agreed with the treasurer.'], $this->api->callsTo('PUT', $path)[0]['body']);
         $this->assertSame('The case is closed. No more messages or retries follow, and what it owes stays owed.', session('admin.done'));
@@ -118,7 +121,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/recoveryCases/'.A::id('case').'/closure', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
-        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['reason' => 'Paid in cash.']),
+        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Paid in cash.']),
             '/admin/recoveryCases/'.A::id('case').'/close', 'This case is recovered, so it is not closed.');
     }
 

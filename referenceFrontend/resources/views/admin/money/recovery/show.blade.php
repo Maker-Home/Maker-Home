@@ -65,7 +65,8 @@
                         <x-permitted-action :when="$mayWork" label="Release" testid="releaseHold">
                             <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
                                               title="Release the hold?" confirm="Release the hold"
-                                              :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
+                                              :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::RELEASE_FORM, $case->etag)">
                                 <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
                             </x-confirm-action>
                         </x-permitted-action>

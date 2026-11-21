@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\BlastStatus;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,13 +39,17 @@ final readonly class CancelBlastSend
     /**
      * Cancel it.
      *
-     * @param  Request  $request  The box's form.
+     * @param  Request  $request  The box's form, with the tag it was drawn with.
      * @param  string  $blastId  The blast's id, from the path.
      */
     public function __invoke(Request $request, string $blastId): RedirectResponse
     {
         $page = $this->urls->route('admin.blasts.show', ['blastId' => $blastId]);
-        $canceled = $this->api->cancelBlastSend($blastId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelBlastSend', self::FORM, $page);
+        }
+        $canceled = $this->api->cancelBlastSend($blastId, $etag);
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelBlastSend', self::FORM, $page);
         }

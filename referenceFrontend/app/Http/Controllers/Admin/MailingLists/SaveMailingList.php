@@ -11,6 +11,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -86,7 +87,11 @@ final readonly class SaveMailingList
         if ($list instanceof Refusal) {
             return $this->outcome->refused($request, $list, 'readMailingList', self::FORM, $backTo);
         }
-        $changed = $this->api->changeMailingList($mailingListId, MailingListInput::toChange($request, $list));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeMailingList', self::FORM, $backTo);
+        }
+        $changed = $this->api->changeMailingList($mailingListId, MailingListInput::toChange($request, $list), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeMailingList', self::FORM, $backTo);
         }

@@ -26,6 +26,9 @@ use Tests\Support\InPlace;
  */
 final class ClassDemandScreensTest extends EventsScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** A request for the course. */
     private const string REQUEST = 'RequestRequestRequest01';
 
@@ -411,7 +414,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 200, self::application(['status' => 'accepted', 'endedAt' => self::at('now')]));
 
-        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('e', 32)])
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
 
         $call = $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance')[0];
@@ -421,12 +424,33 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/classDemand/applications')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Sample Applicant is an instructor of Sample course.');
     }
 
+    public function test_accept_goes_with_the_applications_tag_and_a_change_since_is_drawn_with_the_row_keeping_the_tag_it_sent(): void
+    {
+        $this->holding(...self::EVERY);
+        $drawn = '"r3410f8af538b913e14668a4ba7c3b873"';
+        $tab = 'http://localhost/admin/classDemand/applications';
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 412, self::refused('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application(['etag' => '"r0000000000000000000000000000beef"'])]));
+        $accept = '#action="[^"]*/admin/classDemand/applications/'.self::APPLICATION.'/acceptance".*?name="etag" value="([^"]*)"#s';
+
+        preg_match($accept, (string) $this->get($tab)->assertOk()->getContent(), $first);
+        $this->from($tab)->post($tab.'/'.self::APPLICATION.'/acceptance', ['etag' => $drawn, 'idempotencyKey' => str_repeat('f', 32)])->assertRedirect($tab);
+        $again = (string) $this->get($tab)->assertOk()->getContent();
+        preg_match($accept, $again, $kept);
+
+        $this->assertSame($drawn, html_entity_decode($first[1] ?? ''));
+        $this->assertSame($drawn, $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $again);
+        $this->assertSame($drawn, html_entity_decode($kept[1] ?? ''), 'The refused row keeps the tag it sent.');
+    }
+
     public function test_a_refused_accept_of_an_application_is_shown_at_the_top_of_its_tab(): void
     {
         $this->holding(...self::EVERY);
         $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 409, self::refused('applicationEnded', 'This application was already answered.'));
 
-        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('f', 32)])
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('f', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
 
@@ -439,7 +463,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $words = 'You can\'t accept your own application: the course\'s instructor certification carries permissions. Another person who may grant it can.';
         $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 422, self::refused('ownRecord', $words));
 
-        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('h', 32)])
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
 
@@ -452,10 +476,10 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline', 200, self::application(['status' => 'declined', 'endedAt' => self::at('now')]));
 
-        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/decline', ['idempotencyKey' => str_repeat('g', 32), 'reason' => ''])
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('g', 32), 'reason' => ''])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline'));
-        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/decline', ['idempotencyKey' => str_repeat('g', 32), 'reason' => 'We need a second year of practice.'])
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('g', 32), 'reason' => 'We need a second year of practice.'])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
 
         $call = $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline')[0];
@@ -593,7 +617,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/acceptance', 200, ['etag' => '"r3442c5e84bf2a233de448acc3ba1263f"', ...self::classOffer(), 'status' => 'accepted']);
 
-        $this->from('/admin/classDemand/offers')->post('/admin/classDemand/offers/'.self::CLASS_OFFER.'/acceptance', ['idempotencyKey' => str_repeat('a', 32)])
+        $this->from('/admin/classDemand/offers')->post('/admin/classDemand/offers/'.self::CLASS_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/offers');
 
         $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/acceptance')[0];
@@ -616,7 +640,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Accept the offer', 'Sample course, Sample Teacher', 'Start', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Another start', 'End', 'Left empty, 2 hours after the start.', 'Area', 'Not yet', 'Area one', 'Accept']);
         $chosen = (new \DateTimeImmutable(self::at('+17 days')))->format(\DateTimeInterface::ATOM);
 
-        $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['idempotencyKey' => str_repeat('b', 32), 'start' => $chosen, 'endsAt' => '', 'areaId' => self::AREA])
+        $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('b', 32), 'start' => $chosen, 'endsAt' => '', 'areaId' => self::AREA])
             ->assertRedirect('http://localhost/admin/events/'.self::MADE);
 
         $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/acceptance')[0];
@@ -633,7 +657,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', $acceptance, 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'event' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample course', 'startsAt' => self::at('+20 days')]]);
         $form = '/admin/classDemand/offers/'.self::COURSE_OFFER.'/accept';
         $typed = self::typed(self::at('+20 days'));
-        $sent = ['idempotencyKey' => str_repeat('c', 32), 'start' => 'typed', 'startsAt' => $typed, 'endsAt' => self::typed(self::at('+20 days +3 hours')), 'areaId' => self::AREA];
+        $sent = ['etag' => self::TAG, 'idempotencyKey' => str_repeat('c', 32), 'start' => 'typed', 'startsAt' => $typed, 'endsAt' => self::typed(self::at('+20 days +3 hours')), 'areaId' => self::AREA];
 
         $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', $sent)->assertRedirect('http://localhost'.$form);
         $this->scriptChoices();
@@ -642,7 +666,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $page->assertSee('data-testid="doubleBooking"', false)->assertSeeText($clash)->assertSee('data-testid="acceptAnyway">Accept anyway</button>', false);
         $page->assertSee('value="'.$typed.'"', false);
-        $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', [...$sent, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::MADE);
+        $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, ...$sent, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::MADE);
         $utc = static fn (string $typed): string => (new \DateTimeImmutable($typed, new \DateTimeZone(self::ZONE)))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         $this->assertSame(['startsAt' => $utc($typed), 'endsAt' => $utc($sent['endsAt']), 'areaId' => self::AREA, 'allowDoubleBooking' => true], $this->api->callsTo('POST', $acceptance)[1]['body']);
     }
@@ -652,7 +676,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
 
-        $this->from('/admin/classDemand/offers')->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'The lab is closed then.'])
+        $this->from('/admin/classDemand/offers')->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The lab is closed then.'])
             ->assertRedirect('http://localhost/admin/classDemand/offers');
 
         $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline')[0];
@@ -665,7 +689,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $offers = 'http://localhost/admin/classDemand/offers';
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
-        $this->call('POST', $offers.'/'.self::COURSE_OFFER.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $offers))
+        $this->call('POST', $offers.'/'.self::COURSE_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $offers))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $offers);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
         $html = (string) $this->get($offers, InPlace::read('offersList'))->assertOk()->getContent();
@@ -679,7 +703,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $applications = 'http://localhost/admin/classDemand/applications';
         $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 409, self::refused('applicationEnded', 'This application was already answered.'));
-        $this->call('POST', $applications.'/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::pressed('applicationsList', $applications))
+        $this->call('POST', $applications.'/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::pressed('applicationsList', $applications))
             ->assertRedirect($applications);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
         $list = InPlace::part((string) $this->get($applications, InPlace::read('applicationsList'))->assertOk()->getContent(), 'applicationsList');
@@ -694,7 +718,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $narrowed = 'http://localhost/admin/classDemand/offers?courseId='.A::id('course').'&cursor=next';
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
 
-        $this->call('POST', 'http://localhost/admin/classDemand/offers/'.self::COURSE_OFFER.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $narrowed))
+        $this->call('POST', 'http://localhost/admin/classDemand/offers/'.self::COURSE_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $narrowed))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/classDemand/offers?'.http_build_query(['courseId' => A::id('course'), 'cursor' => 'next']));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline'));
     }

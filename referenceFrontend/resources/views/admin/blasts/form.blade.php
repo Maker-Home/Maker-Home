@@ -50,7 +50,7 @@
     <x-modal-page :title="$title" id="blastForm" testid="blastForm" save="Save" :method="$blast === null ? 'post' : 'patch'"
                   :back="$blast === null ? route('admin.blasts.index') : route('admin.blasts.show', ['blastId' => $blast->id])"
                   :action="$blast === null ? route('admin.blasts.store') : route('admin.blasts.change', ['blastId' => $blast->id])"
-                  :refusal="$refusal">
+                  :refusal="$refusal" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Blasts\SaveBlast::FORM, $blast?->etag)">
         <x-slot:line>It is kept as a draft. Nothing is sent until you press Send on its page.</x-slot:line>
         @if ($idempotencyKey !== null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

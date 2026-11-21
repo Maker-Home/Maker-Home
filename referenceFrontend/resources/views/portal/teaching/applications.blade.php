@@ -18,7 +18,10 @@
                     <td>{{ $application->applied }}</td>
                     <td>
                         <x-confirm-action :id="'withdrawApplication'.$loop->index" testid="withdrawApplication" label="Withdraw" title="Withdraw your application?" confirm="Withdraw" method="delete"
-                                          :action="$application->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD" />
+                                          :action="$application->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD"
+                                          :etag="old(\App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication::APPLICATION) === $application->id ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication::FORM, $application->etag) : $application->etag">
+                            <x-slot:fields><input type="hidden" name="{{ \App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication::APPLICATION }}" value="{{ $application->id }}"></x-slot:fields>
+                        </x-confirm-action>
                     </td>
                 </tr>
             @endforeach

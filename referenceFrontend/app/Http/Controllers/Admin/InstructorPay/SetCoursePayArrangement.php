@@ -11,6 +11,7 @@ use App\ApiClient\SetCoursePayArrangementRequest;
 use App\ApiClient\SetCoursePayArrangementRequestAmount;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,10 @@ final readonly class SetCoursePayArrangement
         if ($input->type === null || $input->faults !== []) {
             return $this->fields->notSent($request, PayArrangementInput::FORM, $backTo, $input->faults);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setCoursePayArrangement', PayArrangementInput::FORM, $backTo);
+        }
         $set = $this->api->setCoursePayArrangement($courseId, new SetCoursePayArrangementRequest(
             $input->type,
             $input->amount === null ? Omitted::Field : new SetCoursePayArrangementRequestAmount($input->amount, $input->currency),
@@ -56,7 +61,7 @@ final readonly class SetCoursePayArrangement
             $input->hours ?? Omitted::Field,
             $input->percent ?? Omitted::Field,
             $input->materialsFeeCounts ?? Omitted::Field,
-        ));
+        ), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setCoursePayArrangement', PayArrangementInput::FORM, $backTo);
         }

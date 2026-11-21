@@ -59,7 +59,8 @@
                 @if ($view !== null)
                     <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Update view</a>
                     <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete" page
-                                      :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])">
+                                      :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Reports\RemoveSavedView::FORM, $view->etag)">
                         <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
                     </x-confirm-action>
                 @endif

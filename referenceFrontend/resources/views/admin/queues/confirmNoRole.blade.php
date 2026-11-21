@@ -2,7 +2,8 @@
     The "are you sure" of queue settings that give it to no role (App\Http\Controllers\Admin\Queues\ChangeQueue,
     QUE-3, D155): it names the queue and says nobody will then see its items, since its work comes by a
     queue's role alone. $queue is the queue; $mode and $places the posting that is sent with it; $sent
-    the form as it was sent, as hidden fields that send it again with the confirm. It is a form's own
+    the form as it was sent, as hidden fields that send it again with the confirm, and $etag the version
+    tag it was sent with (App\Support\Admin\RecordTags). It is a form's own
     page (<x-modal-page>), so a form sent from the modal of the queue's settings is answered with it in
     the same modal, and with script off it is a page of its own.
 --}}
@@ -11,7 +12,7 @@
 <x-layouts.admin :title="'Leave '.Words::of($queue).' with no role?'" width="reading">
     <x-modal-page :title="'Leave '.Words::of($queue).' with no role?'" id="confirmNoRole" testid="confirmNoRole" save="Save with no role"
                   :back="route('admin.queues.settings', ['queueKey' => $queue->value])"
-                  :action="route('admin.queues.change', ['queueKey' => $queue->value])">
+                  :action="route('admin.queues.change', ['queueKey' => $queue->value])" :etag="$etag">
         @foreach ($sent as $field)
             <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
         @endforeach

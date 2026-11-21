@@ -55,7 +55,9 @@
     to the history. The form says the address the list stands at (data-mh-address, the bar's `address`), so
     the address added is the one the list itself writes, with no empty field. Where the list has Export,
     they redraw it too (`listExport`), so it exports what the list shows. Share, Unshare and the
-    delete of a view redraw the bar alone. Save view and Save as new view are pages of their own, as is
+    delete of a view redraw the bar alone. Save view, Share, Unshare and Delete each send back the view's
+    version tag as the list of views read it, and name their view, so that after a refusal only that
+    view's forms carry the tag that was sent (App\Support\Admin\RecordTags). Save view and Save as new view are pages of their own, as is
     Export (<x-admin.list-export>). With script off the bar is the plain GET form it always was.
 --}}
 @props(['bar', 'label', 'target' => \App\Support\Admin\Lists\ListBar::TARGET])
@@ -65,6 +67,8 @@
     $form = 'listBarForm';
     $applies = $target === \App\Support\Admin\Lists\ListBar::TARGET && $bar->export !== null ? $target.' '.\App\Support\Admin\Lists\ListBar::EXPORT : $target;
     $builtIn = 'Built-in view. It comes with the system and can\'t be changed or deleted. To make your own, open it and save it as a new view.';
+    $refusedView = old(\App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD);
+    $viewTag = static fn (string $id, string $etag): string => $refusedView === $id ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, $etag) : $etag;
 @endphp
 <div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" id="{{ \App\Support\Admin\Lists\ListBar::PART }}" data-mh-part data-mh-list-bar>
     <div class="mh-bar__row">
@@ -96,10 +100,12 @@
                                             @method('PATCH')
                                             <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ShareListView::SHARED }}" value="{{ $view->shared ? '0' : '1' }}">
                                             <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                                            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}">
+                                            <x-record-tag :etag="$viewTag($view->id, $view->etag)" />
                                             <button type="submit" class="btn btn-link btn-sm">{{ $view->shared ? 'Unshare' : 'Share' }}</button>
                                         </form>
-                                        <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART">
-                                            <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"></x-slot:fields>
+                                        <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART" :etag="$viewTag($view->id, $view->etag)">
+                                            <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"><input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}"></x-slot:fields>
                                             <p class="mb-0">{{ $view->label }}</p>
                                         </x-confirm-action>
                                     </div>
@@ -116,6 +122,8 @@
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                                <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $bar->openView }}">
+                                <x-record-tag :etag="$viewTag($bar->openView ?? '', $bar->saveViewEtag)" />
                                 <button type="submit" class="mh-bar__choice btn btn-link">Save view</button>
                             </form>
                         @endif

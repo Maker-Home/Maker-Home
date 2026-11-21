@@ -27,6 +27,9 @@ use Tests\Support\PageCells;
  */
 final class JobsScreensTest extends SystemScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     private const string SCHEDULED_ID = 'Scheduled000000000000001';
 
     private const string ITEM_ID = 'QueueItem000000000000001';
@@ -281,7 +284,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemJobSchedule);
         $this->answer('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 204);
 
-        $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove')->assertRedirect('http://localhost/admin/jobs');
+        $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/jobs');
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
         $this->assertSame('The task was removed from the schedule.', session('admin.done'));
@@ -294,7 +297,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That was not found.');
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove');
+        $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG]);
 
         $this->get('/admin/jobs')->assertOk()->assertSee('That was not found.')->assertSee('data-code="notFound"', false);
     }
@@ -497,6 +500,33 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', InPlace::part((string) $this->get($page)->getContent(), ListBar::RESULTS));
     }
 
+    public function test_each_tasks_remove_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $second = 'Scheduled000000000000002';
+        $drawn = '"r00000000000000000000000000000001"';
+        $other = '"r00000000000000000000000000000002"';
+        $page = 'http://localhost/admin/jobs';
+        $rows = static fn (string $first): array => ['items' => [
+            ['etag' => $first] + self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning'),
+            ['etag' => $other] + self::scheduledJob($second, 'integrationKeys.announceQuietKeys', 'daily'),
+        ], 'nextCursor' => null];
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, $rows($drawn));
+        $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 412, 'changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.');
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, $rows('"r0000000000000000000000000000beef"'));
+        $rowTag = static fn (string $html, string $id): string => preg_match('#action="[^"]*/admin/jobs/'.$id.'/remove".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => $drawn], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))->assertRedirect($page);
+        $list = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ListScheduledJobs::LIST);
+
+        $this->assertSame([$drawn, $other], [$rowTag($first, self::SCHEDULED_ID), $rowTag($first, $second)]);
+        $this->assertSame([$drawn], $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID)[0]->header('If-Match'));
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $list);
+        $this->assertSame([$drawn, $other], [$rowTag($list, self::SCHEDULED_ID), $rowTag($list, $second)], 'The refused row keeps the tag it sent; the other carries its own.');
+    }
+
     public function test_remove_in_place_redraws_the_page_of_the_schedule_it_was_on_and_a_refusal_is_drawn_beside_the_task(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
@@ -505,7 +535,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That task is no longer on the schedule.');
         $page = 'http://localhost/admin/jobs?cursor=secondPage';
 
-        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
+        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG, 'cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::builtInJob('scheduling.purgeRuns', self::timing('daily', '00:00'))], 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'nextCursor' => null]);
@@ -515,7 +545,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">The task was removed from the schedule.</div>', $html);
         $this->assertSame(['cursor' => 'secondPage'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
 
-        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', [], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');
+        $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');
         $list = InPlace::part((string) $this->get('/admin/jobs')->assertOk()->getContent(), ListScheduledJobs::LIST);
 
         $this->assertMatchesRegularExpression('#data-job="integrationKeys.announceQuietKeys">.*?</tr>\s*<tr data-testid="removeRefused">.*?That task is no longer on the schedule\.#s', $list);

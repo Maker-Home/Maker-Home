@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Reports\RemoveReportSchedule;
 use App\Http\Controllers\Admin\Reports\ShowReport;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
@@ -25,6 +26,9 @@ use Tests\Support\InPlace;
  */
 final class ReportsScreensTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     private const string RUN = 'reports.report.run';
 
     private const string SCHEDULES = 'reports.schedule.manage';
@@ -508,13 +512,13 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $form->assertSee('value="Lapsed by standing"', false)->assertSee('No filters and no group: the report as it comes.');
 
         $this->api->answer('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, self::savedView('mine'));
-        $this->patch('/admin/reports/peopleList/savedViews/'.A::id('mine'), ['name' => 'Everyone', 'groupBy' => ''])
+        $this->patch('/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''])
             ->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine'))
             ->assertSessionHas(AdminFeedback::DONE, 'The view was updated.');
         $this->assertSame(['name' => 'Everyone', 'groupBy' => null, 'parameters' => []], $this->api->callsTo('PATCH', '/api/v1/savedViews/'.A::id('mine'))[0]['body']);
 
         $this->api->answer('DELETE', '/api/v1/savedViews/'.A::id('mine'), 204);
-        $this->delete('/admin/reports/peopleList/savedViews/'.A::id('mine'))
+        $this->delete('/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG])
             ->assertRedirect('http://localhost/admin/reports/peopleList')
             ->assertSessionHas(AdminFeedback::DONE, 'The view was deleted.');
     }
@@ -616,7 +620,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportSchedules'));
 
         $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
-        $this->delete('/admin/reportSchedules/'.A::id('gone'))
+        $this->delete('/admin/reportSchedules/'.A::id('gone'), ['etag' => self::TAG])
             ->assertRedirect('http://localhost/admin/reportSchedules')
             ->assertSessionHas(AdminFeedback::DONE, 'The schedule was deleted.');
     }
@@ -627,7 +631,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $viewPage = 'http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine');
         $this->api->answer('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, ['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine'));
 
-        $this->call('PATCH', '/admin/reports/peopleList/savedViews/'.A::id('mine'), ['name' => 'Everyone', 'groupBy' => ''], [], [], InPlace::fromModal($viewPage))
+        $this->call('PATCH', '/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''], [], [], InPlace::fromModal($viewPage))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $viewPage);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine')]));
@@ -640,6 +644,29 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">The view was updated.</div>', $html);
     }
 
+    public function test_each_schedules_delete_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
+    {
+        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $list = 'http://localhost/admin/reportSchedules';
+        $drawn = '"r00000000000000000000000000000001"';
+        $other = '"r00000000000000000000000000000002"';
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
+        $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('gone', ['etag' => $drawn]), self::schedule('kept', ['etag' => $other])]));
+        $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('gone', ['etag' => '"r0000000000000000000000000000beef"']), self::schedule('kept', ['etag' => $other])]));
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/reportSchedules/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = (string) $this->get($list)->assertOk()->getContent();
+        $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), ['etag' => $drawn, RemoveReportSchedule::SCHEDULE => A::id('gone')], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
+        $again = InPlace::part((string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent(), 'schedulesList');
+
+        $this->assertSame([$drawn, $other], [$rowTag($first, 'gone'), $rowTag($first, 'kept')]);
+        $this->assertSame($drawn, $this->api->callsTo('DELETE', '/api/v1/reportSchedules/'.A::id('gone'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $again);
+        $this->assertSame([$drawn, $other], [$rowTag($again, 'gone'), $rowTag($again, 'kept')], 'The refused row keeps the tag it sent; the other carries its own.');
+    }
+
     public function test_delete_in_place_redraws_the_schedules_and_a_refusal_stands_inside_the_list(): void
     {
         $this->signInHolding([self::RUN, self::SCHEDULES]);
@@ -647,13 +674,13 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
         $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('kept'), 403, A::refusal('permissionMissing', 'You may not manage report schedules.', [], self::SCHEDULES));
 
-        $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), [], [], [], InPlace::pressed('schedulesList', $list))
+        $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('kept')]));
         $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
         $deleted = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
-        $this->call('DELETE', '/admin/reportSchedules/'.A::id('kept'), [], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
+        $this->call('DELETE', '/admin/reportSchedules/'.A::id('kept'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
         $refused = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
 
         $this->assertSame(1, substr_count(InPlace::part($deleted, 'schedulesList'), 'data-testid="schedule"'));

@@ -21,6 +21,9 @@ use Tests\Support\PluginAnswers;
  */
 final class QueueSettingsTest extends AdminTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     private const string QUEUE = '/api/v1/queues/securityEvents';
 
     /** A queue of the catalogue that the scripted server declares no part for, so it answers not found. */
@@ -121,7 +124,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueManage);
         $this->api->answer('PATCH', self::QUEUE, 200, self::queue([self::HELPERS, self::BOARD], 'eachItem', []));
 
-        $this->post('/admin/queues/securityEvents/settings', [
+        $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG,
             'roleIds' => [self::HELPERS, self::BOARD],
             'mode' => 'eachItem',
             'places' => [
@@ -146,7 +149,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('PATCH', self::QUEUE, 200, self::queue([], 'none', []));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
-        $confirm = $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
+        $confirm = $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
 
         $this->assertCount(0, $this->api->callsTo('PATCH', self::QUEUE), 'Nothing is sent before the confirm.');
         $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Leave Security events with no role?')->assertSee('nobody will see the items in Security events');
@@ -154,13 +157,16 @@ final class QueueSettingsTest extends AdminTestCase
         $content = (string) $confirm->getContent();
         $this->assertStringContainsString('<input type="hidden" name="drawn[roleIds][0]" value="'.self::BOARD.'">', $content);
         $this->assertStringContainsString('<input type="hidden" name="noRoleConfirmed" value="1">', $content);
+        $this->assertSame(1, substr_count($content, 'name="etag"'), 'The confirm carries the tag the settings were sent with, once.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $content);
         self::assertEveryFormCarriesTheToken($confirm);
         self::assertNothingInline($confirm);
 
-        $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
+        $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
             ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
+        $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::QUEUE)[0]['headers']['If-Match'] ?? null);
     }
 
     public function test_a_queues_settings_open_in_the_modal_and_giving_it_to_no_role_is_asked_in_the_same_modal(): void
@@ -172,8 +178,8 @@ final class QueueSettingsTest extends AdminTestCase
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
         $form = (string) $this->get('/admin/queues/securityEvents/settings', $fromModal)->assertOk()->getContent();
-        $confirm = $this->from('http://localhost/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn], $fromModal);
-        $saved = $this->from('http://localhost/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
+        $confirm = $this->from('http://localhost/admin/queues')->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'drawn' => $drawn], $fromModal);
+        $saved = $this->from('http://localhost/admin/queues')->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
 
         $this->assertSame(1, substr_count($form, 'data-mh-modal-body'));
         $this->assertStringContainsString('data-mh-modal-title="Security events: settings"', $form);
@@ -193,7 +199,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->always('PATCH', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', []));
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
-        $sent = ['roleIds' => [self::BOARD], 'mode' => 'eachItem', 'drawn' => $drawn];
+        $sent = ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'drawn' => $drawn];
 
         $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/queues'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues');
@@ -247,7 +253,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('GET', self::QUEUE, 200, self::queue([], 'none', []));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
 
-        $this->post('/admin/queues/securityEvents/settings', ['roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['pluginId' => self::PLUGIN, 'place' => 'general']]])
+        $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['pluginId' => self::PLUGIN, 'place' => 'general']]])
             ->assertRedirect('http://localhost/admin/queues/securityEvents/settings');
         $page = $this->get('/admin/queues/securityEvents/settings');
 
@@ -264,7 +270,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
 
-        $this->post('/admin/queues/securityEvents/settings', ['roleIds' => [self::BOARD], 'mode' => 'eachItem', 'places' => [
+        $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'places' => [
             ['pluginId' => '', 'place' => ''],
             ['pluginId' => 'PluginMailMailMail0001', 'place' => 'refusedPlace'],
         ]])->assertRedirect('http://localhost/admin/queues/securityEvents/settings');
@@ -285,7 +291,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $this->get('/admin/queues/securityEvents/settings')->assertForbidden()->assertSee('You may not manage queues.');
         $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
-        $this->post('/admin/queues/noSuchQueue/settings', ['mode' => 'none'])->assertNotFound();
+        $this->post('/admin/queues/noSuchQueue/settings', ['etag' => self::TAG, 'mode' => 'none'])->assertNotFound();
     }
 
     /**

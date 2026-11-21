@@ -22,6 +22,9 @@ use Tests\Support\InPlace;
  */
 final class TeachingPayTest extends PortalTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** The page. */
     private const string PAGE = '/portal/teaching/pay';
 
@@ -228,7 +231,7 @@ final class TeachingPayTest extends PortalTestCase
         $this->drawAfresh();
         $this->signInAsMember();
         $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question', 200, $this->line('waits', ['question' => $this->question()]));
-        $this->call('PUT', '/portal/teaching/pay/earnings/'.A::id('waits').'/question', ['note' => '  Was the second meeting counted?  ', 'cursor' => 'pageTwo'], [], [], InPlace::fromModal(url(self::PAGE.'?cursor=pageTwo')))
+        $this->call('PUT', '/portal/teaching/pay/earnings/'.A::id('waits').'/question', ['etag' => self::TAG, 'note' => '  Was the second meeting counted?  ', 'cursor' => 'pageTwo'], [], [], InPlace::fromModal(url(self::PAGE.'?cursor=pageTwo')))
             ->assertNoContent()->assertHeader('MH-Go', url(self::PAGE.'?cursor=pageTwo'));
         $this->assertSame(['note' => 'Was the second meeting counted?'], $this->api->callsTo('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question')[0]['body']);
 
@@ -248,10 +251,10 @@ final class TeachingPayTest extends PortalTestCase
         $form = $send;
         $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question', 409, A::refusal('alreadyQuestioned', 'You asked about this line already. The treasurer will answer it.'));
 
-        $this->from($form)->put($send, ['note' => 'Again?'])->assertRedirect($form);
+        $this->from($form)->put($send, ['etag' => self::TAG, 'note' => 'Again?'])->assertRedirect($form);
         $this->get($form)->assertSee('You asked about this line already. The treasurer will answer it.')->assertSee('Again?')->assertDontSee('A developer\'s message the page never shows.');
 
-        $this->from($form)->put($send, ['note' => '   '])->assertRedirect($form);
+        $this->from($form)->put($send, ['etag' => self::TAG, 'note' => '   '])->assertRedirect($form);
         $this->get($form)->assertSee('Write your question.');
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question'));
     }
@@ -278,7 +281,7 @@ final class TeachingPayTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/instructorEarnings'));
 
         $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('theirs').'/question', 404, A::refusal('notFound', 'There is no such line.'));
-        $this->from($form)->put($form, ['note' => 'Whose is this?'])->assertRedirect($form);
+        $this->from($form)->put($form, ['etag' => self::TAG, 'note' => 'Whose is this?'])->assertRedirect($form);
         $this->get($form)->assertSee('There is no such line.');
     }
 

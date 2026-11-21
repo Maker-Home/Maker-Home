@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Channels\DeleteChannel;
 use App\Http\Controllers\Admin\Channels\ListChannels;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
@@ -23,6 +24,9 @@ use Tests\Support\InPlace;
  */
 final class ChannelsScreensTest extends AdminScreenTestCase
 {
+    /** The version tag a form sends back, as the record's read answers it. */
+    private const string TAG = '"r0000000000000000000000000000a5a5"';
+
     /** A key a form sent. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
@@ -211,6 +215,34 @@ final class ChannelsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/peopleSets'));
     }
 
+    public function test_each_rows_delete_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $page = url('/admin/channels');
+        $drawn = '"r00000000000000000000000000000001"';
+        $helpers = '"r00000000000000000000000000000002"';
+        $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+        $this->api->answer('GET', self::CHANNELS, 200, A::list([
+            ['etag' => $drawn] + self::channel('members', 'members', ['set' => 'goodStandingOrGrace', 'record' => null]),
+            ['etag' => $helpers] + self::channel('helpers', 'helpers', ['set' => 'goodStandingOrGrace', 'record' => null]),
+        ]));
+        $this->api->answer('DELETE', self::CHANNELS.'/'.A::id('members'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', self::CHANNELS, 200, A::list([
+            ['etag' => '"r0000000000000000000000000000beef"'] + self::channel('members', 'members', ['set' => 'goodStandingOrGrace', 'record' => null]),
+            ['etag' => $helpers] + self::channel('helpers', 'helpers', ['set' => 'goodStandingOrGrace', 'record' => null]),
+        ]));
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/channels/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('DELETE', '/admin/channels/'.A::id('members'), ['etag' => $drawn, DeleteChannel::CHANNEL => A::id('members')], [], [], InPlace::pressed(ListChannels::PART, $page))->assertRedirect($page);
+        $list = InPlace::part((string) $this->get($page, InPlace::read(ListChannels::PART))->assertOk()->getContent(), ListChannels::PART);
+
+        $this->assertSame([$drawn, $helpers], [$rowTag($first, 'members'), $rowTag($first, 'helpers')]);
+        $this->assertSame($drawn, $this->api->callsTo('DELETE', self::CHANNELS.'/'.A::id('members'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $list);
+        $this->assertSame([$drawn, $helpers], [$rowTag($list, 'members'), $rowTag($list, 'helpers')], 'The refused row keeps the tag it sent; the others carry their own.');
+    }
+
     public function test_delete_is_confirmed_and_redraws_the_list_in_place_or_goes_back_to_it(): void
     {
         $this->signInHolding(self::MANAGES);
@@ -222,9 +254,9 @@ final class ChannelsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', self::CHANNELS.'/'.A::id('helpers'), 204);
 
         $list = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ListChannels::PART);
-        $this->call('DELETE', '/admin/channels/'.A::id('members'), [], [], [], InPlace::pressed(ListChannels::PART, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', '/admin/channels/'.A::id('members'), ['etag' => self::TAG], [], [], InPlace::pressed(ListChannels::PART, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ListChannels::PART))->getContent();
-        $plain = $this->from($page)->delete('/admin/channels/'.A::id('helpers'));
+        $plain = $this->from($page)->delete('/admin/channels/'.A::id('helpers'), ['etag' => self::TAG]);
 
         $this->assertStringContainsString('Delete this automatic channel?', $list);
         $this->assertStringContainsString('The channel and the people in it stay. Nobody is added or removed any more.', $list);

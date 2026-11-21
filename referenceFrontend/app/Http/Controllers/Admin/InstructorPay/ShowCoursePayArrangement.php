@@ -58,6 +58,7 @@ final readonly class ShowCoursePayArrangement
             'currency' => $this->organization->organization()->currency ?? 'USD',
             'drawn' => PayArrangementInput::drawn($course->payArrangement),
             'shares' => [],
+            'etag' => $course->etag,
         ])->render());
     }
 }

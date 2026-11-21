@@ -56,6 +56,9 @@ final readonly class ShowCourse
     /** The parts a row's Mark active, Mark not active and Remove redraw: the instructors, and the head, which says where the course needs more of them. */
     public const string INSTRUCTORS = 'instructorsList courseHead';
 
+    /** The parts a save of how its instructors are paid redraws: that card, and the head, whose Delete carries the course's version tag, which the save moves. */
+    public const string PAY_SAVED = 'instructorPay courseHead';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

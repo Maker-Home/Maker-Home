@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,11 @@ final readonly class ApproveEarning
     public function __invoke(Request $request, string $instructorEarningId): RedirectResponse
     {
         $backTo = InstructorPayTabs::asPressedOn($request, $this->urls->route('admin.instructorPay.index'));
-        $approved = $this->api->approveInstructorEarning($instructorEarningId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'approveInstructorEarning', self::form($instructorEarningId), $backTo);
+        }
+        $approved = $this->api->approveInstructorEarning($instructorEarningId, $etag);
         if ($approved instanceof Refusal) {
             return $this->outcome->refused($request, $approved, 'approveInstructorEarning', self::form($instructorEarningId), $backTo, ['instructorEarningId' => $instructorEarningId]);
         }

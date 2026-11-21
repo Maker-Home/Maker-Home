@@ -53,7 +53,7 @@
     <x-modal-page :title="Words::of($key).': settings'" id="queueSettings" testid="queueSettingsForm" save="Save the settings"
                   :back="route('admin.queues.index')"
                   :action="route('admin.queues.change', ['queueKey' => $key])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $queue->etag)">
         <x-slot:line>Who handles it, and what it sends to chat</x-slot:line>
         @if ($queue->roleIds === [])
             <div class="alert alert-warning" role="status" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its items. Tick a role below.</div>

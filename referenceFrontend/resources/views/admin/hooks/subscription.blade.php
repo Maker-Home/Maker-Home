@@ -24,7 +24,8 @@
                 <a class="btn btn-outline-primary" href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="subscriptionDeliveries">Its deliveries</a>
             </x-permitted-action>
             <x-permitted-action :when="$mayManage" label="Remove it" testid="removeSubscriptionForm">
-                <x-confirm-action id="removeSubscription" testid="removeSubscriptionForm" label="Remove it" title="Remove this webhook?" confirm="Remove it" :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id])" method="delete" page>
+                <x-confirm-action id="removeSubscription" testid="removeSubscriptionForm" label="Remove it" title="Remove this webhook?" confirm="Remove it" :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id])" method="delete" page
+                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $subscription->etag)">
                     <p class="mb-0">Nothing more is sent to {{ $subscription->address }}.</p>
                 </x-confirm-action>
             </x-permitted-action>
@@ -58,6 +59,7 @@
             <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-mh-shown-once data-testid="changeSubscriptionForm" novalidate>
                 @csrf
                 @method('PATCH')
+                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $subscription->etag)" />
                 <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     <input type="hidden" name="drawn[address]" value="{{ $subscription->address }}">
                     <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">

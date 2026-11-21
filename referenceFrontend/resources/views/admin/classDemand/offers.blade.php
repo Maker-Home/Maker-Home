@@ -59,7 +59,7 @@
                                     <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
                                         @if ($forClass)
                                             <x-confirm-action :id="'accept-'.$offer->id" testid="accept" label="Accept" small tone="primary" title="Accept this offer?" confirm="Accept"
-                                                              :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])" page>
+                                                              :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])" page :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\AcceptOffer::form($offer->id), $offer->etag)">
                                                 <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['accept'] }}"></x-slot:fields>
                                                 <p class="mb-0">{{ $offer->person?->name ?? 'The instructor' }} is added as an instructor of {{ $offer->event->title }}.</p>
                                             </x-confirm-action>
@@ -69,7 +69,7 @@
                                     </x-permitted-action>
                                     <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
                                         <x-confirm-action :id="'decline-'.$offer->id" testid="decline" label="Decline" small title="Decline this offer?" confirm="Decline"
-                                                          :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])" target="offersList">
+                                                          :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])" target="offersList" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\DeclineOffer::form($offer->id), $offer->etag)">
                                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['decline'] }}"></x-slot:fields>
                                             <div class="mb-0">
                                                 <label class="form-label required" for="decline-{{ $offer->id }}-reason">Reason</label>
