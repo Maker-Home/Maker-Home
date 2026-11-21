@@ -74,6 +74,50 @@ final class PersonAgreementsTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
+    public function test_a_tablet_signature_says_the_credential_shown_and_links_who_pointed_the_tablet_where_the_read_gives_them(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView);
+        $pointer = A::id('pointer');
+        $tablet = static fn (string $id, ?string $credential, ?string $pointedBy, string $at): array => [...self::signature($id, 'checkInTablet', 2, false, $at), 'credentialType' => $credential,
+            'pointedBy' => $pointedBy === null ? null : ['id' => $pointedBy, 'etag' => '"r2a8ad0b600b48e583f452cd08b93d281"', 'name' => 'Pointing Instructor']];
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
+            self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [
+                $tablet(A::id('badge'), 'badge', $pointer, self::at('-1 day')),
+                $tablet(A::id('pass'), 'classPass', null, self::at('-2 days')),
+                $tablet(A::id('none'), null, $pointer, self::at('-3 days')),
+                self::signature(A::id('phone'), 'checkIn', 1, false, self::at('-4 days')),
+            ]),
+        ])));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $html = (string) $page->getContent();
+        $link = ', pointed by <a href="http://localhost/admin/people/'.$pointer.'" data-testid="tabletPointedBy">Pointing Instructor</a>';
+        $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, badge shown'.$link.'</td>', $html);
+        $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, class pass shown</td>', $html, 'Nobody is named where the read gives nobody.');
+        $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, no credential shown'.$link.'</td>', $html);
+        $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check in</td>', $html, 'A signature made anywhere else reads as before.');
+        $this->assertSame(2, substr_count($html, 'data-testid="tabletPointedBy"'));
+        $this->assertStringNotContainsString('an admin', $html);
+    }
+
+    public function test_the_cards_reads_do_not_grow_with_its_tablet_signatures(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView);
+        $tablet = static fn (int $n): array => [...self::signature(A::id('tablet'.$n), 'checkInTablet', 2, false, self::at('-'.$n.' days')), 'credentialType' => 'badge', 'pointedBy' => ['id' => A::id('pointer'.$n), 'etag' => '"r5600df4e6aaf4f39845a8773a685f947"', 'name' => 'Pointing Instructor '.$n]];
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [$tablet(1)])])));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [$tablet(1)])])));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [$tablet(1), $tablet(2), $tablet(3)])])));
+
+        $this->get(self::PAGE)->assertOk();
+        $warm = count($this->api->callsBesideTheOrganization());
+        $this->get(self::PAGE)->assertOk();
+        $one = count($this->api->callsBesideTheOrganization()) - $warm;
+        $this->get(self::PAGE)->assertOk()->assertSee('Check-in tablet, badge shown')->assertSee('Pointing Instructor 3');
+
+        $this->assertSame($one, count($this->api->callsBesideTheOrganization()) - $warm - $one, 'Three signatures, each pointed by another person, take the reads one does.');
+    }
+
     public function test_the_card_says_who_has_signed_each_part_of_a_minors_agreement(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView);
@@ -415,7 +459,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function signature(string $id, string $place, int $version, bool $hasScan, string $signedAt): array
     {
         return ['id' => $id, 'etag' => '"rc1e67c89a8a2066d39d4819883bf6c84"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $version, 'guardianPersonId' => null, 'signer' => 'person',
-            'place' => $place, 'credentialType' => null, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan, 'counts' => true];
+            'place' => $place, 'credentialType' => null, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan, 'counts' => true, 'pointedBy' => null];
     }
 
     /**

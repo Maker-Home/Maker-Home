@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Agreements\Agreements;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
@@ -16,8 +17,11 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\SignatureRequestNotices;
+use App\Support\Agreements\SignatureToRecord;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -177,7 +181,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
         $this->sign($made, ['credentialType' => 'badge'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->sign($made, ['pointedByPersonId' => $at['teacherPerson']->public_id])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->sign($made, ['pointedBy' => $at['teacherPerson']->public_id])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->count());
     }
@@ -197,10 +201,45 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         [, $asOwn] = $this->signedIn(person: $person);
 
         $seen = $this->signatureOf($person, $asAdmin, $signatureId);
-        $this->assertSame(['checkInTablet', 'classPass', $at['teacherPerson']->public_id], [$seen['place'], $seen['credentialType'], $seen['pointedByPersonId'] ?? null]);
+        $this->assertSame(['checkInTablet', 'classPass', ['id' => $at['teacherPerson']->public_id, 'name' => $at['teacherPerson']->display_name]], [$seen['place'], $seen['credentialType'], self::named(is_array($seen['pointedBy'] ?? null) ? $seen['pointedBy'] : null)]);
+        $this->assertArrayNotHasKey('pointedByPersonId', $seen);
         $own = $this->signatureOf($person, $asOwn, $signatureId);
         $this->assertSame(['checkInTablet', 'classPass'], [$own['place'], $own['credentialType']]);
-        $this->assertArrayNotHasKey('pointedByPersonId', $own, 'Who pointed the tablet is what admins record, not shown to the person who signed.');
+        $this->assertArrayNotHasKey('pointedBy', $own, 'Who pointed the tablet is what admins record, not shown to the person who signed.');
+    }
+
+    public function test_who_pointed_the_tablet_is_named_for_each_signature_in_statements_that_do_not_grow_with_the_signatures(): void
+    {
+        $this->newWaiver();
+        $person = $this->people->withSignIn();
+        [$instructor, $other] = [$this->people->withSignIn(), $this->people->withSignIn()];
+        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
+        $read = '/api/v1/people/'.$person->public_id.'?include=agreements';
+        $this->signedAtTablet($person, $instructor);
+        $this->callOperation('GET', $read, headers: $asAdmin)->assertStatus(200);
+
+        $one = $this->statementsOf($read, $asAdmin);
+        $this->signedAtTablet($person, $instructor);
+        $this->signedAtTablet($person, $instructor);
+        $three = $this->statementsOf($read, $asAdmin);
+        $this->assertSame($one, $three, 'Who pointed each tablet is read with the others, never once a signature.');
+
+        $this->signedAtTablet($person, $other);
+        // Every page of the person's agreements is read: the tests of one run share one database, so the
+        // waiver need not stand on the first page.
+        $named = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/agreements?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $asAdmin)->assertStatus(200);
+            foreach ((array) $page->json('items') as $agreement) {
+                foreach ((array) ($agreement['signatures'] ?? []) as $signature) {
+                    $named[] = self::named(is_array($signature['pointedBy'] ?? null) ? $signature['pointedBy'] : null);
+                }
+            }
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+        $byName = static fn (Person $pointer): array => ['id' => $pointer->public_id, 'name' => $pointer->display_name];
+        $this->assertEqualsCanonicalizing([$byName($other), $byName($instructor), $byName($instructor), $byName($instructor)], $named);
     }
 
     /**
@@ -249,6 +288,51 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     private function signatureThrough(TestResponse $made): AgreementSignature
     {
         return $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->sole();
+    }
+
+    /**
+     * Record the waiver signed by a person at a check-in tablet, with a badge shown, as one person had
+     * pointed it.
+     *
+     * @param  Person  $person  Who signs.
+     * @param  Person  $pointer  Who had pointed the tablet.
+     */
+    private function signedAtTablet(Person $person, Person $pointer): void
+    {
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $pointer->id)));
+        $this->assertNotInstanceOf(Refusal::class, $signed);
+    }
+
+    /**
+     * A person's summary as an answer gives it, without its tag.
+     *
+     * @param  ?array<string, mixed>  $summary  The answer's field: the summary's fields, or null.
+     * @return ?array{id: mixed, name: mixed} Null where the field is null.
+     */
+    private static function named(?array $summary): ?array
+    {
+        return $summary === null ? null : ['id' => $summary['id'] ?? null, 'name' => $summary['name'] ?? null];
+    }
+
+    /**
+     * The number of statements one read of a path takes.
+     *
+     * @param  string  $uri  The path, with its query.
+     * @param  array<string, string>  $as  The caller's headers.
+     */
+    private function statementsOf(string $uri, array $as): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $this->callOperation('GET', $uri, headers: $as)->assertStatus(200);
+
+            return count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     /**

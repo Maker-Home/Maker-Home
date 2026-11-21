@@ -232,6 +232,18 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="stepOrientationLine">Granted at 10:06 by Sample Admin</span>', $steps);
     }
 
+    public function test_a_waiver_signed_at_a_check_in_tablet_names_the_place_alone(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptPage(self::newMember([self::waiver(true, [[...self::signature('checkInTablet', $this->today('09:58')), 'credentialType' => 'badge', 'pointedBy' => ['id' => A::id('pointer'), 'etag' => '"rc3a0605772b910e5bb6294d42b7adc25"', 'name' => 'Pointing Instructor']]])]));
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Waiver signed at 9:58, at a check-in tablet</span>', $steps);
+        $this->assertStringNotContainsString('shown', $steps, 'The credential is the admin\'s card\'s alone.');
+        $this->assertStringNotContainsString('Pointing Instructor', $steps, 'Who pointed the tablet is the admin\'s card\'s alone.');
+    }
+
     public function test_opened_from_a_class_the_page_leads_back_to_it_above_the_steps(): void
     {
         $this->scriptPage(self::newMember([self::waiver(false)]));

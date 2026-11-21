@@ -547,11 +547,11 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
-     * The public id of each person some signatures name, the people they are for, the guardians who
-     * signed and who had pointed a check-in tablet.
+     * Each person some signatures name, the people they are for, the guardians who signed and who had
+     * pointed a check-in tablet, read at once with their public ids and display names.
      *
      * @param  list<AgreementSignature>  $signatures  The signatures.
-     * @return array<int, string> By the people's row keys.
+     * @return array<int, Person> By the people's row keys.
      */
     public function peopleNamedBy(array $signatures): array
     {
@@ -568,12 +568,12 @@ final readonly class AgreementSignatures implements Agreements
         if ($keys === []) {
             return [];
         }
-        $ids = [];
-        foreach (Person::query()->whereKey(array_keys($keys))->get(['id', 'public_id']) as $person) {
-            $ids[$person->id] = $person->public_id;
+        $people = [];
+        foreach (Person::query()->whereKey(array_keys($keys))->get(['id', 'public_id', 'display_name']) as $person) {
+            $people[$person->id] = $person;
         }
 
-        return $ids;
+        return $people;
     }
 
     /**

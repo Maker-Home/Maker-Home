@@ -9,12 +9,13 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
+use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\PublicId;
-use App\Support\Refusal;
 
 /**
  * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, who signed it,
@@ -52,10 +53,12 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      *                        as the part the person's age now takes, so a person who has turned 18 since
      *                        counts neither their own signature of when they were under 18 nor a
      *                        guardian's. The guardian who signed is named from a signature that counts.
-     * @param  ?PublicId  $pointedByPersonId  At a check-in tablet, the person who had pointed the tablet at
-     *                                        the class at the moment of signing, kept as it was then; null
-     *                                        where nobody on record had, and at every other place. Given
-     *                                        only to a caller who sees what admins record of the person.
+     * @param  ?PersonSummary  $pointedBy  At a check-in tablet, the person who had pointed the tablet at
+     *                                     the class at the moment of signing, kept as it was then, named as
+     *                                     their record says now; null where nobody on record had, and at
+     *                                     every other place. Given only to a caller who sees what admins
+     *                                     record of the person, and left out where the caller may not see
+     *                                     the name of the person who pointed it.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -71,7 +74,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $voided,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $counts,
-        #[Visibility(VisibilityClass::Admin)] public ?PublicId $pointedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] public ?PersonSummary $pointedBy,
     ) {}
 
     /**
@@ -80,7 +83,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @param  AgreementSignatureRecord  $signature  The signature.
      * @param  PublicId  $documentId  The document that must be signed it is of.
      * @param  int  $versionNumber  The number of the version it signed.
-     * @param  array<int, string>  $people  The public id of each person it names, by their row keys.
+     * @param  array<int, Person>  $people  Each person it names, by their row keys.
      * @param  bool  $counts  Whether it counts toward its person being current now.
      * @param  bool  $voided  Whether a merge voided it.
      * @param  bool  $hasScan  Whether its scan is kept.
@@ -104,7 +107,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
             $voided,
             $hasScan,
             $counts,
-            $signature->pointed_by_person_id === null ? null : self::idOf($people, $signature->pointed_by_person_id),
+            $signature->pointed_by_person_id === null ? null : PersonSummary::of(self::personOf($people, $signature->pointed_by_person_id)),
         );
     }
 
@@ -120,18 +123,26 @@ final readonly class AgreementSignature implements PersonRecordAnswer
     /**
      * The public id of a person a signature names.
      *
-     * @param  array<int, string>  $people  The public ids, by row key.
+     * @param  array<int, Person>  $people  The people, by row key.
      * @param  int  $personKey  The person's row key.
      *
-     * @throws \LogicException When the person is missing or the id is not a public id.
+     * @throws \LogicException When the person is missing.
      */
     private static function idOf(array $people, int $personKey): PublicId
     {
-        $id = PublicId::fromText($people[$personKey] ?? '');
-        if ($id instanceof Refusal) {
-            throw new \LogicException('Each person a signature names is looked up before it is answered.');
-        }
+        return self::personOf($people, $personKey)->publicId();
+    }
 
-        return $id;
+    /**
+     * A person a signature names.
+     *
+     * @param  array<int, Person>  $people  The people, by row key.
+     * @param  int  $personKey  The person's row key.
+     *
+     * @throws \LogicException When the person is missing.
+     */
+    private static function personOf(array $people, int $personKey): Person
+    {
+        return $people[$personKey] ?? throw new \LogicException('Each person a signature names is looked up before it is answered.');
     }
 }

@@ -34,6 +34,9 @@ final class OnboardingWords
     /** What the person's page says once a card is assigned. */
     public const string CARD_ASSIGNED = 'Card assigned.';
 
+    /** The name of the place a check-in tablet's signature records, as every page that says where a signature was made calls it. */
+    public const string CHECK_IN_TABLET = 'check-in tablet';
+
     /** The format of a time today. */
     private const string TIME = 'g:i';
 
@@ -100,7 +103,7 @@ final class OnboardingWords
 
         return match ($known) {
             AgreementSigningPlace::Onboarding, AgreementSigningPlace::CheckIn => 'on their phone',
-            AgreementSigningPlace::CheckInTablet => 'at a check-in tablet',
+            AgreementSigningPlace::CheckInTablet => 'at a '.self::CHECK_IN_TABLET,
             AgreementSigningPlace::Portal => 'in their account',
             AgreementSigningPlace::Joining => 'when they joined',
             AgreementSigningPlace::Registering => 'when they registered',

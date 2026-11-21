@@ -5,7 +5,9 @@
     they may still record a paper waiver, and no card otherwise ($shown says which); an IncludeStatus where it waits or could not
     be read, and otherwise the page. Each agreement is a row with its status, and each of its signatures a
     row under it, the newest first, with its version, the day it was signed, where, and a paper one's
-    scan to download; an agreement never signed says so. A signature is never changed or removed, so no
+    scan to download; one made at a check-in tablet says, with its place, the type of credential the person
+    was checked in by as the server recorded it, or that none was shown, and, where the read gives the person
+    who pointed the tablet at the class, names them as a link to their page; an agreement never signed says so. A signature is never changed or removed, so no
     row offers either. For a person under 18 ($personName), the first row of an agreement says who has
     signed its two parts (App\Support\Portal\MinorSignatures). Record a paper waiver opens its form in a modal, and, for a paper signature without
     its scan, Attach the scan opens its own; each is drawn disabled without $mayRecord. A scan the API refused when the paper was recorded
@@ -13,10 +15,13 @@
     is the part personAgreements, drawn empty and hidden where there is no card, and each save redraws it
     (ShowPerson::AGREEMENTS).
 --}}
+@use('App\ApiClient\AccessCredentialType')
+@use('App\ApiClient\AgreementSignature')
 @use('App\ApiClient\AgreementSigningPlace')
 @use('App\Http\Controllers\Admin\People\RecordPaperSignature')
 @use('App\Support\Admin\IncludeStatus')
 @use('App\Support\Admin\Words')
+@use('App\Support\Portal\OnboardingWords')
 @php
     $place = static fn (AgreementSigningPlace|string $where): string => match ($where instanceof AgreementSigningPlace ? $where->value : $where) {
         'joining' => 'Joining',
@@ -24,8 +29,18 @@
         'handOver' => 'Handed over',
         'registering' => 'Registering',
         'paper' => 'Paper',
+        'checkInTablet' => ucfirst(OnboardingWords::CHECK_IN_TABLET),
         default => Words::of($where),
     };
+    $credential = static fn (AccessCredentialType|string|null $type): string => match ($type instanceof AccessCredentialType ? $type->value : $type) {
+        null => 'no credential shown',
+        'badge' => 'badge shown',
+        'classPass' => 'class pass shown',
+        default => strtolower(Words::of($type)).' shown',
+    };
+    $where = static fn (AgreementSignature $signature): string => $place($signature->place)
+        .($signature->place === AgreementSigningPlace::CheckInTablet ? ', '.$credential($signature->credentialType) : '')
+        .($signature->guardianPersonId !== null ? ', by a guardian' : '');
     $scanRefused = $faults->refusalFor(RecordPaperSignature::CARD);
 @endphp
 @if ($shown)
@@ -63,7 +78,7 @@
                             </td>
                             <td>{{ $signature->versionNumber }}</td>
                             <td>{{ $signature->signedAt->setTimezone($zone)->format('j M Y') }}</td>
-                            <td>{{ $place($signature->place) }}@if ($signature->guardianPersonId !== null), by a guardian @endif</td>
+                            <td data-testid="signaturePlace">{{ $where($signature) }}@if ($signature->place === AgreementSigningPlace::CheckInTablet && $signature->pointedBy !== null), pointed by <a href="{{ route('admin.people.show', ['personId' => $signature->pointedBy->id]) }}" data-testid="tabletPointedBy">{{ $signature->pointedBy->name }}</a>@endif</td>
                             <td>
                                 @if ($signature->hasScan)
                                     <a href="{{ route('admin.people.signatureScan', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-testid="downloadScan">Download</a>
