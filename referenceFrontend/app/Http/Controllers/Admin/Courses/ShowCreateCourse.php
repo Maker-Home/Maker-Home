@@ -22,7 +22,9 @@ use Illuminate\Http\Request;
  * from listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
  * answers it. Whether the person may make one is the API's answer when the form is sent. The form carries
  * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
- * known, so a second press makes no second course (API-4).
+ * known, so a second press makes no second course (API-4). After its prices, the tax class of the seat and
+ * of the materials fee of every class of it, as the course's change form asks them
+ * ({@see CourseTaxClasses::choices()}), each at the class of its type.
  */
 final readonly class ShowCreateCourse
 {
@@ -34,6 +36,7 @@ final readonly class ShowCreateCourse
      * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
+     * @param  CourseTaxClasses  $taxClasses  The tax classes the lines of every class of it are offered.
      */
     public function __construct(
         private Factory $views,
@@ -43,6 +46,7 @@ final readonly class ShowCreateCourse
         private CurrentPerson $access,
         private EventAccessChoices $accessChoices,
         private EditableFieldChoices $editableFields,
+        private CourseTaxClasses $taxClasses,
     ) {}
 
     /**
@@ -62,6 +66,7 @@ final readonly class ShowCreateCourse
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'editableFields' => $this->editableFields->offered(),
             'accessChoices' => $this->accessChoices->around(null),
+            'taxChoices' => $this->taxClasses->choices(),
         ]);
     }
 }

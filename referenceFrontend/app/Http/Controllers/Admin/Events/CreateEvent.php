@@ -31,6 +31,13 @@ use Illuminate\Http\Request;
  * general event alone: a class's picture is its course's, so none is sent for a class. Where it
  * is refused the event stands, so the browser still goes on to its page, which says in a notice that
  * stays that its picture was not saved, in the server's words.
+ *
+ * Before the picture, for a general event, the tax class of its seat and of its materials fee chosen on the
+ * form apart from the class of its type is set ({@see EventTaxClasses::setChosenOnNew()}), the seat first,
+ * with the version tag the creation answered, where the form drew the fields and the person may set them.
+ * Where a class is refused, a reauthentication asked among them, the event stands: the picture is still
+ * sent, and the browser goes on to the event's page, which says in a notice that stays that its tax classes
+ * were not saved, in the server's words, beside the picture's own notice where it too was refused.
  */
 final readonly class CreateEvent
 {
@@ -45,6 +52,7 @@ final readonly class CreateEvent
      * @param  AdminFeedback  $feedback  What the event's page says of a picture refused.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
+     * @param  EventTaxClasses  $taxClasses  The tax class of the new event's own lines.
      */
     public function __construct(
         private ApiClient $api,
@@ -54,6 +62,7 @@ final readonly class CreateEvent
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
+        private EventTaxClasses $taxClasses,
     ) {}
 
     /**
@@ -73,23 +82,45 @@ final readonly class CreateEvent
             return $this->outcome->refused($request, $early, 'createEvent', self::FORM, $backTo);
         }
         $event = $input->toCreate();
-        $made = $event instanceof Refusal ? $event : $this->api->createEvent($event, FormInput::text($request, IdempotencyKeys::FIELD));
+        if ($event instanceof Refusal) {
+            return $this->refused($request, $event, $picture, $general, $backTo);
+        }
+        $made = $this->api->createEvent($event, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            $back = $this->outcome->refused($request, $made, 'createEvent', self::FORM, $backTo);
-            if ($general) {
-                $picture->chooseAgain($this->feedback, self::FORM);
-            }
-
-            return $back;
+            return $this->refused($request, $made, $picture, $general, $backTo);
         }
         $page = $this->urls->route('admin.events.show', ['eventId' => $made->id]);
+        $classed = $general ? $this->taxClasses->setChosenOnNew($made->id, $made->etag, $request) : null;
+        if ($classed !== null) {
+            $this->feedback->keep(EventTaxClasses::NOT_SAVED, ['words' => EventTaxClasses::notSavedWords($classed->message)]);
+        }
         $sent = $general ? $picture->send($this->api, $this->refusals, $made->id) : null;
         if ($sent instanceof ShownRefusal) {
             $this->feedback->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
-
+        }
+        if ($classed !== null || $sent instanceof ShownRefusal) {
             return new RedirectResponse($page, 303);
         }
 
         return $this->outcome->done($request, $page, 'The event was created.');
+    }
+
+    /**
+     * Back to the form with the refusal of the event, and, for a general event, the picture asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  Refusal  $refusal  The refusal, the form's own or the API's.
+     * @param  EventPictureInput  $picture  The picture chosen.
+     * @param  bool  $general  Whether the event is a general one, which alone takes a picture.
+     * @param  string  $backTo  The form's page.
+     */
+    private function refused(Request $request, Refusal $refusal, EventPictureInput $picture, bool $general, string $backTo): RedirectResponse
+    {
+        $back = $this->outcome->refused($request, $refusal, 'createEvent', self::FORM, $backTo);
+        if ($general) {
+            $picture->chooseAgain($this->feedback, self::FORM);
+        }
+
+        return $back;
     }
 }

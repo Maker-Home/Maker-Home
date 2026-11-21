@@ -36,7 +36,8 @@
     address, or "No picture."; Edit's form sets and removes it, so it has no control of its own, but for a
     canceled event, which offers no Edit: there Remove the picture is an "are you sure" box that redraws the
     whole page, and setting one is drawn disabled with the reason. $pictureNotSaved is the notice that
-    stays, where the event was just created and its picture refused.
+    stays, where the event was just created and its picture refused; $taxClassesNotSaved the one where a tax
+    class of its lines was refused.
 
     After what it asks, where it is posted (admin/events/listings/card.blade.php, #eventListings), whose
     marks redraw it alone (ShowEvent::LISTINGS).
@@ -118,6 +119,9 @@
     @include('admin.shared.done')
     @if ($pictureNotSaved !== null)
         <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
+    @endif
+    @if ($taxClassesNotSaved !== null)
+        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</div>
     @endif
     <div id="eventBody" data-mh-part>
         @if ($publishRefusal !== null)

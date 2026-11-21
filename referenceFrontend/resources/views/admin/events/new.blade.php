@@ -10,7 +10,12 @@
     chosen. $course is the course Schedule a class chose on a course's page, or null. $classCourse is the
     course of the class started from or scheduled, as readCourse answered it, whose facts, prices and seats
     are drawn read only and not asked, or a ShownRefusal, or null; $classTaxClasses its tax classes, drawn
-    read only beside them (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), or null. $areas, $categories and $courses are what the API gave,
+    read only beside them (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), or null. $taxChoices
+    are the tax classes a general event's seat and materials fee are offered
+    (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null where the form is for a class:
+    each line starts at the class of its type, or, on Duplicate and for a person who may set them, as the
+    event started from has it, and Advised by empty: the new event takes none of the classes of the event
+    it starts from, so a person who may not set them is drawn the class of each line's type. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
     event. A double booking is shown as a warning at the place and the times, with Save anyway beside
     Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
@@ -30,6 +35,7 @@
 @use('App\Http\Controllers\Admin\Events\CreateEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
+@use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Support\Admin\IdempotencyKeys')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -38,7 +44,7 @@
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $pictureOnly = EventPictureInput::isOfThePicture($refusal);
     $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book an area' : 'New event');
-    $values = $from !== null ? [] : [
+    $values = $from !== null ? EventTaxClasses::values($from->course === null && ($taxChoices['mayTax'] ?? false) ? $from->taxClasses : null) : [
         'courseId' => $course ?? EventInput::NO_COURSE,
         'private' => $hold ? '1' : '0',
         'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
@@ -96,7 +102,7 @@
             'class' => $from !== null && $from->course !== null ? $from : null, 'group' => null,
             'type' => $from !== null && $from->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
-            'classCourse' => $classCourse, 'ownPrices' => $classCourse === null, 'taxChoices' => null, 'classTaxClasses' => $classTaxClasses,
+            'classCourse' => $classCourse, 'ownPrices' => $classCourse === null, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         @include('admin.events.doubleBooking', ['refusal' => $refusal])

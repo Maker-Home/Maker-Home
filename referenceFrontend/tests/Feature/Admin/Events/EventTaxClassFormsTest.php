@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Support\Kit\NoPermission;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\BillingAnswers as B;
 
 /**
@@ -22,6 +23,12 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     /** The event's tag as changeEvent answers it, once changed. */
     private const string CHANGED_TAG = '"r0b1c2d3e4f5061728394a5b6c7d8e9f0"';
+
+    /** The event's tag as createEvent answers it. */
+    private const string CREATED_TAG = '"r5c4b3a29180f7e6d5c4b3a2918070605"';
+
+    /** The idempotency key the form that makes an event carries. */
+    private const string KEY = '0123456789abcdef0123456789abcdef';
 
     /** The values the change form of the general event below is drawn with. */
     private const array DRAWN = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
@@ -60,6 +67,46 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
     private static function changeForm(array $typed = []): array
     {
         return [...self::DRAWN, 'categoryIds' => [self::CATEGORY], 'drawn' => self::DRAWN, 'etag' => self::READ_TAG, ...$typed];
+    }
+
+    /**
+     * Sign in an admin who manages and reads every event and keeps the tax table.
+     */
+    private function managing(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+    }
+
+    /**
+     * The calls that change something, in the order they were sent.
+     *
+     * @return list<string>
+     */
+    private function changes(): array
+    {
+        return array_values(array_map(static fn (array $call): string => $call['method'].' '.$call['path'],
+            array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')));
+    }
+
+    /**
+     * The form that makes a general event as the browser sends it.
+     *
+     * @param  array<string, mixed>  $typed  Fields typed over the defaults.
+     * @return array<string, mixed>
+     */
+    private static function newForm(array $typed = []): array
+    {
+        return ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open evening', 'registration' => 'none', 'taxClasses' => ['classSeat' => '', 'materialsFee' => ''], 'advisedBy' => '', ...$typed];
+    }
+
+    /**
+     * The new general event as createEvent answers it, with its own tag and no line set apart.
+     *
+     * @return array<string, mixed>
+     */
+    private static function created(): array
+    {
+        return self::general(['etag' => self::CREATED_TAG, 'taxClasses' => []]);
     }
 
     public function test_the_fields_are_drawn_after_the_materials_fee_with_a_taxed_class_and_chosen_as_the_event_has_them(): void
@@ -117,16 +164,20 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->assertSee('The tax table could not be read. Try again in a minute.')->assertDontSee('Tax class of the seat');
     }
 
-    public function test_a_classs_form_and_the_form_that_makes_an_event_draw_no_tax_field_and_read_no_table(): void
+    public function test_a_classs_forms_draw_no_tax_field_read_no_table_and_set_none(): void
     {
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
         $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->assertDontSee('Tax class of the seat')->assertDontSee('name="taxClasses', false);
-        $this->get('/admin/events/new')->assertOk()->assertSee('A materials fee')->assertDontSee('Tax class of the seat');
+        $this->get('/admin/events/new?course='.self::COURSE)->assertOk()->assertDontSee('name="taxClasses', false);
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']])
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+        $this->assertSame(['POST /api/v1/events'], $this->changes(), 'A class\'s lines are its course\'s: none is set on it.');
     }
 
     public function test_a_save_that_changes_one_line_sets_that_one_first_with_the_tag_the_form_was_drawn_with_and_the_advice(): void
@@ -218,5 +269,186 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $again->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
         $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
+    }
+
+    public function test_the_new_form_draws_the_fields_at_the_classes_of_their_types_where_a_class_is_taxed(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $page = $this->get('/admin/events/new')->assertOk();
+
+        $page->assertSeeInOrder(['A materials fee', 'Tax class of the seat', 'As class seats', 'Supplies', 'Tax class of the materials fee', 'As materials fees', 'Supplies', 'Advised by', 'Seats']);
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
+        $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
+    }
+
+    public function test_the_new_form_draws_no_tax_field_while_no_class_is_taxed(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table(false));
+
+        $this->get('/admin/events/new')->assertOk()->assertSee('A materials fee')->assertDontSee('Tax class of the seat')->assertDontSee('name="advisedBy"', false);
+    }
+
+    public function test_the_new_form_draws_the_fields_disabled_with_the_kits_words_for_a_person_who_may_not_set_them(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[materialsFee\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $html);
+        $this->assertStringContainsString(NoPermission::WORDS, $html);
+    }
+
+    public function test_duplicate_starts_each_line_as_the_event_started_from_has_it_and_advised_by_empty(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $html = (string) $this->get('/admin/events/new?from='.self::EVENT)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
+        $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]".*?<option value="supplies" selected>Supplies</s', $html);
+        $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*value=""/', $html);
+    }
+
+    public function test_a_viewers_duplicate_draws_each_line_at_the_class_of_its_type_and_create_sets_none(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+
+        $html = (string) $this->get('/admin/events/new?from='.self::EVENT)->assertOk()->getContent();
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'fromEventId' => self::EVENT, 'courseId' => 'none'])->assertSessionHas('admin.done', 'The event was created.');
+
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\\[materialsFee\\]"[^>]*disabled[^>]*>\\s*<option value="" selected>As materials fees/', $html, 'The new event takes the class of the type, so that is what is drawn.');
+        $this->assertSame(['POST /api/v1/events'], $this->changes());
+    }
+
+    public function test_create_sets_each_line_chosen_apart_seat_first_with_the_creations_tag_and_the_advice_before_the_picture(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 204, null);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::CHANGED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 204, null);
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, ['id' => 'PicturePicturePicture1', 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]);
+
+        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods'], 'advisedBy' => 'The accountant',
+            'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.');
+
+        $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass',
+            'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
+        $seat = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass')[0];
+        $fee = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass')[0];
+        $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant'], $seat['body']);
+        $this->assertSame(self::CREATED_TAG, $seat['headers']['If-Match'], 'The first line goes with the tag the creation answered.');
+        $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $fee['body']);
+        $this->assertSame(self::CHANGED_TAG, $fee['headers']['If-Match'], 'The second goes with the tag read again.');
+    }
+
+    public function test_create_sets_no_line_left_at_the_class_of_its_type(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 204, null);
+
+        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
+            ->assertSessionHas('admin.done', 'The event was created.');
+
+        $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'], $this->changes());
+        $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass')[0]['headers']['If-Match']);
+    }
+
+    public function test_create_by_a_person_who_may_not_set_the_classes_sets_none(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView);
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+
+        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.done', 'The event was created.');
+
+        $this->assertSame(['POST /api/v1/events'], $this->changes());
+    }
+
+    public function test_a_class_refused_after_the_event_is_made_goes_on_to_the_event_with_a_notice_that_stays_and_still_sends_the_picture(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 400, self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
+
+        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'],
+            'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
+
+        $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes(),
+            'The event stands, no later line is set, and the picture is still sent.');
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $page->assertSee('data-testid="taxClassesNotSaved">The event was created. Its tax classes were not saved: Say who advised a taxed class. Set them on its Edit form.</div>', false);
+        $page->assertSee('data-testid="pictureNotSaved">', false);
+    }
+
+    public function test_a_second_press_of_create_sends_the_same_key_and_sets_no_line_the_first_press_set(): void
+    {
+        $this->managing();
+        $this->api->fallback('POST', '/api/v1/events', 201, self::created());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 204, null);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::CHANGED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 204, null);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies'], ['lineType' => 'materialsFee', 'taxClassKey' => 'goods']]]));
+        $form = self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]);
+
+        $this->post('/admin/events', $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->post('/admin/events', $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.')->assertSessionMissing('admin.kept.eventTaxClassesNotSaved');
+
+        $made = $this->api->callsTo('POST', '/api/v1/events');
+        $this->assertSame([self::KEY, self::KEY], array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $made), 'Both presses carry the form\'s one key, which the server answers once.');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'), 'The second press sets no line the first set.');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'));
+    }
+
+    public function test_a_second_press_after_a_first_that_set_the_seat_alone_sends_the_fee_alone_with_the_creations_tag_and_says_where_it_is_refused(): void
+    {
+        $this->managing();
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::CHANGED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 412, self::refused('changedSinceRead', 'Someone changed this event since you opened it. Open it again, then save.'));
+
+        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]))->assertRedirect('http://localhost/admin/events/'.self::EVENT)
+            ->assertSessionHas('admin.kept.eventTaxClassesNotSaved', ['words' => 'The event was created. Its tax classes were not saved: Someone changed this event since you opened it. Open it again, then save. Set them on its Edit form.']);
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
+        $fee = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass');
+        $this->assertCount(1, $fee);
+        $this->assertSame(self::CREATED_TAG, $fee[0]['headers']['If-Match'], 'The first line sent takes the creation\'s tag, never the read\'s.');
+    }
+
+    public function test_a_create_with_no_line_chosen_apart_reads_nothing_more(): void
+    {
+        $this->managing();
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+
+        $this->post('/admin/events', self::newForm())->assertSessionHas('admin.done', 'The event was created.');
+
+        $this->assertSame(['POST /api/v1/events'], $this->changes());
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT));
     }
 }

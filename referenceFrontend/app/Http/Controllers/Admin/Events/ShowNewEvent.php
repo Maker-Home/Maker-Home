@@ -37,6 +37,11 @@ use Illuminate\Http\Response;
  * courses offered are those the API answers now. Last, where it is posted when it is published
  * ({@see ListingChoices}), but for Book an area, a private use that is posted nowhere. The form carries
  * an idempotency key, so a second press makes no second event.
+ *
+ * A general event's form also asks the tax class of its seat and of its materials fee as the form that
+ * changes one does ({@see EventTaxClasses::choices()}): each at the class of its type, or, on Duplicate, as
+ * the event started from has it where the person may set them. A class's form draws its course's
+ * two classes read only instead, and asks none.
  */
 final readonly class ShowNewEvent
 {
@@ -49,6 +54,7 @@ final readonly class ShowNewEvent
      * @param  Factory  $views  Blade.
      * @param  ListingChoices  $listings  Where the event is posted when it is published.
      * @param  CourseTaxClasses  $courseTaxClasses  The tax classes of a class's course, drawn read only.
+     * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
      */
     public function __construct(
         private ApiClient $api,
@@ -59,6 +65,7 @@ final readonly class ShowNewEvent
         private Factory $views,
         private ListingChoices $listings,
         private CourseTaxClasses $courseTaxClasses,
+        private EventTaxClasses $taxClasses,
     ) {}
 
     /**
@@ -89,6 +96,7 @@ final readonly class ShowNewEvent
             'course' => $course,
             'classCourse' => $classCourse,
             'classTaxClasses' => $this->courseTaxClasses->forClass($classCourse),
+            'taxChoices' => $classCourse === null ? $this->taxClasses->choices() : null,
             'listingChoices' => $hold ? null : $this->listings->forNew($from, $classCourse !== null),
             'hold' => $hold,
             'areas' => $this->choices->areas(),

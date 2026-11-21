@@ -6,7 +6,8 @@
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
     Its picture, which every class of it shows as its own, stands at the head of its description, drawn
     small from the admin's own address; Edit's form sets and removes it. $pictureNotSaved is the notice
-    that stays, where the course was just created and its picture refused. Under its description, its rules, which every class of it follows from the moment they change:
+    that stays, where the course was just created and its picture refused; $taxClassesNotSaved the one where a
+    tax class of its lines was refused. Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here), the waiver and its roster type
     ($roster: "Roster: Onboarding", or the sentence for a type that is not installed), and under it its
     roster scope and the fields its instructors can edit ($editableFields, or "None"). Then its certifications:
@@ -90,6 +91,9 @@
     @include('admin.shared.done')
     @if ($pictureNotSaved !== null)
         <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
+    @endif
+    @if ($taxClassesNotSaved !== null)
+        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</div>
     @endif
     <div id="courseBody" data-mh-part>
         @include('admin.shared.formRefusal', ['form' => 'retire'])

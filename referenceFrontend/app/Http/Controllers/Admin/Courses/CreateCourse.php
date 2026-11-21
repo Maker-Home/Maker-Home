@@ -28,6 +28,13 @@ use Illuminate\Http\Request;
  * not arrive is refused before anything is sent; a refusal of the course sends no picture and asks for
  * it again beside the field. Where the picture is refused once the course is made, the course's page
  * says in a notice that stays that its picture was not saved, in the server's words.
+ *
+ * Before the picture, the tax class of the seat and of the materials fee of every class of it chosen on the
+ * form apart from the class of its type is set ({@see CourseTaxClasses::setChosenOnNew()}), the seat first,
+ * with the version tag the creation answered, where the form drew the fields and the person may set them.
+ * Where a class is refused, a reauthentication asked among them, the course stands: the picture is still
+ * sent, and the browser goes on to the course's page, which says in a notice that stays that its tax classes
+ * were not saved, in the server's words, beside the picture's own notice where it too was refused.
  */
 final readonly class CreateCourse
 {
@@ -41,6 +48,7 @@ final readonly class CreateCourse
      * @param  AdminFeedback  $feedback  What the course's page says of a picture refused.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
+     * @param  CourseTaxClasses  $taxClasses  The tax class of the lines of every class of the new course.
      */
     public function __construct(
         private ApiClient $api,
@@ -49,6 +57,7 @@ final readonly class CreateCourse
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
+        private CourseTaxClasses $taxClasses,
     ) {}
 
     /**
@@ -65,21 +74,42 @@ final readonly class CreateCourse
             return $this->outcome->refused($request, $early, 'createCourse', self::FORM, $backTo);
         }
         $course = (new CourseInput($request))->toCreate();
-        $made = $course instanceof Refusal ? $course : $this->api->createCourse($course, FormInput::text($request, IdempotencyKeys::FIELD));
+        if ($course instanceof Refusal) {
+            return $this->refused($request, $course, $picture, $backTo);
+        }
+        $made = $this->api->createCourse($course, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            $back = $this->outcome->refused($request, $made, 'createCourse', self::FORM, $backTo);
-            $picture->chooseAgain($this->feedback, self::FORM);
-
-            return $back;
+            return $this->refused($request, $made, $picture, $backTo);
         }
         $page = $this->urls->route('admin.courses.show', ['courseId' => $made->id]);
+        $classed = $this->taxClasses->setChosenOnNew($made->id, $made->etag, $request);
+        if ($classed !== null) {
+            $this->feedback->keep(CourseTaxClasses::NOT_SAVED, ['words' => CourseTaxClasses::notSavedWords($classed->message)]);
+        }
         $sent = $picture->send($this->api, $this->refusals, $made->id);
         if ($sent instanceof ShownRefusal) {
             $this->feedback->keep(CoursePictureInput::NOT_SAVED, ['words' => CoursePictureInput::notSavedWords($sent->message)]);
-
+        }
+        if ($classed !== null || $sent instanceof ShownRefusal) {
             return new RedirectResponse($page, 303);
         }
 
         return $this->outcome->done($request, $page, 'The course was created.');
+    }
+
+    /**
+     * Back to the form with the refusal of the course, and the picture asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  Refusal  $refusal  The refusal, the form's own or the API's.
+     * @param  CoursePictureInput  $picture  The picture chosen.
+     * @param  string  $backTo  The form's page.
+     */
+    private function refused(Request $request, Refusal $refusal, CoursePictureInput $picture, string $backTo): RedirectResponse
+    {
+        $back = $this->outcome->refused($request, $refusal, 'createCourse', self::FORM, $backTo);
+        $picture->chooseAgain($this->feedback, self::FORM);
+
+        return $back;
     }
 }

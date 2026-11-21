@@ -31,7 +31,7 @@
     whether the general event's price and seat fields are drawn, which they are not where the course is
     known as the form is drawn; $taxChoices, beside them, the tax classes of the tax table for the seat and
     the materials fee (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null where
-    none is asked, as on the form that makes an event. After the materials fee, the tax class of the seat and of the materials fee, each a
+    none is asked, as for a class. After the materials fee, the tax class of the seat and of the materials fee, each a
     select of the table's classes with the class of its type as its empty choice, and on whose advice,
     drawn as the Store item's form draws its own: only while at least one class is taxed, disabled with
     the kit's sentence for a person who may not set them, and the table's refusal in their place where it

@@ -51,7 +51,8 @@ use Illuminate\Http\Response;
  *
  * Its summary opens with its picture (EVT-42), read from the admin's own address ({@see ShowEventPicture}),
  * with Remove the picture for a canceled event alone ({@see RemoveEventPicture}), and the page says, in a
- * notice that stays, where the event was just created and its picture refused ({@see CreateEvent}).
+ * notice that stays, where the event was just created and its picture refused ({@see CreateEvent}), and
+ * another where a tax class of its lines was refused ({@see EventTaxClasses::notSaved()}).
  *
  * Under what it asks stands where it is posted (EVT-38), from the listings the read answers, with what to
  * post by hand and the way to mark it posted ({@see Listings\ShowMarkListing}).
@@ -104,7 +105,7 @@ final readonly class ShowEvent
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  EventAccessLog  $accessLog  Who came in on its passes.
-     * @param  AdminFeedback  $feedback  The row a new pass was just sent for, and a picture just refused.
+     * @param  AdminFeedback  $feedback  The row a new pass was just sent for, and a picture or a tax class just refused.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      */
     public function __construct(
@@ -168,6 +169,7 @@ final readonly class ShowEvent
             'pay' => $this->pay->ofEvent($event),
             'accessLog' => $accessLog,
             'pictureNotSaved' => EventPictureInput::notSaved($this->feedback),
+            'taxClassesNotSaved' => EventTaxClasses::notSaved($this->feedback),
             'tablets' => $this->tablets->of($eventId, 'admin.events'),
         ])->render());
     }

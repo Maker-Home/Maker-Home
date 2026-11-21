@@ -18,6 +18,8 @@ final class NotYetSwept
     public const array CALLS = [
         'acceptWaitlistOffer' => ['record' => 'purchase', 'sweep' => 'Registrations'],
         'changeItem' => ['record' => 'item', 'sweep' => 'Items'],
+        'createCourse' => ['record' => 'course', 'sweep' => 'Courses'],
+        'createEvent' => ['record' => 'event', 'sweep' => 'Events'],
         'createItem' => ['record' => 'item', 'sweep' => 'Items'],
         'startEventPurchase' => ['record' => 'purchase', 'sweep' => 'Registrations'],
     ];

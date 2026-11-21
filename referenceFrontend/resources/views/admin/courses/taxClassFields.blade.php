@@ -1,12 +1,12 @@
 {{--
-    The tax class of the seat and of the materials fee of every class of a course, on the form that changes
-    it (App\Http\Controllers\Admin\Courses\CourseTaxClasses), after its prices, drawn as a general event's
+    The tax class of the seat and of the materials fee of every class of a course, on the forms that make
+    and change it (App\Http\Controllers\Admin\Courses\CourseTaxClasses), after its prices, drawn as a general event's
     form draws its own (admin/events/facts.blade.php), with the same words: each a select of the tax table's
     classes with the class of its type as its empty choice, then on whose advice, and under them that they
-    are for every class of the course. $taxChoices is what CourseTaxClasses::choices() gives, or null on the
-    form that makes a course, which asks none. They are drawn only while at least one class is taxed,
+    are for every class of the course. $taxChoices is what CourseTaxClasses::choices() gives; on the form that
+    makes a course, $course is null and each line starts at the class of its type. They are drawn only while at least one class is taxed,
     disabled with the kit's sentence for a person who may not set them, and the table's refusal in their
-    place where it could not be read. The form carries, under its drawn values, the class each line was
+    place where it could not be read. The change form carries, under its drawn values, the class each line was
     drawn with, so only a class chosen otherwise is set. A select drawn disabled is never sent, so it always
     shows the class the course holds, after a refusal too.
 --}}
@@ -17,9 +17,9 @@
 @use('App\Support\Kit\NoPermission')
 @if ($taxChoices !== null && $taxChoices['refusal'] !== null)
     <x-refusal :refusal="$taxChoices['refusal']" />
-@elseif ($taxChoices !== null && $taxChoices['classes'] !== null && $course !== null)
+@elseif ($taxChoices !== null && $taxChoices['classes'] !== null)
     @php
-        $taxDrawn = EventTaxClasses::current($course->taxClasses);
+        $taxDrawn = $course === null ? null : EventTaxClasses::current($course->taxClasses);
     @endphp
     <div data-testid="courseTaxClassFields">
         @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])

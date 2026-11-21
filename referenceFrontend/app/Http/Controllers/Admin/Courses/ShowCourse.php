@@ -41,7 +41,8 @@ use Psr\Clock\ClockInterface;
  * completed it ({@see CourseChannelCard}), and, for a person who may read the pay of instructors, how they
  * are paid ({@see InstructorPayCard}). Its picture, which every class of it shows as its own, stands at
  * the head of its description, with a notice that stays where the course was just created and its
- * picture refused ({@see CoursePictureInput::notSaved()}).
+ * picture refused ({@see CoursePictureInput::notSaved()}), and another where a tax class of its lines was
+ * refused ({@see CourseTaxClasses::notSaved()}).
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowCourse
@@ -69,7 +70,7 @@ final readonly class ShowCourse
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.
      * @param  EventChoices  $choices  The roster types, for the name of the course's.
-     * @param  AdminFeedback  $feedback  What the page says of a new course's picture refused.
+     * @param  AdminFeedback  $feedback  What the page says of a new course's picture or tax class refused.
      * @param  EditableFieldChoices  $editableFields  The names of the fields its instructors can edit.
      */
     public function __construct(
@@ -123,6 +124,7 @@ final readonly class ShowCourse
             'course' => $course,
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'pictureNotSaved' => CoursePictureInput::notSaved($this->feedback),
+            'taxClassesNotSaved' => CourseTaxClasses::notSaved($this->feedback),
             'classes' => $classes,
             'instructors' => $this->instructors->of($courseId, FormInput::query($request, CourseInstructorCard::CURSOR)),
             'channel' => $this->channel->of($courseId),
