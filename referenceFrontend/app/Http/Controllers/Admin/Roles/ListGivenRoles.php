@@ -15,6 +15,7 @@ use App\ApiClient\UnexpectedAnswer;
 use App\ApiClient\WebhookSubscriptionList;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\RoleLimitChoices;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\ShellAccess;
@@ -52,7 +53,9 @@ use Illuminate\Http\Response;
  * (`listGivenRoles` with `status=stopped`), ten at a time, each with the certification that does not count
  * for its holder. In both lists a holding says each certification its role needs that the holder lacks
  * now, so a system admin's role that keeps working says it too, and where one is due for renewal the day
- * it stops (App\Support\Admin\Roles\GivenRoleNeeds).
+ * it stops (App\Support\Admin\Roles\GivenRoleNeeds). In both lists a holding says what it is limited to
+ * (PRM-5), named from the areas, courses or mailing lists the page reads, each once and only where a holding
+ * on the page is limited to one of its type ({@see RoleLimitChoices::forHoldings()}).
  */
 final readonly class ListGivenRoles
 {
@@ -94,6 +97,7 @@ final readonly class ListGivenRoles
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the signed-in person may do, which offers the shell card.
      * @param  RefusalsForPeople  $refusals  A refusal in one card, as the card shows it.
+     * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -101,6 +105,7 @@ final readonly class ListGivenRoles
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
+        private RoleLimitChoices $limits,
         private Factory $views,
     ) {}
 
@@ -127,6 +132,7 @@ final readonly class ListGivenRoles
         return new Response($this->views->make('admin.roles.holdings', [
             'holdings' => $holdings,
             'stopped' => $stopped,
+            'limits' => $this->limits->forHoldings([...$holdings->items, ...($stopped instanceof GivenRoleList ? $stopped->items : [])]),
             'shell' => $shell,
             'readingKeys' => $mayReadKeys ? $this->keys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null,
             'outlivingKeys' => $mayReadKeys ? $this->keys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null,

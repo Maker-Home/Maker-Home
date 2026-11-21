@@ -353,10 +353,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/roles/people/'.$personId.'/give');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Give a role', 'Role', 'Shop steward', 'Limited to', 'Everything', 'Main building', 'Wood shop', 'It reaches that area and everything inside it.', 'Ends']);
+        $form->assertSeeInOrder(['Give a role', 'Role', 'Shop steward', 'Limited to', 'Everything', 'Main building', 'Wood shop', 'An area reaches that area and everything inside it.', 'Ends']);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/givenRoles', 422, A::refusal('ownRoles', 'You cannot change your own roles.'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
-        $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('steward'), 'endsAt' => '', 'limitAreaId' => A::id('wood')]);
+        $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('steward'), 'endsAt' => '', 'limit' => 'area:'.A::id('wood')]);
         $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => A::id('wood')]], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/givenRoles')[0]['body']);
     }
 

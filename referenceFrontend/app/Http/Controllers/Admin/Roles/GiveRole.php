@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\GivenRoleLimitInput;
 use App\ApiClient\GiveRoleRequest;
-use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Roles\LimitChoice;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +20,9 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/roles/people/{personId}`: give a person a role, until a time or until it is ended
- * (`giveRole`, docs/design.md PRM-4, PRM-6, PRM-7), limited to one area where one is chosen (D126, D285),
- * which asks for a reauthentication each time. A refusal
+ * (`giveRole`, docs/design.md PRM-4, PRM-5, PRM-6, PRM-7), limited to the one area, course or mailing list
+ * chosen ({@see LimitChoice}; D126, D285), which asks for a reauthentication each time. A choice that is not
+ * one, and an end that is not a moment, are refused before the API is asked. A refusal
  * sends the browser back to the form's own page ({@see ShowGiveRole}), never to the person's page it was
  * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */
@@ -62,9 +62,14 @@ final readonly class GiveRole
 
             return new RedirectResponse($backTo, 303);
         }
-        $areaId = FormInput::filled($request, 'limitAreaId');
-        $limit = $areaId === null ? Omitted::Field : new GivenRoleLimitInput(HoldingLimitType::Area, $areaId);
-        $given = $this->api->giveRole($personId, new GiveRoleRequest(FormInput::text($request, 'roleId'), $endsAt ?? Omitted::Field, $limit));
+        $limit = LimitChoice::readSent(FormInput::sent($request, LimitChoice::FIELD));
+        if ($limit instanceof ShownRefusal) {
+            $this->feedback->refused($limit, self::FORM);
+            $request->flashExcept(['_token']);
+
+            return new RedirectResponse($backTo, 303);
+        }
+        $given = $this->api->giveRole($personId, new GiveRoleRequest(FormInput::text($request, 'roleId'), $endsAt ?? Omitted::Field, $limit ?? Omitted::Field));
         if ($given instanceof Refusal) {
             return $this->outcome->refused($request, $given, 'giveRole', self::FORM, $backTo, ['personId' => $personId]);
         }

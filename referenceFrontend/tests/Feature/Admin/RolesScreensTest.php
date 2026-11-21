@@ -288,9 +288,9 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Sample Holder&#039;s roles', false);
-        $this->assertMatchesRegularExpression('#<fieldset class="row g-2 align-items-end" disabled>.*?name="endsAt" value="2030-03-01T18:30"#s', (string) $page->getContent(), 'The end is drawn disabled with its value.');
+        $page->assertSee('<div class="text-secondary" data-testid="roleEnds">Ends 1 Mar 2030, 18:30 UTC</div>', false);
         $page->assertSee('List people.')->assertDontSee('members.person.list')->assertSee('members.unknown.thing', false);
-        foreach (['giveRole', 'changeRoleEnd', 'endRole'] as $testid) {
+        foreach (['giveRole', 'changeGivenRole', 'endRole'] as $testid) {
             self::assertControlDisabled($page, $testid);
         }
         $page->assertDontSee('data-mh-confirm-action', false);
@@ -302,7 +302,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin'], 'America/New_York');
         $personId = A::id('sam');
-        $input = ['roleId' => A::id('front'), 'endsAt' => '2030-06-01T18:00'];
+        $input = ['roleId' => A::id('front'), 'endsAt' => '2030-06-01T18:00', 'limit' => ''];
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/givenRoles', 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'POST', '/admin/roles/people/'.$personId, $input, 'giveRole', ['personId' => $personId]);
 
@@ -318,7 +318,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
 
-        $answer = $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('front'), 'endsAt' => '']);
+        $answer = $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => '']);
 
         $this->assertBackWithRefusal($answer, '/admin/roles/people/'.$this->personId.'/give', 'You cannot change your own roles.');
         $this->assertSame(['roleId' => A::id('front')], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/givenRoles')[0]['body']);
@@ -329,7 +329,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $personId = A::id('sam');
 
-        $answer = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => 'next week']);
+        $answer = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => 'next week', 'limit' => '']);
 
         $answer->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give')->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/givenRoles'));
@@ -344,7 +344,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $changed = $this->sendThroughReauthentication('PATCH', $path, 200, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => '', 'etag' => self::TAG], 'changeGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId]);
 
-        $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The end date was saved.');
+        $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The role was saved.');
         $this->assertSame(['endsAt' => null], $this->api->callsTo('PATCH', $path)[1]['body']);
 
         $this->api->answer('DELETE', $path, 409, A::refusal('lastSystemAdmin', 'The last system admin cannot be removed.'));
@@ -411,66 +411,13 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertSee('value="members.secondFactor.reset" checked', false)->assertSee('maxlength="100"', false)->assertDontSee('maxlength="80"', false);
     }
 
-    public function test_a_refused_change_of_one_holdings_end_is_marked_on_that_holding_and_on_no_other(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin'], 'America/New_York');
-        $personId = A::id('sam');
-        $first = A::id('first');
-        $path = '/api/v1/people/'.$personId.'/givenRoles/'.$first;
-        $this->api->answer('PATCH', $path, 400, A::refusal('malformed', 'The end could not be changed.', ['endsAt' => 'The end must be in the future.']));
-
-        $answer = $this->from('/admin/roles/people/'.$personId)->patch('/admin/roles/people/'.$personId.'/'.$first, ['holding' => $first, 'endsAt' => '2020-01-01T10:00', 'etag' => self::TAG]);
-
-        $answer->assertRedirect('/admin/roles/people/'.$personId);
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, ['etag' => '"r76235e7582c7771e81cd76a05f8d6d8d"', ...A::person('sam', 'Sample Holder'), 'roles' => [
-            A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z'),
-            A::givenRole('second', 'sam', 'Sample Holder', 'admin', 'System admin', endsAt: '2030-04-01T18:30:00Z'),
-        ]]);
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
-        $html = (string) $this->get('/admin/roles/people/'.$personId)->getContent();
-
-        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="ends-'.$first.'" name="endsAt" value="2020-01-01T10:00"/', $html);
-        $this->assertStringContainsString('id="ends-'.$first.'-error">The end must be in the future.', $html);
-        $this->assertMatchesRegularExpression('/class="form-control" id="ends-'.A::id('second').'" name="endsAt" value="2030-04-01T14:30"/', $html);
-        $this->assertStringNotContainsString('id="ends-'.A::id('second').'-error"', $html);
-        $this->assertStringContainsString('id="ends-'.$first.'-hint">Leave empty for no end date. Times are in America/New_York.', $html);
-    }
-
-    public function test_a_holdings_end_goes_with_its_tag_and_a_change_made_since_is_drawn_in_the_servers_words_with_the_holdings_as_they_stand(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin'], 'America/New_York');
-        $personId = A::id('sam');
-        $first = A::id('first');
-        $sent = '"r1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f"';
-        $newer = '"r2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e"';
-        $path = '/api/v1/people/'.$personId.'/givenRoles/'.$first;
-        $this->api->answer('PATCH', $path, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, ['etag' => '"r76235e7582c7771e81cd76a05f8d6d8d"', ...A::person('sam', 'Sample Holder'), 'roles' => [
-            [...A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-05-01T18:30:00Z'), 'etag' => $newer],
-            A::givenRole('second', 'sam', 'Sample Holder', 'admin', 'System admin', endsAt: '2030-04-01T18:30:00Z'),
-        ]]);
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
-
-        $this->from('/admin/roles/people/'.$personId)->patch('/admin/roles/people/'.$personId.'/'.$first, ['holding' => $first, 'endsAt' => '', 'etag' => $sent])
-            ->assertRedirect('/admin/roles/people/'.$personId);
-        $html = (string) $this->get('/admin/roles/people/'.$personId)->getContent();
-
-        $this->assertSame($sent, $this->api->callsTo('PATCH', $path)[0]['headers']['If-Match'] ?? null, 'The end goes with the tag its form was drawn with.');
-        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $html);
-        $this->assertMatchesRegularExpression('#name="holding" value="'.$first.'">\s*<input type="hidden" name="etag" value="'.preg_quote(e($sent), '#').'">#', $html, 'The holding\'s form keeps the tag it was sent with.');
-        $this->assertMatchesRegularExpression('#name="holding" value="'.A::id('second').'">\s*<input type="hidden" name="etag" value="'.preg_quote(e(self::TAG), '#').'">#', $html, 'Every other holding carries its own.');
-        $this->assertMatchesRegularExpression('/class="form-control" id="ends-'.A::id('second').'" name="endsAt" value="2030-04-01T14:30"/', $html, 'The page is drawn from the holdings as they now stand.');
-    }
-
     public function test_a_refused_end_on_the_give_form_comes_back_to_the_forms_own_page_marked_with_what_was_chosen(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $personId = A::id('sam');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 400, A::refusal('malformed', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
 
-        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00'])
+        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00', 'limit' => ''])
             ->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give');
 
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
@@ -770,10 +717,10 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $path.'/'.$givenRoleId, 204);
         $this->scriptHeld($personId, [], []);
 
-        $this->call('POST', '/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], [], [], InPlace::fromModal($page))
+        $this->call('POST', '/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $given = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
-        $this->call('PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['holding' => $givenRoleId, 'endsAt' => '', 'etag' => self::TAG], [], [], InPlace::pressed(ShowPersonRoles::HELD, $page))
+        $this->call('PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => '', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $changed = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
         $this->call('DELETE', '/admin/roles/people/'.$personId.'/'.$givenRoleId, [], [], [], InPlace::pressed(ShowPersonRoles::HELD, $page))
@@ -782,10 +729,10 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $parts = InPlace::parts($given, ShowPersonRoles::HELD);
         $this->assertStringContainsString('Employee', $parts['rolesHeld']);
-        $this->assertStringContainsString('data-mh-target="'.ShowPersonRoles::HELD.'"', $parts['rolesHeld'], 'Change the end and End it name the same parts.');
+        $this->assertStringContainsString('data-mh-target="'.ShowPersonRoles::HELD.'"', $parts['rolesHeld'], 'Change and End it name the same parts.');
         $this->assertStringContainsString('List people.', $parts['mayList']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The role was given.</div>', $given);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The end date was saved.</div>', $changed);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was saved.</div>', $changed);
         $this->assertStringContainsString('No roles.', InPlace::part($ended, 'rolesHeld'));
         $this->assertStringContainsString('No role gives them any permission.', InPlace::part($ended, 'mayList'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The role was ended.</div>', $ended);
@@ -803,7 +750,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/roles/people/'.$personId, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
 
         InPlace::assertDisabledIn(InPlace::part($html, 'rolesHeld'), 'endRole');
-        InPlace::assertDisabledIn(InPlace::part($html, 'rolesHeld'), 'changeRoleEnd');
+        InPlace::assertDisabledIn(InPlace::part($html, 'rolesHeld'), 'changeGivenRole');
     }
 
     public function test_saving_who_has_a_shell_acts_in_place_redrawing_its_card(): void

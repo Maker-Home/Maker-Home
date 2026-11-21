@@ -181,7 +181,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 422, A::refusal('unknownReference', 'There is no such role.', ['roleId' => 'Choose a role that is on file.']));
         $this->giveFormReads($personId);
 
-        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('admin'), 'endsAt' => '2030-06-01T18:00'], self::FROM_MODAL)
+        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('admin'), 'endsAt' => '2030-06-01T18:00', 'limit' => ''], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/people/'.$personId.'/give');
         $body = self::bodyOf($this->get('/admin/roles/people/'.$personId.'/give', self::FROM_MODAL)->assertOk());
 
@@ -201,11 +201,11 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
-        $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], self::FROM_MODAL);
+        $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
         $this->assertSame('The role was given.', session(AdminFeedback::DONE));
 
-        $asked = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], self::FROM_MODAL);
+        $asked = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles/people/'.$personId);
         $this->assertSame(['operationId' => 'giveRole', 'pathParameters' => ['personId' => $personId]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
         $this->assertNotNull(app(Reauthentications::class)->dialogFor('/admin/roles/people/'.$personId), 'The dialog is kept for the person\'s page under the modal.');

@@ -1,13 +1,14 @@
 {{--
-    Giving a person a role (App\Http\Controllers\Admin\Roles\ShowGiveRole, PRM-4, PRM-6, PRM-7, D126): $roles,
-    the roles the API offers, $areas, the areas it may be limited to drawn as their tree, $personId, and
-    $name, the person's name where the caller may read it. It is
+    Giving a person a role (App\Http\Controllers\Admin\Roles\ShowGiveRole, PRM-4, PRM-5, PRM-6, PRM-7, D126):
+    $roles, the roles the API offers, $limits, the areas, courses and mailing lists it may be limited to
+    (admin.roles.limitField), $personId, and $name, the person's name where the caller may read it. It is
     a form's own page (<x-modal-page>): the person's roles open it in a modal, and it is a page of its own
     with script off. A refusal comes back here, drawn in the server's words with what was typed.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
+    $limitChosen = old(\App\Support\Admin\Roles\LimitChoice::FIELD, '');
 @endphp
 <x-layouts.admin title="Give a role" width="reading">
     <x-modal-page title="Give a role" id="giveRole" testid="giveRoleForm" save="Give the role"
@@ -27,15 +28,7 @@
             </select>
             <x-admin.field-error field="roleId" id="giveRoleIdError" />
         </div>
-        <div class="mb-3">
-            <label class="form-label" for="giveLimit">Limited to</label>
-            <select @class(['form-select', 'is-invalid' => $refused?->concerns('limit.recordId')]) id="giveLimit" name="limitAreaId" aria-describedby="giveLimitHint giveLimitError">
-                <option value="">Everything</option>
-                @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => (string) old('limitAreaId', '')])
-            </select>
-            <div class="form-hint" id="giveLimitHint">It reaches that area and everything inside it.</div>
-            <x-admin.field-error field="limit.recordId" id="giveLimitError" />
-        </div>
+        @include('admin.roles.limitField', ['choices' => $limits, 'chosen' => is_string($limitChosen) ? $limitChosen : '', 'current' => null, 'fieldId' => 'giveLimit', 'refused' => $refused])
         <div class="mb-3">
             <label class="form-label" for="giveEndsAt">Ends</label>
             <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('endsAt')]) id="giveEndsAt" name="endsAt" value="{{ old('endsAt', '') }}" aria-describedby="giveEndsAtHint giveEndsAtError">

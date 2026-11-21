@@ -9,7 +9,8 @@
     certification that carries permissions, with until when it counts and its last use, ten at a time.
     $stopped, the roles stopped by training (a page of the API's list, or the refusal of its read), ten at
     a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
-    due for renewal, the day it stops (App\Support\Admin\Roles\GivenRoleNeeds).
+    due for renewal, the day it stops (App\Support\Admin\Roles\GivenRoleNeeds); under the role's name in
+    both, what the holding is limited to (admin.roles.holdingLimit), named from $limits.
     Save the list redraws its card in place
     (ListGivenRoles::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
 --}}
@@ -34,6 +35,7 @@
                             <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
                             <td>
                                 <a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a>
+                                @include('admin.roles.holdingLimit', ['holding' => $holding, 'limits' => $limits])
                                 @include('admin.roles.holdingNeeds', ['holding' => $holding])
                             </td>
                             <td>{{ $moments->show($holding->givenAt) }}</td>
@@ -55,7 +57,10 @@
                     @foreach ($stopped->items as $holding)
                         <tr data-testid="roleStopped">
                             <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
-                            <td><a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a></td>
+                            <td>
+                                <a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a>
+                                @include('admin.roles.holdingLimit', ['holding' => $holding, 'limits' => $limits])
+                            </td>
                             <td>@include('admin.roles.holdingNeeds', ['holding' => $holding])</td>
                         </tr>
                     @endforeach

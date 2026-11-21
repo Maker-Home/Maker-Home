@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\Places;
-use App\Support\Admin\AreaTree;
+use App\Services\Admin\RoleLimitChoices;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -21,7 +19,8 @@ use Illuminate\Http\Response;
  * API's (`listRoles`); the person's name is read where the caller may read it, and otherwise the form
  * names nobody. A person the API does not find is not found here either, so the form is never drawn
  * for an id nobody has. Limited to offers Everything, or one of the areas the caller may see, drawn as
- * their tree (D126, D285); where the caller may see no area, it offers Everything alone.
+ * their tree (D126, D285), the courses or the mailing lists the API answers (PRM-5, {@see RoleLimitChoices});
+ * a group whose read is refused says so. Which limit the role can take is the API's to say when it is given.
  */
 final readonly class ShowGiveRole
 {
@@ -31,13 +30,13 @@ final readonly class ShowGiveRole
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses the roles.
-     * @param  Places  $places  The areas a holding may be limited to.
+     * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private Places $places,
+        private RoleLimitChoices $limits,
         private Factory $views,
     ) {}
 
@@ -56,13 +55,12 @@ final readonly class ShowGiveRole
         if ($person instanceof Refusal && $person->error->code === RefusalCode::NotFound->value) {
             return $this->answers->refusedPage($person, 'readPerson', 'Give a role');
         }
-        $areas = $this->places->all(HardwareLocationType::Area);
 
         return new Response($this->views->make('admin.roles.give', [
             'personId' => $personId,
             'name' => $person instanceof Refusal ? null : $person->displayName,
             'roles' => $roles->items,
-            'areas' => $areas instanceof Refusal ? [] : AreaTree::of($areas)->choicesFor(null)->rows,
+            'limits' => $this->limits->all(),
         ])->render());
     }
 }

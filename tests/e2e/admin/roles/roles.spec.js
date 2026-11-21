@@ -1,14 +1,15 @@
 // The admin screens for roles, driven as an admin does (docs/design.md PRM-3, PRM-7, PRM-8, PRM-9, R132):
 // making a role in a modal over the roles through a reauthentication, which closes the modal so the one dialog
 // takes over, and finding it in the list, whose table scrolls in its own box; changing a held role from
-// the step that shows the change and its holders; giving it to a person in a modal over their roles;
+// the step that shows the change and its holders; giving it to a person in a modal over their roles, limited
+// to a course, and changing what it is limited to, at a phone's width;
 // ending the holding and retiring the role from an "are you sure" box; the age bands page; the report's
 // cards of keys and webhooks; saving who has a shell, read back through the setting; and the roles not
 // offered to a member who holds none.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
-import { checkNoSidewaysScroll } from '../../helpers/pages.js';
+import { checkNoSidewaysScroll, NARROWEST } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 import { answerReauthentication, menuOffers, openAdminPage, signInAsAdmin, signInAsMember } from '../adminSession.js';
 
@@ -35,11 +36,11 @@ test('an admin makes a role in a modal through a reauthentication and sees it li
     await modal.getByLabel('Name', { exact: true }).fill(name);
     await chooseLevel(modal, 'Members', 'View');
     await chooseLevel(modal, 'Events', 'Edit');
-    await modal.getByRole('button', { name: 'Make the role' }).click();
+    await modal.getByRole('button', { name: 'Create the role' }).click();
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText('The role was made.');
+    await expect(page.getByTestId('done')).toHaveText('The role was created.');
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
     await openAdminPage(page, '/admin/roles');
     await expect(page.getByTestId('roles').getByRole('row', { name: new RegExp(name) })).toContainText('View');
@@ -50,7 +51,7 @@ test('the form that makes a role is also a page of its own, which Cancel leaves 
 
     await openAdminPage(page, '/admin/roles/new');
     await expect(page.getByRole('heading', { level: 1, name: 'New role' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Make the role' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create the role' })).toBeVisible();
     await page.getByRole('link', { name: 'Cancel' }).click();
     await expect(page).toHaveURL(/\/admin\/roles$/);
 });
@@ -74,6 +75,58 @@ test('an admin gives a role and sees it in the report', async ({ page, request }
 
     await openAdminPage(page, '/admin/roles/holdings');
     await expect(page.getByTestId('holdings')).toContainText('Never');
+});
+
+/**
+ * The value of the first choice of one group of Limited to.
+ *
+ * @param {import('@playwright/test').Locator} form The form that draws Limited to.
+ * @param {string} group The group's label: Areas, Courses or Mailing lists.
+ * @returns {Promise<string>} The choice's value.
+ */
+async function firstLimitIn(form, group) {
+    const value = await form.getByTestId('roleLimit').locator(`optgroup[label="${group}"] option:not([disabled])`).first().getAttribute('value');
+    expect(value).toBeTruthy();
+    return value;
+}
+
+test('at a phone\'s width an admin gives a role limited to a course, then changes it to an area', async ({ page, request }) => {
+    test.slow();
+    const person = await runFixture(request, 'person', 'person');
+    const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
+    await page.setViewportSize({ width: NARROWEST, height: 740 });
+    const modal = page.getByTestId('modalDialog');
+    const name = `Bench helpers ${Date.now()}`;
+
+    await page.getByTestId('newRole').click();
+    await modal.getByLabel('Name', { exact: true }).fill(name);
+    await chooseLevel(modal, 'Certifications', 'View');
+    await modal.getByRole('button', { name: 'Create the role' }).click();
+    await answerReauthentication(page, admin);
+    await expect(page.getByTestId('done')).toHaveText('The role was created.');
+
+    await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
+    await page.getByTestId('giveRole').click();
+    const give = modal.getByTestId('giveRoleForm');
+    await give.getByLabel('Role').selectOption({ label: name });
+    await give.getByTestId('roleLimit').selectOption(await firstLimitIn(give, 'Courses'));
+    await checkNoSidewaysScroll(page);
+    await modal.getByRole('button', { name: 'Give the role' }).click();
+    await answerReauthentication(page, admin);
+    await expect(page.getByTestId('done')).toHaveText('The role was given.');
+    const held = page.getByTestId('rolesHeld').locator('.list-group-item').filter({ hasText: name });
+    await expect(held.getByTestId('holdingLimit')).toContainText('Limited to the course');
+    await checkNoSidewaysScroll(page);
+
+    await held.getByTestId('changeGivenRole').click();
+    await expect(modal).toBeVisible();
+    await checkAccessibility(page);
+    const change = modal.getByTestId('changeGivenRoleForm');
+    await change.getByTestId('roleLimit').selectOption(await firstLimitIn(change, 'Areas'));
+    await modal.getByRole('button', { name: 'Save', exact: true }).click();
+    await answerReauthentication(page, admin);
+    await expect(page.getByTestId('done')).toHaveText('The role was saved.');
+    await expect(page.getByTestId('rolesHeld').locator('.list-group-item').filter({ hasText: name }).getByTestId('holdingLimit')).toContainText('Limited to the area');
 });
 
 test('an admin ends a role someone holds', async ({ page, request }) => {

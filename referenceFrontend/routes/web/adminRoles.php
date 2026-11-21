@@ -6,8 +6,8 @@
  * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry. The report
  * also saves who has a shell on the server, a setting (R132). The age bands are shown, read only, beside
  * the permissions (PRM-9). A change of a role is first sent to a step that shows it against the role as
- * stored and who it reaches, and is saved from there (PRM-7). Making a role and giving one are each a
- * form's own page, which the page it is opened from shows in a modal.
+ * stored and who it reaches, and is saved from there (PRM-7). Making a role, giving one and changing a
+ * holding are each a form's own page, which the page it is opened from shows in a modal.
  */
 
 declare(strict_types=1);
@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\Roles\RetireRole;
 use App\Http\Controllers\Admin\Roles\ReviewRoleChange;
 use App\Http\Controllers\Admin\Roles\SaveShellAccess;
 use App\Http\Controllers\Admin\Roles\ShowAgeBands;
+use App\Http\Controllers\Admin\Roles\ShowChangeGivenRole;
 use App\Http\Controllers\Admin\Roles\ShowGiveRole;
 use App\Http\Controllers\Admin\Roles\ShowNewRole;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
@@ -48,6 +49,7 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::get('/people/{personId}', ShowPersonRoles::class)->where('personId', $id)->name('person');
     Route::get('/people/{personId}/give', ShowGiveRole::class)->where('personId', $id)->name('giveForm');
     Route::post('/people/{personId}', GiveRole::class)->where('personId', $id)->name('give');
+    Route::get('/people/{personId}/{givenRoleId}/change', ShowChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGivenForm');
     Route::patch('/people/{personId}/{givenRoleId}', ChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGiven');
     Route::delete('/people/{personId}/{givenRoleId}', EndGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('endGiven');
     Route::get('/{roleId}', ShowRole::class)->where('roleId', $id)->name('show');
