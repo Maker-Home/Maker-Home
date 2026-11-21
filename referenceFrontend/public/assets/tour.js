@@ -9,25 +9,37 @@
 // or Done and "2 of 7". During a tour only the tour's own buttons act: the lit control cannot be
 // pressed, and a press on the dimmed page does nothing.
 //
-// That the tour was taken is kept in the browser, by the tour's name and version, as it starts. A tour
-// marked auto starts by itself while it is not taken; a raised version is not taken. Take the tour
+// That the tour was taken is kept with the person, in the frontend's app data for them (API-27): the page
+// writes the version they took in data-mh-tour-taken, or "unknown" where it could not be read, and the
+// browser keeps its own note beside it, by the tour's name and version. A tour counts as taken at the
+// higher of the two. As it starts, and as Not now is pressed, the note is kept and the tour's name and
+// version are sent to the frontend's own address (TAKEN_ADDRESS), which keeps them with the person; a send
+// that fails leaves the note to stand in its place. Where the note is higher than what the page says the
+// person took, it is sent up once, so a tour taken before in this browser is not offered elsewhere. A
+// tour marked auto starts by itself while it is not taken; a raised version is not taken. Take the tour
 // (data-mh-tour-start) is shown where the page has a tour with a step to show, and starts it. An offer
 // of a tour on another page (data-mh-tour-offer) is shown while that tour is not taken, and its Not now
 // keeps it as taken; a link to that tour (data-mh-tour-again) is shown in its place once it is taken.
 // A page whose controls must first be set for its tour names the address that sets them
 // (data-mh-tour-prepare): starting the tour opens that address in its place, and the page it comes back
 // to says so (data-mh-tour-now) and starts the tour at once, whether or not it was taken. The store is
-// read and written inside a try, so a browser that refuses it still runs the tour and simply offers it
-// again; a tour that starts by itself is then not set for, so the page is not set again at each opening.
+// read and written inside a try, so a browser that refuses it still runs the tour and offers it again
+// where the page does not say it was taken; a tour that starts by itself is then not set for, so the page is not set again at each opening.
 // A step's target is found as the tour starts, so a control in a part the page redrew in place
 // (public/assets/parts.js) is found as it stands then, and a Take the tour drawn in such a part is shown
 // and started like one drawn with the page (the event mh:parts).
-// It loads nothing and talks to no address but the page's own.
+// It loads nothing and talks to no address but the frontend's own.
 'use strict';
 
 (() => {
     /** What the kept line's name begins with; the tour's name follows. */
     const KEPT = 'mhTour.';
+
+    /** The frontend's address that keeps a tour as taken with the person. */
+    const TAKEN_ADDRESS = '/tours/taken';
+
+    /** The tours sent up in this page already, by name, so each is sent once. */
+    const sent = new Set();
 
     /** The words of the popover's buttons and of where it stands. */
     const WORDS = { back: 'Back', next: 'Next', done: 'Done', close: 'Close', progress: '{{current}} of {{total}}' };
@@ -36,35 +48,97 @@
     const FILLED = ' ';
 
     /**
-     * Whether the tour of that name has been taken at that version or a later one in this browser.
+     * The version of the tour of that name this browser's note keeps, or 0 where it keeps none.
+     *
+     * @param {string} name
+     * @returns {number}
+     */
+    const noted = (name) => {
+        try {
+            const kept = Number.parseInt(window.localStorage.getItem(KEPT + name) || '', 10);
+            return Number.isInteger(kept) && kept > 0 ? kept : 0;
+        } catch {
+            return 0;
+        }
+    };
+
+    /**
+     * The version of its tour the page says the person took, from an element's data-mh-tour-taken: 0
+     * for none, and null where the page could not read it.
+     *
+     * @param {HTMLElement} element
+     * @returns {?number}
+     */
+    const takenOnPage = (element) => {
+        const version = Number.parseInt(element.dataset.mhTourTaken || '', 10);
+        return Number.isInteger(version) && version >= 0 ? version : null;
+    };
+
+    /**
+     * Whether the tour of that name has been taken at that version or a later one, by the higher of
+     * what the page says and the browser's note.
      *
      * @param {string} name
      * @param {number} version
+     * @param {HTMLElement} element The tour's element on the page, which carries data-mh-tour-taken.
      * @returns {boolean}
      */
-    const taken = (name, version) => {
+    const taken = (name, version, element) => Math.max(noted(name), takenOnPage(element) ?? 0) >= version;
+
+    /**
+     * Send the tour of that name, taken at that version, to be kept with the person. Nothing waits on
+     * the answer: a send that fails leaves the browser's note.
+     *
+     * @param {string} name
+     * @param {number} version
+     * @returns {void}
+     */
+    const send = (name, version) => {
+        sent.add(name);
         try {
-            const kept = Number.parseInt(window.localStorage.getItem(KEPT + name) || '', 10);
-            return Number.isInteger(kept) && kept >= version;
+            window.fetch(TAKEN_ADDRESS, {
+                method: 'POST',
+                credentials: 'same-origin',
+                redirect: 'manual',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, version }),
+            }).catch(() => {});
         } catch {
+            // The note stands in its place.
+        }
+    };
+
+    /**
+     * Keep the tour of that name as taken at that version: in the browser's note, and with the person.
+     *
+     * @param {string} name
+     * @param {number} version
+     * @returns {boolean} Whether the browser kept its note.
+     */
+    const keepTaken = (name, version) => {
+        send(name, version);
+        try {
+            window.localStorage.setItem(KEPT + name, String(version));
+            return true;
+        } catch {
+            // A browser that refuses the store offers the tour again where the person's own record does not say it was taken.
             return false;
         }
     };
 
     /**
-     * Keep the tour of that name as taken at that version.
+     * Send the browser's note up once, where it is higher than what the page says the person took.
      *
      * @param {string} name
-     * @param {number} version
-     * @returns {boolean} Whether the browser kept it.
+     * @param {HTMLElement} element The tour's element on the page, which carries data-mh-tour-taken.
+     * @returns {void}
      */
-    const keepTaken = (name, version) => {
-        try {
-            window.localStorage.setItem(KEPT + name, String(version));
-            return true;
-        } catch {
-            // A browser that refuses the store offers the tour again.
-            return false;
+    const sendNoteUp = (name, element) => {
+        const onPage = takenOnPage(element);
+        const note = noted(name);
+        if (onPage !== null && note > onPage && !sent.has(name)) {
+            send(name, note);
         }
     };
 
@@ -96,7 +170,11 @@
     for (const link of document.querySelectorAll('[data-mh-tour-again]')) {
         const name = link.dataset.mhTourAgain || '';
         const version = versionOf(link);
-        if (name !== '' && version !== null && taken(name, version)) {
+        if (name === '' || version === null) {
+            continue;
+        }
+        sendNoteUp(name, link);
+        if (taken(name, version, link)) {
             link.hidden = false;
         }
     }
@@ -104,7 +182,11 @@
     for (const offer of document.querySelectorAll('[data-mh-tour-offer]')) {
         const name = offer.dataset.mhTourOffer || '';
         const version = versionOf(offer);
-        if (name === '' || version === null || taken(name, version)) {
+        if (name === '' || version === null) {
+            continue;
+        }
+        sendNoteUp(name, offer);
+        if (taken(name, version, offer)) {
             continue;
         }
         offer.hidden = false;
@@ -132,6 +214,7 @@
         if (name === '' || version === null) {
             return;
         }
+        sendNoteUp(name, list);
         const prepare = list.dataset.mhTourPrepare || '';
         const now = list.hasAttribute('data-mh-tour-now');
 
@@ -227,7 +310,7 @@
 
         if (now) {
             start();
-        } else if (list.hasAttribute('data-mh-tour-auto') && !taken(name, version) && (prepare === '' || keepTaken(name, version))) {
+        } else if (list.hasAttribute('data-mh-tour-auto') && !taken(name, version, list) && (prepare === '' || keepTaken(name, version))) {
             start();
         }
     };

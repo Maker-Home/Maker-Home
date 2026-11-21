@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\FrontendWiring;
 use App\Support\Portal\TeachingCardTour;
 use App\Support\SignIn\TokenGrant;
 use App\Support\Tours\TourStep;
@@ -18,7 +19,10 @@ use Tests\Support\CalendarAnswers as C;
  * which every step's control is on the card and starts the tour on the card it comes back to; the
  * practice card's banner with the "?" button that starts it, and the tour drawn to start by itself; a real class's card,
  * which draws the notice that offers the tour and the small link kept after it, and nothing else of the
- * tour; and every part of it drawn hidden, so with script off nothing of it shows.
+ * tour; and every part of it drawn hidden, so with script off nothing of it shows. Each part carries the
+ * version the person took, from one read of the frontend's app data for them a page, or unknown where
+ * the read is refused, the member system is away or its answer cannot be read; a page with no tour
+ * reads none.
  */
 final class TeachingCardTourTest extends PortalTestCase
 {
@@ -79,7 +83,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $page = $this->get(self::PRACTICE)->assertOk();
         $html = (string) $page->getContent();
 
-        $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="teachingCard" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-now data-testid="tour">', $html);
+        $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="teachingCard" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-now data-mh-tour-taken="unknown" data-testid="tour">', $html);
         $this->assertSame(14, substr_count($html, '<li data-mh-tour-step'));
         $drawn = (string) preg_replace('#<ol class="mh-tour".*?</ol>#s', '', $html);
         foreach (TeachingCardTour::tour()->steps as $step) {
@@ -94,7 +98,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
         $again = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
         $this->assertStringNotContainsString('data-mh-tour-now', $again, 'The tour starts at once on the card that comes back alone.');
-        $this->assertStringContainsString('data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-testid="tour"', $again);
+        $this->assertStringContainsString('data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-taken="unknown" data-testid="tour"', $again);
     }
 
     public function test_the_practice_banner_has_the_question_mark_before_start_over(): void
@@ -116,9 +120,9 @@ final class TeachingCardTourTest extends PortalTestCase
 
         $html = (string) $this->get($this->card())->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<div class="alert alert-info mh-tour-offer mb-3" hidden data-mh-tour-offer="teachingCard" data-mh-tour-version="1" data-testid="tourOffer">\s*<p class="mh-tour-offer__line">First time here\? Take the tour on a practice class\.</p>\s*<div class="mh-tour-offer__actions">\s*<a class="btn btn-primary" href="'.preg_quote(self::TOUR, '#').'" data-testid="tourOfferTake">Take the tour</a>\s*<button type="button" class="btn mh-btn--soft" data-mh-tour-dismiss data-testid="tourOfferDismiss">Not now</button>#', $html);
+        $this->assertMatchesRegularExpression('#<div class="alert alert-info mh-tour-offer mb-3" hidden data-mh-tour-offer="teachingCard" data-mh-tour-version="1" data-mh-tour-taken="unknown" data-testid="tourOffer">\s*<p class="mh-tour-offer__line">First time here\? Take the tour on a practice class\.</p>\s*<div class="mh-tour-offer__actions">\s*<a class="btn btn-primary" href="'.preg_quote(self::TOUR, '#').'" data-testid="tourOfferTake">Take the tour</a>\s*<button type="button" class="btn mh-btn--soft" data-mh-tour-dismiss data-testid="tourOfferDismiss">Not now</button>#', $html);
         $this->assertLessThan(strpos($html, 'class="mh-page-header"'), strpos($html, 'data-testid="tourOffer"'), 'The offer is at the top.');
-        $this->assertMatchesRegularExpression('#<div class="mh-page-header__actions"><a class="btn btn-sm btn-icon btn-ghost-primary mh-tour-help" href="'.preg_quote(self::TOUR, '#').'" hidden aria-label="Take the tour" title="Take the tour" data-mh-tour-again="teachingCard" data-mh-tour-version="1" data-testid="tourAgain">\?</a>#', $html);
+        $this->assertMatchesRegularExpression('#<div class="mh-page-header__actions"><a class="btn btn-sm btn-icon btn-ghost-primary mh-tour-help" href="'.preg_quote(self::TOUR, '#').'" hidden aria-label="Take the tour" title="Take the tour" data-mh-tour-again="teachingCard" data-mh-tour-version="1" data-mh-tour-taken="unknown" data-testid="tourAgain">\?</a>#', $html);
         $this->assertSame(1, substr_count($html, 'src="/assets/tour.js?v='));
         foreach (['driver.js', 'driver.css', '<ol class="mh-tour"', 'data-mh-tour-start', 'practiceBanner'] as $absent) {
             $this->assertStringNotContainsString($absent, $html, $absent.' is not on a real class.');
@@ -139,6 +143,60 @@ final class TeachingCardTourTest extends PortalTestCase
         }
         $this->post(self::PRACTICE.'/people/sample/checkIn')->assertRedirect(self::PRACTICE);
         $this->get(self::PRACTICE)->assertOk()->assertSeeText('Sample Person is checked in.');
+    }
+
+    public function test_two_parts_of_a_tour_on_a_page_make_one_read_and_carry_the_version_the_person_took(): void
+    {
+        $this->readToursTaken();
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer(['tours' => (object) ['teachingCard' => 1, 'otherTour' => 4], 'practiceDone' => true]));
+
+        $html = (string) $this->get($this->card())->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-tour-offer="teachingCard" data-mh-tour-version="1" data-mh-tour-taken="1" data-testid="tourOffer"', $html);
+        $this->assertStringContainsString('data-mh-tour-again="teachingCard" data-mh-tour-version="1" data-mh-tour-taken="1" data-testid="tourAgain"', $html);
+        $this->assertCount(1, $this->api->callsTo('GET', $this->appData()));
+    }
+
+    public function test_a_tour_the_person_has_not_taken_is_drawn_as_none_taken(): void
+    {
+        $this->readToursTaken();
+        $this->signInTeaching();
+        $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer([]));
+
+        $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-tour-taken="0" data-testid="tour"', $html);
+    }
+
+    public function test_the_tour_is_drawn_as_unknown_where_the_read_is_refused_the_member_system_is_away_or_the_answer_cannot_be_read(): void
+    {
+        $this->readToursTaken();
+        foreach ([
+            'refused' => fn (): mixed => $this->api->answer('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.own')),
+            'away' => fn (): mixed => $this->api->answer('GET', $this->appData(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.')),
+            'unreadable' => fn (): mixed => $this->api->answerOutsideTheContract('GET', $this->appData(), 200, ['etag' => '"r161d08eda0697b8983c407997eb8749a"', 'data' => 'not an object']),
+        ] as $case => $script) {
+            $this->drawAfresh();
+            $this->signInTeaching();
+            $script();
+
+            $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
+
+            $this->assertStringContainsString('data-mh-tour-taken="unknown" data-testid="tour"', $html, $case);
+        }
+    }
+
+    public function test_a_page_with_no_tour_reads_nothing_of_the_tours_taken(): void
+    {
+        $this->readToursTaken();
+        $this->signInAsMember();
+
+        $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-mh-tour', $html);
+        $this->assertSame([], $this->api->callsTo('GET', $this->appData()));
     }
 
     public function test_take_the_tour_is_not_there_for_a_person_teaching_is_not_offered_to(): void
@@ -180,6 +238,27 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/walkInCodes', 200, A::list([]));
+    }
+
+    /**
+     * The path of the frontend's app data for the signed-in person.
+     */
+    private function appData(): string
+    {
+        return '/api/v1/people/'.$this->personId.'/appData/'.$this->app->make(FrontendWiring::class)->clientId();
+    }
+
+    /**
+     * The frontend's app data for the signed-in person, as readAppData answers it.
+     *
+     * @param  array<string, mixed>  $data  The object the frontend keeps.
+     * @return array<string, mixed>
+     */
+    private function appDataAnswer(array $data): array
+    {
+        $clientId = $this->app->make(FrontendWiring::class)->clientId();
+
+        return ['etag' => '"r5d1c0a4e3b2f19087a6c5d4e3f2a1b0c"', 'personId' => $this->personId, 'client' => ['etag' => '"r0b1a2c3d4e5f60718293a4b5c6d7e8f9"', 'id' => $clientId, 'name' => 'Reference frontend'], 'data' => (object) $data];
     }
 
     /**

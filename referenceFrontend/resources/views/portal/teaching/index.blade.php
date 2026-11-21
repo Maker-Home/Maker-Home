@@ -33,6 +33,7 @@
     acts in place (public/assets/parts.js): the cards are drawn again, with the refusal over them, and a
     notice says what was done. Each class is a link to a page of its own.
 --}}
+@inject('toursTaken', 'App\Services\Tours\ToursTaken')
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
 @use('App\Services\Portal\PracticeClass')
 <x-layouts.portal :title="ShowTeaching::TITLE">
@@ -72,7 +73,7 @@
             @else
                 <div class="list-group list-group-flush" data-mh-practice-list>
                     @if ($practice !== null)
-                        <a class="list-group-item list-group-item-action" href="{{ $practice }}" data-testid="practiceClass" data-mh-practice>
+                        <a class="list-group-item list-group-item-action" href="{{ $practice }}" data-testid="practiceClass" data-mh-practice data-mh-practice-taken="{{ ($practiceTaken = $toursTaken->practiceDone()) === null ? 'unknown' : ($practiceTaken ? 'true' : 'false') }}">
                             <span class="d-block fw-bold text-primary">{{ PracticeClass::TITLE }}</span>
                             <span class="badge bg-primary text-primary-fg">Practice</span>
                             <span class="d-block text-secondary">Made-up people.</span>

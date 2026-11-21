@@ -45,7 +45,7 @@ final class ListBarTourTest extends AdminTestCase
     {
         $page = $this->people('/admin/people?standing=lapsed');
 
-        $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="listBar" data-mh-tour-version="1" data-mh-tour-auto data-testid="tour">', $page);
+        $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="listBar" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-taken="unknown" data-testid="tour">', $page);
         $this->assertSame(9, substr_count($page, '<li data-mh-tour-step data-mh-tour-for="bar'));
         $this->assertMatchesRegularExpression('#data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults listExport">Clear all</a>\s*<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*</div>\s*<ol class="mh-tour"#', $page, 'The "?" button, named Take the tour, is the last control of the row, and the tour stands under it.');
         $this->assertSame(1, substr_count($page, 'src="/assets/tour.js?v='));

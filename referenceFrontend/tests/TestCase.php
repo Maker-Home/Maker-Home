@@ -4,20 +4,35 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\ApiClient\ApiClient;
+use App\Services\Admin\CurrentPerson;
+use App\Services\SignIn\SignedInSession;
+use App\Services\Tours\ToursTaken;
+use App\Support\FrontendWiring;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
 use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FakeApiTransport;
 
 /**
  * The base of every test that boots the frontend's application. Each test gets a freshly booted
  * application, in the run's own world (Tests\TestRun). There is no database and no cleanup between
  * tests. Time comes from `ClockInterface`, bound to Carbon, so `travelTo()` moves it. A test of one
  * class with its collaborators faked extends PHPUnit's own TestCase instead.
+ *
+ * Every page with a guided tour reads the tours the person has taken ({@see ToursTaken}). A test reads
+ * them, and who is calling for them, from a member system that is away, through a transport of their
+ * own, so neither read is among the calls the test scripts and every tour is drawn as unknown; a test of the tours themselves reads
+ * them through the test's own transport ({@see self::readToursTaken()}).
  */
 abstract class TestCase extends LaravelTestCase
 {
+    /** The answer of a member system that is away, which every test's read of the tours taken is given. */
+    private const string AWAY = '{"error":{"code":"unavailable","message":"Later.","devMessage":"Away.","fields":{}}}';
+
     /**
      * Boot the application.
      */
@@ -27,8 +42,26 @@ abstract class TestCase extends LaravelTestCase
         /** @var Application $app */
         $app = require dirname(__DIR__).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
+        $app->scoped(ToursTaken::class, static function (Application $app): ToursTaken {
+            $away = new ApiClient(new FakeApiTransport([[503, self::AWAY]]));
+
+            return new ToursTaken(
+                $away,
+                new CurrentPerson($away, $app->make(SignedInSession::class), $app->make(LoggerInterface::class)),
+                $app->make(FrontendWiring::class),
+                $app->make(LoggerInterface::class),
+            );
+        });
 
         return $app;
+    }
+
+    /**
+     * Read the tours the person has taken through the test's own transport, as the frontend does.
+     */
+    protected function readToursTaken(): void
+    {
+        $this->app->scoped(ToursTaken::class);
     }
 
     /**

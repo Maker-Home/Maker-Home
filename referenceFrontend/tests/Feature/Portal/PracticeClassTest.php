@@ -53,7 +53,7 @@ final class PracticeClassTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('<a class="list-group-item list-group-item-action" href="http://localhost/portal/teaching/practice" data-testid="practiceClass" data-mh-practice>', $html);
+        $this->assertStringContainsString('<a class="list-group-item list-group-item-action" href="http://localhost/portal/teaching/practice" data-testid="practiceClass" data-mh-practice data-mh-practice-taken="unknown">', $html);
         $page->assertSeeTextInOrder(['Practice class', 'Practice', 'Made-up people.']);
         $this->assertStringContainsString('<span class="d-block fw-bold text-primary">Practice class</span>', $html);
         $this->assertStringContainsString('<span class="badge bg-primary text-primary-fg">Practice</span>', $html);
