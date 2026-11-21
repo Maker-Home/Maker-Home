@@ -276,7 +276,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
         $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
         $page = '/portal/agreements/codeOfConductxxxxxxxxx/versions/1';
-        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * Where a signature was given (docs/design.md AGR-2, AGR-5, AGR-7). The check-in tablet is the events
- * part's, and is added with it.
+ * Where a signature was given (docs/design.md AGR-2, AGR-5, AGR-7).
  */
 enum AgreementSigningPlace: string
 {
@@ -27,6 +26,9 @@ enum AgreementSigningPlace: string
 
     /** At a class's check-in, on the person's own phone, through a signature request the instructor made (AGR-6). */
     case CheckIn = 'checkIn';
+
+    /** At a check-in tablet, through a signature request the tablet's own key made at a class's check-in (AGR-2, HW-11). */
+    case CheckInTablet = 'checkInTablet';
 
     /** At onboarding, on the person's own phone, through a signature request made for them by an admin who brings them on (MEM-22). */
     case Onboarding = 'onboarding';

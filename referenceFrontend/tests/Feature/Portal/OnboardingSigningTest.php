@@ -297,7 +297,7 @@ final class OnboardingSigningTest extends PortalTestCase
     private function waiver(bool $current): array
     {
         $signatures = $current ? [['id' => A::id('signature'), 'etag' => '"r5ad0b6768f6d63af4cfcfe5673a4d04c"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
-            'place' => 'onboarding', 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false, 'counts' => true]] : [];
+            'place' => 'onboarding', 'credentialType' => null, 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false, 'counts' => true]] : [];
 
         return ['etag' => '"rc9304aa5bd67e5e9182b4a852970e285"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
     }

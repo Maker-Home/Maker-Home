@@ -277,6 +277,6 @@ final class MinorAgreementsTest extends PortalTestCase
     private static function signature(string $personId, string $signer, string $name): array
     {
         return ['id' => A::id('signature'.$signer), 'etag' => '"r6007df54b16d83892912fc906d89158e"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
-            'signer' => $signer, 'place' => 'portal', 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'counts' => true, 'hasScan' => false];
+            'signer' => $signer, 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'counts' => true, 'hasScan' => false];
     }
 }

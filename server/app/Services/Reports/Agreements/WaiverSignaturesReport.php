@@ -24,7 +24,8 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * Every signature of an agreement given in a period (docs/design.md AGR-9, AGR-2, AGR-8, REP-4): who signed
- * which version, as whom, in what name, where and when, the newest first. The agreement is the one its
+ * which version, as whom, in what name, where and when, at a check-in tablet the type of credential shown
+ * and who had pointed it, the newest first. The agreement is the one its
  * parameter names, or the waiver. A signature a merge voided is listed and marked, since every signature
  * stays on record, and a signature stays in the report whatever is later deleted of its person.
  *
@@ -86,6 +87,8 @@ final readonly class WaiverSignaturesReport implements ReportDefinition
         return [
             new ReportNumber('Signature', 'One part of the agreement signed, of one of its versions, given on a day of the period in the organization\'s time zone, up to the end of its last day, or now where that is today.'),
             new ReportNumber('Signed as', 'Whose part it gave: the person\'s own, or a parent\'s or guardian\'s for a person under 18.'),
+            new ReportNumber('Credential shown', 'At a check-in tablet, the type of credential the person was checked in by, as it was at signing; blank where none was shown, and at every other place.'),
+            new ReportNumber('Tablet pointed by', 'At a check-in tablet, who had pointed it at the class when the agreement was signed; blank where nobody on record had, and at every other place.'),
             new ReportNumber('Voided', 'Whether a merge of two records voided it, so it no longer counts. It stays on record.'),
         ];
     }
@@ -118,6 +121,8 @@ final readonly class WaiverSignaturesReport implements ReportDefinition
             new ReportColumn('signer', 'Signed as', ReportColumnType::Text),
             new ReportColumn('nameAsSigned', 'Name as signed', ReportColumnType::Text, VisibilityClass::Name),
             new ReportColumn('place', 'Place', ReportColumnType::Text),
+            new ReportColumn('credentialType', 'Credential shown', ReportColumnType::Text),
+            new ReportColumn('pointedBy', 'Tablet pointed by', ReportColumnType::Text, VisibilityClass::Admin),
             new ReportColumn('signedAt', 'Signed', ReportColumnType::Text),
             new ReportColumn('voided', 'Voided', ReportColumnType::Boolean),
         ];
@@ -225,7 +230,10 @@ final readonly class WaiverSignaturesReport implements ReportDefinition
             /** @var list<AgreementSignature> $batch */
             $batch = array_values($chunk->all());
             /** @var array<int, Person> $people */
-            $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->person_id, $batch))))->get()->keyBy('id')->all();
+            $people = Person::query()->whereKey(array_values(array_unique(array_merge(
+                array_map(static fn (AgreementSignature $signature): int => $signature->person_id, $batch),
+                array_values(array_filter(array_map(static fn (AgreementSignature $signature): ?int => $signature->pointed_by_person_id, $batch))),
+            ))))->get()->keyBy('id')->all();
             $numbers = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, $batch))))->pluck('number', 'id')->all();
             foreach ($batch as $signature) {
                 $part = $signature->signer();
@@ -239,6 +247,8 @@ final readonly class WaiverSignaturesReport implements ReportDefinition
                     'signer' => $part->value,
                     'nameAsSigned' => $signature->name_as_signed,
                     'place' => $signature->place->value,
+                    'credentialType' => $signature->credential_type?->value,
+                    'pointedBy' => $signature->pointed_by_person_id === null ? null : ($people[$signature->pointed_by_person_id] ?? throw new \LogicException('Who pointed a tablet is a person on file.'))->display_name,
                     'signedAt' => WaiverReportAgreement::moment($signature->signed_at),
                     'voided' => $signature->getAttribute('void_exists') === true,
                 ]);

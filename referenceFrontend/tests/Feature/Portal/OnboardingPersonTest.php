@@ -100,7 +100,7 @@ final class OnboardingPersonTest extends PortalTestCase
     private static function signature(string $place, string $at): array
     {
         return ['id' => A::id('signature'), 'etag' => '"ra47d1f63cc4feafa665d1e5698daccad"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => $place,
-            'nameAsSigned' => 'Samuel Sample', 'signedAt' => $at, 'voided' => false, 'hasScan' => false, 'counts' => true];
+            'credentialType' => null, 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $at, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

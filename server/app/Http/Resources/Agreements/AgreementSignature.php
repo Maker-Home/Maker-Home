@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Agreements;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
@@ -17,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, who signed it,
- * where and when, the name as signed, the guardian who signed for a child, whether it was voided,
+ * where and when, at a check-in tablet the type of credential shown and who had pointed it, the name as signed, the guardian who signed for a child, whether it was voided,
  * whether its scan is kept (AGR-7), and whether it counts toward its person being current now. It belongs to the person it is for, and is
  * given whole to a caller who may see that person's name, or not at all.
  */
@@ -34,6 +35,10 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      *                                   parent or guardian of a person under 18, on record or not. A person
      *                                   under 18 is current only once both have signed.
      * @param  AgreementSigningPlace  $place  Where it was signed.
+     * @param  ?AccessCredentialType  $credentialType  At a check-in tablet, the type of credential the
+     *                                                 person showed to be checked in, kept as it was at
+     *                                                 signing: `badge`, `classPass` or `accessCard`; null
+     *                                                 where none was shown, and at every other place.
      * @param  string  $nameAsSigned  The name as typed by whoever signed.
      * @param  \DateTimeInterface  $signedAt  When it was signed.
      * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while
@@ -47,6 +52,10 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      *                        as the part the person's age now takes, so a person who has turned 18 since
      *                        counts neither their own signature of when they were under 18 nor a
      *                        guardian's. The guardian who signed is named from a signature that counts.
+     * @param  ?PublicId  $pointedByPersonId  At a check-in tablet, the person who had pointed the tablet at
+     *                                        the class at the moment of signing, kept as it was then; null
+     *                                        where nobody on record had, and at every other place. Given
+     *                                        only to a caller who sees what admins record of the person.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -56,11 +65,13 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PublicId $guardianPersonId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigner $signer,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigningPlace $place,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?AccessCredentialType $credentialType,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $nameAsSigned,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $voided,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $counts,
+        #[Visibility(VisibilityClass::Admin)] public ?PublicId $pointedByPersonId,
     ) {}
 
     /**
@@ -87,11 +98,13 @@ final readonly class AgreementSignature implements PersonRecordAnswer
             $signature->guardian_person_id === null ? null : self::idOf($people, $signature->guardian_person_id),
             $signature->signer(),
             $signature->place,
+            $signature->credential_type,
             $signature->name_as_signed,
             $signature->signed_at,
             $voided,
             $hasScan,
             $counts,
+            $signature->pointed_by_person_id === null ? null : self::idOf($people, $signature->pointed_by_person_id),
         );
     }
 

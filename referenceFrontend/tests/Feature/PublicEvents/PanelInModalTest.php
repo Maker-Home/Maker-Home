@@ -150,7 +150,7 @@ final class PanelInModalTest extends PortalTestCase
 
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
-            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
         $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
 
@@ -166,7 +166,7 @@ final class PanelInModalTest extends PortalTestCase
         $page = url('/events/'.$this->eventId);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
-            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
 
         $this->call('POST', '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))

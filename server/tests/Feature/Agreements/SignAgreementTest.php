@@ -50,9 +50,9 @@ final class SignAgreementTest extends AgreementsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'personId', 'documentId', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'personId', 'documentId', 'versionNumber', 'guardianPersonId', 'signer', 'place', 'credentialType', 'nameAsSigned', 'signedAt', 'voided', 'hasScan', 'counts'], array_keys((array) $response->json()), 'Who pointed a tablet is what admins record, and the person is not given it.');
         $response->assertJsonPath('counts', true);
-        $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('signer', 'person')->assertJsonPath('place', 'portal')->assertJsonPath('nameAsSigned', 'Sample Signer')->assertJsonPath('voided', false);
+        $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('signer', 'person')->assertJsonPath('place', 'portal')->assertJsonPath('credentialType', null)->assertJsonPath('nameAsSigned', 'Sample Signer')->assertJsonPath('voided', false);
         $signatureId = (string) $response->json('id');
         $this->assertSame(1, $this->hooksWith('agreement.signed', 'signatureId', $signatureId));
         $entry = DB::table('audit_entries')->where('record_type', 'agreementSignature')->where('record_public_id', $signatureId)->sole();

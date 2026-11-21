@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
+use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
+use App\Services\Agreements\AgreementSignatures;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +25,8 @@ use Tests\Support\Agreements\TestAgreements;
  * REP-4): who is current and who is not, a person under 18 with one part, a past day and the day to sign
  * again by; the signatures of a period, a voided one marked, and the signer filter; whose signature runs
  * out within the days chosen and on which day, by its lifetime or a day to sign again by; the waiver read
- * where no agreement is named and nothing found for an id that names none; and what a run of who is
- * current costs.
+ * where no agreement is named and nothing found for an id that names none; a signature at a check-in
+ * tablet with the credential shown and who pointed it; and what a run of who is current costs.
  */
 final class WaiverReportsTest extends WaiverReportsTestCase
 {
@@ -82,6 +88,24 @@ final class WaiverReportsTest extends WaiverReportsTestCase
 
         $byGuardian = $this->rowsOf($this->runReport('waiverSignatures', ['from' => $this->day(-12), 'to' => $this->day(), 'parameters' => [...$last, 'signer' => 'guardian']], $viewer), $people);
         $this->assertSame([$minor->public_id], array_column($byGuardian, 'personId'));
+    }
+
+    public function test_a_signature_at_a_check_in_tablet_gives_the_credential_shown_and_who_pointed_it_and_its_person_sees_the_credential_alone(): void
+    {
+        $agreement = $this->agreement();
+        $person = $this->people->person();
+        $instructor = $this->people->person();
+        $this->signed($agreement, $person);
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
+        $atTablet = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Tablet Signer', AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $instructor->id)));
+        $this->assertInstanceOf(AgreementSignature::class, $atTablet);
+        [, $asOwn] = $this->signedIn([Permission::ReportsReportRun], person: $person);
+        $body = ['from' => $this->day(), 'to' => $this->day(), 'parameters' => ['documentId' => $agreement->public_id]];
+
+        $rows = $this->rowsOf($this->runReport('waiverSignatures', $body, $this->viewer()), [$person]);
+        $this->assertSame([['checkInTablet', 'badge', $instructor->display_name], ['portal', null, null]], self::byPlace($rows), 'Blank where no credential was shown and no tablet pointed.');
+        $own = $this->rowsOf($this->runReport('waiverSignatures', $body, $asOwn), [$person]);
+        $this->assertSame([['checkInTablet', 'badge', null], ['portal', null, null]], self::byPlace($own), 'Who pointed the tablet is what admins record.');
     }
 
     public function test_the_people_whose_signature_runs_out_within_the_days_chosen_are_given_with_the_day_by_its_lifetime_or_a_day_to_sign_again_by(): void
@@ -168,6 +192,20 @@ final class WaiverReportsTest extends WaiverReportsTestCase
         [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::MembersPersonView, Permission::MembersMembershipView]);
 
         return $headers;
+    }
+
+    /**
+     * The place, the credential shown and who pointed the tablet of each row, sorted by place.
+     *
+     * @param  list<array<string, mixed>>  $rows  The rows.
+     * @return list<array{0: mixed, 1: mixed, 2: mixed}>
+     */
+    private static function byPlace(array $rows): array
+    {
+        $cells = array_map(static fn (array $row): array => [$row['place'], $row['credentialType'], $row['pointedBy']], $rows);
+        usort($cells, static fn (array $one, array $other): int => strcmp((string) $one[0], (string) $other[0]));
+
+        return $cells;
     }
 
     /**

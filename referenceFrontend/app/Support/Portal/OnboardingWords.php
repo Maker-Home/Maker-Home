@@ -100,6 +100,7 @@ final class OnboardingWords
 
         return match ($known) {
             AgreementSigningPlace::Onboarding, AgreementSigningPlace::CheckIn => 'on their phone',
+            AgreementSigningPlace::CheckInTablet => 'at a check-in tablet',
             AgreementSigningPlace::Portal => 'in their account',
             AgreementSigningPlace::Joining => 'when they joined',
             AgreementSigningPlace::Registering => 'when they registered',

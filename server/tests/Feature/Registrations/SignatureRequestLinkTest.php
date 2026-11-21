@@ -44,7 +44,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $signed->assertJsonMissingPath('addressHint')->assertJsonMissingPath('createdAt');
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->sole();
-        $this->assertSame([$at['person']->id, AgreementSigningPlace::CheckIn], [$signature->person_id, $signature->place]);
+        $this->assertSame([$at['person']->id, AgreementSigningPlace::CheckIn, null, null], [$signature->person_id, $signature->place, $signature->credential_type, $signature->pointed_by_person_id], 'A link says no credential and no tablet.');
         $this->deliverSignatureHooks($at['person']);
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
 

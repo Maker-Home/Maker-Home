@@ -415,7 +415,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function signature(string $id, string $place, int $version, bool $hasScan, string $signedAt): array
     {
         return ['id' => $id, 'etag' => '"rc1e67c89a8a2066d39d4819883bf6c84"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $version, 'guardianPersonId' => null, 'signer' => 'person',
-            'place' => $place, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan, 'counts' => true];
+            'place' => $place, 'credentialType' => null, 'nameAsSigned' => 'Paper Signer', 'signedAt' => $signedAt, 'voided' => false, 'hasScan' => $hasScan, 'counts' => true];
     }
 
     /**

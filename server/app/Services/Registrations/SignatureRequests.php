@@ -13,8 +13,10 @@ use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
@@ -26,6 +28,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
@@ -407,6 +410,9 @@ final readonly class SignatureRequests
     /**
      * Sign one part of the document a request asks through it, its secret proven, in one transaction: the
      * request locked, asked to be `open`, and the part recorded for its person at the check-in, naming the request.
+     * A code a check-in tablet's key made signs at the tablet, with the type of credential its check-in
+     * was made by and who had pointed the tablet at the class, each copied now and never again; nothing
+     * the caller sends sets either, and neither refuses anything.
      * The name is taken as typed. For a person under 18 the caller says whose part it is: their own, or a
      * parent's or guardian's, which is recorded as by a guardian not on record. An adult signs their own.
      *
@@ -434,6 +440,7 @@ final readonly class SignatureRequests
             if ($locked->isForPerson()) {
                 return $this->signForPerson($locked, $documentId, $versionNumber, $nameAsSigned, $signer);
             }
+            $tablet = $this->tabletOf($locked);
             $checkIn = EventCheckIn::query()->whereKey($locked->event_check_in_id)->firstOrFail();
             $event = $this->eventOf($locked) ?? throw new \LogicException('A check-in\'s request has a class.');
             $person = Person::query()->whereKey(Registration::query()->whereKey($checkIn->event_registration_id)->value('person_id'))->firstOrFail();
@@ -449,7 +456,13 @@ final readonly class SignatureRequests
             if ($version === null) {
                 return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
             }
-            $signed = $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::CheckIn, $signer);
+            $signed = $tablet === null
+                ? $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::CheckIn, $signer)
+                : $this->recordPart(
+                    $locked, $version, $person, $nameAsSigned, AgreementSigningPlace::CheckInTablet, $signer,
+                    $checkIn->credential_type,
+                    $tablet->pointed_event_id === $event->id ? $tablet->pointed_by_person_id : null,
+                );
             if ($signed instanceof Refusal) {
                 return $signed;
             }
@@ -471,11 +484,16 @@ final readonly class SignatureRequests
      * @param  DocumentVersion  $version  The version signed.
      * @param  Person  $person  The person the request is for.
      * @param  string  $nameAsSigned  The name as typed.
-     * @param  AgreementSigningPlace  $place  Where it is signed: at a check-in, or at onboarding.
+     * @param  AgreementSigningPlace  $place  Where it is signed: at a check-in, at a check-in tablet, or at onboarding.
      * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
+     * @param  ?AccessCredentialType  $credentialType  At a check-in tablet, the type of credential the
+     *                                                 check-in was made by; null where none was shown,
+     *                                                 and at every other place.
+     * @param  ?int  $pointedByPersonKey  At a check-in tablet, who had pointed it at the class; null where
+     *                                    nobody on record had, and at every other place.
      * @return AgreementSignature|Refusal A refusal as {@see sign()} gives one.
      */
-    private function recordPart(SignatureRequest $locked, DocumentVersion $version, Person $person, string $nameAsSigned, AgreementSigningPlace $place, ?AgreementSigner $signer): AgreementSignature|Refusal
+    private function recordPart(SignatureRequest $locked, DocumentVersion $version, Person $person, string $nameAsSigned, AgreementSigningPlace $place, ?AgreementSigner $signer, ?AccessCredentialType $credentialType = null, ?int $pointedByPersonKey = null): AgreementSignature|Refusal
     {
         $minor = $this->minors->isUnder18($person);
         if ($minor && $signer === null) {
@@ -484,7 +502,7 @@ final readonly class SignatureRequests
         if (! $minor && $signer === AgreementSigner::Guardian) {
             return new Refusal(RefusalCode::NotUnder18, "{$person->display_name} signs this themselves.", 'The person is not under 18, so only their own part is signed.', ['signer' => 'An adult signs only their own part.']);
         }
-        $part = new SignatureToRecord($version, $person, $nameAsSigned, $place, signatureRequestKey: $locked->id, guardianNotOnRecord: $signer === AgreementSigner::Guardian);
+        $part = new SignatureToRecord($version, $person, $nameAsSigned, $place, signatureRequestKey: $locked->id, guardianNotOnRecord: $signer === AgreementSigner::Guardian, credentialType: $credentialType, pointedByPersonKey: $pointedByPersonKey);
         $own = $signer === AgreementSigner::Guardian ? AgreementSigner::Guardian : AgreementSigner::Person;
         foreach (AgreementSignature::query()->where('signature_request_id', $locked->id)->whereDoesntHave('void')->get() as $given) {
             if ($given->signer() === $own) {
@@ -499,6 +517,30 @@ final readonly class SignatureRequests
         }
 
         return $this->agreements->record($part);
+    }
+
+    /**
+     * The check-in tablet a check-in's request is signed at, where its key is a tablet's own and it is a
+     * code shown there, read under a shared lock until the signing's transaction ends, so that pointing or
+     * releasing it waits and what is copied from it is what it holds at the moment of signing (AGR-2,
+     * HW-11); null for a request a person, or any other key, made, and for a link a tablet's key had
+     * emailed, which the person signs on their own phone wherever they are. A key names its hardware for
+     * good.
+     *
+     * @param  SignatureRequest  $locked  The check-in's request, locked.
+     */
+    private function tabletOf(SignatureRequest $locked): ?Hardware
+    {
+        if ($locked->made_by_integration_key_id === null || $locked->delivery !== SignatureRequestDelivery::Code) {
+            return null;
+        }
+        $hardwareKey = IntegrationKey::query()->whereKey($locked->made_by_integration_key_id)->value('hardware_id');
+        if ($hardwareKey === null) {
+            return null;
+        }
+        $piece = Hardware::query()->whereKey($hardwareKey)->sharedLock()->first();
+
+        return $piece !== null && $piece->typeOf() === HardwareType::CheckInTablet ? $piece : null;
     }
 
     /**

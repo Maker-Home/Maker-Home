@@ -446,6 +446,9 @@ final readonly class AgreementSignatures implements Agreements
             'signed_at' => $now,
             // Written only where a request is named, so a signature given any other way is kept as before.
             ...($signature->signatureRequestKey === null ? [] : ['signature_request_id' => $signature->signatureRequestKey]),
+            // Copied once, from records the server holds, and never worked out again (AGR-2).
+            'credential_type' => $signature->credentialType,
+            'pointed_by_person_id' => $signature->pointedByPersonKey,
             // While the column's migration is pending, a signature is kept without it, and none is so marked.
             ...($this->notOnRecord->isThere() ? ['signed_by_guardian_not_on_record' => $signature->guardianNotOnRecord] : []),
         ]);
@@ -544,8 +547,8 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
-     * The public id of each person some signatures name, the people they are for and the guardians who
-     * signed.
+     * The public id of each person some signatures name, the people they are for, the guardians who
+     * signed and who had pointed a check-in tablet.
      *
      * @param  list<AgreementSignature>  $signatures  The signatures.
      * @return array<int, string> By the people's row keys.
@@ -557,6 +560,9 @@ final readonly class AgreementSignatures implements Agreements
             $keys[$signature->person_id] = true;
             if ($signature->guardian_person_id !== null) {
                 $keys[$signature->guardian_person_id] = true;
+            }
+            if ($signature->pointed_by_person_id !== null) {
+                $keys[$signature->pointed_by_person_id] = true;
             }
         }
         if ($keys === []) {
@@ -913,7 +919,7 @@ final readonly class AgreementSignatures implements Agreements
     /**
      * Why a signature by a parent or guardian not on record may not be recorded, if it may not: it is taken
      * only for a person under 18, naming no guardian, once the column that keeps it is there: through a
-     * signature request, at a class's check-in or at onboarding, or on paper, where an admin records the
+     * signature request, at a class's check-in, a check-in tablet included, or at onboarding, or on paper, where an admin records the
      * name written there (AGR-6, AGR-7, AGR-8, MEM-22). Every other way of signing refuses it as a person
      * under 18 signing without a guardian on record is refused.
      *
@@ -924,7 +930,7 @@ final readonly class AgreementSignatures implements Agreements
     {
         $taken = $this->isMinor($this->minors->ageOnRecord($signature->person), $now)
             && $signature->guardian === null
-            && ((in_array($signature->place, [AgreementSigningPlace::CheckIn, AgreementSigningPlace::Onboarding], true) && $signature->signatureRequestKey !== null) || $signature->place === AgreementSigningPlace::Paper)
+            && ((in_array($signature->place, [AgreementSigningPlace::CheckIn, AgreementSigningPlace::CheckInTablet, AgreementSigningPlace::Onboarding], true) && $signature->signatureRequestKey !== null) || $signature->place === AgreementSigningPlace::Paper)
             && $this->notOnRecord->isThere();
 
         return $taken ? null : new Refusal(
