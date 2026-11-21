@@ -22,7 +22,9 @@ use App\Enums\ListFilterType;
  * by a preset, a range named in place of its days and worked out by the server ({@see withPreset()}). A
  * filter another page sets
  * ({@see setElsewhere()}) has no pill and is not under Add filter: the list keeps it, and its page says it
- * in a line of its own.
+ * in a line of its own. A filter offered only beside another ({@see onlyWith()}) is drawn disabled, saying
+ * why in its own words, while the address does not set the field it waits on, and the list's reader drops
+ * its value without that field.
  */
 final readonly class ListFilter
 {
@@ -45,6 +47,8 @@ final readonly class ListFilter
      * @param  bool  $lastDayIncluded  For a range of days, whether its second day is the last it includes, not the day it ends before.
      * @param  bool  $elsewhere  Whether another page sets it, so the bar draws no pill for it.
      * @param  ?string  $preset  For a range of days, the operation's query field of its preset; null where it takes none.
+     * @param  ?string  $onlyWith  The field it is offered only beside; null where it stands alone.
+     * @param  ?string  $onlyWithWords  What its disabled pill says while that field is not set; null where it stands alone.
      */
     private function __construct(
         public string $field,
@@ -59,6 +63,8 @@ final readonly class ListFilter
         public bool $lastDayIncluded = false,
         public bool $elsewhere = false,
         public ?string $preset = null,
+        public ?string $onlyWith = null,
+        public ?string $onlyWithWords = null,
     ) {}
 
     /**
@@ -189,6 +195,21 @@ final readonly class ListFilter
     public function setElsewhere(): self
     {
         return clone ($this, ['elsewhere' => true]);
+    }
+
+    /**
+     * The same filter, offered only beside another, as whether a course was completed is offered only
+     * beside the course: while the address does not set that field, the bar draws it disabled where it
+     * would stand, saying `$words` in place of the kit's sentence of a missing permission, which still
+     * comes first; and the list's reader drops
+     * its value, so the API is never asked for it alone.
+     *
+     * @param  string  $field  The operation's query field it waits on.
+     * @param  string  $words  What its disabled pill says, in one short sentence to the person.
+     */
+    public function onlyWith(string $field, string $words): self
+    {
+        return clone ($this, ['onlyWith' => $field, 'onlyWithWords' => $words]);
     }
 
     /**

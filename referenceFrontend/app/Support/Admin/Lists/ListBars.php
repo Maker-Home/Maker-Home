@@ -40,7 +40,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * views of that record. A person's pill names the person chosen: the signed-in person's own name with no
  * call, another's read once where the person may see people, and otherwise "Unknown person". Export is
  * drawn to be pressed where the person holds the permission that runs reports and the API's catalogue does
- * not leave the report out ({@see RunnableReports}).
+ * not leave the report out ({@see RunnableReports}). A filter offered only beside another
+ * ({@see ListFilter::onlyWith()}) is drawn disabled where it would stand while the address does not set that
+ * other, saying its own words in place of the kit's sentence, which a missing permission still says first;
+ * it is dropped from the query where that other is dropped for want of a permission.
  */
 final readonly class ListBars
 {
@@ -126,6 +129,16 @@ final readonly class ListBars
                     $pills[] = $disabled;
                 } else {
                     $more[] = $disabled;
+                }
+
+                continue;
+            }
+            if ($filter->onlyWith !== null && $query->get($filter->onlyWith) === null) {
+                $waiting = new BarPill($filter->field, $filter->label, $filter->label, false, ! $filter->shown, [], [], null, disabled: true, reason: $filter->onlyWithWords);
+                if ($filter->shown) {
+                    $pills[] = $waiting;
+                } else {
+                    $more[] = $waiting;
                 }
 
                 continue;
@@ -224,7 +237,8 @@ final readonly class ListBars
 
     /**
      * The query without each field the person is not shown, by the permissions the contract names for it:
-     * a filter's, the search's, or an order's. A field a parameter of the list's route names, the record
+     * a filter's, the search's, or an order's; and a filter offered only beside another so dropped
+     * ({@see ListFilter::onlyWith()}). A field a parameter of the list's route names, the record
      * whose list it is, is never dropped: the API decides, and its refusal is shown above the list.
      *
      * @param  ListDeclaration  $list  The list.
@@ -246,8 +260,15 @@ final readonly class ListBars
                 $hidden[] = $field;
             }
         }
+        $kept = $query->without($hidden);
+        $waiting = [];
+        foreach ($list->filters as $filter) {
+            if ($filter->onlyWith !== null && $kept->get($filter->onlyWith) === null) {
+                $waiting[] = $filter->field;
+            }
+        }
 
-        return $query->without($hidden);
+        return $waiting === [] ? $kept : $kept->without($waiting);
     }
 
     /**

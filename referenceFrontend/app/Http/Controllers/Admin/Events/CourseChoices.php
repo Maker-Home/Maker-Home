@@ -11,8 +11,8 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
 
 /**
- * The courses the list of events is filtered by (docs/design.md ADM-1, listCourses): the API's, asked
- * only of a person who may see courses, up to the largest page it gives.
+ * The courses the list of events and the list of people are filtered by (docs/design.md ADM-1, listCourses):
+ * the API's, asked only of a person who may see courses, up to the largest page it gives.
  */
 final readonly class CourseChoices implements RecordChoices
 {

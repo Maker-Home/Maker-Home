@@ -13,7 +13,9 @@ namespace App\Support\Admin\Lists;
  * removed: while the address sets it, "Remove filter" is the list's address without it. A person opens a menu
  * of radios, "Any" and the person chosen, with "Find a person…", the kit's search of the roll ({@see $find}). A
  * filter whose field the person is not shown is drawn disabled where it would stand, unset, with no field
- * of the form and no choice read.
+ * of the form and no choice read, saying the kit's sentence of a missing permission; one offered only beside
+ * another ({@see ListFilter::onlyWith()}) is drawn so while that other is not set, saying its own words
+ * ({@see $reason}).
  */
 final readonly class BarPill
 {
@@ -29,6 +31,7 @@ final readonly class BarPill
      * @param  ?BarRange  $range  For a range of days, its panel, which holds its fields; null otherwise.
      * @param  bool  $disabled  Whether the person is not shown its field, so it is drawn disabled and sends nothing.
      * @param  ?BarLink  $find  For a person, "Find a person…", the search of the roll that sets it; null otherwise.
+     * @param  ?string  $reason  For a disabled pill, what it says in place of the kit's sentence of a missing permission; null for that sentence.
      */
     public function __construct(
         public string $field,
@@ -42,5 +45,6 @@ final readonly class BarPill
         public ?BarRange $range = null,
         public bool $disabled = false,
         public ?BarLink $find = null,
+        public ?string $reason = null,
     ) {}
 }

@@ -12,7 +12,8 @@ use App\Enums\ListFilterType;
  * declaration, keeps each field the list declares whose value the operation allows, and drops the rest,
  * so an address built from text nobody trusts asks the API only what the list itself would. A range of
  * days whose preset is kept keeps neither of its days, since the operation takes one or the other: so
- * a form sent with script off, which sends the preset and both day fields, asks the preset alone. The list's
+ * a form sent with script off, which sends the preset and both day fields, asks the preset alone. A filter
+ * offered only beside another ({@see ListFilter::onlyWith()}) is dropped where that other is not kept. The list's
  * page, its bar, its views and stepping from a record all read the address through it.
  */
 final readonly class ListReader
@@ -50,6 +51,9 @@ final readonly class ListReader
         foreach ($list->filters as $filter) {
             if ($filter->preset !== null && isset($kept[$filter->preset])) {
                 unset($kept[$filter->field], $kept[(string) $filter->until]);
+            }
+            if ($filter->onlyWith !== null && ! isset($kept[$filter->onlyWith])) {
+                unset($kept[$filter->field]);
             }
         }
 

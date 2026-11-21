@@ -12,6 +12,7 @@ use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
 use App\ApiClient\SavedMethodFilter;
 use App\ApiClient\Standing;
+use App\Http\Controllers\Admin\Events\CourseChoices;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
@@ -23,10 +24,16 @@ use App\Support\Admin\MembershipWords;
 /**
  * The list of people as it declares itself (docs/design.md ADM-1, listPeople, readPersonNeighbors): the
  * search by name or email; the standing, the plan, whether suspended and whether the person can sign in,
- * shown from the start; whether they have a chat account, their saved payment method and whether they
- * hold what entering requires, under Add filter; the six orders, by display name, by legal name and by when the record was made, each both ways; and the built-in views. Each filter and order names the permissions the
- * contract says show its field. It asks the API for a page of the list, and for a person's neighbors in it,
- * with the query as the list's reader kept it.
+ * shown from the start; whether they have a chat account, their saved payment method, whether they
+ * hold what entering requires, the course, whether it was completed and whether they are registered for a
+ * coming class, under Add filter; the six orders, by display name, by legal name and by when the record was made, each both ways; and the built-in views. Each filter and order names the permissions the
+ * contract says show its field. The course gives the people of it as the API gives them: everyone
+ * registered for one of its classes and, for a course whose roster is everyone who has not completed it,
+ * the members in good standing who have not; the API refuses that second scope to a person who may not see
+ * standing, and the refusal is drawn above the list. The course is chosen among those the person may list
+ * ({@see CourseChoices}). Whether it was completed is offered only beside a course. A coming registration is
+ * one for any event, not only that course's. It asks the API for a page of the list, and for a person's
+ * neighbors in it, with the query as the list's reader kept it.
  */
 final readonly class PeopleList implements NeighborsRead
 {
@@ -70,6 +77,9 @@ final readonly class PeopleList implements NeighborsRead
                     SavedMethodFilter::NotOfferedAtCheckout->value => 'At a company not offered at checkout',
                 ], PermissionKey::MoneyPaymentMethodView),
                 ListFilter::yesOrNo('holdsCertificationsToEnter', 'Holds what entering requires', PermissionKey::CertificationsHoldingView),
+                ListFilter::record('course', 'People of a course', CourseChoices::class, $person),
+                ListFilter::yesOrNo('courseCompleted', 'Completed it', PermissionKey::CertificationsHoldingView)->onlyWith('course', 'Choose a course first.'),
+                ListFilter::yesOrNo('hasComingRegistration', 'Registered for a coming class', PermissionKey::EventsRegistrationViewAll),
             ],
             orders: [
                 new ListOrder(PersonSort::DisplayName->value, 'Display name, A to Z', $person),
@@ -105,6 +115,9 @@ final readonly class PeopleList implements NeighborsRead
             hasChatAccount: $query->bool('hasChatAccount'),
             savedMethod: SavedMethodFilter::tryFrom($query->get('savedMethod') ?? ''),
             holdsCertificationsToEnter: $query->bool('holdsCertificationsToEnter'),
+            course: $query->get('course'),
+            courseCompleted: $query->bool('courseCompleted'),
+            hasComingRegistration: $query->bool('hasComingRegistration'),
             sort: PersonSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
@@ -129,6 +142,9 @@ final readonly class PeopleList implements NeighborsRead
             hasChatAccount: $query->bool('hasChatAccount'),
             savedMethod: SavedMethodFilter::tryFrom($query->get('savedMethod') ?? ''),
             holdsCertificationsToEnter: $query->bool('holdsCertificationsToEnter'),
+            course: $query->get('course'),
+            courseCompleted: $query->bool('courseCompleted'),
+            hasComingRegistration: $query->bool('hasComingRegistration'),
             sort: PersonSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
         );
     }

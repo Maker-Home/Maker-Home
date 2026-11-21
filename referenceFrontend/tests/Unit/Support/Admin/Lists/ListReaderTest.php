@@ -12,7 +12,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The one reader of a list's address (docs/design.md ADM-1): it keeps each field the list declares whose
- * value the operation allows, in the order the list's address writes them, and drops everything else.
+ * value the operation allows, in the order the list's address writes them, and drops everything else,
+ * a filter offered only beside another among it where that other is not kept.
  */
 final class ListReaderTest extends TestCase
 {
@@ -43,5 +44,16 @@ final class ListReaderTest extends TestCase
         $list = new ListDeclaration('admin.things.index', 'listThings', filters: [ListFilter::days('raisedFrom', 'raisedBefore', 'Raised')]);
 
         $this->assertSame(['raisedFrom' => '2001-02-03'], ListReader::read($list, ['raisedFrom' => '2001-02-03', 'raisedBefore' => '2001-02-30'])->values);
+    }
+
+    public function test_a_filter_offered_only_beside_another_is_dropped_without_it_and_kept_with_it(): void
+    {
+        $list = new ListDeclaration('admin.things.index', 'listThings', filters: [
+            ListFilter::record('course', 'Course', null),
+            ListFilter::yesOrNo('courseCompleted', 'Completed it')->onlyWith('course', 'Choose a course first.'),
+        ]);
+
+        $this->assertSame([], ListReader::read($list, ['courseCompleted' => 'yes'])->values);
+        $this->assertSame(['course' => 'CourseCourseCourseCou01', 'courseCompleted' => 'yes'], ListReader::read($list, ['courseCompleted' => 'yes', 'course' => 'CourseCourseCourseCou01'])->values);
     }
 }

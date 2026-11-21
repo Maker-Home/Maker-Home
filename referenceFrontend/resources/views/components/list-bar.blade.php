@@ -23,7 +23,8 @@
     A control whose field the person is not shown is drawn where it would stand, disabled, saying the kit's
     one sentence (App\Support\Kit\NoPermission::WORDS) as its title and, after its label, as words a screen
     reader reads: the search field, a pill shown from the start, an entry under Add filter, an order of
-    Sort and a built-in view. It has no name, so it sends nothing. A person's pill (list-bar/choices) offers
+    Sort and a built-in view. It has no name, so it sends nothing. A filter offered only beside another that
+    is not set is drawn so too, saying its own words in place of that sentence. A person's pill (list-bar/choices) offers
     "Find a person…", the kit's search of the roll in a modal; with script, assets/listBar.js puts the person
     picked there into the pill and closes the modal, sending nothing until Apply.
 
@@ -163,7 +164,7 @@
                                         <p class="mh-bar__empty text-secondary" data-mh-add-empty @if ($addable !== []) hidden @endif>All filters added</p>
                                         @foreach ($bar->more as $pill)
                                             @if ($pill->disabled)
-                                                <button type="button" class="mh-bar__choice btn btn-link" disabled title="{{ $words }}" data-testid="more-{{ $pill->field }}">{{ $pill->label }}<span class="visually-hidden">, {{ $words }}</span></button>
+                                                <button type="button" class="mh-bar__choice btn btn-link" disabled title="{{ $pill->reason ?? $words }}" data-testid="more-{{ $pill->field }}">{{ $pill->label }}<span class="visually-hidden">, {{ $pill->reason ?? $words }}</span></button>
                                                 @continue
                                             @endif
                                             <div class="mh-bar__group" data-testid="more-{{ $pill->field }}" data-mh-add="{{ $pill->field }}" data-label="{{ $pill->label }}">

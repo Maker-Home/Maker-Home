@@ -29,7 +29,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * what the API's catalogue of the reports the person may run says: drawn disabled, with no form, where it
  * leaves the report out (a steward kept to some areas), and drawn as the permission alone says where the
  * catalogue is refused; the catalogue is not read for a person who may not run reports, and is read once
- * in a request. A refusal of Export is drawn above the bar. The storage the page fixes to the store keeps who bills it in a view saved there and in
+ * in a request. A refusal of Export is drawn above the bar. A view saved on the list of people keeps its
+ * course, whether it was completed and a coming registration. The storage the page fixes to the store keeps who bills it in a view saved there and in
  * Export.
  */
 final class ListReportsOnScreensTest extends AdminScreenTestCase
@@ -215,6 +216,23 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
         parse_str((string) parse_url(urldecode(html_entity_decode($save[1] ?? '')), PHP_URL_QUERY), $kept);
         $this->assertSame(['included' => 'yes', 'billedBy' => 'importSource'], $kept, 'A view saved here keeps who bills it.');
         $this->assertStringNotContainsString('data-testid="pill-billedBy"', $html, 'Who bills it has no pill.');
+    }
+
+    public function test_a_view_saved_on_the_people_list_sends_the_course_whether_completed_and_a_coming_registration(): void
+    {
+        $this->signInHolding(['members.person.list', 'members.person.view', 'certifications.holding.view', 'events.registration.viewAll', self::RUN]);
+        $course = A::id('courseOne');
+        $address = '/admin/people?course='.$course.'&courseCompleted=no&hasComingRegistration=yes';
+        $parameters = ['course' => $course, 'courseCompleted' => 'false', 'hasComingRegistration' => 'true'];
+        $this->api->answer('POST', '/api/v1/savedViews', 201, [
+            'id' => A::id('viewOne'), 'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => 'Waiting', 'groupBy' => null,
+            'parameters' => $parameters, 'sort' => null, 'shared' => false, 'madeBy' => null, 'yours' => ['mayChange' => true],
+            'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+        ]);
+
+        $this->post('/admin/listViews', ['name' => 'Waiting', 'from' => $address, 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$address.'&view='.A::id('viewOne'));
+
+        $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Waiting', 'shared' => false, 'parameters' => $parameters], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body'], 'The report takes the three by the same names.');
     }
 
     /**

@@ -195,6 +195,7 @@ final class PeopleTest extends AdminTestCase
             $this->assertControlsDisabledNotLeftOut('/admin/people', [PermissionKey::MembersPersonList, PermissionKey::MembersPersonView], function () use ($people): void {
                 $this->api->answer('GET', self::PEOPLE, 200, self::page($people));
                 $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+                $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
             });
         }
     }
