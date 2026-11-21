@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Integrations;
 
+use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginNonsense;
@@ -54,6 +55,12 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *
  * A setting marked `needed`, false when it is left out, must be set before the plugin is put in use.
  *
+ * A plugin that declares {@see PluginOwnAbility::AddsAccessRule} gives the version of the
+ * {@see AccessRule} contract it was built for beside it, `"accessRuleVersion": "1"`, and reading refuses
+ * one that gives either without the other (INT-10, INT-12). Such a plugin may leave `capability` out, and
+ * `contractVersion` with it, when it brings only its rule; every other plugin names a capability and its
+ * version, and reading refuses a `contractVersion` given with no capability.
+ *
  * `webhook` is null or left out for a plugin that receives no calls, and its `headers` name the headers
  * the plugin needs of a call after the door, which are kept with the stored call, and its `resendDays`
  * the longest, in whole days, its sender may send a call again, which the sender's id of a stored call
@@ -91,14 +98,17 @@ final readonly class PluginManifest
     /** The headers a manifest may never keep, since each carries a credential of its own. */
     private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key', 'mh-hardware-key'];
 
+    /** The first part of the action of each call to an access rule, and to a plugin that brings only one. */
+    public const string ACCESS_RULE_ACTIONS = 'accessRule';
+
     /** The most days a manifest may say its sender sends a call again. */
     public const int RESEND_DAYS_MOST = 365;
 
     /**
      * @param  string  $name  The plugin's name, which is its folder's.
      * @param  string  $version  Its own version.
-     * @param  Capability  $capability  The capability it implements.
-     * @param  string  $contractVersion  The version of that capability's contract it was built for.
+     * @param  ?Capability  $capability  The capability it implements; null for a plugin that brings only an access rule.
+     * @param  ?string  $contractVersion  The version of that capability's contract it was built for; null where it names no capability.
      * @param  string  $class  Its class, which implements the contract.
      * @param  list<PluginAbility>  $abilities  The optional abilities it declares.
      * @param  list<ManifestSetting>  $settings  The settings and secrets it needs.
@@ -119,12 +129,13 @@ final readonly class PluginManifest
      * @param  ?string  $devModeCredentials  The words that say which credentials a development site is to give it; null where it has none.
      * @param  ?string  $cancelUrl  The https address of the payment company's page where a payer cancels a subscription it runs itself; null for a plugin that reports none.
      * @param  ?string  $cancelInstructions  The steps there, in plain words; null for a plugin that reports none.
+     * @param  ?string  $accessRuleVersion  The version of the access rule contract it was built for; null for a plugin that brings no access rule.
      */
     public function __construct(
         public string $name,
         public string $version,
-        public Capability $capability,
-        public string $contractVersion,
+        public ?Capability $capability,
+        public ?string $contractVersion,
         public string $class,
         public array $abilities,
         public array $settings,
@@ -144,6 +155,7 @@ final readonly class PluginManifest
         public ?string $devModeCredentials = null,
         public ?string $cancelUrl = null,
         public ?string $cancelInstructions = null,
+        public ?string $accessRuleVersion = null,
     ) {}
 
     /**
@@ -168,9 +180,12 @@ final readonly class PluginManifest
         if ($name !== $folder) {
             throw new ManifestRefused("The manifest of {$folder} names another plugin, {$name}.");
         }
-        $capability = Capability::tryFrom(self::text($data, 'capability', $folder));
-        if ($capability === null) {
-            throw new ManifestRefused("The manifest of {$folder} names a capability there is not.");
+        $capability = null;
+        if (array_key_exists('capability', $data) && $data['capability'] !== null) {
+            $capability = Capability::tryFrom(self::text($data, 'capability', $folder));
+            if ($capability === null) {
+                throw new ManifestRefused("The manifest of {$folder} names a capability there is not.");
+            }
         }
         $webhook = $data['webhook'] ?? null;
         if ($webhook !== null && ! is_array($webhook)) {
@@ -218,12 +233,21 @@ final readonly class PluginManifest
 
         $abilities = self::abilities($data['abilities'] ?? [], $capability, $webhookVersion !== null, $folder);
         [$cancelUrl, $cancelInstructions] = self::cancelSteps($data, in_array(PaymentAbility::ReportsSubscriptions, $abilities, true), $folder);
+        $accessRuleVersion = self::accessRuleVersion($data, in_array(PluginOwnAbility::AddsAccessRule, $abilities, true), $folder);
+        $contractVersion = null;
+        if ($capability !== null) {
+            $contractVersion = self::text($data, 'contractVersion', $folder);
+        } elseif ($accessRuleVersion === null) {
+            throw new ManifestRefused("The manifest of {$folder} has no capability.");
+        } elseif (($data['contractVersion'] ?? null) !== null) {
+            throw new ManifestRefused("The manifest of {$folder} gives a contractVersion and names no capability.");
+        }
 
         return new self(
             $name,
             self::text($data, 'version', $folder),
             $capability,
-            self::text($data, 'contractVersion', $folder),
+            $contractVersion,
             self::text($data, 'class', $folder),
             $abilities,
             $settings,
@@ -243,7 +267,40 @@ final readonly class PluginManifest
             $devModeCredentials,
             $cancelUrl,
             $cancelInstructions,
+            $accessRuleVersion,
         );
+    }
+
+    /**
+     * The version of the access rule contract a plugin that declares it adds an access rule was built for.
+     *
+     * @param  array<array-key, mixed>  $data  The manifest.
+     * @param  bool  $addsAccessRule  Whether it declares it adds an access rule.
+     * @param  string  $folder  The folder, for the message.
+     * @return ?string The version; null for a plugin that brings no access rule.
+     *
+     * @throws ManifestRefused When a plugin that declares a rule gives no version, or one that declares none gives one.
+     */
+    private static function accessRuleVersion(array $data, bool $addsAccessRule, string $folder): ?string
+    {
+        if (! $addsAccessRule) {
+            if (($data['accessRuleVersion'] ?? null) !== null) {
+                throw new ManifestRefused("The manifest of {$folder} gives an accessRuleVersion, and it does not declare addsAccessRule.");
+            }
+
+            return null;
+        }
+
+        return self::text($data, 'accessRuleVersion', $folder);
+    }
+
+    /**
+     * The first part of the action of each call to it, as a fault keeps it (INT-11): its capability's key,
+     * or `accessRule` for a plugin that brings only an access rule.
+     */
+    public function actionPrefix(): string
+    {
+        return $this->capability === null ? self::ACCESS_RULE_ACTIONS : $this->capability->value;
     }
 
     /**
@@ -322,19 +379,19 @@ final readonly class PluginManifest
      * The abilities, each one the capability's contract, every plugin or the webhook receiver names.
      *
      * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The field as decoded: a list of text.
-     * @param  Capability  $capability  The capability.
+     * @param  ?Capability  $capability  The capability; null where it names none.
      * @param  bool  $receivesCalls  Whether the plugin receives calls.
      * @param  string  $folder  The folder, for the message.
      * @return list<PluginAbility>
      *
      * @throws ManifestRefused When it is not a list of abilities there are.
      */
-    private static function abilities(mixed $value, Capability $capability, bool $receivesCalls, string $folder): array
+    private static function abilities(mixed $value, ?Capability $capability, bool $receivesCalls, string $folder): array
     {
         if (! is_array($value) || ! array_is_list($value)) {
             throw new ManifestRefused("The manifest of {$folder} gives its abilities as something other than a list.");
         }
-        $known = [...$capability->abilities(), ...PluginOwnAbility::cases(), ...($receivesCalls ? WebhookReceiverAbility::cases() : [])];
+        $known = [...($capability?->abilities() ?? []), ...PluginOwnAbility::cases(), ...($receivesCalls ? WebhookReceiverAbility::cases() : [])];
         $abilities = [];
         foreach ($value as $item) {
             $found = null;
@@ -450,14 +507,14 @@ final readonly class PluginManifest
      * must allow, or the hosts it sends a payer to. Any other capability names none of these.
      *
      * @param  array<array-key, mixed>  $data  The manifest as decoded.
-     * @param  Capability  $capability  Its capability.
+     * @param  ?Capability  $capability  Its capability; null where it names none.
      * @param  string  $folder  The folder, for the message.
      * @return array{0: ?PaymentPresentationType, 1: ?string, 2: PaymentCheckoutHosts, 3: list<string>}
      *
      * @throws ManifestRefused When a payment plugin does not say how it presents, a field is not of its
      *                         shape, or another capability names any of them.
      */
-    private static function checkout(array $data, Capability $capability, string $folder): array
+    private static function checkout(array $data, ?Capability $capability, string $folder): array
     {
         $directives = ['scriptHosts', 'frameHosts', 'connectHosts', 'imageHosts', 'styleHosts', 'fontHosts'];
         $named = array_intersect(['presents', 'checkoutScript', 'redirectHosts', ...$directives], array_keys($data));

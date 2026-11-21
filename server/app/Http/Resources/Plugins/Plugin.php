@@ -18,13 +18,13 @@ final readonly class Plugin
     /**
      * @param  PublicId  $id  Its id.
      * @param  string  $name  The name in its manifest.
-     * @param  ListedCapability  $capability  The capability it implements.
+     * @param  ?ListedCapability  $capability  The capability it implements; null for a plugin that brings only a check it adds to access (addsAccessRule among its abilities).
      * @param  list<PluginSection>  $sections  The sections of its page the caller may be shown, in order: `settings`, then `facts`, then its capability's own. The list of plugins gives no `facts`, which only a plugin's own read gives.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
-        public ListedCapability $capability,
+        public ?ListedCapability $capability,
         public array $sections,
     ) {}
 }

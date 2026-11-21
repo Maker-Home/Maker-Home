@@ -43,6 +43,13 @@ final class IntegrationWordsTest extends TestCase
         $this->assertSame('Prints receipts', IntegrationWords::ability(Capability::PaymentInterface, 'printsReceipts'));
     }
 
+    public function test_a_plugin_with_no_capability_and_its_check_on_access_read_as_the_check_it_adds(): void
+    {
+        $this->assertSame('Adds a check to access', IntegrationWords::capability(null));
+        $this->assertSame('Adds a check to access', IntegrationWords::ability(null, 'addsAccessRule'));
+        $this->assertSame('Adds a check to access', IntegrationWords::ability(Capability::ChallengeInterface, 'addsAccessRule'));
+    }
+
     public function test_no_capability_known_or_not_is_shown_with_the_word_interface(): void
     {
         foreach ([...Capability::cases(), 'calendarInterface', 'doorBellInterface'] as $capability) {

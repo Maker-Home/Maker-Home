@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
+use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\EventPublisherInterface;
@@ -28,8 +29,10 @@ use App\Services\RateLimits\AfterTransactions;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\FoundPlugin;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
+use App\Support\Seams\RuleCalls;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Client\Factory;
@@ -89,6 +92,7 @@ final readonly class PluginRegistry
      * @param  PluginClaims  $claims  Where a plugin's claims are taken, at once.
      * @param  PluginFaults  $faults  Records a payment plugin's refusal whose own words were held back, and an import source's refusal of a write of its roll.
      * @param  SettingsReader  $siteSettings  The site's settings, which an import source's guard reads on each write of its roll.
+     * @param  RuleCalls  $ruleCalls  The one way a plugin's access rule is asked.
      */
     public function __construct(
         private PluginFolders $folders,
@@ -106,6 +110,7 @@ final readonly class PluginRegistry
         private PluginClaims $claims,
         private PluginFaults $faults,
         private SettingsReader $siteSettings,
+        private RuleCalls $ruleCalls,
     ) {}
 
     /**
@@ -257,6 +262,35 @@ final readonly class PluginRegistry
     }
 
     /**
+     * Every access rule the core asks now, guarded (INT-10, INT-15): the rule of each plugin that is on and
+     * declares {@see PluginOwnAbility::AddsAccessRule}, whatever its capability, in the order of the plugins'
+     * names. A rule that fails counts as a denial, so none is left out: the plugin is made at each check,
+     * inside it, and one that cannot be made, or that does not fit, answers that it failed. One that is on
+     * and does not fit is reported too, once while it holds. A plugin that is off hands out nothing.
+     *
+     * @return list<GuardedAccessRule>
+     */
+    public function accessRules(): array
+    {
+        $rules = [];
+        foreach ($this->installed() as $plugin) {
+            if (! $plugin->can(PluginOwnAbility::AddsAccessRule) || $plugin->state !== PluginState::InUse) {
+                continue;
+            }
+            if ($plugin->unfit !== null) {
+                $this->unhanded($plugin);
+            }
+            $rules[] = new GuardedAccessRule($this->ruleCalls, $plugin, function (\Closure $within, \Closure $faulted) use ($plugin): AccessRule|Refusal {
+                $made = $this->make($plugin, null, true, $within, $faulted);
+
+                return $made instanceof AccessRule ? $made : $this->refusalOf($made);
+            });
+        }
+
+        return $rules;
+    }
+
+    /**
      * A message transport, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
@@ -395,9 +429,8 @@ final readonly class PluginRegistry
         if ($made instanceof PaymentInterface) {
             return $this->guardedPayments($plugin, $made)->selfTest();
         }
-        $capability = $plugin->manifest->capability->value;
 
-        return $this->guard->call($plugin, $capability.'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        return $this->guard->call($plugin, $plugin->manifest->actionPrefix().'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
     }
 
     /**
@@ -425,7 +458,7 @@ final readonly class PluginRegistry
 
         return $this->guard->call(
             $plugin,
-            $plugin->manifest->capability->value.'.facts',
+            $plugin->manifest->actionPrefix().'.facts',
             static fn (): array => $made->facts(),
             static fn (mixed $answer): bool => is_array($answer) && self::factsAllowed($answer, $secrets),
         );
@@ -475,10 +508,12 @@ final readonly class PluginRegistry
      * @param  ?Capability  $capability  The capability the core asks for; null when any will do.
      * @param  bool  $handed  Whether the core is handed it for work, which only a plugin that is on is;
      *                        false for its own test and what it says of itself, in any state.
+     * @param  ?\Closure(\Closure(): mixed): mixed  $within  What the making is run inside, as an access rule's call asks; null for nothing.
+     * @param  ?\Closure(string): void  $faulted  Told the id of the fault where making it faulted.
      *
      * @throws \LogicException When a plugin with no record would be made, which no caller does.
      */
-    private function make(InstalledPlugin $plugin, ?Capability $capability, bool $handed): PluginInterface|Refusal
+    private function make(InstalledPlugin $plugin, ?Capability $capability, bool $handed, ?\Closure $within = null, ?\Closure $faulted = null): PluginInterface|Refusal
     {
         $fits = $plugin->fits();
         if ($fits instanceof Refusal) {
@@ -505,11 +540,16 @@ final readonly class PluginRegistry
         // name; a plugin's own is made with none.
         $this->container->when(PluginFolders::classesOf($class))->needs(Factory::class)->give(static fn (): Factory => new Factory);
 
+        $making = fn (): mixed => $this->container->make($plugin->manifest->class, ['context' => $context]);
+
         return $this->guard->call(
             $plugin,
-            $plugin->manifest->capability->value.'.make',
-            fn (): mixed => $this->container->make($plugin->manifest->class, ['context' => $context]),
+            $plugin->manifest->actionPrefix().'.make',
+            $within === null ? $making : static fn (): mixed => $within($making),
             static fn (mixed $made): bool => $made instanceof PluginInterface,
+            IntegrationSettings::CALL_SECONDS,
+            false,
+            $faulted,
         );
     }
 

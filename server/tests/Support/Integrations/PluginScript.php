@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\AccessRuleRequest;
+use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\PluginStore;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +34,15 @@ final class PluginScript
     /** @var array<string, list<EventListingRequest>> Each listing an event publisher was handed, by plugin, in order. */
     public array $listings = [];
 
+    /** @var array<string, \Closure(AccessRuleRequest, PluginStore): mixed> What each access rule plugin answers, by plugin. */
+    private array $accessAnswers = [];
+
+    /** @var array<string, \Closure(PluginStore): void> What each access rule plugin does as it is made, by plugin. */
+    private array $onMaking = [];
+
+    /** @var array<string, list<AccessRuleRequest>> Each request an access rule plugin was asked, by plugin, in order. */
+    public array $accessRequests = [];
+
     /** How many seconds a slow call takes. */
     public const int SLOW_SECONDS = 120;
 
@@ -46,6 +58,60 @@ final class PluginScript
     public function misbehave(string $plugin, string $action, string $how): void
     {
         $this->misbehaviours[$plugin][$action] = $how;
+    }
+
+    /**
+     * Script what an access rule plugin answers: a verdict, or anything else its answer is to be, after
+     * whatever the answer does to its store or the database.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  \Closure(AccessRuleRequest, PluginStore): mixed  $answer  Its answer to each request.
+     */
+    public function answerAccess(string $plugin, \Closure $answer): void
+    {
+        $this->accessAnswers[$plugin] = $answer;
+    }
+
+    /**
+     * Script what an access rule plugin does as it is made, such as a write to its store.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  \Closure(PluginStore): void  $making  What it does, with its own store.
+     */
+    public function whenMade(string $plugin, \Closure $making): void
+    {
+        $this->onMaking[$plugin] = $making;
+    }
+
+    /**
+     * Do what the test scripted an access rule plugin does as it is made: throw where it is told to
+     * misbehave at `make`, and whatever {@see whenMade()} says.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  PluginStore  $store  The plugin's own store.
+     */
+    public function made(string $plugin, PluginStore $store): void
+    {
+        $this->before($plugin, 'make');
+        $making = $this->onMaking[$plugin] ?? null;
+        if ($making !== null) {
+            $making($store);
+        }
+    }
+
+    /**
+     * What an access rule plugin answers a request: what the test scripted, or no opinion.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  AccessRuleRequest  $request  The request.
+     * @param  PluginStore  $store  The plugin's own store.
+     */
+    public function accessAnswer(string $plugin, AccessRuleRequest $request, PluginStore $store): mixed
+    {
+        $this->accessRequests[$plugin][] = $request;
+        $answer = $this->accessAnswers[$plugin] ?? null;
+
+        return $answer === null ? AccessRuleVerdict::noOpinion() : $answer($request, $store);
     }
 
     /**

@@ -767,6 +767,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             'name' => 'Sample mail',
             'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.2',
+            'accessRuleVersion' => null,
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,

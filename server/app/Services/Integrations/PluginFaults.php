@@ -78,14 +78,15 @@ final readonly class PluginFaults
      *                          field of its own and never written into the summary.
      * @param  PluginFaultType  $type  How it faulted.
      * @param  string  $summary  What happened, in words that carry no secret and nothing of a call.
+     * @return ?string The fault's id, which a line that reports the same fault carries as {@see LOGGED_FAULT_ID}; null for a plugin with no record, whose fault is logged and not kept.
      */
-    public function record(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary): void
+    public function record(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary): ?string
     {
         $logged = ['plugin' => $plugin->name(), AlertHandler::ABOUT => 'plugin '.$plugin->name(), 'action' => $action, 'type' => $type->value, 'summary' => $summary];
         if ($plugin->recordId === null) {
             $this->log->error('Plugin fault', $logged);
 
-            return;
+            return null;
         }
         $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
         $faultId = $this->ids->next()->value;
@@ -102,6 +103,8 @@ final readonly class PluginFaults
         $this->outlasting->write(function () use ($row): void {
             $this->store->write(WorkingTable::PluginFaults, static fn (Builder $table): bool => $table->insert($row));
         });
+
+        return $faultId;
     }
 
     /**

@@ -83,12 +83,14 @@ final readonly class PluginGuard
      * @param  bool  $keepLateAnswer  Whether an answer its contract allows, given after the limit, is
      *                                still passed on after its fault is recorded: for an answer that says
      *                                the outside system acted, which asking again would repeat.
+     * @param  ?\Closure(string): void  $faulted  Told the id of the fault a call that faulted is answered for,
+     *                                            where it is kept, so a line the caller logs of it names it.
      *
      * @phpstan-param \Closure(): (TAnswer|Refusal) $call
      *
      * @return TAnswer|Refusal The answer; a refusal the plugin gave, or one with code `unavailable` for a fault.
      */
-    public function call(InstalledPlugin $plugin, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS, bool $keepLateAnswer = false): mixed
+    public function call(InstalledPlugin $plugin, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS, bool $keepLateAnswer = false, ?\Closure $faulted = null): mixed
     {
         $limit = $this->settings->integer($limitSetting);
         $savepoint = $this->connections->connection()->transactionLevel() > 0;
@@ -102,18 +104,18 @@ final readonly class PluginGuard
         } catch (\Throwable $thrown) {
             [$type, $summary] = self::faultOf($thrown);
 
-            return $this->fault($plugin, $action, $type, $summary, $savepoint ? $level : null);
+            return $this->fault($plugin, $action, $type, $summary, $savepoint ? $level : null, $faulted);
         }
         $seconds = (float) $this->clock->now()->format('U.u') - (float) $started->format('U.u');
         if ($seconds > $limit) {
             $late = sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit);
             if (! $keepLateAnswer || $answer instanceof Refusal || ! $allowed($answer)) {
-                return $this->fault($plugin, $action, PluginFaultType::TimedOut, $late, $savepoint ? $level : null);
+                return $this->fault($plugin, $action, PluginFaultType::TimedOut, $late, $savepoint ? $level : null, $faulted);
             }
             $this->faults->record($plugin, $action, PluginFaultType::TimedOut, $late.' Its answer is kept, since the outside system acted.');
         }
         if (! $answer instanceof Refusal && ! $allowed($answer)) {
-            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null);
+            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null, $faulted);
         }
         if ($savepoint && $this->connections->connection()->transactionLevel() === $level) {
             $this->connections->connection()->commit();
@@ -157,13 +159,17 @@ final readonly class PluginGuard
      * @param  PluginFaultType  $type  How it faulted.
      * @param  string  $summary  What happened.
      * @param  ?int  $savepointLevel  The level of the call's savepoint, rolled back first; null for none.
+     * @param  ?\Closure(string): void  $faulted  Told the fault's id, where it is kept.
      */
-    private function fault(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary, ?int $savepointLevel): Refusal
+    private function fault(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary, ?int $savepointLevel, ?\Closure $faulted): Refusal
     {
         while ($savepointLevel !== null && $this->connections->connection()->transactionLevel() >= $savepointLevel) {
             $this->connections->connection()->rollBack();
         }
-        $this->faults->record($plugin, $action, $type, $summary);
+        $faultId = $this->faults->record($plugin, $action, $type, $summary);
+        if ($faultId !== null && $faulted !== null) {
+            $faulted($faultId);
+        }
 
         return new Refusal(
             RefusalCode::Unavailable,

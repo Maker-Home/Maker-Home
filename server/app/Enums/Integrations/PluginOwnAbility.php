@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
+use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginFactReporter;
 
@@ -17,4 +18,10 @@ enum PluginOwnAbility: string implements PluginAbility
      * ({@see PluginFactReporter}).
      */
     case ReportsFacts = 'reportsFacts';
+
+    /**
+     * It adds a check to the access decision ({@see AccessRule}, INT-10): its manifest gives the contract's
+     * version as `accessRuleVersion`, and it may then name no capability.
+     */
+    case AddsAccessRule = 'addsAccessRule';
 }

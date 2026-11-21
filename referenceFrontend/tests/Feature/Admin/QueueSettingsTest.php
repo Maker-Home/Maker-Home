@@ -324,7 +324,7 @@ final class QueueSettingsTest extends AdminTestCase
     {
         return PluginAnswers::withSettings([
             'id' => $id,
-            'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
+            'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'accessRuleVersion' => null, 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
             'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ]);
     }

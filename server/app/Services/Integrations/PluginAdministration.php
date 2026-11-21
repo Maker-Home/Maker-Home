@@ -256,7 +256,7 @@ final readonly class PluginAdministration
     {
         $this->hooks->announce(HookName::PluginChanged, [
             'pluginId' => $record->public_id,
-            'capability' => $plugin->manifest->capability->value,
+            'capability' => $plugin->manifest->capability?->value,
             'state' => $record->state->value,
             'installed' => $record->wasRecentlyCreated,
             'keysChanged' => $keysChanged,

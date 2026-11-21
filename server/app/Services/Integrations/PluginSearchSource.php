@@ -194,11 +194,12 @@ final readonly class PluginSearchSource implements SearchSource
     /**
      * What a plugin of a capability does, in plain words.
      *
-     * @param  Capability  $capability  The capability.
+     * @param  ?Capability  $capability  The capability; null for a plugin that brings only an access rule.
      */
-    private static function does(Capability $capability): string
+    private static function does(?Capability $capability): string
     {
         return match ($capability) {
+            null => 'Adds a check to access',
             Capability::PaymentInterface => 'Takes card payments, refunds and saved cards',
             Capability::MessageTransportInterface => 'Sends messages by email, text or chat',
             Capability::EventPublisherInterface => 'Lists events on another site',

@@ -75,7 +75,7 @@ final readonly class PluginAnswers
             $sections[] = $section;
         }
 
-        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability->listed(), $sections);
+        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), $sections);
     }
 
     /**
@@ -111,7 +111,7 @@ final readonly class PluginAnswers
             if ($section !== null) {
                 $sections[] = $section;
             }
-            $answers[] = new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability->listed(), $sections);
+            $answers[] = new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), $sections);
         }
 
         return $answers;
@@ -124,7 +124,7 @@ final readonly class PluginAnswers
      */
     public function changed(InstalledPlugin $plugin): Plugin
     {
-        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())]);
+        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())]);
     }
 
     /**

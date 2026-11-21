@@ -633,6 +633,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'name' => 'Sample source',
             'capability' => 'importSourceInterface',
             'interfaceVersion' => '1.0',
+            'accessRuleVersion' => null,
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,

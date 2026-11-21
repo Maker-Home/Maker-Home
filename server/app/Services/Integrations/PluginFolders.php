@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
+use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
@@ -14,6 +16,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginSettingType;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Integrations\FoundPlugin;
@@ -47,6 +50,9 @@ use Psr\Log\LoggerInterface;
  */
 final class PluginFolders
 {
+    /** Why a plugin whose class could not be loaded does not fit, for an admin; what failed is in the log alone. */
+    public const string CODE_NOT_LOADED = 'Its code could not be loaded. Install the plugin again, or ask its developer for a version that works with this server.';
+
     /** The core services a plugin may take, beside its context, when its manifest names them. */
     public const array SERVICES = [
         ClockInterface::class,
@@ -114,9 +120,15 @@ final class PluginFolders
 
                     continue;
                 }
-                $unfit = self::unfit($manifest);
+                try {
+                    $unfit = self::unfit($manifest);
+                } catch (\Throwable $thrown) {
+                    // A class of one plugin that cannot be loaded, such as one that does not parse, stops no other folder.
+                    $this->log->warning('Plugin code could not be loaded', ['plugin' => $folder, 'fault' => $thrown::class, 'detail' => $thrown->getMessage()]);
+                    $unfit = self::CODE_NOT_LOADED;
+                }
                 if ($unfit !== null) {
-                    $this->log->debug('Plugin folder does not fit', ['plugin' => $folder, 'capability' => $manifest->capability->value, 'reason' => $unfit]);
+                    $this->log->debug('Plugin folder does not fit', ['plugin' => $folder, 'capability' => $manifest->capability?->value, 'accessRuleVersion' => $manifest->accessRuleVersion, 'reason' => $unfit]);
                 }
                 $byName[$folder] = new FoundPlugin($manifest, $unfit, hash('sha256', $text), in_array($root, $this->developmentRoots, true));
             }
@@ -202,18 +214,21 @@ final class PluginFolders
 
     /**
      * Why a manifest does not fit the contracts this server has, or null when it fits, in words an admin
-     * reads: the capability's key, a name of code, is left to the log ({@see found()}).
+     * reads: the capability's key, a name of code, is left to the log ({@see found()}). A plugin that
+     * brings only an access rule names no capability, and its class is a plugin all the same. A plugin
+     * fits an access rule only where it declares {@see PluginOwnAbility::AddsAccessRule} exactly when its
+     * class implements {@see AccessRule}, built for the version this server takes (INT-10, INT-12).
      *
      * @param  PluginManifest  $manifest  The manifest.
      */
     public static function unfit(PluginManifest $manifest): ?string
     {
         $capability = $manifest->capability;
-        $contract = $capability->contract();
+        $contract = $capability === null ? PluginInterface::class : $capability->contract();
         if ($contract === null) {
             return 'This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.';
         }
-        if ($manifest->contractVersion !== $capability->contractVersion()) {
+        if ($capability !== null && $manifest->contractVersion !== $capability->contractVersion()) {
             return "It was built for another version of this server: it is of version {$manifest->contractVersion} of its type, and this server takes version {$capability->contractVersion()}. Install the version of the plugin built for this server.";
         }
         if (! class_exists($manifest->class)) {
@@ -221,6 +236,10 @@ final class PluginFolders
         }
         if (! is_subclass_of($manifest->class, $contract)) {
             return 'Its code does not do the work it says it is for. Ask its developer for a version that works with this server.';
+        }
+        $unfitRule = self::unfitAccessRule($manifest);
+        if ($unfitRule !== null) {
+            return $unfitRule;
         }
         if ($manifest->webhookContractVersion !== null) {
             if ($manifest->webhookContractVersion !== WebhookReceiver::RECEIVER_VERSION) {
@@ -252,12 +271,38 @@ final class PluginFolders
         if ($manifest->devModeSetting !== null && $manifest->setting($manifest->devModeSetting)?->type !== PluginSettingType::Boolean) {
             return 'It says it has a dev mode, and the setting it names for it is not one of its own yes-or-no settings. Ask its developer for a version that works with this server.';
         }
-        if ($manifest->devModeReadsOnly && ! $capability->onlyReads()) {
+        // A plugin that brings only an access rule reads and never writes (INT-10).
+        if ($manifest->devModeReadsOnly && ! ($capability?->onlyReads() ?? true)) {
             return 'It says its dev mode only reads, and the type of work it does can change things at its outside system. Ask its developer for a version that works with this server.';
         }
         $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
 
         return self::overreach($manifest->class, $namespace, $manifest->services, []);
+    }
+
+    /**
+     * Why a plugin does not fit the access rule contract, or null when it fits it or brings no rule: it
+     * declares a rule its class does not implement, its class implements one it does not declare, or it
+     * was built for another version of the contract. The words say "its contract", and the contract's key
+     * is left to the log.
+     *
+     * @param  PluginManifest  $manifest  The manifest, whose class exists.
+     */
+    private static function unfitAccessRule(PluginManifest $manifest): ?string
+    {
+        $declares = $manifest->declares(PluginOwnAbility::AddsAccessRule);
+        $implements = is_subclass_of($manifest->class, AccessRule::class);
+        if ($declares && ! $implements) {
+            return 'It says it adds a check to access, and its code does not do what its contract for that asks. Ask its developer for a version that works with this server.';
+        }
+        if (! $declares && $implements) {
+            return 'Its code adds a check to access, and its manifest does not say so, as its contract asks. Ask its developer for a version that works with this server.';
+        }
+        if ($declares && $manifest->accessRuleVersion !== AccessRule::RULE_VERSION) {
+            return "It was built for another version of this server: its contract for a check to access is of version {$manifest->accessRuleVersion}, and this server takes version ".AccessRule::RULE_VERSION.'. Install the version of the plugin built for this server.';
+        }
+
+        return null;
     }
 
     /**

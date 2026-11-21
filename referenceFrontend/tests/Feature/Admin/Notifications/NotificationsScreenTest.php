@@ -545,6 +545,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'name' => 'Sample chat',
             'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',
+            'accessRuleVersion' => null,
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,

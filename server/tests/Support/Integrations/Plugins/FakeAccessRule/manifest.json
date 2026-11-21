@@ -1,0 +1,11 @@
+{
+  "name": "FakeAccessRule",
+  "version": "1.0.0",
+  "class": "Tests\\Support\\Integrations\\FakeAccessRulePlugin",
+  "abilities": ["addsAccessRule"],
+  "accessRuleVersion": "1",
+  "settings": [],
+  "services": [],
+  "listensTo": [],
+  "local": true
+}

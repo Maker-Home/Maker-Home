@@ -78,10 +78,11 @@ final class PluginDependents
             if ($named === $plugin->id->value) {
                 return "The setting {$setting} names it as the plugin {$work}; name another there first.";
             }
-            if ($named !== '' || ! $serves($plugin) || $plugin->state !== PluginState::InUse) {
+            $capability = $plugin->manifest->capability;
+            if ($named !== '' || $capability === null || ! $serves($plugin) || $plugin->state !== PluginState::InUse) {
                 return null;
             }
-            foreach (($this->registry)()->ofCapability($plugin->manifest->capability) as $other) {
+            foreach (($this->registry)()->ofCapability($capability) as $other) {
                 if ($other->id->value !== $plugin->id->value && $serves($other)) {
                     return null;
                 }

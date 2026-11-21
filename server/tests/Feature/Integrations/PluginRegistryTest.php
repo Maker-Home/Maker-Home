@@ -100,6 +100,37 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $this->assertSame('This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.', $this->plugin($noContract)->unfit);
     }
 
+    public function test_a_plugin_whose_class_cannot_be_loaded_does_not_fit_and_every_other_folder_is_still_read(): void
+    {
+        $class = 'Tests\\Support\\Integrations\\Unparsable'.bin2hex(random_bytes(6));
+        $file = $this->folders->root.'/unparsable.php';
+        file_put_contents($file, "<?php\n\nnamespace Tests\\Support\\Integrations;\n\nfinal class ".substr($class, strrpos($class, '\\') + 1)." {\n    public function (\n");
+        $loader = static function (string $name) use ($class, $file): void {
+            if ($name === $class) {
+                require $file;
+            }
+        };
+        spl_autoload_register($loader);
+        try {
+            $broken = $this->placePlugin(['class' => $class]);
+            $good = $this->placePlugin();
+            $log = new MemoryLogger;
+            $found = [];
+            foreach ((new PluginFolders([$this->folders->root], $log))->found() as $folder) {
+                $found[$folder->manifest->name] = $folder->unfit;
+            }
+        } finally {
+            spl_autoload_unregister($loader);
+        }
+
+        $this->assertSame(PluginFolders::CODE_NOT_LOADED, $found[$broken] ?? 'not listed');
+        $this->assertArrayHasKey($good, $found);
+        $this->assertNull($found[$good], 'The folder beside it is read and fits.');
+        $warned = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['message'] === 'Plugin code could not be loaded'));
+        $this->assertCount(1, $warned);
+        $this->assertSame([$broken, \ParseError::class], [$warned[0]['context']['plugin'] ?? null, $warned[0]['context']['fault'] ?? null], 'What failed is in the log alone.');
+    }
+
     public function test_a_folder_whose_manifest_cannot_be_read_is_not_listed(): void
     {
         $broken = $this->folders->place([], '{not json');

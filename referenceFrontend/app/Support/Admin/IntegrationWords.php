@@ -71,13 +71,15 @@ final readonly class IntegrationWords
 
     /**
      * A capability, as what a plugin of it does: a key this client does not know, such as
-     * `calendarInterface`, reads "Calendar".
+     * `calendarInterface`, reads "Calendar", and a plugin with none, which only adds a check to access,
+     * reads so.
      *
-     * @param  Capability|string  $capability  The capability, or a value the client does not know.
+     * @param  Capability|string|null  $capability  The capability, or a value the client does not know; null for a plugin with none.
      */
-    public static function capability(Capability|string $capability): string
+    public static function capability(Capability|string|null $capability): string
     {
         return match ($capability) {
+            null => 'Adds a check to access',
             Capability::PaymentInterface => 'Payments',
             Capability::MessageTransportInterface => 'Messages',
             Capability::EventPublisherInterface => 'Event listings',
@@ -161,16 +163,19 @@ final readonly class IntegrationWords
      * one only a developer needs. The same value can mean different things for two types, so the type is
      * given too; a value with no words here reads as its text does.
      *
-     * @param  Capability|string  $capability  The plugin's type.
+     * @param  Capability|string|null  $capability  The plugin's type; null for a plugin with none.
      * @param  string  $ability  The value the API sent.
      */
-    public static function ability(Capability|string $capability, string $ability): ?string
+    public static function ability(Capability|string|null $capability, string $ability): ?string
     {
         if (in_array($ability, ['asksBack', 'answersWithText'], true)) {
             return null;
         }
         if ($ability === 'reportsFacts') {
             return 'Tells you a few things about itself on this page';
+        }
+        if ($ability === 'addsAccessRule') {
+            return 'Adds a check to access';
         }
         $words = match ($capability) {
             Capability::PaymentInterface => self::PAYMENT_ABILITIES[$ability] ?? null,
@@ -220,9 +225,9 @@ final readonly class IntegrationWords
      * reads, that it only reads.
      *
      * @param  PluginSettings  $plugin  The settings section of the plugin.
-     * @param  Capability|string  $capability  The type of work it does, or a value the client does not know.
+     * @param  Capability|string|null  $capability  The type of work it does, or a value the client does not know; null for a plugin with none.
      */
-    public static function devModeWords(PluginSettings $plugin, Capability|string $capability): ?string
+    public static function devModeWords(PluginSettings $plugin, Capability|string|null $capability): ?string
     {
         if (! $plugin->devMode) {
             return null;

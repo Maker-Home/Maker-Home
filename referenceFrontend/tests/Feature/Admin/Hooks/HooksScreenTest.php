@@ -771,6 +771,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'name' => $name,
             'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',
+            'accessRuleVersion' => null,
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,

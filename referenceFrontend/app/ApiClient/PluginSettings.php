@@ -14,7 +14,8 @@ final readonly class PluginSettings
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $interfaceVersion  The version of the interface it was built for (INT-12).
+     * @param  string|null  $interfaceVersion  The version of its capability's interface it was built for (INT-12); null for a plugin that names no capability.
+     * @param  string|null  $accessRuleVersion  The version of the contract of the check it adds to access that it was built for (INT-10, INT-12); null for a plugin that adds none.
      * @param  PluginState|string  $state  Its state.
      * @param  bool  $fits  Whether it is used at all. A plugin that does not fit is used for nothing, in any state: one built for another version of its interface, and on a development site one that may reach an outside system.
      * @param  string|null  $unfitReason  Why it does not fit, for an admin, saying what to do where there is something to do; null when it fits.
@@ -29,7 +30,8 @@ final readonly class PluginSettings
      * @param  int  $recentFaultCount  Its faults in the last day.
      */
     public function __construct(
-        public string $interfaceVersion,
+        public ?string $interfaceVersion,
+        public ?string $accessRuleVersion,
         public PluginState|string $state,
         public bool $fits,
         public ?string $unfitReason,
@@ -54,7 +56,8 @@ final readonly class PluginSettings
     public static function fromArray(array $data): self
     {
         return new self(
-            interfaceVersion: Decode::asString(Decode::field($data, 'interfaceVersion')),
+            interfaceVersion: (Decode::field($data, 'interfaceVersion')) === null ? null : Decode::asString(Decode::field($data, 'interfaceVersion')),
+            accessRuleVersion: (Decode::field($data, 'accessRuleVersion')) === null ? null : Decode::asString(Decode::field($data, 'accessRuleVersion')),
             state: Decode::caseOrValue(PluginState::class, Decode::asString(Decode::field($data, 'state'))),
             fits: Decode::asBool(Decode::field($data, 'fits')),
             unfitReason: (Decode::field($data, 'unfitReason')) === null ? null : Decode::asString(Decode::field($data, 'unfitReason')),
@@ -79,6 +82,7 @@ final readonly class PluginSettings
     {
         $fields = [];
         $fields['interfaceVersion'] = $this->interfaceVersion;
+        $fields['accessRuleVersion'] = $this->accessRuleVersion;
         $fields['state'] = ($this->state instanceof PluginState ? $this->state->value : $this->state);
         $fields['fits'] = $this->fits;
         $fields['unfitReason'] = $this->unfitReason;

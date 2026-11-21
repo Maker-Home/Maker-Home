@@ -45,15 +45,16 @@ final class PluginPageSources
     }
 
     /**
-     * The source of a capability, made once; null where its part adds none.
+     * The source of a capability, made once; null where its part adds none, and for a plugin that names
+     * no capability.
      *
-     * @param  Capability  $capability  The capability.
+     * @param  ?Capability  $capability  The capability; null for a plugin that brings only an access rule.
      *
      * @throws \LogicException When the one made gives another capability.
      */
-    public function sourceOf(Capability $capability): ?PluginPageSource
+    public function sourceOf(?Capability $capability): ?PluginPageSource
     {
-        if (! isset($this->makers[$capability->value])) {
+        if ($capability === null || ! isset($this->makers[$capability->value])) {
             return null;
         }
         if (! isset($this->made[$capability->value])) {
