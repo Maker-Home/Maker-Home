@@ -43,7 +43,7 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
     {
         [, $manager] = $this->signedIn([Permission::EventsCourseManage]);
         $course = $this->ground->membersCourse($this->money(0), 10);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['rosterType' => $rosterType], $manager)->assertStatus(200)->assertJsonPath('rosterType', $rosterType);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['rosterType' => $rosterType], $manager)->assertStatus(200)->assertJsonPath('rosterType', $rosterType);
         $event = $this->aClass(courseId: $course->id);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
@@ -57,7 +57,7 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
         $this->checkedIn($event, $came, $meeting);
         $this->travelTo($meeting->starts_at->addMinutes(10));
         [, $instructor] = $this->signedIn(person: $teacher);
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$absent->public_id.'/noShows/'.$meeting->public_id, headers: $instructor)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$absent->public_id.'/noShows/'.$meeting->public_id, headers: $instructor)->assertStatus(200);
         $this->travelBack();
         $this->submitLast($event, $teacher);
 

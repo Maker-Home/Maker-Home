@@ -51,7 +51,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->privateBooking($area, $category, $this->at(7));
         $canceled = $this->events->event('Canceled night', [$category], self::elsewhere(), $this->at(8), self::FREE);
         [, $canceler] = $this->admin();
-        $this->callOperation('POST', '/api/v1/events/'.$canceled->public_id.'/cancellation', ['reason' => 'Snow.'], $canceler)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$canceled->public_id.'/cancellation', ['reason' => 'Snow.'], $canceler)->assertStatus(200);
         $this->events->openNights($area, $category, $this->at(9), 3);
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
         $base = ['categoryId' => $category->id];
@@ -97,7 +97,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
         $yesterday = CarbonImmutable::now()->subDay()->format('Y-m-d');
 
-        $past = $this->callOperation('POST', '/api/v1/reports/managedEventList/runs', ['on' => $yesterday, 'parameters' => ['categoryId' => $category->id]], $admin)->assertStatus(202);
+        $past = $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', ['on' => $yesterday, 'parameters' => ['categoryId' => $category->id]], $admin)->assertStatus(202);
         $this->assertSame(['Early'], array_column($this->rows($past), 'title'));
         $this->assertCount(2, $this->rows($this->runReport(['categoryId' => $category->id], $admin)), 'Today holds both.');
     }
@@ -146,9 +146,9 @@ final class ManagedEventListReportTest extends EventsTestCase
         [, $reportsAlone] = $this->signedIn([Permission::ReportsReportRun]);
 
         $this->callOperation('GET', '/api/v1/managedEvents', headers: $reportsAlone)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/reports/managedEventList/runs', [], $reportsAlone)
+        $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', [], $reportsAlone)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.viewAll');
-        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'managedEventList', 'name' => 'Events'], [...$reportsAlone, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => 'managedEventList', 'name' => 'Events'], [...$reportsAlone, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(403)->assertJsonPath('error.permission', 'events.event.viewAll');
         $this->assertSame(['Keyed'], array_column($this->rows($this->runReport(['categoryId' => $category->id], $this->key([Permission::ReportsReportRun, Permission::EventsEventViewAll]))), 'title'));
     }
@@ -230,7 +230,7 @@ final class ManagedEventListReportTest extends EventsTestCase
      */
     private function runReport(array $filters, array $headers): TestResponse
     {
-        $response = $this->callOperation('POST', '/api/v1/reports/managedEventList/runs', $filters === [] ? [] : ['parameters' => $filters], $headers)->assertStatus(202);
+        $response = $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', $filters === [] ? [] : ['parameters' => $filters], $headers)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
@@ -257,7 +257,7 @@ final class ManagedEventListReportTest extends EventsTestCase
     private function key(array $permissions): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

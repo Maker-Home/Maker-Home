@@ -95,7 +95,7 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      */
     protected function start(EventMeeting $meeting, Person $person, array $as, ?bool $allowEarly = null): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/start', $allowEarly === null ? null : ['allowEarly' => $allowEarly], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/start', $allowEarly === null ? null : ['allowEarly' => $allowEarly], $as);
     }
 
     /**
@@ -108,7 +108,7 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      */
     protected function end(EventMeeting $meeting, Person $person, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/end', headers: $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/end', headers: $as);
     }
 
     /**
@@ -120,7 +120,7 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      */
     protected function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as);
     }
 
     /**
@@ -134,7 +134,7 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      */
     protected function correct(EventMeeting $meeting, Person $person, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/correction', $body, $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/correction', $body, $as);
     }
 
     /**

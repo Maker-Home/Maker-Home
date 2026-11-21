@@ -27,15 +27,15 @@ final class RosterScopeTest extends StudentsTestCase
     public function test_a_manager_of_courses_who_lists_everyone_sets_and_changes_it(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPersonList, Permission::MembersPersonView]);
-        $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Scoped course'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('rosterScope', 'registered');
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Scoped course'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('rosterScope', 'registered');
         $course = $this->stored(Course::class)->where('public_id', $made->json('id'))->sole();
         $this->certificationOf($course);
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterScope' => 'notCompleted'], $as)->assertStatus(200)->assertJsonPath('rosterScope', 'notCompleted');
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterScope' => 'notCompleted'], $as)->assertStatus(200)->assertJsonPath('rosterScope', 'notCompleted');
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)->assertJsonPath('rosterScope', 'notCompleted');
         $this->assertSame(RosterScope::NotCompleted, $this->stored(Course::class)->whereKey($course->id)->sole()->roster_scope);
         $this->assertTrue(DB::table('audit_entries')->where('record_public_id', $course->public_id)->where('operation_id', 'changeCourse')->exists(), 'Audited as any change of a course.');
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterScope' => 'registered'], $as)->assertStatus(200)->assertJsonPath('rosterScope', 'registered');
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterScope' => 'registered'], $as)->assertStatus(200)->assertJsonPath('rosterScope', 'registered');
     }
 
     public function test_not_completed_is_refused_without_the_list_of_everyone_and_on_a_course_that_grants_nothing(): void
@@ -46,11 +46,11 @@ final class RosterScopeTest extends StudentsTestCase
         $this->certificationOf($grants);
         $nothing = $this->courseOf($this->aClass());
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$grants->public_id, ['rosterScope' => 'notCompleted'], $manager)->assertStatus(403)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$grants->public_id, ['rosterScope' => 'notCompleted'], $manager)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MembersPersonList->value);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$nothing->public_id, ['rosterScope' => 'notCompleted'], $lister)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$nothing->public_id, ['rosterScope' => 'notCompleted'], $lister)->assertStatus(422)
             ->assertJsonPath('error.code', 'courseGrantsNothing')->assertJsonPath('error.message', 'A course that grants no certification can\'t show its instructors members who have not completed it.');
-        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Scoped from the start', 'rosterScope' => 'notCompleted'], [...$lister, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'courseGrantsNothing');
+        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Scoped from the start', 'rosterScope' => 'notCompleted'], [...$lister, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'courseGrantsNothing');
 
         $this->assertSame([RosterScope::Registered, RosterScope::Registered], [$this->stored(Course::class)->whereKey($grants->id)->sole()->roster_scope, $this->stored(Course::class)->whereKey($nothing->id)->sole()->roster_scope], 'Nothing is changed.');
     }
@@ -87,8 +87,8 @@ final class RosterScopeTest extends StudentsTestCase
             });
             $this->app->instance(RosterScopeColumn::class, new RosterScopeColumn($this->app->make(ConnectionResolverInterface::class)));
 
-            $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('rosterScope', 'registered');
-            $this->callOperation('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending', 'rosterScope' => 'registered'], $as)->assertStatus(200)
+            $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('rosterScope', 'registered');
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending', 'rosterScope' => 'registered'], $as)->assertStatus(200)
                 ->assertJsonPath('name', 'Changed while pending')->assertJsonPath('rosterScope', 'registered');
         } finally {
             DB::rollBack();

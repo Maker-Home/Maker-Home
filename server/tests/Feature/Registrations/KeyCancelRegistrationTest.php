@@ -71,7 +71,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $member = $this->member();
         $event = $this->membersClass(price: 2500);
         $registrar = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationManage, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], KeysAlone::headers($registrar))->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], KeysAlone::headers($registrar))->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
         $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
 
@@ -202,7 +202,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
      */
     private function cancel(Registration $registration, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', ['reason' => 'Moved by the front desk.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', ['reason' => 'Moved by the front desk.'], $headers);
     }
 
     /**

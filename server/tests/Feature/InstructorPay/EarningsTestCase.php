@@ -115,7 +115,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
         $meetings = $this->meetings($event);
         $this->travelTo($meetings[count($meetings) - 1]->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
         $this->travelBack();
     }
 
@@ -234,7 +234,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function setTo(InstructorEarning $line, int $figure, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
     }
 
     /**

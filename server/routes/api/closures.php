@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Closures\DeclareClosure;
 use App\Http\Controllers\Api\Closures\LiftClosure;
 use App\Http\Controllers\Api\Closures\ListClosures;
@@ -26,6 +27,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $view = [
@@ -49,6 +51,7 @@ Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
     // A closure sent twice declares once and cancels each class once.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/closures/{closureId}', [ReadClosure::class, '__invoke'])->middleware($view);
 Route::post('/closures/{closureId}/reopening', [LiftClosure::class, '__invoke'])->middleware([
@@ -57,4 +60,5 @@ Route::post('/closures/{closureId}/reopening', [LiftClosure::class, '__invoke'])
     KeepIdempotency::class,
     // A lifting sent twice tells nobody twice.
     RequireIdempotencyKey::class,
+    RequireIfMatch::of('closureId'),
 ]);

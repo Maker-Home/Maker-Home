@@ -211,7 +211,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $word = $this->unknownId()->value;
         for ($made = 0; $made < 12; $made++) {
             $course = $this->course();
-            $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => sprintf('Course %02d %s', $made, $word)], $admin)->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => sprintf('Course %02d %s', $made, $word)], $admin)->assertStatus(200);
             if ($made % 3 === 0) {
                 $this->classOf($course, 3 + $made);
             } elseif ($made % 3 === 1) {
@@ -277,10 +277,10 @@ final class CourseReadersTest extends ClassRequestsTestCase
     {
         $course = $this->course();
         [, $keeper] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView, Permission::EventsCourseManage, Permission::EventsCourseView]);
-        $shop = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Shop safety '.$this->unknownId()->value], $keeper)->assertStatus(201)->json('id');
-        $saw = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Saw '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
-        $gone = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Gone '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['requiredCertificationIds' => [$shop]], $keeper)->assertStatus(200);
+        $shop = (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Shop safety '.$this->unknownId()->value], $keeper)->assertStatus(201)->json('id');
+        $saw = (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Saw '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
+        $gone = (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Gone '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['requiredCertificationIds' => [$shop]], $keeper)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$gone, headers: $keeper)->assertStatus(200);
         [, $nonmember] = $this->signedIn();
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -300,7 +300,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
     {
         $course = $this->course();
 
-        $changed = $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed '.$this->unknownId()->value], $this->key([Permission::EventsCourseManage]))->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed '.$this->unknownId()->value], $this->key([Permission::EventsCourseManage]))->assertStatus(200);
 
         $this->assertArrayHasKey('access', (array) $changed->json());
         $this->assertArrayHasKey('instructorCertification', (array) $changed->json());
@@ -401,7 +401,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
     private function key(array $permissions): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsCourseView, Permission::EventsCourseManage, Permission::EventsEventViewAll]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions === [] ? [Permission::EventsEventViewAll] : $permissions),

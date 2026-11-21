@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\EventChangeRequests\ApproveEventChangeRequest;
 use App\Http\Controllers\Api\EventChangeRequests\DeclineEventChangeRequest;
 use App\Http\Controllers\Api\EventChangeRequests\ListChangeRequests;
@@ -28,6 +29,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Only an instructor of the class asks, through the relationship, while their second factor is live. While
@@ -43,6 +45,7 @@ Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__i
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // An admin who runs events reads every request of the class; an instructor of it, their own.
 Route::get('/events/{eventId}/changeRequests', [ListEventChangeRequests::class, '__invoke'])->middleware([
@@ -64,6 +67,7 @@ Route::delete('/eventChangeRequests/{eventChangeRequestId}', [WithdrawEventChang
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChangeRequestDecided),
+    RequireIfMatch::of('eventChangeRequestId'),
 ]);
 // The request by itself: to an admin who reads every request, and to the instructor who asked it.
 Route::get('/eventChangeRequests/{eventChangeRequestId}', [ReadEventChangeRequest::class, '__invoke'])->middleware([
@@ -81,6 +85,7 @@ Route::post('/eventChangeRequests/{eventChangeRequestId}/approval', [ApproveEven
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::of('eventChangeRequestId'),
 ]);
 Route::post('/eventChangeRequests/{eventChangeRequestId}/decline', [DeclineEventChangeRequest::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsChangeRequestDecide),
@@ -89,4 +94,5 @@ Route::post('/eventChangeRequests/{eventChangeRequestId}/decline', [DeclineEvent
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::of('eventChangeRequestId'),
 ]);

@@ -134,7 +134,7 @@ final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
      */
     private function withdraw(string $id, array $headers, ?string $reason = null): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/classRequests/'.$id.($reason === null ? '' : '?reason='.rawurlencode($reason)), headers: $headers);
+        return $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$id.($reason === null ? '' : '?reason='.rawurlencode($reason)), headers: $headers);
     }
 
     /**

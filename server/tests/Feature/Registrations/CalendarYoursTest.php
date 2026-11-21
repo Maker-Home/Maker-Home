@@ -81,7 +81,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->travelTo(CarbonImmutable::now()->addHours(21));
         $this->assertFalse($read(), 'Once the event has started, it is not.');
         [, $as] = $this->signedIn(person: $member);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
     }
 
     public function test_a_registration_read_says_whether_it_may_be_canceled_as_yours_does_and_until_when(): void
@@ -117,7 +117,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->work();
         [, $as] = $this->signedIn(person: $member);
 
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(200)
             ->assertJsonPath('registration.mayCancel', false);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonPath('mayCancel', false);
     }
@@ -249,7 +249,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 48);
         $closes = CarbonImmutable::instance($this->at(6))->subDay();
         $course = $this->ground->membersCourse($this->money(0), 4);
-        $made = $this->callOperation('POST', '/api/v1/events', [
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->id,
             'place' => ['type' => 'area', 'areaId' => $this->ground->area()->id], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z')]],
             'refundPercentAfter' => 50, 'registrationClosesAt' => $closes->format('Y-m-d\TH:i:s\Z'),
@@ -259,10 +259,10 @@ final class CalendarYoursTest extends RegistrationsTestCase
             ->assertJsonPath('terms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 12);
 
-        $this->callOperation('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 30, 'registrationClosesAt' => null], $admin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 30, 'registrationClosesAt' => null], $admin)->assertStatus(200)
             ->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 30)
             ->assertJsonPath('terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'));
-        $this->callOperation('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $stored = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame(48, $stored->cancel_hours_before, 'A later change to the setting changes no event already made.');
     }
@@ -277,7 +277,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
      */
     private function register(Person $person, Event $event, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person)], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person)], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**

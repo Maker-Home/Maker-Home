@@ -67,7 +67,7 @@ final class CourseAnswers
      */
     public static function picture(string $word): array
     {
-        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360];
+        return ['id' => A::id($word), 'etag' => '"r8e6919cb45aaf2bd9167c2523d23bd0f"', 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360];
     }
 
     /**

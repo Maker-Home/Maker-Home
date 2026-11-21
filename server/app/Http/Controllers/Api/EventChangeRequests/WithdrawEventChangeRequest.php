@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
 use App\Contracts\People\PersonRecords;
+use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
 use App\Models\EventChangeRequests\EventChangeRequest;
+use App\Services\EventChangeRequests\EventChangeRequestAnswers;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -15,17 +17,20 @@ use Illuminate\Http\Request;
 /**
  * Withdraw a request to move or cancel a class (docs/design.md EVT-11): the instructor who asked takes it
  * back while it waits, and it leaves the events role's queue. A request another instructor of the class
- * asked is answered as one that is not there.
+ * asked is answered as one that is not there. The answer is the request as its read gives it, withdrawn, with
+ * its new tag.
  */
 final readonly class WithdrawEventChangeRequest
 {
     /**
      * @param  EventChangeRequests  $requests  Withdraws it.
      * @param  PersonRecords  $people  Who withdraws it.
+     * @param  EventChangeRequestAnswers  $answers  The answer.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private PersonRecords $people,
+        private EventChangeRequestAnswers $answers,
     ) {}
 
     /**
@@ -33,9 +38,9 @@ final readonly class WithdrawEventChangeRequest
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  EventChangeRequest  $eventChangeRequestId  The request the path names.
-     * @return ?Refusal Nothing once withdrawn; a refusal with code `changeRequestDecided` for one no longer waiting.
+     * @return EventChangeRequestAnswer|Refusal The request, withdrawn; a refusal with code `changeRequestDecided` for one no longer waiting.
      */
-    public function __invoke(Request $request, EventChangeRequest $eventChangeRequestId): ?Refusal
+    public function __invoke(Request $request, EventChangeRequest $eventChangeRequestId): EventChangeRequestAnswer|Refusal
     {
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
@@ -44,6 +49,6 @@ final readonly class WithdrawEventChangeRequest
         }
         $withdrawn = $this->requests->withdraw($eventChangeRequestId, $by);
 
-        return $withdrawn instanceof Refusal ? $withdrawn : null;
+        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->of([$withdrawn])[0];
     }
 }

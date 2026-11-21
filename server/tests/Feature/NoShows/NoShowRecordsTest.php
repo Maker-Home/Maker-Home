@@ -110,7 +110,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
                 $this->app->forgetInstance($holdsTable);
             }
 
-            $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $admin)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $admin)->assertStatus(200);
             $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
 
             $this->assertSame([$person->id => []], $this->app->make(NoShows::class)->of([$person]));

@@ -76,7 +76,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $made = $this->create(['listingChoices' => [['publisherId' => $left->id->value, 'posted' => true]]], $admin)->assertStatus(201);
         $path = '/api/v1/events/'.$made->json('id');
 
-        $changed = $this->callOperation('PATCH', $path, ['listingChoices' => [['publisherId' => $chosen->id->value, 'posted' => false]]], $admin)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', $path, ['listingChoices' => [['publisherId' => $chosen->id->value, 'posted' => false]]], $admin)->assertStatus(200);
 
         $this->assertEquals([$chosen->id->value => false, $left->id->value => false], $this->postedIn($changed), 'The choices are sent whole: the place left out follows its default.');
     }
@@ -101,7 +101,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->assertIsArray($repeats);
         [, $admin] = $this->admin();
 
-        $this->callOperation('PATCH', '/api/v1/events/'.$repeats[0]->public_id, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => false]]], $admin)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$repeats[0]->public_id, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => false]]], $admin)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.listingChoices', 'Posted with the first event of its run.');
     }
 
@@ -116,7 +116,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
 
         $this->create(['title' => $title, 'listingChoices' => [['publisherId' => $this->unknownId()->value, 'posted' => true]]], $admin)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['listingChoices' => [['publisherId' => $later->id->value, 'posted' => true]]], $admin)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['listingChoices' => [['publisherId' => $later->id->value, 'posted' => true]]], $admin)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame(0, $this->stored(Event::class)->where('title', $title)->count());
@@ -132,14 +132,14 @@ final class EventListingChoicesTest extends EventListingsTestCase
         [, $admin] = $this->admin();
         $path = '/api/v1/events/'.$event->public_id;
 
-        $this->callOperation('PATCH', $path, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => false]]], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => false]]], $admin)->assertStatus(200);
         $this->work([$event]);
         $this->assertSame(1, $this->callsOf($publisher, 'cancel'));
         $this->assertNotNull($this->listing($event, $publisher)->canceled_at);
         $off = $this->read($event, $admin);
         $this->assertSame([false, 'canceled'], [$off->json('listings.0.posted'), $off->json('listings.0.status')]);
 
-        $this->callOperation('PATCH', $path, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => true]]], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => true]]], $admin)->assertStatus(200);
         $this->work([$event]);
 
         $this->assertSame(2, $this->callsOf($publisher, 'post'));
@@ -194,7 +194,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
         $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage]);
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', [], KeysAlone::headers($made))->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', [], KeysAlone::headers($made))->assertStatus(200);
         [, $admin] = $this->admin();
         [, $keys] = $this->signedIn([Permission::EventsEventViewAll, Permission::SystemIntegrationKeyView]);
 
@@ -260,7 +260,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
      */
     private function create(array $body, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events', [
+        return $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'Intro to soldering',
             'categoryIds' => [$this->category->id],
             'prices' => ['member' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 0, 'currency' => $this->money(0)->currency]],

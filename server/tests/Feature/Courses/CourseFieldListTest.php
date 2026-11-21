@@ -44,13 +44,13 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPrivatePhotoSet, Permission::MembersPersonCorrect, Permission::MembersPersonUpdate]);
         $list = [['field' => 'emergencyContact'], ['field' => 'profileField', 'profileFieldKey' => $field->key], ['field' => 'privatePhoto'], ['field' => 'dateOfBirth']];
 
-        $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Listed course', 'instructorEditableFields' => $list], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Listed course', 'instructorEditableFields' => $list], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
         $made->assertJsonPath('instructorEditableFields', $list);
         $id = (string) $made->json('id');
         $this->callOperation('GET', '/api/v1/courses/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('instructorEditableFields', $list);
 
         $reordered = [['field' => 'dateOfBirth'], ['field' => 'privatePhoto']];
-        $this->callOperation('PATCH', '/api/v1/courses/'.$id, ['instructorEditableFields' => $reordered], $as)->assertStatus(200)->assertJsonPath('instructorEditableFields', $reordered);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$id, ['instructorEditableFields' => $reordered], $as)->assertStatus(200)->assertJsonPath('instructorEditableFields', $reordered);
         $course = $this->stored(Course::class)->where('public_id', $id)->sole();
         $this->assertSame(2, $this->stored(CourseEditableField::class)->where('course_id', $course->id)->count());
         $this->assertTrue(DB::table('audit_entries')->where('record_type', 'courseEditableField')->where('operation_id', 'changeCourse')->where('action', 'deleted')->exists(), 'A removal is audited as any change of the course.');
@@ -66,14 +66,14 @@ final class CourseFieldListTest extends CourseFieldsTestCase
             [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, ...$held]);
             $item = ['field' => $name, ...($name === 'profileField' ? ['profileFieldKey' => $field->key] : [])];
 
-            $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => [$item]], $as)->assertStatus(403)
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => [$item]], $as)->assertStatus(403)
                 ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission->value);
         }
         $this->assertSame(0, $this->stored(CourseEditableField::class)->where('course_id', $course->id)->count(), 'Nothing is given that the caller does not hold.');
 
         $this->lists($course, [self::item(InstructorEditableField::DateOfBirth)]);
         [, $manager] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => []], $manager)->assertStatus(200)->assertJsonPath('instructorEditableFields', []);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => []], $manager)->assertStatus(200)->assertJsonPath('instructorEditableFields', []);
     }
 
     public function test_a_field_named_twice_one_not_in_use_and_one_retired_are_refused(): void
@@ -82,7 +82,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         $this->app->make(ProfileFields::class)->retire($retired);
         [$course] = $this->guided([]);
         [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPrivatePhotoSet, Permission::MembersPersonCorrect, Permission::MembersPersonUpdate]);
-        $patch = fn (array $list): TestResponse => $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => $list], $as);
+        $patch = fn (array $list): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => $list], $as);
 
         $patch([['field' => 'dateOfBirth'], ['field' => 'dateOfBirth']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $patch([['field' => 'profileField']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -101,7 +101,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         $this->assertCount(2, $rows);
         [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
 
-        $this->callOperation('DELETE', '/api/v1/profileFields/'.$field->key, headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/profileFields/'.$field->key, headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200);
 
         $this->assertSame(0, $this->stored(CourseEditableField::class)->where('profile_field_id', $field->id)->count());
         $this->assertSame([[], [$kept->key]], array_map(fn (Course $course): array => array_map(static fn (EditableFieldItem $item): ?string => $item->profileFieldKey, $this->app->make(CourseEditableFields::class)->listsOf([$course->id])[$course->id] ?? []), [$one, $two]));
@@ -143,9 +143,9 @@ final class CourseFieldListTest extends CourseFieldsTestCase
             });
             $this->app->instance(CourseEditableFields::class, new CourseEditableFields($this->app->make(ConnectionResolverInterface::class)));
 
-            $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('instructorEditableFields', []);
-            $this->callOperation('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending'], $as)->assertStatus(200)->assertJsonPath('name', 'Changed while pending');
-            $this->callOperation('PATCH', '/api/v1/courses/'.$made->json('id'), ['instructorEditableFields' => [['field' => 'dateOfBirth']]], $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+            $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('instructorEditableFields', []);
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending'], $as)->assertStatus(200)->assertJsonPath('name', 'Changed while pending');
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['instructorEditableFields' => [['field' => 'dateOfBirth']]], $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         } finally {
             DB::rollBack();
         }

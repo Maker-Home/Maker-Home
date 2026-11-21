@@ -117,7 +117,7 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         $this->register($event, $other)->assertStatus(409)->assertJsonPath('error.code', 'eventFull');
         [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $other->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $other->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201);
     }
 
@@ -133,7 +133,7 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::EventsRegistrationManage, Permission::MembersPersonView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, [Permission::EventsRegistrationManage, Permission::MembersPersonView], null, null, $maker->publicId()));
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])
             ->assertStatus(201);
         $this->cancelOne($registrations[1]);
         $this->offerSeats();
@@ -178,14 +178,14 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
         $follows = $this->openClass();
         $own = $this->openClass();
-        $this->callOperation('PATCH', '/api/v1/events/'.$own->public_id, ['waitlistMode' => 'everyone'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$own->public_id, ['waitlistMode' => 'everyone'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/events/'.$follows->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', false);
         $this->settings->set(WaitlistSettings::MODE, WaitlistMode::InTurn->value);
 
         $this->callOperation('GET', '/api/v1/events/'.$follows->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
         $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', true);
-        $this->callOperation('PATCH', '/api/v1/events/'.$own->public_id, ['waitlistMode' => null], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$own->public_id, ['waitlistMode' => null], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200)
             ->assertJsonPath('waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
     }
 
@@ -241,7 +241,7 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
     {
         [, $as] = $this->signedIn(person: $person);
 
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**

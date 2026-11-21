@@ -96,7 +96,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
      */
     protected function setCourse(Course $course, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/courses/'.$course->public_id.'/payArrangement', $body, $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/courses/'.$course->public_id.'/payArrangement', $body, $as);
     }
 
     /**
@@ -109,7 +109,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
      */
     protected function setEvent(Event $event, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/payArrangement', $body, $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/payArrangement', $body, $as);
     }
 
     /**
@@ -121,7 +121,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
      */
     protected function clearEvent(Event $event, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/events/'.$event->public_id.'/payArrangement', headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/events/'.$event->public_id.'/payArrangement', headers: $as);
     }
 
     /**
@@ -159,7 +159,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
     {
         $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
         $this->travelBack();
     }
 

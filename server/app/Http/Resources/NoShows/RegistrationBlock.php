@@ -11,6 +11,7 @@ use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -43,12 +44,12 @@ final readonly class RegistrationBlock implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationBlockStatus $status,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public RegistrationBlockStatus $status,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationBlockRegistration $registration,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?int $noShowCount,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?int $days,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $startsAt,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?int $noShowCount,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?int $days,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $startsAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $endsAt,
         #[Visibility(VisibilityClass::Name)] public ?PersonSummary $decidedBy,
         #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $decidedByIntegrationKeyId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $decidedAt,

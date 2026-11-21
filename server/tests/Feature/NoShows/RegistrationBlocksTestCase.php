@@ -97,7 +97,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function approve(RegistrationBlock|string $block, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/registrationBlocks/'.self::idOf($block).'/approval', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/registrationBlocks/'.self::idOf($block).'/approval', headers: $as);
     }
 
     /**
@@ -109,7 +109,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function decline(RegistrationBlock|string $block, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/registrationBlocks/'.self::idOf($block).'/decline', ['reason' => 'Called ahead both times.'], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/registrationBlocks/'.self::idOf($block).'/decline', ['reason' => 'Called ahead both times.'], $as);
     }
 
     /**
@@ -121,7 +121,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function end(RegistrationBlock|string $block, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/registrationBlocks/'.self::idOf($block).'/end', ['reason' => 'Spoke with them; it will not happen again.'], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/registrationBlocks/'.self::idOf($block).'/end', ['reason' => 'Spoke with them; it will not happen again.'], $as);
     }
 
     /**
@@ -157,7 +157,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function excuseThrough(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', ['reason' => 'Was in hospital that week.'], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', ['reason' => 'Was in hospital that week.'], $as);
     }
 
     /**
@@ -169,7 +169,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function clearThrough(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', headers: $as);
     }
 
     /**

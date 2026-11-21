@@ -98,7 +98,7 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
      */
     protected function ask(Event $event, array $body, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', $body, $as);
     }
 
     /**
@@ -129,7 +129,7 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
      */
     protected function approve(string $requestId, array $as, array $body = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventChangeRequests/'.$requestId.'/approval', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$requestId.'/approval', $body, $as);
     }
 
     /**
@@ -141,7 +141,7 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
      */
     protected function decline(string $requestId, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventChangeRequests/'.$requestId.'/decline', ['reason' => 'Another class holds the area then.'], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$requestId.'/decline', ['reason' => 'Another class holds the area then.'], $as);
     }
 
     /**

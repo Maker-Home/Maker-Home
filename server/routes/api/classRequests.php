@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\ClassRequests\ChangeClassRequest;
 use App\Http\Controllers\Api\ClassRequests\ListClassRequests;
 use App\Http\Controllers\Api\ClassRequests\ListPersonClassRequests;
@@ -25,6 +26,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use App\Services\ClassRequests\CourseAsks;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +41,7 @@ Route::post('/people/{personId}/classRequests', [RequestClass::class, '__invoke'
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/classRequests', [ListPersonClassRequests::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsClassRequestView),
@@ -59,6 +62,7 @@ Route::patch('/classRequests/{classRequestId}', [ChangeClassRequest::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ClassScheduled, RefusalCode::AlreadyRequested),
+    RequireIfMatch::of('classRequestId'),
 ]);
 Route::delete('/classRequests/{classRequestId}', [WithdrawClassRequest::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsClassRequestManage),
@@ -66,4 +70,5 @@ Route::delete('/classRequests/{classRequestId}', [WithdrawClassRequest::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('classRequestId'),
 ]);

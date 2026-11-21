@@ -40,7 +40,7 @@ final class EventChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
         [$left, [$only]] = $this->fullClass();
         [, $asMember] = $this->signedIn(person: $this->member());
         $place = (string) $this->join($left, [], $asMember)->assertStatus(201)->json('id');
-        $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$place, headers: $asMember)->assertStatus(200)->assertJsonPath('state', 'left');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$place, headers: $asMember)->assertStatus(200)->assertJsonPath('state', 'left');
         $this->cancelOne($only);
 
         $this->askCancel($left, $this->teacherOf($left))->assertStatus(201)->assertJsonPath('state', 'approved')->assertJsonPath('automatic', true);
@@ -67,7 +67,7 @@ final class EventChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
 
         $checkout = $this->openClass(seats: 2);
         $started = $this->buy($checkout, $this->nonmember())->assertStatus(201);
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
 
         $failed = $this->openClass(seats: 2);
         $declined = $this->buy($failed, $this->nonmember())->assertStatus(201);
@@ -82,7 +82,7 @@ final class EventChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
         $this->offerSeats();
         $this->sendNotices();
         $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $this->entry($place)->address)[0]->values()), WaitlistLinks::PATH));
-        $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$place.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$place.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame('accepted', $this->entry($place)->ended_as?->value, 'Only the purchase holds the seat now.');
 
         foreach (['typing' => $typing, 'checkout' => $checkout, 'failed' => $failed, 'free' => $free, 'offered' => $offered] as $case => $event) {
@@ -118,6 +118,6 @@ final class EventChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
      */
     private function askCancel(Event $event, Person $teacher): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1]);
     }
 }

@@ -65,7 +65,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         [$over, $overTeacher] = $this->taughtClass(1);
         $this->travelTo($this->meetings($over)[0]->ends_at->addMinute());
         [, $asOver] = $this->signedIn(person: $overTeacher);
-        $this->callOperation('POST', '/api/v1/events/'.$over->public_id.'/attendanceSubmission', headers: $asOver)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$over->public_id.'/attendanceSubmission', headers: $asOver)->assertStatus(200);
         $this->answered($this->ask($over, $body, $asOver), 404, 'over, with attendance submitted');
         $this->travelBack();
 
@@ -103,8 +103,8 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         [, $asFirst] = $this->signedIn(person: $first);
         [, $asSecond] = $this->signedIn(person: $second);
         $firstId = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $asFirst)->assertStatus(201)->json('id');
-        $this->answered($this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asSecond), 404, 'another instructor withdrawing');
-        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asFirst)->assertStatus(204);
+        $this->answered($this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asSecond), 404, 'another instructor withdrawing');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asFirst)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $secondId = (string) $this->ask($event, $this->moveBody($event), $asSecond)->assertStatus(201)->json('id');
 
         $listed = fn (array $as): array => array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/changeRequests', headers: $as)->assertStatus(200)->json('items'));
@@ -189,7 +189,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
     private function eventsKey(): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventManage]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => [Permission::EventsEventManage->value],

@@ -7,6 +7,8 @@ namespace App\Support\Api;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Http\Middleware\CheckScope;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
@@ -21,11 +23,13 @@ final readonly class ReadPermission
      * @param  Router  $router  The application's routes, the read's among them.
      * @param  OperationDeclarations  $operations  Reads what the read declares.
      * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  CheckScope  $scopes  The step for scopes, whose one decision says whether a token reaches the read.
      */
     public function __construct(
         private Router $router,
         private OperationDeclarations $operations,
         private PermissionAnswer $permissions,
+        private CheckScope $scopes,
     ) {}
 
     /**
@@ -40,7 +44,7 @@ final readonly class ReadPermission
     {
         $permission = $this->permissionOf($readController);
 
-        return $permission === null || $this->permissions->forOperation($caller, $permission) === true;
+        return $permission === null || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, $permission) === true);
     }
 
     /**
@@ -59,7 +63,23 @@ final readonly class ReadPermission
         $permission = $this->permissionOf($readController);
 
         return $permission === null
-            || ($this->permissions->forOperation($caller, $permission) === true && $this->permissions->forRecord($caller, $permission, $record) === true);
+            || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, $permission) === true && $this->permissions->forRecord($caller, $permission, $record) === true);
+    }
+
+    /**
+     * Whether the caller's token reaches the read, decided by the read's step for scopes itself
+     * ({@see CheckScope::refusal()}), so the two cannot part: a token of another scope, such as a link's that
+     * confirms an address, or a narrowed token whose choice does not include the read, is refused the read,
+     * and so is given no version of the record; a caller with no token, and any token the read admits, is.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  class-string  $readController  The read's controller, invoked whole.
+     */
+    private function reachedByToken(Caller $caller, string $readController): bool
+    {
+        $route = $this->routeOf($readController);
+
+        return $this->scopes->refusal($caller, $this->operations->read($route)->scopes, $route) === null;
     }
 
     /**
@@ -71,11 +91,23 @@ final readonly class ReadPermission
      */
     private function permissionOf(string $readController): ?Permission
     {
+        return $this->operations->read($this->routeOf($readController))->permission;
+    }
+
+    /**
+     * The read's route.
+     *
+     * @param  class-string  $readController  The read's controller, invoked whole.
+     *
+     * @throws \LogicException When no route is the read's.
+     */
+    private function routeOf(string $readController): Route
+    {
         $route = $this->router->getRoutes()->getByAction($readController.'@__invoke');
         if ($route === null) {
             throw new \LogicException("No route reads with {$readController}.");
         }
 
-        return $this->operations->read($route)->permission;
+        return $route;
     }
 }

@@ -194,21 +194,21 @@ final class InstructorReachEndsTest extends AttendanceTestCase
             'checkInRegistration' => [function (array $as) use ($event, $second, $meeting): TestResponse {
                 $response = $this->checkIn($event, $second, $meeting, $as);
                 if ($response->getStatusCode() === 201) {
-                    $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$response->json('id'), headers: $as)->assertStatus(204);
+                    $this->callOperationFromRead('DELETE', '/api/v1/eventCheckIns/'.$response->json('id'), headers: $as)->assertStatus(204);
                 }
 
                 return $response;
             }, 201],
-            'changeEventCheckIn' => [fn (array $as): TestResponse => $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$checkIn->public_id, ['late' => true], $as), 200],
-            'markRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$second->public_id.'/noShows/'.$meeting->public_id, headers: $as), 200],
+            'changeEventCheckIn' => [fn (array $as): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/eventCheckIns/'.$checkIn->public_id, ['late' => true], $as), 200],
+            'markRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$second->public_id.'/noShows/'.$meeting->public_id, headers: $as), 200],
         ];
         if ($instructorsOwn) {
             $operations = [...$operations, ...[
-                'createEventWalkInCode' => [fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value]), 201],
+                'createEventWalkInCode' => [fn (array $as): TestResponse => $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value]), 201],
                 'listEventWalkInCodes' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/walkInCodes', headers: $as), 200],
             ]];
             $last = $meetings[count($meetings) - 1];
-            $operations['startClass'] = [fn (array $as): TestResponse => $this->callOperation('PUT', '/api/v1/eventMeetings/'.$last->public_id.'/timeEntries/'.$teacher->public_id.'/start', ['allowEarly' => true], $as), 422];
+            $operations['startClass'] = [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$last->public_id.'/timeEntries/'.$teacher->public_id.'/start', ['allowEarly' => true], $as), 422];
         }
 
         return $operations;
@@ -238,7 +238,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
      */
     private function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
     }
 
     /**

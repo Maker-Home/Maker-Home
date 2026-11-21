@@ -134,7 +134,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
             [, $as] = $this->signedIn(person: $member);
             $seat = $this->registrations->registered($earlier, $member)->registrations[0];
             $bought = $this->buy($later, [], $as)->assertStatus(201);
-            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$bought->json('purchase.id').'/checkouts', ['secret' => (string) $bought->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $bought->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $begun = $this->callOperationFromRead('POST', '/api/v1/purchases/'.$bought->json('purchase.id').'/checkouts', ['secret' => (string) $bought->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $bought->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
 
             $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 

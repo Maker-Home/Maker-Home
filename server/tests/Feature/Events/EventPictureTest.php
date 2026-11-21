@@ -117,7 +117,7 @@ final class EventPictureTest extends EventsTestCase
         $now = $this->idOf($this->set($open, self::png(3, 3))->assertStatus(200));
         $gone = $this->event('Gone night');
         $removed = $this->idOf($this->set($gone, self::png(2, 2))->assertStatus(200));
-        $this->remove($gone)->assertStatus(204);
+        $this->remove($gone)->assertStatus(200);
         [, $member] = $this->signedIn(person: $this->member());
 
         $answers = [];
@@ -195,7 +195,7 @@ final class EventPictureTest extends EventsTestCase
         $id = $this->idOf($this->set($event, self::png(6, 4), KeysAlone::headers($made))->assertStatus(200));
 
         $this->assertActorIsTheKey($id, $made);
-        $this->remove($event, KeysAlone::headers($made))->assertStatus(204);
+        $this->remove($event, KeysAlone::headers($made))->assertStatus(200);
         $this->assertActorIsTheKey($id, $made);
         $this->assertSame(0, $this->stored(EventPicture::class)->where('event_id', $event->id)->count());
     }
@@ -211,7 +211,7 @@ final class EventPictureTest extends EventsTestCase
         $id = $this->idOf($this->set($event, self::png(6, 4), $token)->assertStatus(200));
 
         $this->assertActorIsThePerson($id, $person);
-        $this->remove($event, $token)->assertStatus(204);
+        $this->remove($event, $token)->assertStatus(200);
         $this->assertActorIsThePerson($id, $person);
     }
 
@@ -223,10 +223,11 @@ final class EventPictureTest extends EventsTestCase
 
         $second = $this->set($event, self::webp(800, 600))->assertStatus(200);
 
-        $this->assertSame(['id', 'type', 'sizeBytes', 'width', 'height'], array_keys((array) $first->json()));
-        $this->assertSame(['png', 40, 30], [$first->json('type'), $first->json('width'), $first->json('height')], 'Its type is read from its bytes, never from what it is said to be.');
-        $this->assertSame(['webp', 800, 600], [$second->json('type'), $second->json('width'), $second->json('height')]);
-        $this->assertNotSame($first->json('id'), $second->json('id'));
+        $this->assertSame(['id', 'type', 'sizeBytes', 'width', 'height'], array_keys((array) $first->json('picture')), 'The event is answered, naming its picture.');
+        $this->assertSame(['png', 40, 30], [$first->json('picture.type'), $first->json('picture.width'), $first->json('picture.height')], 'Its type is read from its bytes, never from what it is said to be.');
+        $this->assertSame(['webp', 800, 600], [$second->json('picture.type'), $second->json('picture.width'), $second->json('picture.height')]);
+        $this->assertNotSame($first->json('picture.id'), $second->json('picture.id'));
+        $this->assertNotSame($first->json('etag'), $second->json('etag'), 'The event\'s tag moves with its picture.');
         $this->assertSame(0, $this->stored(EventPicture::class)->whereKey($earlier->id)->count());
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', EventPictures::PURPOSE)->where('owner_id', $earlier->id)->count(), 'Its file is gone.');
         $this->assertSame(1, $this->stored(StoredFile::class)->where('purpose', EventPictures::PURPOSE)->where('owner_id', $this->stored(EventPicture::class)->where('event_id', $event->id)->sole()->id)->whereNull('encrypted_key')->count(), 'A picture is no person\'s, so it is not kept encrypted.');
@@ -237,7 +238,7 @@ final class EventPictureTest extends EventsTestCase
         $open = $this->event('Open night');
         $bare = $this->event('Bare night');
         $forMembers = $this->event('Members social', ['audience' => EventAudience::Members]);
-        $picture = $this->set($open, self::png(8, 6))->assertStatus(200)->json();
+        $picture = $this->set($open, self::png(8, 6))->assertStatus(200)->json('picture');
         $this->set($forMembers, self::png(8, 6))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id)->assertStatus(200)->assertJsonPath('picture', $picture);
@@ -269,7 +270,7 @@ final class EventPictureTest extends EventsTestCase
 
         $this->set($event, self::png(3, 3))->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled')->assertJsonPath('error.message', 'This event was canceled, and changes no more.');
         $this->assertSame([$id], $this->stored(EventPicture::class)->where('event_id', $event->id)->pluck('public_id')->all());
-        $this->remove($event)->assertStatus(204);
+        $this->remove($event)->assertStatus(200);
 
         $this->assertSame(0, $this->stored(EventPicture::class)->where('event_id', $event->id)->count(), 'A picture that should not be shown can be taken down.');
         $this->read($event, $id)->assertStatus(404);
@@ -282,7 +283,7 @@ final class EventPictureTest extends EventsTestCase
         $event = $this->events->event('Members class', [$this->category], self::elsewhere(), $this->at(7), ['audience' => EventAudience::Members, 'registration' => EventRegistration::Here, 'waiverAsked' => false, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)], instructors: [$teacher]);
         $this->set($event, self::png(4, 4))->assertStatus(200);
         [, $maker] = $this->signedIn(person: $teacher);
-        $made = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$maker, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$maker, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value])->assertStatus(201);
 
         $read = $this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$made->json('id').'?secret='.urlencode((string) $made->json('secret')))->assertStatus(200);
 
@@ -304,7 +305,7 @@ final class EventPictureTest extends EventsTestCase
         $this->hooks->announced = [];
 
         $this->set($event, self::png(2, 2))->assertStatus(200);
-        $this->remove($event)->assertStatus(204);
+        $this->remove($event)->assertStatus(200);
         $this->set($draft, self::png(2, 2))->assertStatus(200);
 
         $changes = array_values(array_filter($this->eventHooks(), static fn (array $hook): bool => $hook[0] === HookName::EventChanged));
@@ -322,8 +323,8 @@ final class EventPictureTest extends EventsTestCase
         $bytes = self::png(12, 9).random_bytes(500);
         $id = $this->idOf($this->set($event, $bytes)->assertStatus(200));
 
-        $repeats = (array) $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
-        $started = $this->callOperation('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]]], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]]], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
         $copies = [...array_map(static fn (array $repeat): array => [$repeat['id'], $repeat['picture']['id']], $repeats), [$started->json('id'), $started->json('picture.id')]];
         $this->assertCount(3, $copies);
@@ -333,7 +334,7 @@ final class EventPictureTest extends EventsTestCase
             $copy = $this->stored(Event::class)->where('public_id', $eventId)->sole();
             $this->assertSame($bytes, $this->managed($copy, (string) $pictureId, $this->admin)->assertStatus(200)->streamedContent());
         }
-        $this->remove($event)->assertStatus(204);
+        $this->remove($event)->assertStatus(200);
         $this->read($this->stored(Event::class)->where('public_id', $copies[0][0])->sole(), (string) $copies[0][1])->assertStatus(200);
     }
 
@@ -351,7 +352,7 @@ final class EventPictureTest extends EventsTestCase
 
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('picture');
-            $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
             $this->assertFalse(Schema::hasTable('event_pictures'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();
@@ -383,7 +384,7 @@ final class EventPictureTest extends EventsTestCase
     {
         [$type, $headers] = is_string($as) ? [$as, $this->admin] : ['image/png', $as];
 
-        return $this->callOperationWithBody('PUT', '/api/v1/events/'.$event->public_id.'/picture', $picture, $type, $headers);
+        return $this->callOperationWithBody('PUT', '/api/v1/events/'.$event->public_id.'/picture', $picture, $type, $this->withTagOfWritten('PUT', '/api/v1/events/'.$event->public_id.'/picture', null, $headers));
     }
 
     /**
@@ -395,7 +396,7 @@ final class EventPictureTest extends EventsTestCase
      */
     private function remove(Event $event, ?array $headers = null): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/events/'.$event->public_id.'/picture', headers: $headers ?? $this->admin);
+        return $this->callOperationFromRead('DELETE', '/api/v1/events/'.$event->public_id.'/picture', headers: $headers ?? $this->admin);
     }
 
     /**
@@ -425,13 +426,13 @@ final class EventPictureTest extends EventsTestCase
     }
 
     /**
-     * The id an answer of setting a picture gives.
+     * The id of the picture an answer of setting one names.
      *
      * @param  TestResponse<Response>  $answer  The answer.
      */
     private function idOf(TestResponse $answer): string
     {
-        return (string) $answer->json('id');
+        return (string) $answer->json('picture.id');
     }
 
     /**

@@ -113,7 +113,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
      */
     private function makeKey(array $admin, array $permissions): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/integrationKeys', [
+        return $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

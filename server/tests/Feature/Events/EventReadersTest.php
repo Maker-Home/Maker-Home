@@ -341,11 +341,11 @@ final class EventReadersTest extends EventsTestCase
         ];
         [, $admin] = $this->admin();
         foreach (['canceledComing', 'canceledOver'] as $canceled) {
-            $this->callOperation('POST', '/api/v1/events/'.$events[$canceled]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $admin)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$events[$canceled]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $admin)->assertStatus(200);
         }
         [, $treasurer] = $this->signedIn([Permission::MoneyPayArrangementSet, Permission::EventsEventViewAll]);
         $money = $this->money(5000);
-        $this->callOperation('PUT', '/api/v1/events/'.$events['class']->public_id.'/payArrangement', ['type' => 'flat', 'amount' => ['amount' => $money->amount, 'currency' => $money->currency], 'per' => 'class'], $treasurer)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$events['class']->public_id.'/payArrangement', ['type' => 'flat', 'amount' => ['amount' => $money->amount, 'currency' => $money->currency], 'per' => 'class'], $treasurer)->assertStatus(200);
         // A role that reads every event, held until moments before the clock moves on, and a role that needs a
         // certification its holder let lapse days ago: neither counts by the time the callers call.
         $ended = $this->people->withSignIn();
@@ -589,7 +589,7 @@ final class EventReadersTest extends EventsTestCase
     private function key(array $permissions): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, ...$permissions]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
@@ -622,7 +622,7 @@ final class EventReadersTest extends EventsTestCase
         foreach ($people as $person) {
             $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
             $this->assertIsString($secret);
-            $headers[] = ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+            $headers[] = ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
         }
 
         return $headers;

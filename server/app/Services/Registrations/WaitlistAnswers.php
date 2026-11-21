@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Events\EventRules;
+use App\Support\Api\Caller;
 use App\Support\Events\EventRuleSet;
 
 /**
@@ -23,12 +26,26 @@ final readonly class WaitlistAnswers
      * @param  WaitlistReader  $reader  Where each stands, and its place in line.
      * @param  RegistrationChecks  $checks  Whether each event still takes registrations.
      * @param  EventRules  $rules  Each event's title.
+     * @param  PermissionAnswer  $permissions  Whether a reader lists who is registered for every event.
      */
     public function __construct(
         private WaitlistReader $reader,
         private RegistrationChecks $checks,
         private EventRules $rules,
+        private PermissionAnswer $permissions,
     ) {}
+
+    /**
+     * A place as its read gives it to the caller: whole, with its address and missed offers for one who lists
+     * who is registered for every event.
+     *
+     * @param  EventWaitlistEntry  $entry  The place.
+     * @param  Caller  $caller  Who reads it.
+     */
+    public function read(EventWaitlistEntry $entry, Caller $caller): WaitlistEntryAnswer
+    {
+        return $this->of([$entry], true, $this->permissions->holdsForEveryRecord($caller, Permission::EventsRegistrationViewAll) === true)[0];
+    }
 
     /**
      * The events of a person's places not ended that no longer take registrations, for a list in the

@@ -85,7 +85,7 @@ final class EventAccessTest extends EventsTestCase
         $lathe = $this->tool('Lathe');
         $path = '/api/v1/events/'.$event->public_id.'/access';
 
-        $response = $this->callOperation('PUT', $path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
+        $response = $this->callOperationFromRead('PUT', $path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'type', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'waiverAsked', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'listings'], array_keys((array) $response->json()));
@@ -103,17 +103,17 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame(['created' => 4, 'updated' => 1], ApiTestCase::withoutTags($actions), 'Two areas and two tools added, and the event\'s window changed.');
 
         $before = $this->auditEntries();
-        $this->callOperation('PUT', $path, self::body([$front, $shop], [[$lathe, true], [$saw, false]], 600, 1800, false), $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [[$lathe, true], [$saw, false]], 600, 1800, false), $as)->assertStatus(200);
         $this->assertSame($before, $this->auditEntries(), 'The same access in another order writes nothing.');
 
-        $this->callOperation('PUT', $path, self::body([$front], [[$saw, true]], 0, 7200, true), $as)->assertStatus(200)
+        $this->callOperationFromRead('PUT', $path, self::body([$front], [[$saw, true]], 0, 7200, true), $as)->assertStatus(200)
             ->assertJsonPath('access.areas', [['id' => $front, 'name' => $this->names[$front]]])
             ->assertJsonPath('access.tools', [['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => true]])
             ->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonPath('access.endsAfterSeconds', 7200)->assertJsonPath('access.instructorFirstAtOutsideDoors', true);
         $this->assertSame(1, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
         $this->assertSame([true], $this->stored(EventAccessTool::class)->where('event_id', $event->id)->pluck('instructor_first')->all());
 
-        $this->callOperation('PUT', $path, self::body([], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas', [])->assertJsonPath('access.tools', []);
+        $this->callOperationFromRead('PUT', $path, self::body([], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas', [])->assertJsonPath('access.tools', []);
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count() + $this->stored(EventAccessTool::class)->where('event_id', $event->id)->count());
     }
 
@@ -129,18 +129,18 @@ final class EventAccessTest extends EventsTestCase
         $this->seeOnly($admin, $seen);
         $path = '/api/v1/events/'.$event->public_id.'/access';
 
-        $this->callOperation('PUT', $path, self::body([$seen], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas.0.id', $seen);
+        $this->callOperationFromRead('PUT', $path, self::body([$seen], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas.0.id', $seen);
         $refusals = [];
         foreach ([$unseen, $retired, $this->unknownId()->value] as $areaId) {
-            $refusals[] = $this->callOperation('PUT', $path, self::body([$seen, $areaId], [], 900, 900, true), $as)->assertStatus(422)->json('error');
+            $refusals[] = $this->callOperationFromRead('PUT', $path, self::body([$seen, $areaId], [], 900, 900, true), $as)->assertStatus(422)->json('error');
         }
         $this->assertSame('unknownReference', $refusals[0]['code']);
         $this->assertSame([$refusals[0], $refusals[0]], [$refusals[1], $refusals[2]], 'An area not seen, a retired one and none answer alike.');
         $this->assertSame(['areaIds.1'], array_keys((array) $refusals[0]['fields']));
-        $this->callOperation('PUT', $path, self::body([], [[$unseenTool, true]], 900, 900, true), $as)->assertStatus(422)
+        $this->callOperationFromRead('PUT', $path, self::body([], [[$unseenTool, true]], 900, 900, true), $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['tools.0.toolId']]]);
         [, $blind] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
-        $this->callOperation('PUT', $path, self::body([$seen], [], 900, 900, true), $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PUT', $path, self::body([$seen], [], 900, 900, true), $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame([$this->areaKey($seen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
     }
@@ -158,11 +158,11 @@ final class EventAccessTest extends EventsTestCase
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $admin);
         $path = '/api/v1/events/'.$event->public_id.'/access';
 
-        $this->callOperation('PUT', $path, self::body([], [[$seenTool, false]], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.tools.0.tool.id', $seenTool);
+        $this->callOperationFromRead('PUT', $path, self::body([], [[$seenTool, false]], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.tools.0.tool.id', $seenTool);
         foreach ([$unseenTool, $loose] as $toolId) {
-            $this->callOperation('PUT', $path, self::body([], [[$toolId, false]], 900, 900, true), $as)->assertStatus(422)
+            $this->callOperationFromRead('PUT', $path, self::body([], [[$toolId, false]], 900, 900, true), $as)->assertStatus(422)
                 ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['tools.0.toolId']]]);
-            $this->callOperation('POST', '/api/v1/courses', [
+            $this->callOperationFromRead('POST', '/api/v1/courses', [
                 'name' => 'Course '.$this->unknownId()->value,
                 'lengthSeconds' => 3600,
                 'access' => self::body([], [[$toolId, false]], 900, 900, true),
@@ -196,11 +196,11 @@ final class EventAccessTest extends EventsTestCase
             'tools.0.instructorFirst' => [...$whole, 'tools' => [['toolId' => $tool]]],
             'tools.0.color' => [...$whole, 'tools' => [['toolId' => $tool, 'instructorFirst' => true, 'color' => 'red']]],
         ] as $field => $body) {
-            $this->callOperation('PUT', $path, $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $left = $whole;
         unset($left['tools']);
-        $this->callOperation('PUT', $path, $left, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['tools']]]);
+        $this->callOperationFromRead('PUT', $path, $left, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['tools']]]);
 
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
         $this->assertSame(900, $this->fresh($event)->access_starts_before_seconds);
@@ -214,11 +214,11 @@ final class EventAccessTest extends EventsTestCase
         $area = $this->area('Door');
         $body = self::body([$area], [], 900, 900, true);
 
-        $this->callOperation('PUT', '/api/v1/events/'.$this->unknownId()->value.'/access', $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body)->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'No teacher.'], $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$this->unknownId()->value.'/access', $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $body)->assertStatus(401);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'No teacher.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
 
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
     }
@@ -229,25 +229,25 @@ final class EventAccessTest extends EventsTestCase
         $door = $this->area('Classroom door');
         $other = $this->area('Other door');
         $laser = $this->tool('Laser');
-        $course = $this->callOperation('POST', '/api/v1/courses', [
+        $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Laser class '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
             'access' => self::body([$door], [[$laser, false]], 1200, 300, false),
         ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
         $access = $course->json('access');
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$door, $this->unknownId()->value], [], 0, 0, true)], $as)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$door, $this->unknownId()->value], [], 0, 0, true)], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.areaIds.1']]]);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => ['areaIds' => [$door]]], $as)->assertStatus(400)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => ['areaIds' => [$door]]], $as)->assertStatus(400)
             ->assertJsonStructure(['error' => ['fields' => ['access.tools', 'access.startsBeforeSeconds']]]);
         $this->callOperation('GET', '/api/v1/courses/'.$course->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
 
-        $class = $this->callOperation('POST', '/api/v1/events', ['courseId' => $course->json('id'), 'meetings' => [['startsAt' => self::iso($this->at(4))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $class = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id'), 'meetings' => [['startsAt' => self::iso($this->at(4))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $class->assertJsonPath('access', $access)->assertJsonPath('access.areas.0.id', $door)->assertJsonPath('access.tools.0.instructorFirst', false)->assertJsonPath('access.startsBeforeSeconds', 1200);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$other], [], 0, 0, true)], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$other], [], 0, 0, true)], $as)->assertStatus(200)
             ->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.tools', []);
 
         $this->callOperation('GET', '/api/v1/events/'.$class->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
-        $later = $this->callOperation('POST', '/api/v1/events', ['courseId' => $course->json('id')], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $later = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id')], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $later->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.startsBeforeSeconds', 0);
     }
 
@@ -257,14 +257,14 @@ final class EventAccessTest extends EventsTestCase
         $event = $this->generalEvent();
         $area = $this->area('Hall');
         $tool = $this->tool('Press');
-        $set = $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$area], [[$tool, true]], 300, 600, false), $as)->assertStatus(200)->json('access');
+        $set = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$area], [[$tool, true]], 300, 600, false), $as)->assertStatus(200)->json('access');
 
-        $this->callOperation('POST', '/api/v1/events', ['fromEventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
-        $repeats = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
+        $repeats = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame([$set, $set], array_column((array) $repeats->json('items'), 'access'));
         $category = $this->ground->category();
 
-        $this->callOperation('POST', '/api/v1/events', ['title' => 'Fresh', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Fresh', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
             ->assertJsonPath('access', ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true]);
     }
 
@@ -311,7 +311,7 @@ final class EventAccessTest extends EventsTestCase
     private function area(string $name): string
     {
         $name .= ' '.$this->unknownId()->value;
-        $id = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => $name, 'parentId' => null], $this->builder)->assertStatus(201)->json('id');
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/areas', ['name' => $name, 'parentId' => null], $this->builder)->assertStatus(201)->json('id');
         $this->names[$id] = $name;
 
         return $id;
@@ -327,7 +327,7 @@ final class EventAccessTest extends EventsTestCase
     private function tool(string $name, ?string $areaId = null): string
     {
         $name .= ' '.$this->unknownId()->value;
-        $id = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => $name, 'areaId' => $areaId], $this->builder)->assertStatus(201)->json('id');
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/tools', ['name' => $name, 'areaId' => $areaId], $this->builder)->assertStatus(201)->json('id');
         $this->names[$id] = $name;
 
         return $id;

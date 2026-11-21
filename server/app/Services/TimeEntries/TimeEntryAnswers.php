@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RecordReach;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Http\Resources\TimeEntries\TimeEntry;
 use App\Http\Resources\TimeEntries\TimeEntryCorrection;
@@ -14,6 +18,7 @@ use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Events\EventInstructors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -39,12 +44,54 @@ final readonly class TimeEntryAnswers
      * @param  EventInstructors  $instructors  Who teaches the class.
      * @param  CursorPager  $pager  Seals and opens the list's cursor.
      * @param  IntegrationKeyService  $keys  The id of a key that corrected an entry.
+     * @param  RecordReach  $reach  Whether a reader reaches the class through teaching it.
+     * @param  PermissionAnswer  $permissions  Whether a reader reads every class's times by a role.
      */
     public function __construct(
         private EventInstructors $instructors,
         private CursorPager $pager,
         private IntegrationKeyService $keys,
+        private RecordReach $reach,
+        private PermissionAnswer $permissions,
     ) {}
+
+    /**
+     * The one person whose entries of a class a reader is given (docs/design.md INS-7): their own, for an
+     * instructor who reaches the class only through teaching it, since another's times with the class's rate
+     * are their pay; null for a reader given every instructor's.
+     *
+     * @param  Caller  $caller  Who reads the entries.
+     * @param  Event  $event  The class.
+     * @return ?string The person's public id; null for every instructor's.
+     */
+    public function onlyPersonOf(Caller $caller, Event $event): ?string
+    {
+        if (! in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsTimeEntryView, $event), true)) {
+            return null;
+        }
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsTimeEntryView) === true) {
+            return null;
+        }
+
+        // A caller reached through the relationship always names a person; one that did not would match none.
+        return $caller->personId->value ?? '';
+    }
+
+    /**
+     * One person's entry at one meeting as the class's list gives it, its row there; null where the list holds
+     * none: the person neither teaches the class nor has a time stored at the meeting.
+     *
+     * @param  Event  $event  The class.
+     * @param  EventMeeting  $meeting  The meeting, of the class.
+     * @param  Person  $person  The person.
+     */
+    public function listed(Event $event, EventMeeting $meeting, Person $person): ?TimeEntry
+    {
+        $entry = EventTimeEntry::query()->where('meeting_id', $meeting->id)->where('person_id', $person->id)->first();
+        $teaches = in_array($person->id, array_map(static fn (Person $one): int => $one->id, $this->instructors->of([$event])[$event->id] ?? []), true);
+
+        return $entry === null && ! $teaches ? null : $this->one($meeting, $person, $entry);
+    }
 
     /**
      * The answer of one person's entry at one meeting.

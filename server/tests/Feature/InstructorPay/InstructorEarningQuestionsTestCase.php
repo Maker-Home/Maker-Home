@@ -61,7 +61,7 @@ abstract class InstructorEarningQuestionsTestCase extends InstructorPaymentsTest
      */
     protected function ask(InstructorEarning $line, array $as, string $note = self::NOTE): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/question', ['note' => $note], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/question', ['note' => $note], $as);
     }
 
     /**
@@ -73,7 +73,7 @@ abstract class InstructorEarningQuestionsTestCase extends InstructorPaymentsTest
      */
     protected function answer(InstructorEarning $line, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/question/answer', ['note' => self::ANSWER], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/question/answer', ['note' => self::ANSWER], $as);
     }
 
     /**

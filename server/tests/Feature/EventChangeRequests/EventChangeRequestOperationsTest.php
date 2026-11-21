@@ -58,7 +58,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count(), 'Nothing is asked past a bound.');
         $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addDay()), 'endsAt' => self::iso($meeting->ends_at->addDay())]]), $as)
             ->assertStatus(201)->assertJsonPath('move.meetings.0.endsAt', self::iso($meeting->ends_at->addDay()));
-        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$this->stored(EventChangeRequest::class)->where('event_id', $event->id)->sole()->public_id, headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$this->stored(EventChangeRequest::class)->where('event_id', $event->id)->sole()->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
 
         [$under, $underTeacher] = [$this->aClass(1, meetings: 2), $this->people->withSignIn()];
         $this->teach($under, [$underTeacher]);
@@ -128,7 +128,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
             $this->assertSame($this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->requested_by_person_id, $item->person?->id);
         }
         $this->decline($made['decline'][0], $this->eventsAdmin())->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$made['withdraw'][0], headers: $made['withdraw'][1])->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$made['withdraw'][0], headers: $made['withdraw'][1])->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->approve($made['approve'][0], $this->eventsAdmin())->assertStatus(200);
 
         foreach ($made as [$id]) {

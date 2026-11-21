@@ -22,7 +22,13 @@ use Tests\ApiTestCase;
  * before and after a refused write. A write whose answer is another record than the one read, such as a given
  * role guarded by its person's tag, says so with `answersOther` set to true.
  *
+ * A write may instead be described as it is sent ({@see self::assertStaleRefusedAndCurrentTakenAsSent()}): one
+ * closure makes a fresh record and gives the call's method, path and body, with `meanwhile` and `stored` of
+ * that record, and `send` where the body is not JSON, such as a picture's bytes, and `as` where another caller makes it than the one given. Its tag is found as a client that read the record finds it, from the record's read or from its
+ * row in a list, so a record with no read of one is described the same way.
+ *
  * @phpstan-type GuardedWrite array{record: Closure(): string, write: Closure(string, array<string, string>): TestResponse<Response>, meanwhile: Closure(string): void, stored: Closure(string): mixed, answersOther?: bool}
+ * @phpstan-type SentWrite array{method: string, uri: string, body: ?array<string, mixed>, meanwhile: Closure(): void, stored: Closure(): mixed, answersRecord?: bool, send?: Closure(array<string, string>): TestResponse<Response>, as?: array<string, string>}
  *
  * @mixin ApiTestCase
  */
@@ -53,6 +59,41 @@ trait GuardedWrites
             $this->assertSame($entries, DB::table('audit_entries')->count(), "{$name} writes no audit entry");
 
             $this->assertTaken($name, $read, ($write['write'])($read, $this->withTagOf($read, $as)), $as, $write['answersOther'] ?? false);
+        }
+    }
+
+    /**
+     * Send each write, described as it is sent, from a tag another's change has moved past: refused
+     * `changedSinceRead`, with nothing written and no audit entry; and then from the tag a client that read the
+     * record now finds: taken, answering, where it answers the record, the tag a client then finds.
+     *
+     * @param  array<string, Closure(): SentWrite>  $writes  For each operation, what makes a fresh record and describes the write on it.
+     * @param  array<string, string>  $given  The headers of a caller who reads and writes each record, but one that names its own.
+     */
+    protected function assertStaleRefusedAndCurrentTakenAsSent(array $writes, array $given): void
+    {
+        foreach ($writes as $name => $make) {
+            $write = $make();
+            $as = $write['as'] ?? $given;
+            $stale = $this->withTagOfWritten($write['method'], $write['uri'], $write['body'], $as);
+            $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale, "{$name}: the caller is given the record");
+            ($write['meanwhile'])();
+            $this->assertNotSame($stale, $this->withTagOfWritten($write['method'], $write['uri'], $write['body'], $as), "{$name}: the change meanwhile moves the tag");
+            $stored = ($write['stored'])();
+            $entries = DB::table('audit_entries')->count();
+            $send = $write['send'] ?? fn (array $headers): TestResponse => $this->callOperation($write['method'], $write['uri'], $write['body'], $headers);
+            $refused = $send($stale);
+            $this->assertSame([412, 'changedSinceRead'], [$refused->getStatusCode(), $refused->json('error.code')], $name);
+            $this->assertEquals($stored, ($write['stored'])(), "{$name} changes nothing");
+            $this->assertSame($entries, DB::table('audit_entries')->count(), "{$name} writes no audit entry");
+            $taken = $send($this->withTagOfWritten($write['method'], $write['uri'], $write['body'], $as));
+            $this->assertLessThan(300, $taken->getStatusCode(), "{$name} is taken: ".$taken->getContent());
+            if ($write['answersRecord'] ?? true) {
+                // A record with no read of one is answered as read, and found as a row: the shape's mark differs, the version not.
+                $found = (string) ($this->withTagOfWritten($write['method'], $write['uri'], $write['body'], $as)[RequireIfMatch::HEADER] ?? '');
+                $this->assertNotSame('', $found, "{$name}: a client still finds the record");
+                $this->assertSame(substr($found, 2), substr((string) $taken->json('etag'), 2), "{$name} answers the record with the version a client now finds");
+            }
         }
     }
 

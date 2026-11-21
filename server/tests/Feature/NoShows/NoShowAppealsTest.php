@@ -306,11 +306,11 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
      */
     private function statements(string $method, string $path, array $as): int
     {
-        $this->callOperation($method, $path, headers: $as)->assertStatus(200);
+        $this->callOperationFromRead($method, $path, headers: $as)->assertStatus(200);
         DB::flushQueryLog();
         DB::enableQueryLog();
         try {
-            $this->callOperation($method, $path, headers: $as)->assertStatus(200);
+            $this->callOperationFromRead($method, $path, headers: $as)->assertStatus(200);
 
             return count(DB::getQueryLog());
         } finally {

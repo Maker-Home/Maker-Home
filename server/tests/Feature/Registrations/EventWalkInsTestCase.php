@@ -93,7 +93,7 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
             $teacher = $this->people->withSignIn();
             $this->teach($event, [$teacher]);
         }
-        $made = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value]);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 
         return ['id' => (string) $made->json('id'), 'secret' => (string) $made->json('secret')];
@@ -117,7 +117,7 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
         $quoted = $code !== null || array_key_exists('expectedTotal', $more) ? [] : $this->shownTotal($event, $person, $more['childIds'] ?? [], $more['code'] ?? null, $more['donation'] ?? null);
         $body = ['eventId' => $event->public_id, ...($code === null ? [] : ['walkInCode' => $code]), ...($code === null || array_key_exists('expectedTotal', $more) ? [] : ['expectedTotal' => is_array($shown) ? $shown : ['amount' => 0, 'currency' => self::CURRENCY]]), ...$quoted, ...$more];
 
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', $body, [...$this->signedIn(person: $person)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', $body, [...$this->signedIn(person: $person)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**

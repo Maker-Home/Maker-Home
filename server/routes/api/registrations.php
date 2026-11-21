@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Registrations\AcceptWaitlistOffer;
 use App\Http\Controllers\Api\Registrations\AcknowledgeNoShow;
 use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
@@ -63,6 +64,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
@@ -78,6 +80,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     // A repeat sent without a key would register, and charge for the seats, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistrations::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsRegistrationView),
@@ -101,6 +104,7 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEve
     DeclareRefusals::using(RefusalCode::RegistrationClosed, RefusalCode::RegistrationsRestOnThis, RefusalCode::PaymentUnderWay, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed, RefusalCode::PaymentDisputed, RefusalCode::Unavailable),
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
+    RequireIfMatch::of('eventRegistrationId'),
 ]);
 // A new class pass in place of a lost one, sent to the address the confirmation went to and counted
 // against the limit of mail to it (R57, R278). A repeat with the same key sends nothing more.
@@ -112,6 +116,7 @@ Route::post('/eventRegistrations/{eventRegistrationId}/passes', [ReissueRegistra
     DeclareRefusals::using(RefusalCode::PassNotIssued, RefusalCode::OverLimit),
     KeepIdempotency::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A registrant the caller may not see is left out of the list (R129). An instructor of the class reads it too.
 Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '__invoke'])->middleware([
@@ -142,6 +147,7 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     // A repeat sent without a key would register the person twice, or leave two invoices (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The person, or their guardian, acknowledges the warning for a missed class (EVT-21). A repeat changes nothing.
 Route::put('/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', [AcknowledgeNoShow::class, '__invoke'])->middleware([
@@ -150,13 +156,16 @@ Route::put('/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', [Ac
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotANoShow),
+    RequireIfMatch::of('eventRegistrationId'),
 ]);
 // The press on the page the link in a purchase's confirmation opens, with that link's token alone (SEC-32).
+// That token reads no registration, so it is asked no tag; a second press answers the first and changes nothing.
 Route::put('/eventRegistrations/{eventRegistrationId}/addressConfirmation', [ConfirmRegistrationAddress::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsRegistrationConfirmAddress),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmRegistrationAddressLink),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // Public: a caller nobody signed in buys seats, and a member pays with a card not saved (R524). The email
 // typed is counted by the operation under the count every message to a typed address shares (SEC-14),
@@ -169,6 +178,7 @@ Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The holds of seats at an event, which an admin sees and lets go (SEC-13). A purchase names nobody.
 Route::get('/events/{eventId}/purchases', [ListEventPurchases::class, '__invoke'])->middleware([
@@ -184,6 +194,7 @@ Route::delete('/events/{eventId}/purchases/{purchaseId}', [CancelEventPurchase::
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PaymentUnderWay),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // Public: a person signed in, or a caller nobody signed in who sends an address, joins a full event's
 // waitlist. The email typed is counted by the operation, as for buying seats (SEC-14).
@@ -195,6 +206,7 @@ Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__i
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A place's link reaches that one place: read, left, and its offered seat taken (SEC-32).
 Route::get('/eventWaitlistEntries/{eventWaitlistEntryId}', [ReadEventWaitlistEntry::class, '__invoke'])->middleware([
@@ -209,6 +221,7 @@ Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlis
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('eventWaitlistEntryId'),
 ]);
 Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWaitlistOffer::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsWaitlistAccept),
@@ -218,6 +231,7 @@ Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWai
     DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/events/{eventId}/waitlistEntries', [ListEventWaitlistEntries::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationViewAll),
@@ -242,6 +256,7 @@ Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::TooEarly, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn, RefusalCode::NotRegistered, RefusalCode::CredentialNotAccepted),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Finding a person registered for a class by a typed name, at most five, for a tap that checks them in: a
 // check-in tablet's way to a name without the roster (EVT-9, HW-11), counted in the check-in's class.
@@ -265,6 +280,7 @@ Route::patch('/eventCheckIns/{eventCheckInId}', [ChangeEventCheckIn::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
+    RequireIfMatch::of('eventCheckInId'),
 ]);
 Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
@@ -272,6 +288,7 @@ Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
+    RequireIfMatch::of('eventCheckInId'),
 ]);
 Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
@@ -279,6 +296,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [Mar
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
@@ -286,13 +304,17 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
+// A mark of completion, and its clearing, take the tag of the person's row of the roster, which an instructor of
+// the class is given as an admin is, and answer that row.
 Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::IdentityCheckNeeded, RefusalCode::Unavailable),
+    RequireIfMatch::of('registrant'),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
@@ -300,6 +322,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted),
+    RequireIfMatch::of('registrant'),
 ]);
 // A repeat is answered as it stands and changes nothing.
 Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([
@@ -309,6 +332,7 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::IdentityCheckNeeded, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::of('eventId'),
 ]);
 // An event walk-in code: an instructor of the event makes one, through the relationship alone while their
 // second factor is live, counted a code made and never a refused call (EVT-40).
@@ -321,6 +345,7 @@ Route::post('/events/{eventId}/walkInCodes', [CreateEventWalkInCode::class, '__i
     // A press sent twice with one key makes one code, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // An event's codes, to its instructors and an admin who reads its roster.
 Route::get('/events/{eventId}/walkInCodes', [ListEventWalkInCodes::class, '__invoke'])->middleware([
@@ -354,6 +379,7 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Show a code to sign, or email the link, at onboarding, for a person to sign one agreement on their own
 // phone: only a role gives the permission, no relationship does, and only a person signed in presses. A
@@ -370,6 +396,7 @@ Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureReques
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The requests made for a person at onboarding, to an admin who records paper signatures for them.
 Route::get('/people/{personId}/signatureRequests', [ListPersonSignatureRequests::class, '__invoke'])->middleware([
@@ -404,4 +431,5 @@ Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [Sign
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::UnknownReference, RefusalCode::SignerNeeded, RefusalCode::NotUnder18, RefusalCode::AlreadySigned, RefusalCode::VersionNotCurrent),
     KeepIdempotency::class,
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

@@ -53,7 +53,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $this->grantTo($this->keeperOf(), $this->people->person(), $certification);
         $this->travel(25)->days();
         [, $bothAs] = $this->signedIn(person: $both);
-        $this->callOperation('POST', '/api/v1/people/'.$both->public_id.'/classRequests', ['courseId' => $course->public_id], [...$bothAs, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$both->public_id.'/classRequests', ['courseId' => $course->public_id], [...$bothAs, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201);
         $this->asked($course);
 
         $queue = $this->app->make(ClassDemandQueue::class);
@@ -148,7 +148,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $this->work();
         [, $as] = $this->signedIn(person: $this->member());
         $place = (string) $this->join($event, ['quantity' => 1], $as)->assertStatus(201)->json('id');
-        $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$place, headers: $as)->assertSuccessful();
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$place, headers: $as)->assertSuccessful();
         $this->travel(30)->hours();
 
         $this->assertSame([1, 0, false], [$this->recentOf($course)[0], $this->recentOf($course)[1], $this->recentOf($course)[3]]);
@@ -234,7 +234,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
      */
     private function refreshedBy(Course $course, array $as): string
     {
-        return (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refreshed '.$this->unknownId()->value, ...self::FIGURES, 'refresherCourseId' => $course->public_id, 'renewalMethods' => ['refresherCourse', 'grant']], $as)->assertStatus(201)->json('id');
+        return (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Refreshed '.$this->unknownId()->value, ...self::FIGURES, 'refresherCourseId' => $course->public_id, 'renewalMethods' => ['refresherCourse', 'grant']], $as)->assertStatus(201)->json('id');
     }
 
     /**
@@ -246,6 +246,6 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
      */
     private function grantTo(array $as, Person $person, string $certificationId): void
     {
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certificationId, 'note' => 'Checked one to one at the machine.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certificationId, 'note' => 'Checked one to one at the machine.'], $as)->assertStatus(200);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
@@ -27,8 +28,8 @@ final readonly class CalendarMeeting
         public \DateTimeInterface $startsAt,
         public \DateTimeInterface $endsAt,
         public string $day,
-        #[MayBeLeftOut] public ?int $checkedInCount = null,
-        #[MayBeLeftOut] public ?int $noShowCount = null,
-        #[MayBeLeftOut] public ?int $guestsCheckedInCount = null,
+        #[MayBeLeftOut] #[Derived] public ?int $checkedInCount = null,
+        #[MayBeLeftOut] #[Derived] public ?int $noShowCount = null,
+        #[MayBeLeftOut] #[Derived] public ?int $guestsCheckedInCount = null,
     ) {}
 }

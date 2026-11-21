@@ -107,7 +107,7 @@ abstract class ClassRequestsTestCase extends EventsTestCase
      */
     protected function ask(Person $person, array $body, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/classRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'ask-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/classRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'ask-'.$this->unknownId()->value]);
     }
 
     /**

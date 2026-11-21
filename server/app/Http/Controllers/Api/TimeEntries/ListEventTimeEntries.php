@@ -5,10 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\TimeEntries;
 
 use App\Contracts\EventGround\TimedClasses;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
-use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\Relationship;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\Events\Event;
@@ -30,16 +26,12 @@ use App\Support\Refusal;
 final readonly class ListEventTimeEntries
 {
     /**
-     * @param  TimeEntryAnswers  $answers  The entries.
+     * @param  TimeEntryAnswers  $answers  The entries, and whose the caller is given.
      * @param  TimedClasses  $timed  Whether the class is timed.
-     * @param  RecordReach  $reach  Whether the caller reaches the class through teaching it.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every class's times by a role.
      */
     public function __construct(
         private TimeEntryAnswers $answers,
         private TimedClasses $timed,
-        private RecordReach $reach,
-        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -59,32 +51,11 @@ final readonly class ListEventTimeEntries
         if ($meetingId !== null && $meeting === null) {
             return new TimeEntryList([], null);
         }
-        $page = $this->answers->page($eventId, $meeting, $request->page(), $this->onlyOf(Caller::of($request), $eventId));
+        $page = $this->answers->page($eventId, $meeting, $request->page(), $this->answers->onlyPersonOf(Caller::of($request), $eventId));
         if ($page instanceof Refusal) {
             return $page;
         }
 
         return new TimeEntryList($page->items, $page->nextCursor);
-    }
-
-    /**
-     * The public id of the one person whose entries the caller is answered: their own, where they reach the
-     * class only through the relationship `instructor`; null for every instructor's, where they hold the
-     * permission for every class by a role, or reach this class by a role alone.
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Event  $event  The class.
-     */
-    private function onlyOf(Caller $caller, Event $event): ?string
-    {
-        if (! in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsTimeEntryView, $event), true)) {
-            return null;
-        }
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsTimeEntryView) === true) {
-            return null;
-        }
-
-        // A caller reached through the relationship always names a person; one that did not would match none.
-        return $caller->personId->value ?? '';
     }
 }

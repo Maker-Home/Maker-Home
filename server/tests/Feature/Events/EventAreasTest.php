@@ -79,7 +79,7 @@ final class EventAreasTest extends EventsTestCase
         $this->assertSame([['id' => $shop->id, 'name' => $shop->name]], ApiTestCase::withoutTags(array_values(array_filter($items, static fn (array $item): bool => $item['id'] === $shop->id))));
 
         $category = $this->ground->category();
-        $this->callOperation('POST', '/api/v1/events', [
+        $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'Open night',
             'categoryIds' => [$category->id],
             'place' => ['type' => 'area', 'areaId' => $shop->id],
@@ -99,11 +99,11 @@ final class EventAreasTest extends EventsTestCase
             ['GET', '/api/v1/hardware', null],
             ['POST', '/api/v1/areas', ['name' => 'Area two']],
         ] as [$method, $path, $body]) {
-            $this->callOperation($method, $path, $body, $this->making($as))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead($method, $path, $body, $this->making($as))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
 
         $event = $this->events->event('Open night', [$this->ground->category()], EventFixture::area($shop), $this->at(4), ['registration' => EventRegistration::None]);
-        $this->callOperation('PUT', "/api/v1/events/{$event->public_id}/access", [
+        $this->callOperationFromRead('PUT', "/api/v1/events/{$event->public_id}/access", [
             'areaIds' => [$shop->id],
             'tools' => [],
             'startsBeforeSeconds' => 900,

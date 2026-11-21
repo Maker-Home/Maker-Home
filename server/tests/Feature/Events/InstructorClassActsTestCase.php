@@ -144,7 +144,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function changeText(Event $event, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id.'/text', $body, $as);
+        return $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id.'/text', $body, $as);
     }
 
     /**
@@ -156,7 +156,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function setPicture(Event $event, array $as): TestResponse
     {
-        return $this->callOperationWithBody('PUT', '/api/v1/events/'.$event->public_id.'/picture', self::png(), 'image/png', $as);
+        return $this->callOperationWithBody('PUT', '/api/v1/events/'.$event->public_id.'/picture', self::png(), 'image/png', $this->withTagOfWritten('PUT', '/api/v1/events/'.$event->public_id.'/picture', null, $as));
     }
 
     /**
@@ -168,7 +168,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function removePicture(Event $event, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/events/'.$event->public_id.'/picture', headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/events/'.$event->public_id.'/picture', headers: $as);
     }
 
     /**
@@ -181,7 +181,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function changeCourseText(Course $course, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id.'/text', $body, $as);
+        return $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id.'/text', $body, $as);
     }
 
     /**
@@ -194,7 +194,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function setCoursePicture(Course $course, array $as, ?string $bytes = null): TestResponse
     {
-        return $this->callOperationWithBody('PUT', '/api/v1/courses/'.$course->public_id.'/picture', $bytes ?? self::png(), 'image/png', $as);
+        return $this->callOperationWithBody('PUT', '/api/v1/courses/'.$course->public_id.'/picture', $bytes ?? self::png(), 'image/png', $this->withTagOfWritten('PUT', '/api/v1/courses/'.$course->public_id.'/picture', null, $as));
     }
 
     /**
@@ -206,7 +206,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function removeCoursePicture(Course $course, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/picture', headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/picture', headers: $as);
     }
 
     /**
@@ -220,7 +220,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function message(Event $event, array $as, ?string $key = null, string $subject = 'Bring safety glasses'): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/messages', ['subject' => $subject, 'body' => 'We start at ten sharp.', 'channels' => ['email']], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/messages', ['subject' => $subject, 'body' => 'We start at ten sharp.', 'channels' => ['email']], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
     }
 
     /**

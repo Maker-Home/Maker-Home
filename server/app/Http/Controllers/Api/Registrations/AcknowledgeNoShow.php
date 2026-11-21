@@ -50,6 +50,6 @@ final readonly class AcknowledgeNoShow
         }
         $acknowledged = $this->acknowledgments->acknowledge($eventRegistrationId, $by);
 
-        return $acknowledged instanceof Refusal ? $acknowledged : $this->answers->registrations([$acknowledged])[0];
+        return $acknowledged instanceof Refusal ? $acknowledged : $this->answers->read($acknowledged, $caller);
     }
 }

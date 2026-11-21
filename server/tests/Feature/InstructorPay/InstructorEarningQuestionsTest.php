@@ -57,7 +57,7 @@ final class InstructorEarningQuestionsTest extends InstructorEarningQuestionsTes
             ->assertJsonPath('error.message', 'You already asked about this line. You can ask again once the treasurer answers.');
         // Another person's line is answered exactly as a line that does not exist, to its instructor's peer and
         // to the treasurer alike: only its own instructor questions it.
-        $unknown = $this->callOperation('PUT', '/api/v1/instructorEarnings/'.$this->unknownId()->value.'/question', ['note' => self::NOTE], $as)->assertStatus(404)->json();
+        $unknown = $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$this->unknownId()->value.'/question', ['note' => self::NOTE], $as)->assertStatus(404)->json();
         $this->assertSame($unknown, $this->ask($theirs, $as)->assertStatus(404)->json());
         [, $treasurer] = $this->treasurer();
         $this->assertSame($unknown, $this->ask($theirs, $treasurer)->assertStatus(404)->json());

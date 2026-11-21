@@ -263,7 +263,7 @@ final class KeyInstructorEarningTest extends InstructorEarningQuestionsTestCase
      */
     private function approve(InstructorEarning $line, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/approval', headers: $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/approval', headers: $as);
     }
 
     /**

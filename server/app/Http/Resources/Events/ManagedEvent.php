@@ -10,6 +10,7 @@ use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -48,7 +49,7 @@ final readonly class ManagedEvent
      */
     public function __construct(
         public CalendarEvent $event,
-        public EventState $state,
+        #[Derived] public EventState $state,
         public bool $private,
         public ?string $onlineLink,
         public ?int $lengthSeconds,
@@ -56,11 +57,11 @@ final readonly class ManagedEvent
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $publishedAt,
         public ?PublicId $firstOfRunId,
-        public ?string $runEndsOn,
+        #[Derived] public ?string $runEndsOn,
         public EventAccess $access,
         public bool $waitlistModeOwn,
-        public array $instructorsNotCertified,
-        #[MayBeLeftOut] public ?bool $mayTakeAttendance = null,
+        #[Derived] public array $instructorsNotCertified,
+        #[MayBeLeftOut] #[Derived] public ?bool $mayTakeAttendance = null,
         #[ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet)] public ?EventPayArrangement $payArrangement = null,
         /** @var list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone. */
         #[ReadAlone] public ?array $listings = null,

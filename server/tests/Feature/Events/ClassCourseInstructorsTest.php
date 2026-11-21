@@ -29,14 +29,14 @@ final class ClassCourseInstructorsTest extends EventsTestCase
         $this->assertTrue($this->app->make(EventInstructors::class)->set($draft, [$host]));
         $course = $this->aCourse();
 
-        $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $course->id], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $course->id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor')
             ->assertJsonPath('error.message', "Dana Ruiz is not an instructor of {$course->name}.")
             ->assertJsonPath('error.fields', ['courseId' => "Every instructor of the event must be an instructor of {$course->name}."]);
         $this->assertNull($this->stored(Event::class)->whereKey($draft->id)->value('course_id'));
 
         $this->onList($course, [$host]);
-        $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $course->id], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $course->id], $as)->assertStatus(200);
         $this->assertSame($course->key, $this->stored(Event::class)->whereKey($draft->id)->value('course_id'));
     }
 
@@ -50,16 +50,16 @@ final class ClassCourseInstructorsTest extends EventsTestCase
         $this->onList($first, [$teacher]);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($draft, [$teacher]));
 
-        $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $second->id], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $second->id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor')->assertJsonPath('error.message', "Dana Ruiz is not an instructor of {$second->name}.");
         [, $blind] = $this->admin();
-        $hidden = $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $second->id], $blind)
+        $hidden = $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $second->id], $blind)
             ->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor')->assertJsonPath('error.message', "An instructor of this event is not an instructor of {$second->name}.");
         $this->assertStringNotContainsString('Dana Ruiz', (string) $hidden->getContent());
         $this->assertSame($first->key, $this->stored(Event::class)->whereKey($draft->id)->value('course_id'));
 
         $this->onList($second, [$teacher]);
-        $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $second->id], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $second->id], $as)->assertStatus(200);
     }
 
     public function test_a_person_whose_holding_has_expired_is_not_named_on_a_class(): void
@@ -74,7 +74,7 @@ final class ClassCourseInstructorsTest extends EventsTestCase
         $this->travelTo(now()->addDays(12));
         [, $as] = $this->namingAdmin();
 
-        $this->callOperation('PUT', '/api/v1/events/'.$class->public_id.'/instructors', ['personIds' => [$expired->public_id]], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$class->public_id.'/instructors', ['personIds' => [$expired->public_id]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor')->assertJsonPath('error.fields', ['personIds.0' => "Not an instructor of {$course->name}."]);
         $this->travelBack();
     }

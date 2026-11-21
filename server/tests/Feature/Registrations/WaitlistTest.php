@@ -156,10 +156,10 @@ final class WaitlistTest extends WaitlistTestCase
         $this->offerSeats();
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertJsonPath('yours.waitlistEntry.state', 'offered')->assertJsonPath('yours.mayRegister', true);
 
-        $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('state', 'left');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('state', 'left');
 
         $this->assertNotNull($this->entry($next)->offer_expires_at, 'The seat passed on in the same transaction.');
-        $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('state', 'left');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('state', 'left');
     }
 
     public function test_accepting_opens_a_purchase_that_expires_at_the_offers_end_and_the_seats_count_it_once(): void
@@ -173,7 +173,7 @@ final class WaitlistTest extends WaitlistTestCase
         $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $entry->address)[0]->values()), WaitlistLinks::PATH));
         $this->assertSame([$event->id => 1], $this->app->make(SeatsTaken::class)->of([$event->id]));
 
-        $started = $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $started = $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
             ->assertStatus(201);
 
         $purchase = $this->purchase((string) $started->json('purchase.id'));
@@ -191,13 +191,13 @@ final class WaitlistTest extends WaitlistTestCase
         [, $as] = $this->signedIn(person: $member);
         $id = (string) $this->join($event, [], $as)->assertStatus(201)->json('id');
 
-        $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'offerRanOut')->assertJsonPath('error.message', 'This seat is no longer held for you. You keep your place on the waitlist.');
-        $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', ['email' => 'someone@example.org'], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', ['email' => 'someone@example.org'], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(400);
         $this->assertNull($this->entry($id)->ended_at);
         $this->cancelOne($registration);
         $this->offerSeats();
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame('accepted', $this->entry($id)->ended_as?->value, 'Registering with the saved card takes the seat.');
     }
 
@@ -215,9 +215,9 @@ final class WaitlistTest extends WaitlistTestCase
         $token = $this->exchanged($this->secretIn($words, WaitlistLinks::PATH));
         $firstToken = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $this->entry($first)->address)[0]->values()), WaitlistLinks::PATH));
 
-        $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$second.'/purchases', ['name' => 'Sample Second'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$second.'/purchases', ['name' => 'Sample Second'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
 
-        $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$first.'/purchases', ['name' => 'Sample First'], [...$firstToken, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$first.'/purchases', ['name' => 'Sample First'], [...$firstToken, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'offerRanOut');
         $this->assertNull($this->entry($first)->ended_at, 'The first keeps their place.');
     }
@@ -235,7 +235,7 @@ final class WaitlistTest extends WaitlistTestCase
 
         $this->assertEquals($before, $this->entry($id)->updated_at, 'Opening it changes nothing.');
         $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(404);
         $this->assertNull($this->entry($other)->ended_at);
     }
 
@@ -259,7 +259,7 @@ final class WaitlistTest extends WaitlistTestCase
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/waitlistEntries', headers: $as)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/waitlistEntries?state=nothing', headers: $asAdmin)->assertStatus(400);
 
-        $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$id, headers: $asAdmin)->assertStatus(200)->assertJsonPath('state', 'left');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$id, headers: $asAdmin)->assertStatus(200)->assertJsonPath('state', 'left');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/waitlistEntries?state=left', headers: $asAdmin)->assertJsonPath('items.0.id', $id);
     }
 

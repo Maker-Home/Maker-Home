@@ -120,7 +120,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function press(string $checkInId, array $as, ?string $key = null, array $body = ['delivery' => 'code']): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventCheckIns/'.$checkInId.'/signatureRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'sign-code-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/eventCheckIns/'.$checkInId.'/signatureRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'sign-code-'.$this->unknownId()->value]);
     }
 
     /**
@@ -149,7 +149,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
         $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.$this->unknownId()->value]);
     }
 
     /**
@@ -235,7 +235,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

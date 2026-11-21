@@ -76,7 +76,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
         [$event, $teacher] = $this->taughtEvent();
         [, $as] = $this->signedIn(person: $teacher);
         $this->setPicture($event, $as)->assertStatus(200);
-        $this->removePicture($event, $as)->assertStatus(204);
+        $this->removePicture($event, $as)->assertStatus(200);
 
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$this->people->withSignIn()]));
 
@@ -146,7 +146,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
         $words = 'Words of '.$who.'.';
         $this->answered($this->changeText($event, ['description' => $words], $as), 200, $who.', text')->assertJsonPath('description', $words);
         $this->answered($this->setPicture($event, $as), 200, $who.', picture');
-        $this->answered($this->removePicture($event, $as), 204, $who.', picture removed');
+        $this->answered($this->removePicture($event, $as), 200, $who.', picture removed');
         $this->answered($this->message($event, $as), 201, $who.', message')->assertJsonPath('status', 'scheduled');
     }
 
@@ -159,7 +159,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
      */
     private function assertNotFoundForAll(Event $event, array $as, string $who): void
     {
-        $missing = $this->callOperation('PATCH', '/api/v1/events/'.$this->unknownId()->value.'/text', ['description' => 'Words.'], $as);
+        $missing = $this->callOperationFromRead('PATCH', '/api/v1/events/'.$this->unknownId()->value.'/text', ['description' => 'Words.'], $as);
         $calls = [
             'text' => $this->changeText($event, ['description' => 'Words.'], $as),
             'picture' => $this->setPicture($event, $as),

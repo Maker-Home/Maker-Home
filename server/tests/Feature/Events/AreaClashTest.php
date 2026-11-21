@@ -46,7 +46,7 @@ final class AreaClashTest extends EventsTestCase
         $this->events->event('First held', [$category], EventFixture::area($area), $this->at(3), ['registration' => EventRegistration::None]);
         $title = 'Clashing '.$this->unknownId()->value;
 
-        $refused = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
+        $refused = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
         $this->assertStringContainsString('First held', (string) $refused->json('error.message'));
@@ -110,9 +110,9 @@ final class AreaClashTest extends EventsTestCase
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $path = '/api/v1/events/'.$event->public_id.'/meetings';
 
-        $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)
+        $this->callOperationFromRead('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)
             ->assertStatus(200)->assertJsonPath('meetings.0.id', $meeting->public_id)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(6, 12)));
-        $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)
+        $this->callOperationFromRead('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
         $this->assertSame(self::iso($this->at(6, 12)), self::iso($this->stored(EventMeeting::class)->whereKey($meeting->id)->sole()->starts_at));
@@ -124,9 +124,9 @@ final class AreaClashTest extends EventsTestCase
         $retired = $this->ground->area('Area two', retired: true);
         $category = $this->ground->category();
 
-        $this->callOperation('POST', '/api/v1/events', ['title' => 'In a retired area', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $retired->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'In a retired area', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $retired->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['place.areaId']]]);
-        $this->callOperation('POST', '/api/v1/events', ['title' => 'In a retired category', 'categoryIds' => [$this->ground->category('Old', retired: true)->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'In a retired category', 'categoryIds' => [$this->ground->category('Old', retired: true)->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
     }
 
@@ -155,9 +155,9 @@ final class AreaClashTest extends EventsTestCase
         $otherMeeting = $this->stored(EventMeeting::class)->where('event_id', $other->id)->sole();
         $place = ['type' => 'area', 'areaId' => $area->id];
 
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => $place], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => $place], $as)
             ->assertStatus(200)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('place.area.name', $area->name);
-        $this->callOperation('PUT', '/api/v1/events/'.$other->public_id.'/meetings', ['meetings' => [['id' => $otherMeeting->public_id, 'startsAt' => self::iso($this->at(6, 13)), 'endsAt' => self::iso($this->at(6, 15))]], 'place' => $place], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$other->public_id.'/meetings', ['meetings' => [['id' => $otherMeeting->public_id, 'startsAt' => self::iso($this->at(6, 13)), 'endsAt' => self::iso($this->at(6, 15))]], 'place' => $place], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
     }
 

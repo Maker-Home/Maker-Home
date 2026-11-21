@@ -56,6 +56,6 @@ final readonly class ExcuseNoShow
         }
         $excused = $this->excuses->excuse($eventRegistrationId, $by, $request->reason());
 
-        return $excused instanceof Refusal ? $excused : $this->answers->registrations([$excused])[0];
+        return $excused instanceof Refusal ? $excused : $this->answers->read($excused, Caller::of($request));
     }
 }

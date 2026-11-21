@@ -83,7 +83,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $member = $this->people->withSignIn();
         $gone = $this->instructor($course);
         [, $admin] = $this->courseAdmin();
-        $this->callOperation('DELETE', $this->pathOf($course, $gone), headers: $admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $gone), headers: $admin)->assertStatus(204);
 
         $this->change($course, $teacher, ['active' => false], $this->callers->signedIn($colleague)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         [, $namingColleague] = $this->signedIn([Permission::MembersPersonView], person: $colleague);
@@ -125,12 +125,12 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         [, $admin] = $this->courseAdmin();
         $added = $this->people->person();
-        $this->callOperation('PUT', $this->pathOf($course, $added), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $added), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
         $certification = $this->certificationOf($course);
         $granted = $this->people->person();
         $imported = $this->people->person();
 
-        $this->callOperation('POST', '/api/v1/people/'.$granted->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Taught it twice under supervision.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$granted->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Taught it twice under supervision.'], $admin)->assertStatus(200);
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($imported, $certification, CarbonImmutable::now()->format('Y-m-d')));
 
         foreach (['by add' => $added, 'by a grant' => $granted, 'by an import' => $imported] as $how => $person) {
@@ -149,11 +149,11 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->travelTo(now()->addDays(7));
         [, $admin] = $this->courseAdmin();
 
-        $this->callOperation('POST', '/api/v1/people/'.$teacher->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Renewed.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$teacher->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Renewed.'], $admin)->assertStatus(200);
         $this->assertFalse($this->isActive($course, $teacher), 'A renewal leaves them as they stand.');
 
-        $this->callOperation('DELETE', $this->pathOf($course, $teacher), headers: $admin)->assertStatus(204);
-        $this->callOperation('PUT', $this->pathOf($course, $teacher), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $teacher), headers: $admin)->assertStatus(204);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $teacher), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
         $this->assertTrue($this->isActive($course, $teacher));
         $this->travelBack();
     }
@@ -210,7 +210,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $current = $this->instructor($course);
         $revoked = $this->instructor($course);
         [, $admin] = $this->courseAdmin();
-        $this->callOperation('DELETE', $this->pathOf($course, $revoked), headers: $admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $revoked), headers: $admin)->assertStatus(204);
         $window = $this->app->make(MigrationWindow::class);
 
         DB::beginTransaction();
@@ -252,9 +252,9 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
 
             $this->callOperation('GET', $this->listOf($course), headers: $admin)->assertStatus(200)->assertJsonPath('items.0.active', true);
             $added = $this->people->person();
-            $this->callOperation('PUT', $this->pathOf($course, $added), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
+            $this->callOperationFromRead('PUT', $this->pathOf($course, $added), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
             $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($this->people->person(), $this->certificationOf($course), CarbonImmutable::now()->format('Y-m-d')));
-            $this->callOperation('DELETE', $this->pathOf($course, $added), headers: $admin)->assertStatus(204);
+            $this->callOperationFromRead('DELETE', $this->pathOf($course, $added), headers: $admin)->assertStatus(204);
             $this->assertContains($teacher->id, $this->app->make(CourseInstructorList::class)->activeInstructorsOf($course->id), 'Everyone on the list is told.');
             $this->app->make(CourseActiveInstructorReferenceHolder::class)->moveReferences(new PersonMerge($teacher, $this->people->person(), null));
             $this->assertFalse(Schema::hasTable('course_active_instructors'), 'Nothing asked of a table that is not there.');
@@ -322,7 +322,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
      */
     private function change(Course $course, ?Person $person, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id.'/instructors/'.($person === null ? $this->unknownId()->value : $person->public_id), $body, $as);
+        return $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id.'/instructors/'.($person === null ? $this->unknownId()->value : $person->public_id), $body, $as);
     }
 
     /**
@@ -344,7 +344,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
     private function key(array $permissions): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

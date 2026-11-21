@@ -102,7 +102,7 @@ abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
     {
         $id = $person instanceof Person ? $person->public_id : $person;
 
-        return $this->callOperation('POST', '/api/v1/people/'.$id.'/signatureRequests', ['documentId' => $this->agreement->public_id, ...$body], [...$as, 'Idempotency-Key' => $key ?? 'person-sign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$id.'/signatureRequests', ['documentId' => $this->agreement->public_id, ...$body], [...$as, 'Idempotency-Key' => $key ?? 'person-sign-'.$this->unknownId()->value]);
     }
 
     /**
@@ -132,7 +132,7 @@ abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id];
         $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->agreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, [...$as, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, [...$as, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
     }
 
     /**

@@ -8,9 +8,11 @@ use App\Contracts\Permissions\StudentReach;
 use App\Enums\Catalogue\TokenScope;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\ReadPermission;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
+use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -77,11 +79,29 @@ final readonly class CheckScope
     public function handle(Request $request, Closure $next, string ...$scopes): Response
     {
         $declared = array_values(array_map(static fn (string $scope): TokenScope => TokenScope::from($scope), array_filter($scopes, static fn (string $scope): bool => $scope !== '')));
-        $caller = Caller::of($request);
-        if (self::admits($caller, $declared)) {
-            return $next($request);
-        }
         $route = $request->route();
+        $refusal = $this->refusal(Caller::of($request), $declared, $route instanceof Route ? $route : null);
+
+        return $refusal === null ? $next($request) : new RefusalResponse($refusal);
+    }
+
+    /**
+     * Why a caller's credential does not reach an operation, or null where it does: the one decision of this
+     * step, which the step itself and every check that asks whether a token would reach an operation, such as
+     * whether a caller drew a record's version from its read ({@see ReadPermission}), take from here alone.
+     * A caller with no token, and a token that holds a declared scope, reach it. A narrowed token reaches an
+     * operation its choice decides where the choice includes it, or, for a permission the relationship
+     * `student` gives, where its person has students. Any other token is refused.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<TokenScope>  $declared  The scopes the operation declares.
+     * @param  ?Route  $route  The operation's route, read only for a narrowed token; none where there is no route, and a token not otherwise admitted is then refused.
+     */
+    public function refusal(Caller $caller, array $declared, ?Route $route): ?Refusal
+    {
+        if (self::admits($caller, $declared)) {
+            return null;
+        }
         if (TokenChoice::isNarrowed($caller) && $route instanceof Route) {
             $operation = $this->operations->read($route);
             if (TokenChoice::decides($operation) && $operation->permission !== null) {
@@ -92,11 +112,11 @@ final readonly class CheckScope
                     $refusal = TokenChoice::refusal($caller, $operation->permission, $changes, true);
                 }
 
-                return $refusal === null ? $next($request) : new RefusalResponse($refusal);
+                return $refusal;
             }
         }
 
-        return new RefusalResponse(StandardRefusals::scopeExcludes());
+        return StandardRefusals::scopeExcludes();
     }
 
     /**

@@ -98,7 +98,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $word = $this->word();
         $soon = $this->event("Lathe {$word} soon", start: $this->at(1));
         $later = $this->event("Lathe {$word} later", start: $this->at(5));
-        $this->callOperation('POST', '/api/v1/events/'.$later->public_id.'/cancellation', ['reason' => 'The lathe is away.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$later->public_id.'/cancellation', ['reason' => 'The lathe is away.'], $admin)->assertStatus(200);
         $this->drain();
         $this->travelTo($this->at(2));
         [, $admin] = $this->signedIn([Permission::EventsEventViewAll]);
@@ -125,7 +125,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $category = $this->ground->category();
         $title = "Welding {$this->word()}";
 
-        $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('id');
         $this->drain();
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);

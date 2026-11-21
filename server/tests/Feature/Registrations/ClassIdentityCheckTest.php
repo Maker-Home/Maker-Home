@@ -64,7 +64,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPrivatePhotoSet, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
 
         foreach (['an instructor of the class' => $this->live($teacher), 'an admin who holds both' => $admin, 'nobody signed in' => []] as $who => $as) {
-            $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value])->assertStatus(404);
+            $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value])->assertStatus(404);
             $this->callOperationWithBody('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/privatePhoto', self::png(), 'image/png', $as)->assertStatus(404);
             $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $registration->person_id)->count(), "{$who} records nothing.");
         }
@@ -383,7 +383,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
      */
     private function recordCheck(Person $person, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/identityChecks', ['documentType' => IdentityDocumentType::Passport->value], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/identityChecks', ['documentType' => IdentityDocumentType::Passport->value], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value]);
     }
 
     /**
@@ -407,7 +407,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
      */
     private function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
     }
 
     /**

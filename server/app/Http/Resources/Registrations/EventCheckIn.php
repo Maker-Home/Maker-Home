@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -43,10 +44,10 @@ final readonly class EventCheckIn
         public int $guestsPresent,
         public \DateTimeInterface $arrivedAt,
         public ?\DateTimeInterface $checkedInAt,
-        public ?bool $waiverCurrent,
-        public ?array $waiverStillToSign,
-        public ?array $waiverSigners,
-        public array $toSign,
+        #[Derived] public ?bool $waiverCurrent,
+        #[Derived] public ?array $waiverStillToSign,
+        #[Derived] public ?array $waiverSigners,
+        #[Derived] public array $toSign,
         public bool $late,
         public bool $leftEarly,
         public ?AccessCredentialType $credentialType,

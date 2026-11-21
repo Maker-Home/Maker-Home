@@ -138,7 +138,7 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      */
     protected function setFields(Person $person, Course|string $course, array $fields, array $as): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/courseFields', ['course' => $course instanceof Course ? $course->public_id : $course, ...$fields], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
+        return $this->callOperationFromRead('PATCH', '/api/v1/people/'.$person->public_id.'/courseFields', ['course' => $course instanceof Course ? $course->public_id : $course, ...$fields], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 
     /**

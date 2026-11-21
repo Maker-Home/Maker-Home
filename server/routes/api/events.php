@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Events\CancelEvent;
 use App\Http\Controllers\Api\Events\ChangeEvent;
 use App\Http\Controllers\Api\Events\ChangeEventText;
@@ -41,6 +42,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
@@ -53,6 +55,7 @@ Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
     // An event sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -60,6 +63,7 @@ Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware(
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::EventCanceled, RefusalCode::PrivateNotPublished, RefusalCode::SetOnTheCourse, RefusalCode::CourseFixed, RefusalCode::GuestsNotAllowed, RefusalCode::NotCourseInstructor),
+    RequireIfMatch::of('eventId'),
 ]);
 Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -67,6 +71,7 @@ Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])-
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::MeetingHasAttendance),
+    RequireIfMatch::of('eventId'),
 ]);
 Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -74,6 +79,7 @@ Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->mid
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled),
+    RequireIfMatch::of('eventId'),
 ]);
 Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -81,6 +87,7 @@ Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invo
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::NotCourseInstructor),
+    RequireIfMatch::of('eventId'),
 ]);
 // The text about a general event, and nothing else of it, by whoever manages events and by an instructor of
 // the event through the relationship alone while their second factor is live (EVT-11). A class's text is
@@ -91,6 +98,7 @@ Route::patch('/events/{eventId}/text', [ChangeEventText::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse),
+    RequireIfMatch::of('eventId'),
 ]);
 // A message to the people registered for an event: one blast to the computed list of its registrants, sent
 // now, by whoever manages events and by an instructor of the class (EVT-11, MSG-4).
@@ -104,6 +112,7 @@ Route::post('/events/{eventId}/messages', [SendEventMessage::class, '__invoke'])
     // A message sent twice by a person's hand is sent once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A general event's one picture (EVT-38, SEC-17): set in place of the one it had, or removed, by whoever
 // changes its text, an instructor of the event among them, until it is canceled, and removed even then. A
@@ -115,6 +124,7 @@ Route::put('/events/{eventId}/picture', [SetEventPicture::class, '__invoke'])->m
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse, RefusalCode::Unavailable),
+    RequireIfMatch::of('eventId'),
 ]);
 Route::delete('/events/{eventId}/picture', [RemoveEventPicture::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventTextEdit),
@@ -122,6 +132,7 @@ Route::delete('/events/{eventId}/picture', [RemoveEventPicture::class, '__invoke
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::SetOnTheCourse),
+    RequireIfMatch::of('eventId'),
 ]);
 Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -130,6 +141,7 @@ Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])-
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventIncomplete, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::PrivateNotPublished),
     KeepIdempotency::class,
+    RequireIfMatch::of('eventId'),
 ]);
 Route::post('/events/{eventId}/cancellation', [CancelEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -138,6 +150,7 @@ Route::post('/events/{eventId}/cancellation', [CancelEvent::class, '__invoke'])-
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventEnded),
     KeepIdempotency::class,
+    RequireIfMatch::of('eventId'),
 ]);
 Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -149,6 +162,7 @@ Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->midd
     // A repeat sent twice by a person's hand makes one set (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/eventAreas', [ListEventAreas::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -196,4 +210,5 @@ Route::post('/courses/{courseId}/classes', [ScheduleClass::class, '__invoke'])->
     // A class sent twice by a person's hand is made once, and the events role told once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

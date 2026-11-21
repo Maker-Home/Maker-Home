@@ -27,8 +27,8 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $name = 'Category '.bin2hex(random_bytes(4));
         $headers = [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value];
 
-        $response = $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], $headers)->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], $headers)->assertStatus(201);
+        $again = $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], $headers)->assertStatus(201);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['id', 'etag', 'name', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
@@ -43,9 +43,9 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsCategoryManage]);
         $name = 'Refused '.bin2hex(random_bytes(4));
-        $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/eventCategories', $body, [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value]);
+        $send = fn (array $body): TestResponse => $this->callOperationFromRead('POST', '/api/v1/eventCategories', $body, [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value]);
 
-        $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $send([])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $send(['name' => ''])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $send(['name' => $name, 'color' => 'red'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['color']]]);
@@ -94,14 +94,14 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $category = $this->categories->category();
         $retired = $this->categories->retiredCategory();
 
-        $this->callOperation('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Category renamed'], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Category renamed'], $as)->assertStatus(200)
             ->assertJsonPath('id', $category->id)->assertJsonPath('name', 'Category renamed')->assertJsonPath('retiredAt', null);
-        $this->callOperation('PATCH', "/api/v1/eventCategories/{$retired->id}", ['name' => 'Retired renamed'], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$retired->id}", ['name' => 'Retired renamed'], $as)->assertStatus(200)
             ->assertJsonPath('name', 'Retired renamed');
-        $this->callOperation('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Again', 'order' => 1], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['order']]]);
+        $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Again', 'order' => 1], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['order']]]);
         $unknown = $this->unknownId()->value;
-        $this->callOperation('PATCH', "/api/v1/eventCategories/{$unknown}", ['name' => 'Nothing'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', "/api/v1/eventCategories/{$unknown}", headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$unknown}", ['name' => 'Nothing'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', "/api/v1/eventCategories/{$unknown}", headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $book = $this->app->make(EventCategoryBook::class);
         $this->assertSame('Category renamed', $book->find($category->id)?->name);
@@ -114,9 +114,9 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $category = $this->categories->category();
         $kept = $this->categories->category();
 
-        $first = $this->callOperation('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $as)->assertStatus(200);
+        $first = $this->callOperationFromRead('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $as)->assertStatus(200);
         $this->travel(5)->minutes();
-        $second = $this->callOperation('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $as)->assertStatus(200);
+        $second = $this->callOperationFromRead('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $as)->assertStatus(200);
 
         $this->assertNotNull($first->json('retiredAt'));
         $this->assertSame($first->json(), $second->json(), 'A second retiring answers as the first.');
@@ -138,10 +138,10 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $key = ['Idempotency-Key' => 'category-'.$this->unknownId()->value];
         $name = 'Not made '.bin2hex(random_bytes(4));
 
-        $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.category.manage');
-        $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], $key)->assertStatus(401);
-        $this->callOperation('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Changed'], $member)->assertStatus(403);
-        $this->callOperation('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $member)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.category.manage');
+        $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], $key)->assertStatus(401);
+        $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Changed'], $member)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $member)->assertStatus(403);
 
         $this->assertSame(0, $this->stored(EventCategory::class)->where('name', $name)->count());
         $stored = $this->stored(EventCategory::class)->whereKey($category->key)->firstOrFail();

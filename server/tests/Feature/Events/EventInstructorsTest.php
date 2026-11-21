@@ -38,7 +38,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->onCourseList($event, [$first, $second]);
         $path = '/api/v1/events/'.$event->public_id.'/instructors';
 
-        $response = $this->callOperation('PUT', $path, ['personIds' => [$second->public_id, $first->public_id]], $as)->assertStatus(200);
+        $response = $this->callOperationFromRead('PUT', $path, ['personIds' => [$second->public_id, $first->public_id]], $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $response->assertJsonPath('id', $event->public_id)
@@ -47,11 +47,11 @@ final class EventInstructorsTest extends EventsTestCase
         $this->assertSame(2, DB::table('audit_entries')->where('operation_id', 'setEventInstructors')->where('actor_person_id', $admin->public_id)->where('action', 'created')->count());
 
         $before = DB::table('audit_entries')->count();
-        $this->callOperation('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
         $this->assertSame($before, DB::table('audit_entries')->count(), 'The same people in another order write nothing.');
 
-        $this->callOperation('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('instructors', [['id' => $second->public_id, 'name' => 'Blake Example', 'hasPhoto' => false]]);
-        $this->callOperation('PUT', $path, ['personIds' => []], $as)->assertStatus(200)->assertJsonPath('instructors', []);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('instructors', [['id' => $second->public_id, 'name' => 'Blake Example', 'hasPhoto' => false]]);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => []], $as)->assertStatus(200)->assertJsonPath('instructors', []);
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
     }
 
@@ -63,15 +63,15 @@ final class EventInstructorsTest extends EventsTestCase
         $someone = $this->people->person();
         $this->onCourseList($event, [$someone]);
 
-        $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id, $this->unknownId()->value]], $as)
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id, $this->unknownId()->value]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['personIds.1' => 'It names no person on record.']);
         $nine = array_map(fn (int $n): string => $this->people->person()->public_id, range(1, 9));
-        $this->callOperation('PUT', $path, ['personIds' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['personIds' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
-        $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
         $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
     }
 
@@ -84,22 +84,22 @@ final class EventInstructorsTest extends EventsTestCase
         $other = $this->people->person(name: 'Dana Ruiz');
         $this->onCourseList($event, [$listed]);
 
-        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$listed->public_id]], $as)->assertStatus(200);
         $course = $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail();
-        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor')
             ->assertJsonPath('error.message', "Dana Ruiz is not an instructor of {$course->name}.")
             ->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
         $this->assertSame([$listed->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
 
         [, $courseAdmin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
-        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$listed->public_id, headers: $courseAdmin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$listed->public_id, headers: $courseAdmin)->assertStatus(204);
         $this->assertTrue($this->stored(EventInstructor::class)->where('event_id', $event->id)->where('person_id', $listed->id)->exists(), 'Taken off the course, they stay on its class.');
-        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)->assertStatus(422)->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
-        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id]], $as)->assertStatus(200)->assertJsonPath('instructors.0.id', $listed->public_id);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)->assertStatus(422)->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$listed->public_id]], $as)->assertStatus(200)->assertJsonPath('instructors.0.id', $listed->public_id);
 
         $general = $this->events->event('A draft meetup', [$this->ground->category()], self::elsewhere(), $this->at(3), publish: false);
-        $this->callOperation('PUT', '/api/v1/events/'.$general->public_id.'/instructors', ['personIds' => [$other->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$general->public_id.'/instructors', ['personIds' => [$other->public_id]], $as)->assertStatus(200);
     }
 
     public function test_a_person_the_caller_may_not_see_is_answered_as_nobody_unless_they_teach_the_event_already(): void
@@ -110,14 +110,14 @@ final class EventInstructorsTest extends EventsTestCase
         $unseen = $this->people->person(name: 'Hidden Example');
         $this->onCourseList($event, [$unseen]);
 
-        $hidden = $this->callOperation('PUT', $path, ['personIds' => [$unseen->public_id]], $as)->assertStatus(422);
-        $nobody = $this->callOperation('PUT', $path, ['personIds' => [$this->unknownId()->value]], $as)->assertStatus(422);
+        $hidden = $this->callOperationFromRead('PUT', $path, ['personIds' => [$unseen->public_id]], $as)->assertStatus(422);
+        $nobody = $this->callOperationFromRead('PUT', $path, ['personIds' => [$this->unknownId()->value]], $as)->assertStatus(422);
         $this->assertSame($nobody->json('error'), $hidden->json('error'));
         $this->assertStringNotContainsString('Hidden Example', (string) $hidden->getContent());
         $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
 
         $this->teach($event, [$unseen]);
-        $this->callOperation('PUT', $path, ['personIds' => [$unseen->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$unseen->public_id]], $as)->assertStatus(200);
         $this->assertSame([$unseen->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
     }
 
@@ -137,7 +137,7 @@ final class EventInstructorsTest extends EventsTestCase
         [, $viewer] = $this->signedIn([Permission::EventsEventViewAll]);
         $event = $this->aClass();
 
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/instructors', ['personIds' => [$this->people->person()->public_id]], $viewer)
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/instructors', ['personIds' => [$this->people->person()->public_id]], $viewer)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
     }

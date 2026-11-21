@@ -279,7 +279,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
 
         $id = (string) $this->stored(EventChangeRequest::class)->where('event_id', $waits->id)->sole()->public_id;
-        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$id, headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->ask($waits, $this->moveBody($waits, 4), $as)->assertStatus(201)->assertJsonPath('state', 'pending');
     }
 
@@ -322,7 +322,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 
         $alone = $this->ask($event, ['type' => 'move', 'areaId' => $other->id, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
             ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
-        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$alone->json('id'), headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$alone->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->ask($event, ['type' => 'move', 'areaId' => $other->id, 'meetings' => $toCome, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
             ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
 

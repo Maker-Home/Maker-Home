@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\Registrations\Registration;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\Registrations\RegistrationAnswers;
@@ -33,9 +32,6 @@ final readonly class ReadEventRegistration
      */
     public function __invoke(Request $request, RegistrationRecord $eventRegistrationId): Registration
     {
-        $scopes = Caller::of($request)->scopes;
-        $byLink = in_array(TokenScope::ManageRegistrationLink, $scopes, true) || in_array(TokenScope::NoShowAppealLink, $scopes, true);
-
-        return $this->answers->registrations([$eventRegistrationId], $byLink)[0];
+        return $this->answers->read($eventRegistrationId, Caller::of($request));
     }
 }

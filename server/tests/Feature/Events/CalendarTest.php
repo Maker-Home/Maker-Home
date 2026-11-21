@@ -115,7 +115,7 @@ final class CalendarTest extends EventsTestCase
         $category = $this->ground->category();
         $social = $this->events->membersSocial($this->ground->area(), $category, $this->at(3));
         [, $admin] = $this->admin();
-        $this->callOperation('POST', '/api/v1/events/'.$social->public_id.'/cancellation', ['reason' => 'The room is flooded.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$social->public_id.'/cancellation', ['reason' => 'The room is flooded.'], $admin)->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
 
@@ -140,7 +140,7 @@ final class CalendarTest extends EventsTestCase
         }
         $this->assertSame([], $this->eventHooks(), 'A private event and a draft announce nothing.');
         [, $admin] = $this->admin();
-        $this->callOperation('POST', '/api/v1/events/'.$private->public_id.'/publication', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$private->public_id.'/publication', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
     }
 
     public function test_a_key_alone_and_a_links_token_for_an_address_are_visitors_and_only_a_member_pays_the_members_price(): void
@@ -220,7 +220,7 @@ final class CalendarTest extends EventsTestCase
         $category = $this->ground->category();
         $event = $this->events->event('Canceled', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None]);
         [, $as] = $this->admin();
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'Snow.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'Snow.'], $as)->assertStatus(200);
 
         $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
         $listed->assertJsonPath('items.0.cancellation.reason', 'Snow.');
@@ -309,7 +309,7 @@ final class CalendarTest extends EventsTestCase
     private function key(Permission $permission = Permission::EventsEventViewAll): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, $permission]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => [$permission->value],

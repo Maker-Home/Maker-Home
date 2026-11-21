@@ -186,6 +186,18 @@ final readonly class CourseInstructors
     }
 
     /**
+     * Whether a person is on a course's list of instructors: they hold the certification it names for its
+     * instructors.
+     *
+     * @param  Course  $course  The course.
+     * @param  Person  $person  The person.
+     */
+    public function lists(Course $course, Person $person): bool
+    {
+        return $course->instructor_certification_id !== null && $this->grants->holdersAmong($course->instructor_certification_id, [$person->id]) !== [];
+    }
+
+    /**
      * Which of some people on a course's list are active for it, read in one statement.
      *
      * @param  Course  $course  The course.

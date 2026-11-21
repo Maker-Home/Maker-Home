@@ -67,7 +67,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
         [, $admin] = $this->courseAdmin();
         $this->assertTrue($this->needs($course, $admin));
 
-        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id, headers: $admin)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id, headers: $admin)->assertStatus(200);
 
         $this->assertFalse($this->needs($course, $admin));
     }
@@ -84,7 +84,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
         $this->assertSame([false, false], [$this->needs($resting, $admin), $this->needs($left, $admin)]);
 
         $this->assertFalse($this->app->make(CourseInstructors::class)->change($resting, $restingOne, false));
-        $this->callOperation('DELETE', '/api/v1/courses/'.$left->public_id.'/instructors/'.$leaving->public_id, headers: $admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$left->public_id.'/instructors/'.$leaving->public_id, headers: $admin)->assertStatus(204);
 
         $this->assertSame([true, true], [$this->needs($resting, $admin), $this->needs($left, $admin)]);
     }
@@ -112,7 +112,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
         $teacher = $this->instructor($course);
         [$admin, $adminAs] = $this->courseAdmin();
         $this->instructor($retired, $admin);
-        $this->callOperation('DELETE', '/api/v1/courses/'.$retired->public_id, headers: $adminAs)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$retired->public_id, headers: $adminAs)->assertStatus(200);
         $as = $this->callers->signedIn($teacher)['headers'];
         $stranger = $this->callers->signedIn($this->people->withSignIn())['headers'];
 
@@ -384,7 +384,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
     private function key(array $permissions): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

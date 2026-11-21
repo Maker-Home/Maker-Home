@@ -49,7 +49,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
 
         $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops once signed.');
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
     public function test_the_token_reaches_no_other_request_and_no_other_operation(): void
@@ -85,12 +85,12 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $secret = $this->secretOf($this->mailTo($at['person']->id));
         $token = $this->exchanged($secret);
-        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
 
         $this->assertSame('ended', $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->json('status'));
         $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops.');
         $this->assertNotSame(200, $this->signByToken((string) $made->json('id'), $token)->getStatusCode());
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
     }
 
@@ -148,7 +148,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
         $body = ['documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => $name, ...($signer === null ? [] : ['signer' => $signer])];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
     }
 
     /**

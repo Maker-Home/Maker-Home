@@ -113,10 +113,10 @@ final class InstructorOwnPayTest extends InstructorEarningQuestionsTestCase
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->addMinutes(10));
-        $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
         $theirStart = now()->toImmutable();
         $this->travelTo($meeting->starts_at->addMinutes(20));
-        $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
         $myStart = now()->toImmutable();
         $this->travelBack();
         $this->submitLast($event, $mine);

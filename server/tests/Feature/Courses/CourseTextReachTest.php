@@ -55,7 +55,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $gone));
         [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::CertificationsCertificationView, Permission::MembersPersonView]);
         foreach ([$named, $gone] as $off) {
-            $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$off->public_id, headers: $admin)->assertStatus(204);
+            $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$off->public_id, headers: $admin)->assertStatus(204);
         }
         $registrant = $this->member();
         $this->registered($class, $registrant);
@@ -161,7 +161,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $this->changeCourseText($course, ['description' => 'Bring closed-toe shoes.'], $as)->assertStatus(200)->assertJsonPath('id', $course->public_id)->assertJsonPath('description', 'Bring closed-toe shoes.');
         $this->setCoursePicture($course, $as)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Sewing two'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Sewing two'], $admin)->assertStatus(200);
 
         $entry = DB::table('audit_entries')->where('record_public_id', $course->public_id)->where('actor_person_id', $teacher->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry, 'The trail names who changed the text.');
@@ -182,9 +182,9 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $words = 'Words of '.$who.'.';
         $this->answered($this->changeCourseText($course, ['description' => $words], $as), 200, $who.', text')->assertJsonPath('description', $words);
         $set = $this->answered($this->setCoursePicture($course, $as, self::png(6, 4)), 200, $who.', picture');
-        $this->assertSame(['png', 6, 4], [$set->json('type'), $set->json('width'), $set->json('height')], $who);
-        $this->assertSame([$set->json('id')], $this->stored(CoursePicture::class)->where('course_id', $course->id)->pluck('public_id')->all(), $who);
-        $this->answered($this->removeCoursePicture($course, $as), 204, $who.', picture removed');
+        $this->assertSame(['png', 6, 4], [$set->json('picture.type'), $set->json('picture.width'), $set->json('picture.height')], $who);
+        $this->assertSame([$set->json('picture.id')], $this->stored(CoursePicture::class)->where('course_id', $course->id)->pluck('public_id')->all(), $who);
+        $this->answered($this->removeCoursePicture($course, $as), 200, $who.', picture removed');
         $this->assertSame(0, $this->stored(CoursePicture::class)->where('course_id', $course->id)->count(), $who);
     }
 
@@ -197,7 +197,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
      */
     private function assertNotFoundForAll(Course $course, array $as, string $who): void
     {
-        $missing = $this->callOperation('PATCH', '/api/v1/courses/'.$this->unknownId()->value.'/text', ['description' => 'Words.'], $as);
+        $missing = $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$this->unknownId()->value.'/text', ['description' => 'Words.'], $as);
         $calls = [
             'text' => $this->changeCourseText($course, ['description' => 'Words.'], $as),
             'picture' => $this->setCoursePicture($course, $as),

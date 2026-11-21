@@ -37,8 +37,8 @@ final class CourseInstructorsTest extends CoursesTestCase
         $blake = $this->people->person(name: 'Blake Example');
 
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->callOperation('PUT', $this->pathOf($course, $blake), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $blake->public_id)->assertJsonPath('person.name', 'Blake Example')->assertJsonPath('active', true);
-        $this->callOperation('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $blake), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $blake->public_id)->assertJsonPath('person.name', 'Blake Example')->assertJsonPath('active', true);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
         $this->assertSame('Instructor: '.$course->name, $certification->name);
         $this->assertTrue($certification->granted_by_hand);
@@ -48,34 +48,34 @@ final class CourseInstructorsTest extends CoursesTestCase
             ->assertJsonPath('items', [['person' => ['id' => $avery->public_id, 'name' => 'Avery Example'], 'active' => true], ['person' => ['id' => $blake->public_id, 'name' => 'Blake Example'], 'active' => true]]);
 
         $grants = $this->stored(CertificationGrant::class)->count();
-        $this->callOperation('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $avery->public_id);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $avery), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $avery->public_id);
         $this->assertSame($grants, $this->stored(CertificationGrant::class)->count(), 'One on the list already is answered as they stand.');
         $this->assertSame(1, $this->stored(Certification::class)->where('name', 'Instructor: '.$course->name)->count());
         $this->assertSame($admin->id, $this->stored(CertificationGrant::class)->orderByDesc('id')->value('granted_by_person_id'));
 
-        $this->callOperation('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(204);
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $avery->id)->where('certification_id', $certification->id)->sole();
         $this->assertSame("Taken off the course's instructors", $holding->revocation_reason);
         $this->assertSame($admin->id, $holding->revoked_by_person_id);
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.person.id', [$blake->public_id]);
-        $this->callOperation('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_where_the_certification_of_its_teachers_requires_an_id_check_adding_one_asks_it(): void
     {
         [$admin, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
         $person = $this->people->person();
 
-        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->actors->actAs(FakeActorContext::person());
         $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($admin));
-        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
     }
 
     public function test_a_caller_who_manages_the_course_but_may_not_grant_is_refused_and_nothing_is_made(): void
@@ -84,12 +84,12 @@ final class CourseInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $person = $this->people->person();
 
-        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'), 'No certification is made.');
 
         [, $admin] = $this->courseAdmin();
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $admin)->assertStatus(200);
-        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $admin)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $person->id)->exists());
     }
 
@@ -99,10 +99,10 @@ final class CourseInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $person = $this->people->person();
         [, $admin] = $this->courseAdmin();
-        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $admin)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $admin)->assertStatus(200);
 
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.person.id', [$person->public_id]);
     }
 
@@ -135,11 +135,11 @@ final class CourseInstructorsTest extends CoursesTestCase
         [, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
         $other = $this->courses->forMembers();
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->value('public_id');
 
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-        $this->callOperation('PATCH', '/api/v1/courses/'.$other->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$other->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $other->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->assertNull($this->stored(Certification::class)->where('public_id', $certification)->value('retired_at'));
     }
@@ -149,12 +149,12 @@ final class CourseInstructorsTest extends CoursesTestCase
         [, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
         $other = $this->courses->forMembers();
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->value('public_id');
 
         foreach ([$course, $other] as $which) {
-            $this->callOperation('PATCH', '/api/v1/courses/'.$which->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-            $this->callOperation('PATCH', '/api/v1/courses/'.$which->public_id, ['requiredCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$which->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$which->public_id, ['requiredCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
             $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
             $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification, ['refresherCourseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         }
@@ -168,21 +168,21 @@ final class CourseInstructorsTest extends CoursesTestCase
         [, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
         $kept = $this->people->person();
-        $this->callOperation('PUT', $this->pathOf($course, $kept), headers: $as)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id, headers: $as)->assertSuccessful();
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $kept), headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id, headers: $as)->assertSuccessful();
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->value('public_id');
         $newcomer = $this->people->person();
 
-        $this->callOperation('PUT', $this->pathOf($course, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['courseId' => 'No course in use has that id.']);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['courseId' => 'No course in use has that id.']);
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $newcomer->id)->exists());
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->assertNull($this->stored(Certification::class)->where('public_id', $certification)->value('retired_at'));
-        $this->callOperation('DELETE', $this->pathOf($course, $kept), headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $kept), headers: $as)->assertStatus(204);
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items', []);
 
         $fresh = $this->courses->forMembers();
-        $this->callOperation('DELETE', '/api/v1/courses/'.$fresh->public_id, headers: $as)->assertSuccessful();
-        $this->callOperation('PUT', $this->pathOf($fresh, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$fresh->public_id, headers: $as)->assertSuccessful();
+        $this->callOperationFromRead('PUT', $this->pathOf($fresh, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertNull($this->stored(Course::class)->whereKey($fresh->id)->value('instructor_certification_id'), 'A retired course is made no certification.');
     }
 
@@ -204,7 +204,7 @@ final class CourseInstructorsTest extends CoursesTestCase
     {
         [, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
         [, $courseViewer] = $this->signedIn([Permission::EventsCourseView]);
         $read = '/api/v1/courses/'.$course->public_id;
@@ -223,7 +223,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
         [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
 
-        $this->callOperation('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.revoke');
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.revoke');
         $this->assertNull($this->stored(CertificationHolding::class)->where('person_id', $person->id)->sole()->revoked_at);
     }
 
@@ -233,7 +233,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $certifications = $this->stored(Certification::class)->count();
 
-        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.manage');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.manage');
         $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'));
         $this->assertSame($certifications, $this->stored(Certification::class)->count());
     }
@@ -247,10 +247,10 @@ final class CourseInstructorsTest extends CoursesTestCase
         $nobody = '/api/v1/courses/'.$course->public_id.'/instructors/'.$this->unknownId()->value;
         $unseen = $this->people->person();
 
-        $added = $this->callOperation('PUT', $this->pathOf($course, $unseen), headers: $as)->assertStatus(404);
-        $this->assertSame($this->callOperation('PUT', $nobody, headers: $as)->assertStatus(404)->json('error'), $added->json('error'));
-        $removed = $this->callOperation('DELETE', $this->pathOf($course, $listed), headers: $as)->assertStatus(404);
-        $this->assertSame($this->callOperation('DELETE', $nobody, headers: $as)->assertStatus(404)->json('error'), $removed->json('error'));
+        $added = $this->callOperationFromRead('PUT', $this->pathOf($course, $unseen), headers: $as)->assertStatus(404);
+        $this->assertSame($this->callOperationFromRead('PUT', $nobody, headers: $as)->assertStatus(404)->json('error'), $added->json('error'));
+        $removed = $this->callOperationFromRead('DELETE', $this->pathOf($course, $listed), headers: $as)->assertStatus(404);
+        $this->assertSame($this->callOperationFromRead('DELETE', $nobody, headers: $as)->assertStatus(404)->json('error'), $removed->json('error'));
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $unseen->id)->exists());
         $this->assertNull($this->stored(CertificationHolding::class)->where('person_id', $listed->id)->sole()->revoked_at);
     }

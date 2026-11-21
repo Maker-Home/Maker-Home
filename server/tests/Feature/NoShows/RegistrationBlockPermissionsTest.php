@@ -84,8 +84,8 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forOperation($key, Permission::EventsRegistrationBlockDecide));
 
         [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsRegistrationBlockView, Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
-        $refused = $this->callOperation('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockDecide->value]), $maker);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value]), $maker);
+        $refused = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockDecide->value]), $maker);
+        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value]), $maker);
         $text = (string) $made->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];
 

@@ -129,7 +129,7 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
      */
     protected function checkIn(Event $event, Registration $registration, EventMeeting $meeting, array $as, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, 'meetingId' => $meeting->public_id, ...$more], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, 'meetingId' => $meeting->public_id, ...$more], $as);
     }
 
     /**

@@ -254,7 +254,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->setCourse($this->courseOf($event), ['type' => 'none'], $as)->assertStatus(200);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $asTeacher)->assertStatus(422)->assertJsonPath('error.code', 'lastMeetingNotStarted');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $asTeacher)->assertStatus(422)->assertJsonPath('error.code', 'lastMeetingNotStarted');
 
         $this->assertSame(0, $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->count());
         $this->assertSame(0, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count());

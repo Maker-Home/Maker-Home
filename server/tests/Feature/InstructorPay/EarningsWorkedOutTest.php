@@ -139,11 +139,11 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(500)]);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'guestCount' => 2], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'guestCount' => 2], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->sole();
         $checkIn = $this->checkedIn($event, $registration, $this->meetings($event)[0]);
         $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(6));
-        $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$checkIn, ['guestsPresent' => 1], $this->eventsAdmin())->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/eventCheckIns/'.$checkIn, ['guestsPresent' => 1], $this->eventsAdmin())->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $teacher);
@@ -172,7 +172,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $starter = $teaching[0];
         $this->travelTo($meeting->starts_at->addMinutes(10));
         [, $as] = $this->signedIn(person: $starter);
-        $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$starter->public_id.'/start', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$starter->public_id.'/start', headers: $as)->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $starter);
@@ -192,7 +192,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $first = $this->meetings($event)[0];
         $this->travelTo($first->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperation('PUT', '/api/v1/eventMeetings/'.$first->public_id.'/timeEntries/'.$teacher->public_id.'/start', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$first->public_id.'/timeEntries/'.$teacher->public_id.'/start', headers: $as)->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $teacher);
@@ -310,7 +310,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
                 $this->app->forgetInstance($holder);
             }
 
-            $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
 
             $this->assertNotNull($this->fresh($event)->attendance_submitted_at);
             $this->assertTrue($this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->exists());
@@ -341,7 +341,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }
-            $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
             $this->travelBack();
 
             $added = require database_path('migrations/'.self::EARNINGS_MIGRATION);

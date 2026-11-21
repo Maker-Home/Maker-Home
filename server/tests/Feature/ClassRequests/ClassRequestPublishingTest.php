@@ -46,7 +46,7 @@ final class ClassRequestPublishingTest extends ClassRequestsTestCase
         $two = (string) $this->ask($second, ['courseId' => $course->id], $asSecond)->json('id');
         $elsewhere = (string) $this->ask($first, ['courseId' => $another->id], $asFirst)->json('id');
         $withdrawn = (string) $this->ask($second, ['courseId' => $another->id], $asSecond)->json('id');
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$withdrawn, headers: $asSecond)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$withdrawn, headers: $asSecond)->assertStatus(200);
         $class = $this->classOf($course);
         $listener = $this->app->make(TellClassRequestsOfPublishedClass::class);
         $hook = $this->eventHook(HookName::EventPublished, $class);

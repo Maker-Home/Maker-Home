@@ -56,7 +56,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('registeredCount', 0)
             ->assertJsonPath('mayTakeAttendance', true);
-        $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/managedEvents?'.$this->span(), headers: $as)->assertStatus(200)->json('items');
         $row = array_values(array_filter((array) $listed, static fn (array $item): bool => $item['event']['id'] === $class->public_id))[0];
         $this->assertIsString($row['event']['attendanceSubmittedAt']);

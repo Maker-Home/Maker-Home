@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Registrations\Registration;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\NoShows\NoShow;
@@ -32,12 +33,12 @@ final readonly class RegistrationNoShow implements ShownForRecord
      * @param  ?Registration  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public bool $counts,
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public ?int $step,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] #[Derived] public bool $counts,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] #[Derived] public ?int $step,
         public ?\DateTimeInterface $acknowledgedAt,
         public ?\DateTimeInterface $excusedAt,
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] public ?\DateTimeInterface $appealUntil = null,
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] public ?RegistrationNoShowAppeal $appeal = null,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] #[Derived] public ?\DateTimeInterface $appealUntil = null,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] #[Derived] public ?RegistrationNoShowAppeal $appeal = null,
         private ?Registration $record = null,
     ) {}
 

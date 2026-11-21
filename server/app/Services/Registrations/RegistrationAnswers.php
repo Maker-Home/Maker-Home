@@ -10,6 +10,7 @@ use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Certifications\CertificationSummary;
@@ -107,6 +108,20 @@ final readonly class RegistrationAnswers
         private RegistrationReader $reader,
         private AttachedDocumentAnswers $documents,
     ) {}
+
+    /**
+     * A registration as its read gives it to the caller (docs/design.md EVT-3, SEC-32): the link that manages
+     * one registration, or appeals its no-show, is given who registered it as none, as the link is given it.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Caller  $caller  Who reads it.
+     */
+    public function read(Registration $registration, Caller $caller): RegistrationAnswer
+    {
+        $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true) || in_array(TokenScope::NoShowAppealLink, $caller->scopes, true);
+
+        return $this->registrations([$registration], $byLink)[0];
+    }
 
     /**
      * The answers for registrations, in the order given.

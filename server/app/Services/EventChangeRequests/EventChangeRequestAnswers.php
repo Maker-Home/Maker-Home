@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Services\EventChangeRequests;
 
 use App\Contracts\EventGround\AreaBook;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
@@ -17,6 +20,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Api\Caller;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,12 +33,36 @@ final readonly class EventChangeRequestAnswers
      * @param  EventRules  $rules  Each class's title.
      * @param  AreaBook  $areas  The area a move asks.
      * @param  IntegrationKeyService  $keys  The id of a key that decided one.
+     * @param  PermissionAnswer  $permissions  Whether a reader reads every request.
+     * @param  PersonRecords  $people  The person signed in, who may have asked it.
      */
     public function __construct(
         private EventRules $rules,
         private AreaBook $areas,
         private IntegrationKeyService $keys,
+        private PermissionAnswer $permissions,
+        private PersonRecords $people,
     ) {}
+
+    /**
+     * A request as its read gives it to the caller: to one who reads every request, and to the instructor who
+     * asked it; null to anyone else, another instructor of the class among them.
+     *
+     * @param  EventChangeRequest  $request  The request.
+     * @param  Caller  $caller  Who reads it.
+     */
+    public function read(EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer
+    {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsChangeRequestView) !== true) {
+            $signedIn = $caller->signedInPersonId();
+            $person = $signedIn === null ? null : $this->people->find($signedIn->value);
+            if ($person === null || $person->id !== $request->requested_by_person_id) {
+                return null;
+            }
+        }
+
+        return $this->of([$request])[0];
+    }
 
     /**
      * The answers for requests, in the order given.

@@ -87,7 +87,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function appeal(Registration $registration, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowAppeals', ['reason' => self::REASON], $key === null ? $as : [...$as, 'Idempotency-Key' => $key]);
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowAppeals', ['reason' => self::REASON], $key === null ? $as : [...$as, 'Idempotency-Key' => $key]);
     }
 
     /**
@@ -112,7 +112,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function declineAppeal(NoShowAppeal|string $appeal, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/noShowAppeals/'.(is_string($appeal) ? $appeal : $appeal->public_id).'/decline', ['reason' => 'Nothing on record backs it.'], $key === null ? $as : [...$as, 'Idempotency-Key' => $key]);
+        return $this->callOperationFromRead('POST', '/api/v1/noShowAppeals/'.(is_string($appeal) ? $appeal : $appeal->public_id).'/decline', ['reason' => 'Nothing on record backs it.'], $key === null ? $as : [...$as, 'Idempotency-Key' => $key]);
     }
 
     /**
@@ -180,7 +180,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

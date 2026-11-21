@@ -83,7 +83,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$stored->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registeredBy', null)->assertJsonMissingPath('registeredByIntegrationKeyId');
         $roster = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $instructor)->assertStatus(200)->assertJsonCount(2, 'items');
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$stored->public_id.'/cancellation', ['reason' => 'Moved to another night.'], $admin)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$stored->public_id.'/cancellation', ['reason' => 'Moved to another night.'], $admin)->assertStatus(200)
             ->assertJsonPath('registration.registeredByIntegrationKeyId', $seeing->key->public_id);
         foreach ([0, 1] as $row) {
             $roster->assertJsonMissingPath("items.{$row}.registeredByIntegrationKeyId");
@@ -253,6 +253,6 @@ final class KeyRegistrationsTest extends AttendanceTestCase
      */
     private function register(Event $event, array $body, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', $body, $headers);
     }
 }

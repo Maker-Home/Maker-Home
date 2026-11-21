@@ -34,7 +34,7 @@ final class AdminCourseDocumentsScreensFixtureTest extends CoursesTestCase
         $this->assertFalse(str_starts_with($made['titles'][0], $made['titles'][1]) || str_starts_with($made['titles'][1], $made['titles'][0]));
         $this->callOperation('GET', '/api/v1/documents', null, $calls)->assertOk();
         $ids = array_column((array) $read->json('documents'), 'id');
-        $this->callOperation('PATCH', $path, ['documentIds' => array_reverse($ids)], $calls)->assertOk()
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => array_reverse($ids)], $calls)->assertOk()
             ->assertJsonPath('documents.*.title', array_reverse($made['titles']));
 
         $this->assertTrue($this->app->make(Passwords::class)->matches($admin['person'], self::PASSWORD));

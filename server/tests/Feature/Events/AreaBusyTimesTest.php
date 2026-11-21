@@ -79,7 +79,7 @@ final class AreaBusyTimesTest extends EventsTestCase
         $category = $this->ground->category();
         $canceled = $this->events->privateBooking($area, $category, $this->at(2));
         [, $admin] = $this->admin();
-        $this->callOperation('POST', '/api/v1/events/'.$canceled->public_id.'/cancellation', ['reason' => 'Called off.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$canceled->public_id.'/cancellation', ['reason' => 'Called off.'], $admin)->assertStatus(200);
         $this->events->event('Open night', [$category], EventFixture::area($area), $this->at(3), ['registration' => EventRegistration::None]);
         $this->events->event('Draft', [$category], EventFixture::area($area), $this->at(4), ['registration' => EventRegistration::None], publish: false);
         $this->events->event('Private call', [$category], new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/private'), $this->at(5), ['private' => true, 'registration' => EventRegistration::None], publish: false);
@@ -218,7 +218,7 @@ final class AreaBusyTimesTest extends EventsTestCase
     private function key(): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventViewAll]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => [Permission::EventsEventViewAll->value],

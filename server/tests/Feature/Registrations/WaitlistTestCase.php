@@ -62,7 +62,7 @@ abstract class WaitlistTestCase extends EventPurchasesTestCase
      */
     protected function join(Event $event, array $body, array $headers = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/waitlistEntries', $body, [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/waitlistEntries', $body, [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
     }
 
     /**

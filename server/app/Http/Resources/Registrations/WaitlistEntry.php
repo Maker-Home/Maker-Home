@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
@@ -38,14 +39,14 @@ final readonly class WaitlistEntry
         public PublicId $eventId,
         public string $eventTitle,
         public int $quantity,
-        public WaitlistEntryState $state,
+        #[Derived] public WaitlistEntryState $state,
         #[MayBeLeftOut] public ?PersonSummary $person = null,
-        #[MayBeLeftOut] public ?int $position = null,
-        #[MayBeLeftOut] public ?\DateTimeInterface $offerExpiresAt = null,
-        #[MayBeLeftOut] public ?bool $offerShared = null,
+        #[MayBeLeftOut] #[Derived] public ?int $position = null,
+        #[MayBeLeftOut] #[Derived] public ?\DateTimeInterface $offerExpiresAt = null,
+        #[MayBeLeftOut] #[Derived] public ?bool $offerShared = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $endedAt = null,
         #[MayBeLeftOut] public ?string $email = null,
-        #[MayBeLeftOut] public ?int $offersMissed = null,
+        #[MayBeLeftOut] #[Derived] public ?int $offersMissed = null,
     ) {}
 }

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\EventChangeRequests\EventChangeRequest as EventChangeRequestRecord;
 use App\Services\EventChangeRequests\EventChangeRequestAnswers;
@@ -23,15 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ReadEventChangeRequest
 {
     /**
-     * @param  EventChangeRequestAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every request.
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  EventChangeRequestAnswers  $answers  The answer, and who it is given to.
      */
-    public function __construct(
-        private EventChangeRequestAnswers $answers,
-        private PermissionAnswer $permissions,
-        private PersonRecords $people,
-    ) {}
+    public function __construct(private EventChangeRequestAnswers $answers) {}
 
     /**
      * The request.
@@ -43,15 +34,6 @@ final readonly class ReadEventChangeRequest
      */
     public function __invoke(Request $request, EventChangeRequestRecord $eventChangeRequestId): EventChangeRequest|Refusal
     {
-        $caller = Caller::of($request);
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsChangeRequestView) !== true) {
-            $signedIn = $caller->signedInPersonId();
-            $person = $signedIn === null ? null : $this->people->find($signedIn->value);
-            if ($person === null || $person->id !== $eventChangeRequestId->requested_by_person_id) {
-                return StandardRefusals::notFound();
-            }
-        }
-
-        return $this->answers->of([$eventChangeRequestId])[0];
+        return $this->answers->read($eventChangeRequestId, Caller::of($request)) ?? StandardRefusals::notFound();
     }
 }

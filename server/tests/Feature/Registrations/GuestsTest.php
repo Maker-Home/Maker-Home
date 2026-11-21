@@ -65,10 +65,10 @@ final class GuestsTest extends EventPurchasesTestCase
         [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
         $event = $this->guestEvent(0);
 
-        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
-        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 9], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => true], $as)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 9], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => true], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'guestsNotAllowed')->assertJsonPath('error.fields.waiverAsked', 'Guests come only to an event that asks no waiver.');
     }
 
@@ -108,7 +108,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count());
         $this->assertSame([$event->id => 3], $this->app->make(SeatsTaken::class)->of([$event->id]));
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView])[1])->assertJsonPath('items.0.guestCount', 2);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$made->json('registrations.0.id').'/cancellation', [], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$made->json('registrations.0.id').'/cancellation', [], $as)->assertStatus(200);
         $this->assertSame([$event->id => 0], $this->app->make(SeatsTaken::class)->of([$event->id]));
     }
 
@@ -249,6 +249,6 @@ final class GuestsTest extends EventPurchasesTestCase
      */
     private function register(Person $person, Event $event, array $more, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$more], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$more], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 }

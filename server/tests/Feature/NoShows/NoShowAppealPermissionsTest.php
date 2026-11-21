@@ -48,7 +48,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
     {
         [$person, $missed] = $this->missedOne();
         [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsRegistrationBlockView, Permission::MembersPersonView, Permission::EventsRegistrationViewAll]);
-        $text = (string) $this->callOperation('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value, Permission::EventsRegistrationViewAll->value]), $maker)->assertStatus(201)->json('key');
+        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value, Permission::EventsRegistrationViewAll->value]), $maker)->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];
         $this->assertContains($this->appeal($missed, $asKey)->status(), [401, 403]);
 

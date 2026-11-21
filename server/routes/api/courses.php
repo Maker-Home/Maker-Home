@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Courses\AddCourseInstructor;
 use App\Http\Controllers\Api\Courses\ChangeCourse;
 use App\Http\Controllers\Api\Courses\ChangeCourseInstructor;
@@ -39,6 +40,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person reads the courses they can come to, and an admin who holds the permission every course.
@@ -58,6 +60,7 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     // A course sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseView),
@@ -72,12 +75,14 @@ Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middlewa
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::EventIncomplete, RefusalCode::CertificationInUse, RefusalCode::CourseGrantsNothing, RefusalCode::Unavailable),
+    RequireIfMatch::of('courseId'),
 ]);
 Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('courseId'),
 ]);
 // A course's description, and nothing else of it, by whoever manages courses and by a person on its list
 // of instructors through the relationship alone while their second factor is live (EVT-11).
@@ -86,6 +91,7 @@ Route::patch('/courses/{courseId}/text', [ChangeCourseText::class, '__invoke'])-
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('courseId'),
 ]);
 // A course's one picture (EVT-1, EVT-38, SEC-17), which every class of it shows: set in place of the one it
 // had, or removed, by whoever changes its text. A PUT, so no idempotency key: the same picture sent twice
@@ -96,12 +102,14 @@ Route::put('/courses/{courseId}/picture', [SetCoursePicture::class, '__invoke'])
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
+    RequireIfMatch::of('courseId'),
 ]);
 Route::delete('/courses/{courseId}/picture', [RemoveCoursePicture::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseTextEdit),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('courseId'),
 ]);
 // A course's picture, given to every caller who reads the course.
 Route::get('/courses/{courseId}/pictures/{coursePictureId}', [ReadCoursePicture::class, '__invoke'])->middleware([
@@ -127,6 +135,7 @@ Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::c
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // An instructor marks themselves active or not active for a course they teach, while their second factor
 // is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship
@@ -136,6 +145,7 @@ Route::patch('/courses/{courseId}/instructors/{personId}', [ChangeCourseInstruct
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('courseInstructor'),
 ]);
 Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsCourseManage),
@@ -144,6 +154,7 @@ Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstruc
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
     AnswerStatus::using(204),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // The roster types a course chooses among: which page its classes' instructors use for each class's people.
 Route::get('/rosterTypes', [ListRosterTypes::class, '__invoke'])->middleware([

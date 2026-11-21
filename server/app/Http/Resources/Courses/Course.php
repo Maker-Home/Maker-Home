@@ -15,6 +15,7 @@ use App\Http\Resources\InstructorPay\PayArrangement;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course as CourseRecord;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
@@ -112,10 +113,10 @@ final readonly class Course implements ShownForRecord
         public array $refreshedCertifications,
         public array $requiredCertifications,
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseManage)] public ?CertificationSummary $instructorCertification,
-        public bool $needsMoreInstructors,
-        public ?ClassSummary $nextClass,
-        public ?CourseYours $yours,
-        #[ShownWith(Permission::EventsDemandView)] public ?CourseDemand $demand,
+        #[Derived] public bool $needsMoreInstructors,
+        #[Derived] public ?ClassSummary $nextClass,
+        #[Derived] public ?CourseYours $yours,
+        #[ShownWith(Permission::EventsDemandView)] #[Derived] public ?CourseDemand $demand,
         #[ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet)] public ?PayArrangement $payArrangement,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,

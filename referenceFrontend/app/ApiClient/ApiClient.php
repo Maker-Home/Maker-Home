@@ -10666,17 +10666,20 @@ final readonly class ApiClient
      *
      * @param  string  $eventCategoryId  The event category's id.
      * @param  ChangeEventCategoryRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeEventCategory(string $eventCategoryId, ChangeEventCategoryRequest $body): EventCategory|Refusal
+    public function changeEventCategory(string $eventCategoryId, ChangeEventCategoryRequest $body, string $ifMatch): EventCategoryHeading|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/eventCategories/{eventCategoryId}', ['{eventCategoryId}' => rawurlencode((string) $eventCategoryId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/eventCategories/{eventCategoryId}', ['{eventCategoryId}' => rawurlencode((string) $eventCategoryId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return EventCategory::fromArray(Decode::asObject($response->object()));
+        return EventCategoryHeading::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -10685,12 +10688,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/eventCategories/{eventCategoryId}`, permission events.category.manage.
      *
      * @param  string  $eventCategoryId  The event category's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireEventCategory(string $eventCategoryId): EventCategory|Refusal
+    public function retireEventCategory(string $eventCategoryId, string $ifMatch): EventCategory|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventCategories/{eventCategoryId}', ['{eventCategoryId}' => rawurlencode((string) $eventCategoryId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventCategories/{eventCategoryId}', ['{eventCategoryId}' => rawurlencode((string) $eventCategoryId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10797,12 +10803,15 @@ final readonly class ApiClient
      *
      * @param  string  $courseId  The course's id.
      * @param  ChangeCourseRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeCourse(string $courseId, ChangeCourseRequest $body): Course|Refusal
+    public function changeCourse(string $courseId, ChangeCourseRequest $body, string $ifMatch): Course|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10816,12 +10825,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/courses/{courseId}`, permission events.course.manage.
      *
      * @param  string  $courseId  The course's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireCourse(string $courseId): Course|Refusal
+    public function retireCourse(string $courseId, string $ifMatch): Course|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10885,12 +10897,15 @@ final readonly class ApiClient
      * @param  string  $courseId  The course's id.
      * @param  string  $personId  The person's id.
      * @param  ChangeCourseInstructorRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeCourseInstructor(string $courseId, string $personId, ChangeCourseInstructorRequest $body): CourseInstructor|Refusal
+    public function changeCourseInstructor(string $courseId, string $personId, ChangeCourseInstructorRequest $body, string $ifMatch): CourseInstructor|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10925,19 +10940,21 @@ final readonly class ApiClient
      *
      * @param  string  $courseId  The course's id.
      * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setCoursePicture(string $courseId, string $file): CoursePicture|Refusal
+    public function setCoursePicture(string $courseId, string $file, string $ifMatch): Course|Refusal
     {
         $headers = [];
+        $headers['If-Match'] = $ifMatch;
         $headers['Content-Type'] = 'application/octet-stream';
         $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/picture', ['{courseId}' => rawurlencode((string) $courseId)]), [], $file, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return CoursePicture::fromArray(Decode::asObject($response->object()));
+        return Course::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -10946,17 +10963,20 @@ final readonly class ApiClient
      * `DELETE /api/v1/courses/{courseId}/picture`, permission events.courseText.edit.
      *
      * @param  string  $courseId  The course's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function removeCoursePicture(string $courseId): true|Refusal
+    public function removeCoursePicture(string $courseId, string $ifMatch): Course|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}/picture', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}/picture', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return Course::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -10986,12 +11006,15 @@ final readonly class ApiClient
      *
      * @param  string  $courseId  The course's id.
      * @param  ChangeCourseTextRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeCourseText(string $courseId, ChangeCourseTextRequest $body): Course|Refusal
+    public function changeCourseText(string $courseId, ChangeCourseTextRequest $body, string $ifMatch): Course|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}/text', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}/text', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11201,12 +11224,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  ChangeEventRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeEvent(string $eventId, ChangeEventRequest $body): CalendarEvent|Refusal
+    public function changeEvent(string $eventId, ChangeEventRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11221,12 +11247,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  SetEventAccessRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventAccess(string $eventId, SetEventAccessRequest $body): CalendarEvent|Refusal
+    public function setEventAccess(string $eventId, SetEventAccessRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/access', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/access', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11242,15 +11271,17 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  CancelEventRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelEvent(string $eventId, CancelEventRequest $body, ?string $idempotencyKey = null): CalendarEvent|Refusal
+    public function cancelEvent(string $eventId, CancelEventRequest $body, string $ifMatch, ?string $idempotencyKey = null): CalendarEvent|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/cancellation', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -11266,12 +11297,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  SetEventInstructorsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventInstructors(string $eventId, SetEventInstructorsRequest $body): CalendarEvent|Refusal
+    public function setEventInstructors(string $eventId, SetEventInstructorsRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/instructors', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/instructors', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11286,12 +11320,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  SetEventMeetingsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventMeetings(string $eventId, SetEventMeetingsRequest $body): CalendarEvent|Refusal
+    public function setEventMeetings(string $eventId, SetEventMeetingsRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/meetings', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/meetings', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11409,19 +11446,21 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventPicture(string $eventId, string $file): EventPicture|Refusal
+    public function setEventPicture(string $eventId, string $file, string $ifMatch): CalendarEvent|Refusal
     {
         $headers = [];
+        $headers['If-Match'] = $ifMatch;
         $headers['Content-Type'] = 'application/octet-stream';
         $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/picture', ['{eventId}' => rawurlencode((string) $eventId)]), [], $file, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return EventPicture::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11430,17 +11469,20 @@ final readonly class ApiClient
      * `DELETE /api/v1/events/{eventId}/picture`, permission events.eventText.edit.
      *
      * @param  string  $eventId  The event's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function removeEventPicture(string $eventId): true|Refusal
+    public function removeEventPicture(string $eventId, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/events/{eventId}/picture', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/events/{eventId}/picture', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11450,15 +11492,17 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function publishEvent(string $eventId, ?string $idempotencyKey = null): CalendarEvent|Refusal
+    public function publishEvent(string $eventId, string $ifMatch, ?string $idempotencyKey = null): CalendarEvent|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/publication', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -11497,12 +11541,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  ChangeEventTextRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeEventText(string $eventId, ChangeEventTextRequest $body): CalendarEvent|Refusal
+    public function changeEventText(string $eventId, ChangeEventTextRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}/text', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}/text', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11822,12 +11869,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventCheckInId  The event check in's id.
      * @param  ChangeEventCheckInRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeEventCheckIn(string $eventCheckInId, ChangeEventCheckInRequest $body): EventCheckIn|Refusal
+    public function changeEventCheckIn(string $eventCheckInId, ChangeEventCheckInRequest $body, string $ifMatch): EventCheckIn|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/eventCheckIns/{eventCheckInId}', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/eventCheckIns/{eventCheckInId}', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11841,12 +11891,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/eventCheckIns/{eventCheckInId}`, permission events.attendance.take.
      *
      * @param  string  $eventCheckInId  The event check in's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function removeEventCheckIn(string $eventCheckInId): true|Refusal
+    public function removeEventCheckIn(string $eventCheckInId, string $ifMatch): true|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventCheckIns/{eventCheckInId}', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventCheckIns/{eventCheckInId}', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11925,15 +11978,17 @@ final readonly class ApiClient
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  CancelEventRegistrationRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelEventRegistration(string $eventRegistrationId, CancelEventRegistrationRequest $body, ?string $idempotencyKey = null): RegistrationCancellation|Refusal
+    public function cancelEventRegistration(string $eventRegistrationId, CancelEventRegistrationRequest $body, string $ifMatch, ?string $idempotencyKey = null): RegistrationCancellation|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/cancellation', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -11949,12 +12004,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  SetRegistrationCompletionRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setRegistrationCompletion(string $eventRegistrationId, SetRegistrationCompletionRequest $body): Registrant|Refusal
+    public function setRegistrationCompletion(string $eventRegistrationId, SetRegistrationCompletionRequest $body, string $ifMatch): Registrant|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/completion', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/completion', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11968,12 +12026,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.attendance.take.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearRegistrationCompletion(string $eventRegistrationId): Registrant|Refusal
+    public function clearRegistrationCompletion(string $eventRegistrationId, string $ifMatch): Registrant|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/completion', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/completion', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11987,12 +12048,15 @@ final readonly class ApiClient
      * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment`, permission events.registration.register.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function acknowledgeNoShow(string $eventRegistrationId): Registration|Refusal
+    public function acknowledgeNoShow(string $eventRegistrationId, string $ifMatch): Registration|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12108,12 +12172,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.waitlist.leave.
      *
      * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function leaveEventWaitlist(string $eventWaitlistEntryId): WaitlistEntry|Refusal
+    public function leaveEventWaitlist(string $eventWaitlistEntryId, string $ifMatch): WaitlistEntry|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12175,15 +12242,17 @@ final readonly class ApiClient
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function submitEventAttendance(string $eventId, ?string $idempotencyKey = null): CalendarEvent|Refusal
+    public function submitEventAttendance(string $eventId, string $ifMatch, ?string $idempotencyKey = null): CalendarEvent|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/attendanceSubmission', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -12775,12 +12844,15 @@ final readonly class ApiClient
      *
      * @param  string  $classRequestId  The class request's id.
      * @param  ChangeClassRequestRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeClassRequest(string $classRequestId, ChangeClassRequestRequest $body): ClassRequest|Refusal
+    public function changeClassRequest(string $classRequestId, ChangeClassRequestRequest $body, string $ifMatch): ClassRequest|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12795,16 +12867,19 @@ final readonly class ApiClient
      *
      * @param  string  $classRequestId  The class request's id.
      * @param  string|null  $reason  Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawClassRequest(string $classRequestId, ?string $reason = null): ClassRequest|Refusal
+    public function withdrawClassRequest(string $classRequestId, string $ifMatch, ?string $reason = null): ClassRequest|Refusal
     {
         $query = [];
         if ($reason !== null) {
             $query['reason'] = $reason;
         }
-        $response = $this->transport->send('DELETE', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13270,17 +13345,20 @@ final readonly class ApiClient
      * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.changeRequest.make.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawEventChangeRequest(string $eventChangeRequestId): true|Refusal
+    public function withdrawEventChangeRequest(string $eventChangeRequestId, string $ifMatch): EventChangeRequest|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return EventChangeRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -13291,15 +13369,17 @@ final readonly class ApiClient
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  ApproveEventChangeRequestRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function approveEventChangeRequest(string $eventChangeRequestId, ApproveEventChangeRequestRequest $body, ?string $idempotencyKey = null): EventChangeRequest|Refusal
+    public function approveEventChangeRequest(string $eventChangeRequestId, ApproveEventChangeRequestRequest $body, string $ifMatch, ?string $idempotencyKey = null): EventChangeRequest|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}/approval', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -13316,15 +13396,17 @@ final readonly class ApiClient
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  DeclineEventChangeRequestRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function declineEventChangeRequest(string $eventChangeRequestId, DeclineEventChangeRequestRequest $body, ?string $idempotencyKey = null): EventChangeRequest|Refusal
+    public function declineEventChangeRequest(string $eventChangeRequestId, DeclineEventChangeRequestRequest $body, string $ifMatch, ?string $idempotencyKey = null): EventChangeRequest|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}/decline', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -13418,12 +13500,15 @@ final readonly class ApiClient
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  ExcuseNoShowRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function excuseNoShow(string $eventRegistrationId, ExcuseNoShowRequest $body): Registration|Refusal
+    public function excuseNoShow(string $eventRegistrationId, ExcuseNoShowRequest $body, string $ifMatch): Registration|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13437,12 +13522,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse`, permission events.registrationBlock.decide.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearNoShowExcuse(string $eventRegistrationId): Registration|Refusal
+    public function clearNoShowExcuse(string $eventRegistrationId, string $ifMatch): Registration|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13477,15 +13565,17 @@ final readonly class ApiClient
      * @param  string  $noShowAppealId  The no show appeal's id.
      * @param  DeclineNoShowAppealRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function declineNoShowAppeal(string $noShowAppealId, DeclineNoShowAppealRequest $body, ?string $idempotencyKey = null): NoShowAppeal|Refusal
+    public function declineNoShowAppeal(string $noShowAppealId, DeclineNoShowAppealRequest $body, string $ifMatch, ?string $idempotencyKey = null): NoShowAppeal|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/noShowAppeals/{noShowAppealId}/decline', ['{noShowAppealId}' => rawurlencode((string) $noShowAppealId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -13583,15 +13673,17 @@ final readonly class ApiClient
      *
      * @param  string  $registrationBlockId  The registration block's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function approveRegistrationBlock(string $registrationBlockId, ?string $idempotencyKey = null): RegistrationBlock|Refusal
+    public function approveRegistrationBlock(string $registrationBlockId, string $ifMatch, ?string $idempotencyKey = null): RegistrationBlock|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/approval', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -13608,15 +13700,17 @@ final readonly class ApiClient
      * @param  string  $registrationBlockId  The registration block's id.
      * @param  DeclineRegistrationBlockRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function declineRegistrationBlock(string $registrationBlockId, DeclineRegistrationBlockRequest $body, ?string $idempotencyKey = null): RegistrationBlock|Refusal
+    public function declineRegistrationBlock(string $registrationBlockId, DeclineRegistrationBlockRequest $body, string $ifMatch, ?string $idempotencyKey = null): RegistrationBlock|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/decline', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -13632,12 +13726,15 @@ final readonly class ApiClient
      *
      * @param  string  $registrationBlockId  The registration block's id.
      * @param  EndRegistrationBlockRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function endRegistrationBlock(string $registrationBlockId, EndRegistrationBlockRequest $body): RegistrationBlock|Refusal
+    public function endRegistrationBlock(string $registrationBlockId, EndRegistrationBlockRequest $body, string $ifMatch): RegistrationBlock|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/registrationBlocks/{registrationBlockId}/end', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/registrationBlocks/{registrationBlockId}/end', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13721,13 +13818,15 @@ final readonly class ApiClient
      * @param  string  $closureId  The closure's id.
      * @param  LiftClosureRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function liftClosure(string $closureId, LiftClosureRequest $body, string $idempotencyKey): Closure|Refusal
+    public function liftClosure(string $closureId, LiftClosureRequest $body, string $idempotencyKey, string $ifMatch): Closure|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/closures/{closureId}/reopening', ['{closureId}' => rawurlencode((string) $closureId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -13744,12 +13843,15 @@ final readonly class ApiClient
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
      * @param  CorrectTimeEntryRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function correctTimeEntry(string $meetingId, string $personId, CorrectTimeEntryRequest $body): TimeEntry|Refusal
+    public function correctTimeEntry(string $meetingId, string $personId, CorrectTimeEntryRequest $body, string $ifMatch): TimeEntry|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

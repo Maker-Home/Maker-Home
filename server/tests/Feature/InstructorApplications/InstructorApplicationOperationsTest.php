@@ -53,7 +53,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [$other] = $this->member();
 
         $theirs = $this->apply($other, ['courseId' => $course->public_id, 'note' => 'Me.'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/instructorApplications', ['courseId' => $course->public_id, 'note' => 'Me.'], [...$as, 'Idempotency-Key' => 'apply-unknown-'.$this->unknownId()->value]);
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/instructorApplications', ['courseId' => $course->public_id, 'note' => 'Me.'], [...$as, 'Idempotency-Key' => 'apply-unknown-'.$this->unknownId()->value]);
 
         $this->assertSame($unknown->json('error'), $theirs->json('error'));
         $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $other->id)->count());
@@ -88,7 +88,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertTrue($this->yours($course, $asTeacher)['mayApply']);
         $this->apply($teacher, ['courseId' => $course->public_id, 'note' => 'Me.'], $asTeacher)->assertStatus(201);
 
-        $this->callOperation('DELETE', '/api/v1/courses/'.$taught->public_id, headers: $this->eventsAdmin()[1])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$taught->public_id, headers: $this->eventsAdmin()[1])->assertStatus(200);
         $other = $this->neededCourse();
         $this->assertFalse($this->yours($other, $asTeacher)['mayApply'], 'A retired course is not one in use.');
         $this->apply($teacher, ['courseId' => $other->public_id, 'note' => 'Me.'], $asTeacher)->assertStatus(403)
@@ -99,7 +99,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
     {
         [$person, $as] = $this->member();
         $retired = $this->neededCourse();
-        $this->callOperation('DELETE', '/api/v1/courses/'.$retired->public_id, headers: $this->eventsAdmin()[1])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$retired->public_id, headers: $this->eventsAdmin()[1])->assertStatus(200);
         $taught = $this->neededCourse();
         $this->instructor($taught, $person);
         $full = $this->neededCourse();
@@ -222,7 +222,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
     {
         [$id, $person, , $course] = $this->opened();
         [, $as] = $this->eventsAdmin();
-        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200);
 
         $this->accept($id, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 

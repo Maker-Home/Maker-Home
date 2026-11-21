@@ -7,6 +7,7 @@ namespace App\Http\Resources\Closures;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Closures\ClosureState;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -39,7 +40,7 @@ final readonly class Closure
         public \DateTimeInterface $endsAt,
         public string $reason,
         public string $announcement,
-        public ClosureState $state,
+        #[Derived] public ClosureState $state,
         #[MayBeLeftOut] public ?PersonSummary $declaredBy,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $declaredByIntegrationKeyId,
         public \DateTimeInterface $createdAt,

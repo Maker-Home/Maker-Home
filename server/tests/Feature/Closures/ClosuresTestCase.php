@@ -93,7 +93,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function declareClosure(array $body, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/closures', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/closures', $body, $as);
     }
 
     /**
@@ -105,7 +105,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function lift(string $closureId, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/closures/'.$closureId.'/reopening', ['announcement' => 'The space is open again.'], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/closures/'.$closureId.'/reopening', ['announcement' => 'The space is open again.'], $as);
     }
 
     /**

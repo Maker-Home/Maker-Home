@@ -111,7 +111,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->workEarnings();
         $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'A check-in moves no pay by the hour.');
 
-        $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correction', [
+        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correction', [
             'startedAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
             'stoppedAt' => $meeting->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
             'reason' => 'Ended early.',

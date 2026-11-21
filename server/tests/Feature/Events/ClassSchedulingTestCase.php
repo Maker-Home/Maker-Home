@@ -77,6 +77,6 @@ abstract class ClassSchedulingTestCase extends EventsTestCase
      */
     protected function schedule(CourseFacts $course, array $body, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/courses/'.$course->id.'/classes', $body, [...$headers, 'Idempotency-Key' => 'class-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/courses/'.$course->id.'/classes', $body, [...$headers, 'Idempotency-Key' => 'class-'.$this->unknownId()->value]);
     }
 }

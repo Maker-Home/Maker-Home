@@ -77,7 +77,7 @@ abstract class InstructorPaymentsTestCase extends EarningsTestCase
     protected function approveLine(InstructorEarning $line): void
     {
         [, $as] = $this->treasurer();
-        $this->callOperation('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/approval', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/approval', headers: $as)->assertStatus(200);
     }
 
     /**
@@ -101,7 +101,7 @@ abstract class InstructorPaymentsTestCase extends EarningsTestCase
             ...$fields,
         ];
 
-        return $this->callOperation('POST', '/api/v1/instructorPayments', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorPayments', $body, $as);
     }
 
     /**
@@ -113,7 +113,7 @@ abstract class InstructorPaymentsTestCase extends EarningsTestCase
      */
     protected function voidPayment(string $paymentId, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/instructorPayments/'.$paymentId.'/void', ['reason' => 'Recorded against the wrong instructor.'], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorPayments/'.$paymentId.'/void', ['reason' => 'Recorded against the wrong instructor.'], $as);
     }
 
     /**

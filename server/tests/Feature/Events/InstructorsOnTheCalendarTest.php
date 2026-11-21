@@ -87,11 +87,11 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
         $second = $this->people->person();
         $this->onCourseList($class, [$first, $second]);
         $path = '/api/v1/events/'.$class->public_id.'/instructors';
-        $this->callOperation('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
         $deleted = fn (): int => DB::table('audit_entries')->where('record_type', 'eventInstructor')->where('operation_id', 'setEventInstructors')->where('actor_person_id', $admin->public_id)->where('action', 'deleted')->count();
         $this->assertSame(0, $deleted());
 
-        $this->callOperation('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200);
 
         $this->assertSame(1, $deleted());
     }

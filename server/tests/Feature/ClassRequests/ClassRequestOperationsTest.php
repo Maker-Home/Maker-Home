@@ -51,7 +51,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $course = $this->course();
         [, $as] = $this->signedIn();
         [$other] = $this->signedIn();
-        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/classRequests', ['courseId' => $course->id], [...$as, 'Idempotency-Key' => 'ask-unknown']);
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/classRequests', ['courseId' => $course->id], [...$as, 'Idempotency-Key' => 'ask-unknown']);
 
         $theirs = $this->ask($other, ['courseId' => $course->id], $as);
 
@@ -131,7 +131,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         }
 
         $this->ask($person, ['suggestion' => ['name' => 'One more', 'description' => 'What it teaches.']], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$ids[0], headers: $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$ids[0], headers: $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
         $this->ask($person, ['suggestion' => ['name' => 'One more', 'description' => 'What it teaches.']], $as)->assertStatus(201);
         $this->assertTrue($this->hooksAbout(HookName::ClassRequestCreated, $ids[1])[0]['suggestion']);
     }
@@ -185,19 +185,19 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $asked = (string) $this->ask($person, ['courseId' => $course->id, 'weekdays' => ['monday']], $as)->json('id');
         $suggested = (string) $this->ask($person, ['suggestion' => ['name' => 'Resin casting', 'description' => 'Molds and resin.']], $as)->json('id');
 
-        $changed = $this->callOperation('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['sunday', 'friday'], 'timesOfDay' => []], $as)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['sunday', 'friday'], 'timesOfDay' => []], $as)->assertStatus(200);
         $this->assertAnswersAsDeclared($changed);
         $changed->assertJsonPath('weekdays', ['friday', 'sunday'])->assertJsonPath('timesOfDay', []);
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['monday']], $asOther)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$this->unknownId()->value, ['weekdays' => ['monday']], $as)->assertStatus(404);
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$asked, ['courseId' => $course->id], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'alreadyRequested');
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['monday']], $asOther)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$this->unknownId()->value, ['weekdays' => ['monday']], $as)->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['courseId' => $course->id], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'alreadyRequested');
         $other = $this->course();
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $other->id], $asAdmin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $other->id], $asAdmin)->assertStatus(200)
             ->assertJsonPath('course.id', $other->id)->assertJsonPath('suggestion.name', 'Resin casting');
         $this->assertSame('Molds and resin.', $this->request($suggested)->suggested_description);
-        $this->callOperation('PATCH', '/api/v1/classRequests/'.$asked, ['note' => 'x'], $as)->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['note' => 'x'], $as)->assertStatus(400);
     }
 
     public function test_a_person_withdraws_their_own_and_an_admin_closes_one_with_a_reason_the_person_is_told(): void
@@ -208,14 +208,14 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $mine = (string) $this->ask($person, ['courseId' => $course->id], $as)->json('id');
         $suggested = (string) $this->ask($person, ['suggestion' => ['name' => 'Resin casting', 'description' => 'Molds and resin.']], $as)->json('id');
 
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$mine.'?reason=Mine', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $withdrawn = $this->callOperation('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine.'?reason=Mine', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $withdrawn = $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200);
         $this->assertAnswersAsDeclared($withdrawn);
         $withdrawn->assertJsonPath('status', 'withdrawn');
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('endedAt', $withdrawn->json('endedAt'));
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested, headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why. The person is told.');
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested.'?reason='.rawurlencode('We have no room for resin.'), headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested.'?reason=Again', headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('endedAt', $withdrawn->json('endedAt'));
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$suggested, headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why. The person is told.');
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$suggested.'?reason='.rawurlencode('We have no room for resin.'), headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$suggested.'?reason=Again', headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
 
         $this->assertSame(1, $this->sendNotices());
         $this->assertSame([['course' => 'Resin casting', 'reason' => 'We have no room for resin.']], ApiTestCase::withoutTags($this->noticesTo(ClassRequestNotices::CLOSED, $person)));

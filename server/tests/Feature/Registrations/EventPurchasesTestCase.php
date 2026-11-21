@@ -121,7 +121,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      */
     protected function buy(Event $event, array $body, array $headers = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'buy-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'buy-'.$this->unknownId()->value]);
     }
 
     /**
@@ -148,7 +148,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      */
     protected function pay(string $purchaseId, string $secret, string $outcome = 'succeeded', array $headers = []): array
     {
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperationFromRead('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $begun->json('checkout.id');
         $checkoutSecret = (string) $begun->json('secret');
         $this->completeCheckout($id, $checkoutSecret, $outcome)->assertStatus(202);
@@ -235,7 +235,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      */
     protected function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

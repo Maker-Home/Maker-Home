@@ -102,7 +102,7 @@ abstract class ApiTestCase extends TestCase
      * read of one record answers, as the contract names a write's record (`/api/v1/memberships/<id>` for
      * `/api/v1/memberships/<id>/cancellation`), or, for a record named by nothing of its own, from the read at
      * its type's name (`/api/v1/checkoutState`), with the purchase's secret the body or the query carries where
-     * one does.
+     * one does. A record with no read of one takes its row's tag in the list that gives it ({@see self::rowOfWritten()}).
      * Where the write takes no tag, sends one already, names no route, or has no such read, or where that read
      * gives the caller no tag, the headers are given as they are.
      *
@@ -125,6 +125,10 @@ abstract class ApiTestCase extends TestCase
             return $headers;
         }
         $named = $this->app->make(OperationDeclarations::class)->read($route)->ifMatchOf;
+        $row = $this->rowOfWritten($named, $route);
+        if ($row !== null) {
+            return $this->withTagOfRow($row[0], $row[1], $headers);
+        }
         $segments = explode('/', trim($path, '/'));
         $reads = [];
         for ($count = count($segments); $count > 2; $count--) {
@@ -145,6 +149,59 @@ abstract class ApiTestCase extends TestCase
 
             return $this->withTagOf(is_string($secret) ? $read.'?secret='.rawurlencode($secret) : $read, $headers);
         }
+
+        return $headers;
+    }
+
+    /**
+     * Where a write takes the tag of a record that has no read of one, the list that gives its row and how its
+     * row is known there (docs/design.md API-26): a check-in in its event's check-ins, a time entry in its
+     * class's entries at its meeting, a class request in its person's requests, a category in the categories
+     * in use, an instructor of a course in the course's instructors, and a registration as the roster gives it
+     * in its event's roster. Null for any other record.
+     *
+     * @param  string  $named  The name the write's `If-Match` names.
+     * @param  Route  $route  The write's route, bound to its path.
+     * @return ?array{0: string, 1: \Closure(array<mixed>): bool} The list's path, and whether a row is the record's.
+     */
+    private function rowOfWritten(string $named, Route $route): ?array
+    {
+        $value = static fn (string $parameter): string => $route->originalParameter($parameter) ?? '';
+        $byId = static fn (string $id): \Closure => static fn (array $row): bool => ($row['id'] ?? null) === $id;
+
+        return match ($named) {
+            'eventCheckInId' => ['/api/v1/events/'.DB::table('event_check_ins')->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')->join('events', 'events.id', '=', 'event_registrations.event_id')->where('event_check_ins.public_id', $value('eventCheckInId'))->value('events.public_id').'/checkIns?limit=200', $byId($value('eventCheckInId'))],
+            'timeEntry' => ['/api/v1/events/'.DB::table('event_meetings')->join('events', 'events.id', '=', 'event_meetings.event_id')->where('event_meetings.public_id', $value('meetingId'))->value('events.public_id').'/timeEntries?limit=200&meetingId='.$value('meetingId'), static fn (array $row): bool => is_array($row['instructor'] ?? null) && ($row['instructor']['id'] ?? null) === $value('personId')],
+            'classRequestId' => ['/api/v1/people/'.DB::table('class_requests')->join('people', 'people.id', '=', 'class_requests.person_id')->where('class_requests.public_id', $value('classRequestId'))->value('people.public_id').'/classRequests?limit=200', $byId($value('classRequestId'))],
+            'eventCategoryId' => ['/api/v1/eventCategories?limit=200', $byId($value('eventCategoryId'))],
+            'registrant' => ['/api/v1/events/'.DB::table('event_registrations')->join('events', 'events.id', '=', 'event_registrations.event_id')->where('event_registrations.public_id', $value('eventRegistrationId'))->value('events.public_id').'/registrations?limit=200', $byId($value('eventRegistrationId'))],
+            'courseInstructor' => ['/api/v1/courses/'.$value('courseId').'/instructors?limit=200', static fn (array $row): bool => is_array($row['person'] ?? null) && ($row['person']['id'] ?? null) === $value('personId')],
+            default => null,
+        };
+    }
+
+    /**
+     * The headers of a write whose record has no read of one, with `If-Match` set to the `etag` of its row in
+     * a list the same caller is given now, page by page; the headers as they are where no row is it.
+     *
+     * @param  string  $listUri  The path of the list.
+     * @param  \Closure(array<mixed>): bool  $isRecord  Whether a row is the record's.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return array<string, string>
+     */
+    private function withTagOfRow(string $listUri, \Closure $isRecord, array $headers): array
+    {
+        $cursor = null;
+        do {
+            $page = $this->call('GET', $listUri.($cursor === null ? '' : '&cursor='.rawurlencode($cursor)), [], [], [], $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true])));
+            $items = $page->json('items');
+            foreach (is_array($items) ? $items : [] as $item) {
+                if (is_array($item) && $isRecord($item) && is_string($item[RecordTag::FIELD] ?? null)) {
+                    return [...$headers, RequireIfMatch::HEADER => $item[RecordTag::FIELD]];
+                }
+            }
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
 
         return $headers;
     }

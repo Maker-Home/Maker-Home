@@ -34,12 +34,12 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
+        $response = $this->callOperationFromRead('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
 
         $response->assertJsonPath('registrations.0.person.id', $member->public_id)->assertJsonPath('registrations.0.state', 'awaitingPayment')
             ->assertJsonPath('registrations.0.priceFor', 'member')->assertJsonPath('registrations.0.price.amount', 2500)
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.payer.id', $member->public_id)->assertJsonPath('charge.amount.amount', 2500);
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertJsonPath('registrations.0.id', $response->json('registrations.0.id'));
+        $this->callOperationFromRead('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertJsonPath('registrations.0.id', $response->json('registrations.0.id'));
         $this->assertSame(1, $this->stored(Registration::class)->where('person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame([$event->id => 1], $this->app->make(SeatsTaken::class)->of([$event->id]), 'The seat is taken from the moment the registration is made.');
@@ -61,9 +61,9 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $headers = [...$token, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)
+        $response = $this->callOperationFromRead('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge.amount.amount', 2500);
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertJsonPath('charge.id', $response->json('charge.id'));
+        $this->callOperationFromRead('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $headers)->assertStatus(201)->assertJsonPath('charge.id', $response->json('charge.id'));
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('charge.id')));
@@ -135,7 +135,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $hooks = DB::table('hook_outbox')->count();
         $jobs = DB::table('jobs')->count();
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $as)
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
 
         $this->assertSame($registrations, $this->stored(Registration::class)->count());
@@ -175,15 +175,15 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $event = $this->membersClass();
         $key = fn (): array => ['Idempotency-Key' => 'register-'.$this->unknownId()->value];
 
-        $theirs = $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(404);
-        $nobody = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(404);
+        $theirs = $this->callOperationFromRead('POST', '/api/v1/people/'.$other->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(404);
+        $nobody = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(404);
         $this->assertSame($nobody->json('error'), $theirs->json('error'));
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'seats' => 2], [...$as, ...$key()])
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'seats' => 2], [...$as, ...$key()])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $this->unknownId()->value], [...$as, ...$key()])
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $this->unknownId()->value], [...$as, ...$key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.eventId', 'No such event.');
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], $as)
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->assertSame(0, $this->stored(Registration::class)->whereIn('person_id', [$member->id, $other->id])->count());
     }
@@ -211,7 +211,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $personal)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $personal)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$personal, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertSuccessful();
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$personal, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertSuccessful();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
     }
 

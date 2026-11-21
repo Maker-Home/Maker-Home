@@ -146,7 +146,7 @@ final class KeyLeaveEventWaitlistTest extends WaitlistTestCase
      */
     private function leave(string $id, array $headers): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/eventWaitlistEntries/'.$id, headers: $headers);
+        return $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$id, headers: $headers);
     }
 
     /**

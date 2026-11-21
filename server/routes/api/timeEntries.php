@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\TimeEntries\CorrectTimeEntry;
 use App\Http\Controllers\Api\TimeEntries\EndClass;
 use App\Http\Controllers\Api\TimeEntries\ListEventTimeEntries;
@@ -23,6 +24,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // An instructor presses for themselves alone, through the relationship over the class, while their second
@@ -37,10 +39,12 @@ $pressing = [
 Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/start', [StartClass::class, '__invoke'])->middleware([
     ...$pressing,
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime, RefusalCode::TooEarly),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/end', [EndClass::class, '__invoke'])->middleware([
     ...$pressing,
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // Taken at any time, attendance submitted or not, by a person who has just proven who they are.
 Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/correction', [CorrectTimeEntry::class, '__invoke'])->middleware([
@@ -49,6 +53,7 @@ Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/correction', [Corr
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::Unavailable),
+    RequireIfMatch::of('timeEntry'),
 ]);
 // Read by the class's instructors on the teacher card, each their own entries alone, and whole by an admin
 // who sees events.

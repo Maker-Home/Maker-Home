@@ -214,7 +214,7 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         $registration = $this->registrationOf($made);
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
 
         $this->registerWith($this->member(), $event, null, ['code' => $code->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
     }

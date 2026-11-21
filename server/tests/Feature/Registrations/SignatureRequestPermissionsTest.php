@@ -107,7 +107,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView])[1])->json('error.code'));
 
         $submitted = $this->arrivedWaiting();
-        $this->callOperation('POST', '/api/v1/events/'.$submitted['event']->public_id.'/attendanceSubmission', headers: $submitted['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$submitted['event']->public_id.'/attendanceSubmission', headers: $submitted['as'])->assertStatus(200);
         $this->answered($this->press($submitted['checkInId'], $submitted['as']), 409, 'submitted')->assertJsonPath('error.code', 'attendanceSubmitted');
 
         $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($canceled['checkInId'])->id, $this->checkInNow($submitted['checkInId'])->id])->count(), 'Nothing refused is stored.');

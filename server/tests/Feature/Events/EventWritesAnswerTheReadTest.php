@@ -29,7 +29,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $online = ['meetings' => [['startsAt' => $this->at(10)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(10)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.'];
 
-        $changed = $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $online, $admin)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $online, $admin)->assertStatus(200);
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200)->json(), $changed->json(), 'The admin is answered what the read answers them.');
         $changed->assertJsonPath('onlineLink', 'https://meet.example.org/night')->assertJsonPath('state', 'published');
         $this->assertArrayNotHasKey('payArrangement', (array) $changed->json(), 'An admin who does not see money is not given the pay of its instructors.');
@@ -47,10 +47,10 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
         [, $paid] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MoneyInstructorPayView]);
 
-        $this->assertArrayNotHasKey('payArrangement', (array) $this->callOperation('PUT', '/api/v1/events/'.$class->public_id.'/access', self::ACCESS, $admin)->assertStatus(200)->json());
-        $this->assertArrayHasKey('payArrangement', (array) $this->callOperation('PUT', '/api/v1/events/'.$class->public_id.'/access', self::ACCESS, $paid)->assertStatus(200)->json());
+        $this->assertArrayNotHasKey('payArrangement', (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$class->public_id.'/access', self::ACCESS, $admin)->assertStatus(200)->json());
+        $this->assertArrayHasKey('payArrangement', (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$class->public_id.'/access', self::ACCESS, $paid)->assertStatus(200)->json());
 
-        $repeats = (array) $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $made) {
             $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$made['id'], headers: $paid)->assertStatus(200)->json(), $made);
@@ -66,8 +66,8 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [, $admin] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $submitted = $this->callOperation('POST', '/api/v1/events/'.$byAdmin->public_id.'/attendanceSubmission', headers: [...$admin, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
-        $taught = $this->callOperation('POST', '/api/v1/events/'.$byTeacher->public_id.'/attendanceSubmission', headers: [...$asTeacher, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
+        $submitted = $this->callOperationFromRead('POST', '/api/v1/events/'.$byAdmin->public_id.'/attendanceSubmission', headers: [...$admin, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
+        $taught = $this->callOperationFromRead('POST', '/api/v1/events/'.$byTeacher->public_id.'/attendanceSubmission', headers: [...$asTeacher, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
 
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$byAdmin->public_id, headers: $admin)->assertStatus(200)->json(), $submitted->json(), 'The admin is answered what the read answers them.');
         $submitted->assertJsonPath('state', 'published')->assertJsonPath('mayTakeAttendance', true);
@@ -87,8 +87,8 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MoneyInstructorPayView, Permission::MoneyTaxTableView])->text->text()];
         $facts = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
-        $given = (array) $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', self::ACCESS, $with)->assertStatus(200)->json();
-        $answer = (array) $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', self::ACCESS, $without)->assertStatus(200)->json();
+        $given = (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::ACCESS, $with)->assertStatus(200)->json();
+        $answer = (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::ACCESS, $without)->assertStatus(200)->json();
 
         foreach (['state', 'access', 'payArrangement', 'taxClasses'] as $fact) {
             $this->assertArrayHasKey($fact, $given, 'A key that reads every event is given '.$fact.'.');

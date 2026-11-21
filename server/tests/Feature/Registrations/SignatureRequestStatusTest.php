@@ -74,7 +74,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
         $this->assertSame('ended', $this->statusOf($made), 'Submitted.');
 
         $canceled = $this->arrivedWaiting();

@@ -23,9 +23,9 @@ final class AdminEventCategoriesScreensFixtureTest extends MembershipsTestCase
         $admin = $this->app->make(AdminEventCategoriesScreensFixture::class)->admin(self::PASSWORD);
         $headers = $this->callers->admin($admin['person'])['headers'];
 
-        $category = $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category '.$this->unknownId()->value], [...$headers, 'Idempotency-Key' => 'category-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $category = $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => 'Sample category '.$this->unknownId()->value], [...$headers, 'Idempotency-Key' => 'category-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $this->assertIsString($category);
-        $this->callOperation('DELETE', '/api/v1/eventCategories/'.$category, null, $headers)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventCategories/'.$category, null, $headers)->assertStatus(200);
         $permissions = $this->callOperation('GET', '/api/v1/people/'.$admin['person']->public_id.'/permissions?limit=200', null, $headers)->assertOk()->json('items.*.permission');
 
         $this->assertIsArray($permissions);
@@ -42,7 +42,7 @@ final class AdminEventCategoriesScreensFixtureTest extends MembershipsTestCase
         $viewer = $this->app->make(AdminEventCategoriesScreensFixture::class)->viewer(self::PASSWORD);
         $headers = $this->callers->admin($viewer['person'])['headers'];
 
-        $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category three'], [...$headers, 'Idempotency-Key' => 'viewer-'.$this->unknownId()->value])->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => 'Sample category three'], [...$headers, 'Idempotency-Key' => 'viewer-'.$this->unknownId()->value])->assertStatus(403);
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($viewer['person']));
     }
 }

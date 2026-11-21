@@ -66,7 +66,8 @@ final class MeetingsAtOnceTest extends EventsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($eventIds as $index => $eventId) {
-            $call = ['path' => "/api/v1/events/{$eventId}/meetings", 'body' => $body, 'headers' => $headers, 'address' => '2001:db8:51:ff::'.dechex($index + 1), 'gate' => $gate];
+            // Each process sends its event's tag, as a client that read it does.
+            $call = ['path' => "/api/v1/events/{$eventId}/meetings", 'body' => $body, 'headers' => $this->withTagOfWritten('PUT', "/api/v1/events/{$eventId}/meetings", $body, $headers), 'address' => '2001:db8:51:ff::'.dechex($index + 1), 'gate' => $gate];
             $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentMeetings::command($call))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];

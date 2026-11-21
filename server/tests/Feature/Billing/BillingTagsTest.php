@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Memberships\Membership;
@@ -28,7 +29,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * stopped: having it renew by invoice, clearing that, and resuming a renewal held. Each is refused without it
  * and from a tag another's change moved past, with nothing written and no audit entry, and taken from the
  * current one, answering the membership with its new tag. A weak tag and `*` are refused as malformed, and a
- * personal token and an integration key are held to it as a person is. What a payer's account shows, worked
+ * personal token and an integration key are held to it as a person is, and a token its person narrowed is
+ * asked it where it reads the membership and not where it does not. What a payer's account shows, worked
  * out at each read, holds still as the clock moves.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
@@ -76,6 +78,24 @@ final class BillingTagsTest extends BillingTestCase
 
         $this->assertGuardedFor($this->writes()['setRenewalByInvoice'], $token, 'A personal token');
         $this->assertGuardedFor($this->writes()['resumeRenewal'], $key, 'An integration key');
+    }
+
+    public function test_a_token_its_person_narrowed_is_asked_the_tag_where_it_reads_the_membership_and_none_where_it_does_not(): void
+    {
+        $person = KeyActorChecks::withFactor($this->app, $this->people);
+        $this->give($person, self::ADMIN);
+        $reads = $this->callers->withPersonalToken($person, [TokenScope::MoneyChange, TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
+        // Money changed with the admin work and nothing of members: it sets the renewal and does not read the membership.
+        $writesOnly = $this->callers->withPersonalToken($person, [TokenScope::MoneyChange, TokenScope::RolePowers])['headers'];
+        [, $as] = $this->signedIn(self::ADMIN);
+        $write = $this->writes()['setRenewalByInvoice'];
+
+        $read = ($write['record'])();
+        $refused = ($write['write'])($read, $reads);
+        $this->assertSame([428, 'ifMatchNeeded'], [$refused->getStatusCode(), $refused->json('error.code')], 'A token that reads the membership is asked its tag.');
+        $this->assertSame(200, ($write['write'])($read, $this->withTagOf($read, $reads))->getStatusCode(), 'It is taken with the tag.');
+
+        $this->assertTakenWithoutReading($write, $writesOnly, $as);
     }
 
     public function test_a_clear_sent_from_a_form_drawn_before_another_admins_set_is_refused_and_the_set_stands(): void

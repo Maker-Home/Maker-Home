@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Registrations\WaitlistAnswers;
@@ -21,12 +19,8 @@ final readonly class ReadEventWaitlistEntry
 {
     /**
      * @param  WaitlistAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller lists who is registered.
      */
-    public function __construct(
-        private WaitlistAnswers $answers,
-        private PermissionAnswer $permissions,
-    ) {}
+    public function __construct(private WaitlistAnswers $answers) {}
 
     /**
      * The place.
@@ -36,6 +30,6 @@ final readonly class ReadEventWaitlistEntry
      */
     public function __invoke(Request $request, EventWaitlistEntry $eventWaitlistEntryId): WaitlistEntry
     {
-        return $this->answers->of([$eventWaitlistEntryId], true, $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsRegistrationViewAll) === true)[0];
+        return $this->answers->read($eventWaitlistEntryId, Caller::of($request));
     }
 }

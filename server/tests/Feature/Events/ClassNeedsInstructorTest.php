@@ -26,15 +26,15 @@ final class ClassNeedsInstructorTest extends EventsTestCase
         $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id], publish: false);
         $path = '/api/v1/events/'.$class->public_id;
 
-        $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(422)
+        $this->callOperationFromRead('POST', $path.'/publication', null, $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'eventIncomplete')
             ->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);
         $this->assertNull($this->fresh($class)->published_at);
 
         $teacher = $this->people->person();
         $this->onCourseList($class, [$teacher]);
-        $this->callOperation('PUT', $path.'/instructors', ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
-        $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+        $this->callOperationFromRead('PUT', $path.'/instructors', ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $path.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
     }
 
     public function test_a_general_event_is_published_with_nobody_teaching_it(): void
@@ -42,7 +42,7 @@ final class ClassNeedsInstructorTest extends EventsTestCase
         [, $as] = $this->admin();
         $event = $this->events->event('A meetup', [$this->ground->category()], self::elsewhere(), $this->at(5), ['registration' => EventRegistration::None], publish: false);
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
         $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
     }
 
@@ -54,7 +54,7 @@ final class ClassNeedsInstructorTest extends EventsTestCase
         $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id], instructors: [$teacher]);
         $path = '/api/v1/events/'.$class->public_id.'/repeats';
 
-        $repeats = (array) $this->callOperation('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $repeats = (array) $this->callOperationFromRead('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $repeat) {
@@ -65,7 +65,7 @@ final class ClassNeedsInstructorTest extends EventsTestCase
 
         $this->events->withoutInstructors($class);
         $before = DB::table('events')->count();
-        $this->callOperation('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete')
             ->assertJsonPath('error.message', 'You can\'t repeat this class until it has an instructor.')
             ->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);

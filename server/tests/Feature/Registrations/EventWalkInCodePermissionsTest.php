@@ -112,7 +112,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->addMinutes(5));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
 
         $this->answered($this->press($event, $as), 409, 'submitted while the meeting runs')->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->travelTo($meeting->ends_at->addMinute());

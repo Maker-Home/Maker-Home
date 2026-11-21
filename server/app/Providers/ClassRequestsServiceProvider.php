@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Http\Controllers\Api\ClassRequests\ListPersonClassRequests;
+use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestAnswer;
 use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
 use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
+use App\Models\ClassRequests\ClassRequest;
+use App\Services\ClassRequests\ClassRequestAnswers;
 use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\ClassRequests\ClassRequestPathResolver;
 use App\Services\ClassRequests\ClassRequestReferenceHolder;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\ClassRequests\ClassRequestSettings;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
@@ -38,6 +45,7 @@ final class ClassRequestsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('classRequestId', fn (): PathRecordResolver => $this->app->make(ClassRequestPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer('classRequestId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'classRequestId', ClassRequest::class, ListPersonClassRequests::class, fn (ClassRequest $request): ClassRequestAnswer => $this->app->make(ClassRequestAnswers::class)->of([$request])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ClassRequestReferenceHolder::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ClassRequestSettings::declarations() as $declaration) {

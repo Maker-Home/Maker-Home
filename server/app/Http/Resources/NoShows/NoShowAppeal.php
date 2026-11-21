@@ -12,6 +12,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Registrations\Registration;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -42,14 +43,14 @@ final readonly class NoShowAppeal implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationBlockRegistration $registration,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public NoShowAppealStatus $status,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public NoShowAppealStatus $status,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $reason,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $appealedAt,
         #[Visibility(VisibilityClass::Name)] public ?PersonSummary $declinedBy,
         #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $declinedByIntegrationKeyId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $declinedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $declineReason,
-        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView)] public ?PersonNoShowBlock $block,
+        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView)] #[Derived] public ?PersonNoShowBlock $block,
         private ?Registration $record = null,
     ) {}
 

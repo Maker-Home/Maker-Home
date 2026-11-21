@@ -35,11 +35,11 @@ final class CoursesSearchSourceTest extends RealSourcesTestCase
     {
         [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
         $word = $this->word();
-        $offered = $this->callOperation('POST', '/api/v1/courses', ['name' => "Lathe {$word} one"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
-        $retired = $this->callOperation('POST', '/api/v1/courses', ['name' => "Lathe {$word} {$word} two"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $offered = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => "Lathe {$word} one"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $retired = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => "Lathe {$word} {$word} two"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $about = $this->word();
-        $this->callOperation('PATCH', '/api/v1/courses/'.$offered, ['description' => "Turning {$about}.\n"], $admin)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/courses/'.$retired, null, $admin)->assertSuccessful();
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$offered, ['description' => "Turning {$about}.\n"], $admin)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$retired, null, $admin)->assertSuccessful();
         $this->drain();
 
         $courses = $this->lines(SearchGroup::Courses, $word, $admin)->assertStatus(200);
@@ -62,7 +62,7 @@ final class CoursesSearchSourceTest extends RealSourcesTestCase
         $many = $this->word();
         foreach (['Few '.$few => 2, 'Many '.$many => 6] as $stem => $count) {
             foreach (range(1, $count) as $n) {
-                $this->callOperation('POST', '/api/v1/courses', ['name' => "{$stem} {$n}"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
+                $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => "{$stem} {$n}"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
             }
         }
         $this->drain();

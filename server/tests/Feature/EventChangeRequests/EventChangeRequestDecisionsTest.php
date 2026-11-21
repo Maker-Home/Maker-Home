@@ -160,7 +160,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $member = $this->member();
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count());
         // Another stays signed up, so the request waits for an admin.
         $this->registrations->registered($event, $this->member());

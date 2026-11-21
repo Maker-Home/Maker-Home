@@ -52,7 +52,7 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
 
         $this->appeal($missed, $token)->assertStatus(201)->assertJsonPath('status', 'pending')->assertJsonMissingPath('block');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $token)->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401);
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401);
         $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->count());
 
         $link = (new SinglePurposeLink)->newQuery()->where('fingerprint', SinglePurposeLinkService::fingerprint($secret))->sole();
@@ -68,8 +68,8 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         [, $other] = $this->missedOne();
         $secret = $this->issued($missed);
 
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret.'x'])->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => str_repeat('A', strlen($secret))])->assertStatus(401);
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret.'x'])->assertStatus(401);
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => str_repeat('A', strlen($secret))])->assertStatus(401);
         $token = $this->exchanged($secret);
         $this->appeal($other, $token)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(404);
@@ -84,14 +84,14 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         $submitted = $this->classOf($missed)->attendance_submitted_at;
         $this->assertNotNull($submitted);
         $this->travelTo($submitted->addDays(NoShowSettings::DEFAULT_APPEAL_DAYS + 2));
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401);
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401);
 
         $this->settings->set(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::NoShowAppeal), 3_600);
         [, $fresh] = $this->missedOne();
         $short = $this->issued($fresh);
         $token = $this->exchanged($short);
         $this->travel(2)->hours();
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $short])->assertStatus(401);
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $short])->assertStatus(401);
         $this->appeal($fresh, $token)->assertStatus(401);
         $this->assertFalse($this->stored(NoShowAppeal::class)->whereIn('event_registration_id', [$missed->id, $fresh->id])->exists());
     }

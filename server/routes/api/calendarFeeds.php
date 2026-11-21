@@ -15,6 +15,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\CalendarFeeds\MakeCalendarFeedAddress;
 use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Http\Controllers\Api\CalendarFeeds\ReadPersonCalendarFeed;
@@ -23,6 +24,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/calendarFeed', [ReadCalendarFeed::class, '__invoke'])->middleware([
@@ -45,4 +47,5 @@ Route::post('/people/{personId}/calendarFeedAddresses', [MakeCalendarFeedAddress
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

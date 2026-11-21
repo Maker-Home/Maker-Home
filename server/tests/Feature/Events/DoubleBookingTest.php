@@ -26,13 +26,13 @@ final class DoubleBookingTest extends EventsTestCase
         $title = 'Double booked '.$this->unknownId()->value;
         $body = ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22))]]];
 
-        $this->callOperation('POST', '/api/v1/events', $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->callOperation('POST', '/api/v1/events', [...$body, 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', [...$body, 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('title', $title)->assertJsonPath('place.area.id', $area->id);
 
         $this->assertSame(1, DB::table('events')->where('title', $title)->count());
-        $this->callOperation('POST', '/api/v1/events', [...$body, 'title' => 'Third', 'meetings' => [['startsAt' => self::iso($this->at(3, 21)), 'endsAt' => self::iso($this->at(3, 23))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', [...$body, 'title' => 'Third', 'meetings' => [['startsAt' => self::iso($this->at(3, 21)), 'endsAt' => self::iso($this->at(3, 23))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.meetings', fn (string $words): bool => str_contains($words, $title));
     }
 
@@ -47,8 +47,8 @@ final class DoubleBookingTest extends EventsTestCase
         $body = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['type' => 'area', 'areaId' => $area->id]];
         $path = '/api/v1/events/'.$event->public_id.'/meetings';
 
-        $this->callOperation('PUT', $path, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->callOperation('PUT', $path, [...$body, 'allowDoubleBooking' => true], $as)
+        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
+        $this->callOperationFromRead('PUT', $path, [...$body, 'allowDoubleBooking' => true], $as)
             ->assertStatus(200)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(7, 11)));
 
         $this->assertSame(self::iso($this->at(7, 11)), self::iso($this->stored(EventMeeting::class)->whereKey($meeting->id)->sole()->starts_at));
@@ -64,9 +64,9 @@ final class DoubleBookingTest extends EventsTestCase
         $path = '/api/v1/events/'.$night->public_id.'/repeats';
         $body = ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 4];
 
-        $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $path, $body, [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->callOperation('POST', $path, [...$body, 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $path, [...$body, 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonCount(4, 'items');
 
         $this->assertSame(4, DB::table('events')->where('first_of_run_event_id', $night->id)->count());
@@ -78,7 +78,7 @@ final class DoubleBookingTest extends EventsTestCase
         $area = $this->ground->area();
         $category = $this->ground->category();
 
-        $this->callOperation('POST', '/api/v1/events', ['title' => 'Alone', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(4, 19)), 'endsAt' => self::iso($this->at(4, 21))]], 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Alone', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(4, 19)), 'endsAt' => self::iso($this->at(4, 21))]], 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(4, 19)));
     }
 }

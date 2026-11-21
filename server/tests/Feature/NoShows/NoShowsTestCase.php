@@ -71,7 +71,7 @@ abstract class NoShowsTestCase extends AttendanceTestCase
     {
         $meetings = $this->meetings($class);
         $this->travelTo($meetings[count($meetings) - 1]->starts_at);
-        $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
         $this->workNoShows();
     }
 

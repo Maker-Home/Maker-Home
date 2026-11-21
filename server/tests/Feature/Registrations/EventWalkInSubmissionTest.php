@@ -28,7 +28,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
     {
         [$event, $teacher] = $this->startedClass();
         $opened = $this->answered($this->buyWith($event, $this->code($event, $teacher)), 201, 'a visitor with the code');
-        $begun = $this->answered($this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]), 201, 'the checkout begun');
+        $begun = $this->answered($this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]), 201, 'the checkout begun');
         $charges = $this->stored(Charge::class)->count();
 
         $this->answered($this->submit($event, $teacher), 200, 'a person is paying');
@@ -57,7 +57,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
         [, $admin] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
         $this->assertSame([$absent->public_id => 'noShow', $walkIn->public_id => null], $this->attendance($event, $admin), 'On no roster while attendance was taken: no no-show.');
 
-        $this->answered($this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $walkIn->public_id, 'meetingId' => $meeting->public_id], $admin), 201, 'an admin who manages events checks them in');
+        $this->answered($this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $walkIn->public_id, 'meetingId' => $meeting->public_id], $admin), 201, 'an admin who manages events checks them in');
         $this->assertSame('attended', $this->attendance($event, $admin)[$walkIn->public_id]);
         $this->travelBack();
     }
@@ -115,7 +115,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
      */
     private function submit(Event $event, Person $teacher): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
     }
 
     /**

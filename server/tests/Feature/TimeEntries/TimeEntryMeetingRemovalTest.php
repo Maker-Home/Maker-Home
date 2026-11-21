@@ -92,7 +92,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [
             ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addDay()), 'endsAt' => self::iso($first->ends_at->addDay())],
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
         ]], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', true);
@@ -106,14 +106,14 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         $this->registered($event);
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        $id = (string) $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [
             ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addDay()), 'endsAt' => self::iso($first->ends_at->addDay())],
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
         ]], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', false)->json('id');
         $this->assertSame(1, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count(), 'A request waiting changes nothing.');
         [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
 
-        $this->callOperation('POST', '/api/v1/eventChangeRequests/'.$id.'/approval', [], $admin)->assertStatus(200)->assertJsonPath('state', 'approved');
+        $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$id.'/approval', [], $admin)->assertStatus(200)->assertJsonPath('state', 'approved');
 
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count());
         $this->travelBack();
@@ -123,7 +123,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
     {
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        $asked = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => [
+        $asked = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => [
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
         ]], $asTeacher)->assertStatus(201);
 
@@ -183,6 +183,6 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
     {
         [, $admin] = $this->signedIn([Permission::EventsEventManage]);
 
-        return $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $this->stored(Area::class)->whereKey($event->area_id)->sole()->public_id], 'reason' => 'The schedule changed.'], $admin);
+        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $this->stored(Area::class)->whereKey($event->area_id)->sole()->public_id], 'reason' => 'The schedule changed.'], $admin);
     }
 }

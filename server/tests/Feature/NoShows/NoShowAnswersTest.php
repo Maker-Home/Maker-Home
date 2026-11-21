@@ -45,7 +45,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->callOperation('GET', $path, headers: $other)->assertStatus(200)
             ->assertJsonPath('noShow', ['acknowledgedAt' => null, 'excusedAt' => null])->assertJsonMissingPath('noShowExcuse');
         [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView], person: $this->member(null));
-        $read = $this->callOperation('PUT', $path.'/noShowExcuse', ['reason' => 'Was in hospital that day.'], $deciding)->assertStatus(200);
+        $read = $this->callOperationFromRead('PUT', $path.'/noShowExcuse', ['reason' => 'Was in hospital that day.'], $deciding)->assertStatus(200);
 
         $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name]])->assertJsonPath('noShow.counts', false);
         $this->assertIsString($read->json('noShow.excusedAt'));
@@ -107,13 +107,13 @@ final class NoShowAnswersTest extends NoShowsTestCase
         [, $own] = $this->signedIn(person: $person);
         $path = '/api/v1/eventRegistrations/'.$missed->public_id.'/noShowAcknowledgment';
 
-        $this->callOperation('PUT', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(404);
-        $this->callOperation('PUT', $path, ['acknowledged' => true], $own)->assertStatus(400);
-        $first = $this->callOperation('PUT', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->callOperationFromRead('PUT', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(404);
+        $this->callOperationFromRead('PUT', $path, ['acknowledged' => true], $own)->assertStatus(400);
+        $first = $this->callOperationFromRead('PUT', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $acknowledgedAt = $first->json('noShow.acknowledgedAt');
         $this->assertIsString($acknowledgedAt);
         $this->travel(5)->minutes();
-        $this->callOperation('PUT', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShow.acknowledgedAt', $acknowledgedAt);
+        $this->callOperationFromRead('PUT', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShow.acknowledgedAt', $acknowledgedAt);
         $this->assertSame($person->id, $this->stored(Registration::class)->whereKey($missed->id)->sole()->no_show_acknowledged_by_person_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShowWarning', null);
 
@@ -123,7 +123,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->signWaiver($child, $guardian);
         $childMissed = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
         $this->submit($class);
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$childMissed->public_id.'/noShowAcknowledgment', headers: $this->signedIn(person: $guardian)[1])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$childMissed->public_id.'/noShowAcknowledgment', headers: $this->signedIn(person: $guardian)[1])->assertStatus(200);
         $this->assertSame($guardian->id, $this->stored(Registration::class)->whereKey($childMissed->id)->sole()->no_show_acknowledged_by_person_id);
     }
 
@@ -137,7 +137,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->submit($first);
         $this->submit($second);
 
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$again->public_id.'/noShowAcknowledgment', headers: $this->signedIn(person: $person)[1])->assertStatus(422)
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$again->public_id.'/noShowAcknowledgment', headers: $this->signedIn(person: $person)[1])->assertStatus(422)
             ->assertJsonPath('error.code', 'notANoShow')->assertJsonPath('error.message', 'You can\'t acknowledge this class. Only a first missed class is acknowledged.');
         $this->assertNull($this->stored(Registration::class)->whereKey($again->id)->sole()->no_show_acknowledged_at);
     }

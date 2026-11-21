@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -35,14 +33,12 @@ final readonly class LeaveEventWaitlist
      * @param  WaitlistAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who leaves it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the place keeps the key yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller lists who is registered.
      */
     public function __construct(
         private Waitlists $waitlists,
         private WaitlistAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -66,6 +62,6 @@ final readonly class LeaveEventWaitlist
         }
         $left = $this->waitlists->leave($eventWaitlistEntryId, $by);
 
-        return $this->answers->of([$left], true, $this->permissions->holdsForEveryRecord($caller, Permission::EventsRegistrationViewAll) === true)[0];
+        return $this->answers->read($left, $caller);
     }
 }

@@ -43,14 +43,14 @@ final class RosterTypesTest extends CoursesTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
 
-        $plain = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Plain course'], $this->making($as))->assertStatus(201);
+        $plain = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Plain course'], $this->making($as))->assertStatus(201);
         $plain->assertJsonPath('rosterType', 'standard')->assertJsonPath('rosterTypeDeclared', true);
-        $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Tour', 'rosterType' => 'onboarding'], $this->making($as))->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Tour', 'rosterType' => 'onboarding'], $this->making($as))->assertStatus(201);
         $made->assertJsonPath('rosterType', 'onboarding')->assertJsonPath('rosterTypeDeclared', true);
         $id = (string) $made->json('id');
         $this->assertSame('onboarding', $this->stored(Course::class)->where('public_id', $id)->sole()->roster_type);
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$id, ['rosterType' => 'standard'], $as)->assertStatus(200)->assertJsonPath('rosterType', 'standard');
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$id, ['rosterType' => 'standard'], $as)->assertStatus(200)->assertJsonPath('rosterType', 'standard');
 
         $this->assertSame('standard', $this->stored(Course::class)->where('public_id', $id)->sole()->roster_type);
         $this->callOperation('GET', '/api/v1/courses/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('rosterType', 'standard');
@@ -63,11 +63,11 @@ final class RosterTypesTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $before = DB::table('courses')->count();
 
-        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Refused', 'rosterType' => 'nothingDeclared'], $this->making($as))->assertStatus(422)
+        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Refused', 'rosterType' => 'nothingDeclared'], $this->making($as))->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.rosterType', 'It is not a roster type of this system.');
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterType' => 'nothingDeclared'], $as)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterType' => 'nothingDeclared'], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.rosterType', 'It is not a roster type of this system.');
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterType' => 'not a key'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['rosterType']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['rosterType' => 'not a key'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['rosterType']]]);
 
         $this->assertSame($before, DB::table('courses')->count());
         $this->assertSame('standard', $this->stored(Course::class)->whereKey($course->id)->sole()->roster_type);
@@ -83,7 +83,7 @@ final class RosterTypesTest extends CoursesTestCase
 
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('rosterType', 'goneAway')->assertJsonPath('rosterTypeDeclared', false);
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Renamed'], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Renamed'], $as)->assertStatus(200)
             ->assertJsonPath('rosterType', 'goneAway')->assertJsonPath('rosterTypeDeclared', false);
 
         $this->assertSame('goneAway', $this->stored(Course::class)->whereKey($course->id)->sole()->roster_type);
@@ -99,9 +99,9 @@ final class RosterTypesTest extends CoursesTestCase
             });
             $this->app->instance(RosterTypeColumn::class, new RosterTypeColumn($this->app->make(ConnectionResolverInterface::class)));
 
-            $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Made while pending', 'rosterType' => 'onboarding'], $this->making($as))->assertStatus(201);
+            $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Made while pending', 'rosterType' => 'onboarding'], $this->making($as))->assertStatus(201);
             $made->assertJsonPath('rosterType', 'standard')->assertJsonPath('rosterTypeDeclared', true);
-            $this->callOperation('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending', 'rosterType' => 'onboarding'], $as)->assertStatus(200)
+            $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending', 'rosterType' => 'onboarding'], $as)->assertStatus(200)
                 ->assertJsonPath('name', 'Changed while pending')->assertJsonPath('rosterType', 'standard');
         } finally {
             DB::rollBack();

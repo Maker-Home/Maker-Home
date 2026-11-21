@@ -42,11 +42,11 @@ final class EventsJoinedTest extends EventsTestCase
     {
         $as = $this->eventsAdmin();
         $currency = $this->money(0)->currency;
-        $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area one'], $this->making($as))->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/areas', ['name' => 'Area one'], $this->making($as))->assertStatus(403);
         $building = $this->areaFixture->area('Building', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'FL', '33600', 'US'));
         $area = $this->areaFixture->area('Area one', $building);
-        $category = $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201);
-        $course = $this->callOperation('POST', '/api/v1/courses', [
+        $category = $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201);
+        $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Make and take class',
             'memberPrice' => ['amount' => 2000, 'currency' => $currency],
             'nonmemberPrice' => ['amount' => 3500, 'currency' => $currency],
@@ -58,17 +58,17 @@ final class EventsJoinedTest extends EventsTestCase
         $areaId = $area->id;
         $categoryId = (string) $category->json('id');
 
-        $made = $this->callOperation('POST', '/api/v1/events', [
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->json('id'),
             'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(3))]],
         ], $this->making($as))->assertStatus(201);
         $eventId = (string) $made->json('id');
-        $this->callOperation('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(422)->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);
+        $this->callOperationFromRead('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(422)->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);
         $teacher = $this->people->person();
         $this->onCourseList($this->stored(Event::class)->where('public_id', $eventId)->firstOrFail(), [$teacher]);
-        $this->callOperation('PUT', "/api/v1/events/{$eventId}/instructors", ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
-        $this->callOperation('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+        $this->callOperationFromRead('PUT', "/api/v1/events/{$eventId}/instructors", ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
 
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$this->span($categoryId))->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $eventId));
         $this->assertCount(1, $listed);
@@ -84,7 +84,7 @@ final class EventsJoinedTest extends EventsTestCase
             $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
         }
 
-        $this->callOperation('POST', '/api/v1/events', [
+        $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'Another class',
             'categoryIds' => [$categoryId],
             'place' => ['type' => 'area', 'areaId' => $areaId],
@@ -92,7 +92,7 @@ final class EventsJoinedTest extends EventsTestCase
         ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
         $this->areaFixture->retire($area);
-        $this->callOperation('POST', '/api/v1/events', [
+        $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'In a retired area',
             'categoryIds' => [$categoryId],
             'place' => ['type' => 'area', 'areaId' => $areaId],
@@ -103,7 +103,7 @@ final class EventsJoinedTest extends EventsTestCase
     public function test_an_event_for_members_is_shown_to_a_member_alone_and_an_open_night_repeated_weekly_is_on_the_calendar_each_week(): void
     {
         $as = $this->eventsAdmin();
-        $categoryId = (string) $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
+        $categoryId = (string) $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
         $social = $this->published($as, [
             'title' => 'Members social',
             'categoryIds' => [$categoryId],
@@ -124,7 +124,7 @@ final class EventsJoinedTest extends EventsTestCase
             'place' => ['type' => 'elsewhere', 'words' => 'The front hall'],
             'meetings' => [['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21))]],
         ]);
-        $repeats = (array) $this->callOperation('POST', "/api/v1/events/{$night}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 3], $this->making($as))->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', "/api/v1/events/{$night}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 3], $this->making($as))->assertStatus(201)->json('items');
         $nights = [$night, ...array_map(static fn (array $repeat): string => (string) $repeat['id'], $repeats)];
 
         $visitor = $this->listed($this->span($categoryId));
@@ -143,8 +143,8 @@ final class EventsJoinedTest extends EventsTestCase
     {
         $as = $this->eventsAdmin();
         $areaId = $this->areaFixture->area('Area two')->id;
-        $categoryId = (string) $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
-        $private = (string) $this->callOperation('POST', '/api/v1/events', [
+        $categoryId = (string) $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
+        $private = (string) $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'Private booking',
             'categoryIds' => [$categoryId],
             'private' => true,
@@ -153,7 +153,7 @@ final class EventsJoinedTest extends EventsTestCase
             'meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21))]],
         ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('id');
 
-        $this->callOperation('POST', '/api/v1/events', [
+        $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'A class at that time',
             'categoryIds' => [$categoryId],
             'place' => ['type' => 'area', 'areaId' => $areaId],
@@ -203,8 +203,8 @@ final class EventsJoinedTest extends EventsTestCase
      */
     private function published(array $as, array $body): string
     {
-        $id = (string) $this->callOperation('POST', '/api/v1/events', $body, $this->making($as))->assertStatus(201)->json('id');
-        $this->callOperation('POST', "/api/v1/events/{$id}/publication", null, $as)->assertStatus(200);
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/events', $body, $this->making($as))->assertStatus(201)->json('id');
+        $this->callOperationFromRead('POST', "/api/v1/events/{$id}/publication", null, $as)->assertStatus(200);
 
         return $id;
     }

@@ -353,7 +353,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->assertSame(0, $this->app->make(LedgerReader::class)->figures([$this->app->make(LedgerReader::class)->linesOf($dues)[0]->id])[$this->app->make(LedgerReader::class)->linesOf($dues)[0]->id]->owed());
         $this->assertSame(self::PRICE - 1000, $this->inCredit($person));
         [, $treasurer] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyAccountView, Permission::MembersPersonView]);
-        $ordered = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/creditPayoutOrders', ['amount' => ['amount' => self::PRICE - 1000, 'currency' => self::CURRENCY], 'method' => 'cash', 'note' => 'Handed over at the desk.'], [...$treasurer, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201);
+        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/creditPayoutOrders', ['amount' => ['amount' => self::PRICE - 1000, 'currency' => self::CURRENCY], 'method' => 'cash', 'note' => 'Handed over at the desk.'], [...$treasurer, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201);
         $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$ordered->json('id').'/confirmations', null, $treasurer)->assertStatus(201);
 
         $this->assertSame(0, $this->inCredit($person));
@@ -448,7 +448,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
      */
     private function cancel(Registration $registration, array $as, array $headers = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$as, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$as, ...$headers]);
     }
 
     /**
@@ -496,7 +496,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     private function owingRegistration(Event $event, Person $person): Registration
     {
         [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 
         return $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();

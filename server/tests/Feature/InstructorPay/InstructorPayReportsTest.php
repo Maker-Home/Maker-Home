@@ -242,11 +242,11 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $key = $this->key([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyInstructorPayView, Permission::MembersPersonView, Permission::MoneyAccountView]);
 
         foreach (self::KEYS as $report) {
-            $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->runBody($report), $key)->assertStatus(202);
+            $this->callOperationFromRead('POST', '/api/v1/reports/'.$report.'/runs', $this->runBody($report), $key)->assertStatus(202);
         }
-        $owed = $this->callOperation('POST', '/api/v1/reports/instructorPayOwed/runs', $this->runBody('instructorPayOwed'), $key)->assertStatus(202);
+        $owed = $this->callOperationFromRead('POST', '/api/v1/reports/instructorPayOwed/runs', $this->runBody('instructorPayOwed'), $key)->assertStatus(202);
         $this->assertContains($other->public_id, array_column((array) $owed->json('result.rows'), 'personId'));
-        $paid = $this->callOperation('POST', '/api/v1/reports/instructorPaidInYear/runs', $this->runBody('instructorPaidInYear'), $key)->assertStatus(202);
+        $paid = $this->callOperationFromRead('POST', '/api/v1/reports/instructorPaidInYear/runs', $this->runBody('instructorPaidInYear'), $key)->assertStatus(202);
         $this->assertContains($teacher->public_id, array_column((array) $paid->json('result.rows'), 'personId'));
     }
 
@@ -264,7 +264,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         [, $own] = $this->signedIn([Permission::ReportsReportRun], person: $teacher);
 
         foreach (['instructorActivity' => 'earned', 'instructorPaidInYear' => 'totalPaid'] as $report => $column) {
-            $given = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->runBody($report), $own)->assertStatus(202);
+            $given = $this->callOperationFromRead('POST', '/api/v1/reports/'.$report.'/runs', $this->runBody($report), $own)->assertStatus(202);
             $this->assertSame([$teacher->public_id], array_values(array_unique(array_column((array) $given->json('result.rows'), 'personId'))), $report);
             $this->assertStringNotContainsString($other->display_name, (string) $given->getContent(), $report);
             $this->assertSame([], array_values(array_filter((array) $given->json('result.totals'), static fn (array $total): bool => $total['column'] === $column)), 'A total over rows not given is held back: '.$report);
@@ -285,9 +285,9 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         foreach (['classPay', 'instructorPayToCheck'] as $report) {
             $this->assertNotContains($report, $listed, 'Left out, as a report whose permission the caller lacks is.');
             $this->callOperation('GET', '/api/v1/reports/'.$report, null, $own)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
-            $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Mine'], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Mine'], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
-            $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'weekly', 'roleId' => $scheduleRole], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperationFromRead('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'weekly', 'roleId' => $scheduleRole], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
         }
 
@@ -295,12 +295,12 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $grants = $this->app->make(RoleGrantService::class);
         $before = $this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->pluck('id')->all();
         $this->give($treasurer, [Permission::MoneyInstructorPayView]);
-        $runId = (string) $this->callOperation('POST', '/api/v1/reports/classPay/runs', $this->runBody('classPay'), $as)->assertStatus(202)->json('id');
+        $runId = (string) $this->callOperationFromRead('POST', '/api/v1/reports/classPay/runs', $this->runBody('classPay'), $as)->assertStatus(202)->json('id');
         foreach ($this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->whereNotIn('id', $before)->get()->all() as $grant) {
             $this->assertTrue($grants->end($grant, ActedBy::system()));
         }
         $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+        $this->callOperationFromRead('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
     }
 
     #[Group('slow')]
@@ -314,16 +314,16 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
 
         $without = $this->key([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MembersPersonView]);
         foreach (self::KEYS as $key) {
-            $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $without)
+            $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $without)
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
         }
 
         [, $own] = $this->signedIn([Permission::ReportsReportRun], person: $teacher);
-        $given = $this->callOperation('POST', '/api/v1/reports/instructorPayOwed/runs', $this->runBody('instructorPayOwed'), $own)->assertStatus(202);
+        $given = $this->callOperationFromRead('POST', '/api/v1/reports/instructorPayOwed/runs', $this->runBody('instructorPayOwed'), $own)->assertStatus(202);
         $this->assertSame([$teacher->public_id], array_values(array_unique(array_column((array) $given->json('result.rows'), 'personId'))), 'Only their own rows.');
         $this->assertStringNotContainsString($other->display_name, (string) $given->getContent());
         foreach (['classPay', 'instructorPayToCheck'] as $key) {
-            $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $own)
+            $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $own)
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
         }
     }
@@ -341,7 +341,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
 
         foreach (self::KEYS as $key) {
             $this->assertInstanceOf(ReportDefinition::class, $definitions->find($key), $key);
-            $run = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $reader)->assertStatus(202);
+            $run = $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $reader)->assertStatus(202);
             $this->assertAnswersAsDeclared($run);
             $this->assertStringContainsString('no-store', (string) $run->headers->get('Cache-Control'), $key);
         }
@@ -438,7 +438,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
     private function key(array $permissions): array
     {
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, ...$permissions]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

@@ -76,7 +76,7 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->assertSame(NoShowNotices::FIRST_WORDS, $sent[0]['target']->parameters['next']);
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
 
-        $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
         $this->assertSame(0, $this->workNoShows(), 'A repeat submission pushes nothing.');
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
     }
@@ -142,7 +142,7 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->assertSame([[$missed->id, 'withdrawn']], $this->blocksOf($person));
         $this->assertNotNull($this->stored(RegistrationBlock::class)->where('person_id', $person->id)->sole()->decided_at);
 
-        $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$checkIn, headers: $admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventCheckIns/'.$checkIn, headers: $admin)->assertStatus(204);
         $this->workNoShows();
         $this->assertFalse($this->stored(EventCheckIn::class)->where('event_registration_id', $missed->id)->exists());
         $this->assertSame([[$missed->id, 'withdrawn'], [$missed->id, 'pending']], $this->blocksOf($person), 'A no-show again calls for a block again.');

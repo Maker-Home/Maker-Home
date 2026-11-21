@@ -161,7 +161,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      */
     protected function point(Event $event, string $hardwareId, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/checkInTablets/'.$hardwareId, null, $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/checkInTablets/'.$hardwareId, null, $as);
     }
 
     /**
@@ -174,7 +174,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      */
     protected function release(Event $event, string $hardwareId, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/events/'.$event->public_id.'/checkInTablets/'.$hardwareId, null, $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/events/'.$event->public_id.'/checkInTablets/'.$hardwareId, null, $as);
     }
 
     /**

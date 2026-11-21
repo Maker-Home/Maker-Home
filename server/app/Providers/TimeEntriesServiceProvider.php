@@ -7,12 +7,15 @@ namespace App\Providers;
 use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\ClassTimes;
 use App\Contracts\EventGround\MeetingRemoval;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
+use App\Services\TimeEntries\TimeEntryRecordAnswer;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Services\TimeEntries\TimeEntrySeconds;
+use App\Support\Api\PathRecords;
 use App\Support\EventGround\ClassEndings;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
@@ -47,5 +50,6 @@ final class TimeEntriesServiceProvider extends ServiceProvider
     {
         $this->app->make(ClassEndings::class)->register(fn (): ClassEnding => $this->app->make(TimeEntryClassEnding::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TimeEntryReferenceHolder::class));
+        $this->app->make(PathRecords::class)->registerAnswer(TimeEntryRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TimeEntryRecordAnswer::class));
     }
 }

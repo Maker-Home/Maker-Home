@@ -94,7 +94,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $meeting = $this->meetings($event)[0];
         [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView]);
 
-        $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correction', [
+        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correction', [
             'startedAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
             'stoppedAt' => $meeting->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
             'reason' => 'Ended early.',
@@ -121,7 +121,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 2000], $this->totalsOf($event));
 
         $this->workEarnings();
-        $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$removed, headers: $this->eventsAdmin())->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventCheckIns/'.$removed, headers: $this->eventsAdmin())->assertStatus(204);
         $this->assertSame(1, $this->earningJobs(), 'A check-in removed is found by the registration it was made for.');
         $this->workEarnings();
 

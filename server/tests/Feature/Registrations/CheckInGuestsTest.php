@@ -51,7 +51,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $as = $this->taker();
 
         $this->checkIn($event, $tapped, $meeting, $as)->assertStatus(201)->assertJsonPath('guestCount', 2)->assertJsonPath('guestsPresent', 2);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $pass, 'meetingId' => $meeting->public_id], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $pass, 'meetingId' => $meeting->public_id], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('credentialType', 'classPass')->assertJsonPath('guestCount', 3)->assertJsonPath('guestsPresent', 3);
     }
 
@@ -64,15 +64,15 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $as = $this->taker();
         $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->json('id');
 
-        $this->callOperation('PATCH', $path, ['guestsPresent' => 0], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 0);
-        $this->callOperation('PATCH', $path, ['guestsPresent' => -1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
-        $this->callOperation('PATCH', $path, ['guestsPresent' => 4], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 0], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 0);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => -1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 4], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
         foreach (['true', '"2"', '1.0'] as $wrong) {
             $this->callOperationWithBody('PATCH', $path, '{"guestsPresent": '.$wrong.'}', 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
         }
-        $this->callOperation('PATCH', $path, ['guestsPresent' => 3], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 3);
-        $this->callOperation('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1);
-        $this->callOperation('PATCH', $path, ['late' => true], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1)->assertJsonPath('late', true);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 3], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 3);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1);
+        $this->callOperationFromRead('PATCH', $path, ['late' => true], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1)->assertJsonPath('late', true);
     }
 
     public function test_after_attendance_is_submitted_the_guests_present_are_changed_no_more(): void
@@ -85,9 +85,9 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->json('id');
         $this->travelTo($meeting->ends_at->modify('+1 minute'));
         $as = $this->taker();
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
 
-        $this->callOperation('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $as)->assertStatus(200)->assertJsonPath('items.0.guestsPresent', 2);
     }
 
@@ -121,7 +121,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $this->travelTo($one->starts_at);
         $as = $this->taker();
         $this->checkIn($event, $first, $one, $as)->assertStatus(201);
-        $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$this->checkIn($event, $second, $one, $as)->assertStatus(201)->json('id'), ['guestsPresent' => 1], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/eventCheckIns/'.$this->checkIn($event, $second, $one, $as)->assertStatus(201)->json('id'), ['guestsPresent' => 1], $as)->assertStatus(200);
         $this->travelTo($two->starts_at);
         $as = $this->taker();
         $this->checkIn($event, $second, $two, $as)->assertStatus(201);
@@ -164,7 +164,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
             $this->app->forgetInstance(EventAnswers::class);
 
             $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('guestsPresent', 2)->json('id');
-            $this->callOperation('PATCH', $path, ['guestsPresent' => 1, 'late' => true], $as)->assertStatus(200)->assertJsonPath('late', true)->assertJsonPath('guestsPresent', 2);
+            $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1, 'late' => true], $as)->assertStatus(200)->assertJsonPath('late', true)->assertJsonPath('guestsPresent', 2);
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)
                 ->assertJsonPath('registeredGuestCount', 2)->assertJsonPath('meetings.0.guestsCheckedInCount', 2);
         } finally {

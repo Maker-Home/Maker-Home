@@ -35,13 +35,13 @@ use Illuminate\Support\Facades\DB;
  * the button that proves the address answers what came of it. Where nobody is on file it gives a first
  * sign-in address (`created`); where one record is (`linked`), the registrations are that record's and
  * nothing typed is written into it; where the buyer's address is no longer the purchase's, nothing is
- * marked (`notLinked`). A second press answers the first and does nothing. The link that manages a
- * registration names nobody before the press, and reads and cancels its registration after a link and
- * after an admin's merge.
+ * marked (`notLinked`). The press takes no tag, and a second press answers the first and does nothing. The
+ * link that manages a registration names nobody before the press, and reads and cancels its registration
+ * after a link and after an admin's merge.
  */
 final class RegistrationAddressTest extends EventPurchasesTestCase
 {
-    public function test_where_nobody_is_on_file_the_press_gives_a_first_sign_in_address_and_a_second_press_answers_the_same(): void
+    public function test_where_nobody_is_on_file_the_press_with_no_tag_gives_a_first_sign_in_address_and_a_second_press_answers_the_same(): void
     {
         $event = $this->openClass();
         [$purchase, $text, $body] = $this->paidBy($event, $this->nonmember());
@@ -54,6 +54,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertNull($registration->address_confirmed_at);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $token)->assertStatus(403);
 
+        // The link's token draws no version of the registration, so the press is asked no tag.
         $first = $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('account', 'created');
         $this->assertSame(['confirmedAt', 'account'], array_keys((array) $first->json()), 'It names nobody.');
@@ -88,7 +89,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $secret = (string) $known->json('secret');
         $version = (int) $known->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
         }
         $this->pay($id, $secret);
         $purchase = $this->purchase($id);
@@ -98,7 +99,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $manage = $this->exchanged($this->secretIn($text, RegistrationLinks::MANAGE_PATH));
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person', null);
 
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$own->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$own->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
             ->assertStatus(200)->assertJsonPath('account', 'linked');
 
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
@@ -120,7 +121,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertSame($body['dateOfBirth'], (string) $buyer->date_of_birth, 'What was typed stays on the record the purchase made.');
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $holder->public_id);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$own->public_id.'/cancellation', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$own->public_id.'/cancellation', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('givenBack.amount', 4000);
     }
 
@@ -138,7 +139,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         [$purchase, $text] = $this->paidBy($event, $this->nonmember(['email' => $address]));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
 
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
             ->assertStatus(200)->assertJsonPath('account', 'linked');
 
         $this->assertSame($brought->id, $this->stored(Registration::class)->whereKey($registration->id)->sole()->person_id, 'The seat is the brought record\'s.');
@@ -158,8 +159,8 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH));
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation';
 
-        $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
-        $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
+        $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
+        $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
 
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->address_confirmed_at, 'Nothing is marked.');
         $this->assertNull($this->app->make(SignInAddresses::class)->of($buyer), 'No sign-in address is given.');
@@ -173,7 +174,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         [$purchase, $text] = $this->paidBy($event, $this->nonmember(['email' => $address]));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $manage = $this->exchanged($this->secretIn($text, RegistrationLinks::MANAGE_PATH));
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
             ->assertStatus(200)->assertJsonPath('account', 'linked');
         $browser = $this->callers->signedIn($holder)['session'];
         $other = $this->people->withSignIn();
@@ -183,7 +184,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertInstanceOf(Person::class, $merged);
         $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored(SignInSession::class)->whereKey($browser->id)->sole()), 'The browser of the record merged away is ended.');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $other->public_id);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
     }
 
@@ -202,13 +203,13 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertStringNotContainsString($buyer->display_name, (string) $read->getContent(), 'The name typed is not shown before the press.');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $token)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $token)->assertStatus(403);
 
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('person.name', $buyer->display_name);
 
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('registration.mayCancel', false);
         $this->assertNull($this->stored(Registration::class)->whereKey($other->id)->sole()->canceled_at);
     }

@@ -32,13 +32,13 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $path = '/api/v1/courses/'.$course->public_id;
         [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
 
-        $this->callOperation('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
             ->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id])->assertJsonPath('documents.0.signing', false)
             ->assertJsonPath('documents.0.title', $this->current($two)->title);
-        $this->callOperation('PATCH', $path, ['documentIds' => [$three->public_id, $two->public_id]], $admin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$three->public_id, $two->public_id]], $admin)->assertStatus(200)
             ->assertJsonPath('documents.*.id', [$three->public_id, $two->public_id]);
         $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->assertJsonPath('documents.*.id', [$three->public_id, $two->public_id]);
-        $this->callOperation('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
 
         $this->assertSame(0, $this->rowsOf('course_documents', $two->id));
     }
@@ -75,11 +75,11 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
             $many[] = $this->procedure()->public_id;
         }
 
-        $this->callOperation('PATCH', $path, ['documentIds' => $many], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $kept->public_id]], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['documentIds' => [$this->unknownId()->value]], $admin)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => $many], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $kept->public_id]], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$this->unknownId()->value]], $admin)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.0']]]);
-        $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $retired->public_id]], $admin)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $retired->public_id]], $admin)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.1']]]);
 
         $this->callOperation('GET', $path, headers: $admin)->assertJsonPath('documents.*.id', [$kept->public_id]);
@@ -171,13 +171,13 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->carriedByCourse($course, [$handout]);
         $this->carriedBy($certification, [$procedure]);
 
-        $this->callOperation('DELETE', self::pathOf($handout), headers: $this->withTagOf(self::pathOf($handout), $admin))->assertStatus(409)
+        $this->callOperationFromRead('DELETE', self::pathOf($handout), headers: $this->withTagOf(self::pathOf($handout), $admin))->assertStatus(409)
             ->assertJsonPath('error.code', 'documentInUse')->assertJsonPath('error.message', "You can't delete it while {$course->name} carries it. Take it off there first.");
-        $this->callOperation('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(409)
+        $this->callOperationFromRead('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(409)
             ->assertJsonPath('error.message', "You can't delete it while {$certification->name} carries it. Take it off there first.");
 
         $this->carriedBy($certification, []);
-        $this->callOperation('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(200);
     }
 
     public function test_a_document_made_from_a_certification_is_added_last_once_for_a_repeat_and_twenty_at_most(): void
@@ -192,9 +192,9 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $path = '/api/v1/certifications/'.$certification->public_id.'/documents';
         $headers = [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value];
 
-        $first = $this->callOperation('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
-        $over = $this->callOperation('POST', $path, ['title' => 'One too many', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
+        $first = $this->callOperationFromRead('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
+        $again = $this->callOperationFromRead('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
+        $over = $this->callOperationFromRead('POST', $path, ['title' => 'One too many', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
 
         $this->assertSame($first->json('id'), $again->json('id'));
         $first->assertJsonPath('audience', null);
@@ -209,7 +209,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $certification = $this->certificationIn(null);
         $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationManage]);
 
-        $made = $this->callOperation('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'By a key', 'body' => ''], KeysAlone::headers($key))->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'By a key', 'body' => ''], KeysAlone::headers($key))->assertStatus(201);
 
         $document = $this->stored(Document::class)->where('public_id', $made->json('id'))->sole();
         $version = $this->current($document);
