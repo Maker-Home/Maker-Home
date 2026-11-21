@@ -25,6 +25,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * The lists of events (docs/design.md EVT-2, ADM-1, API-5): the calendar, and every event for the admins.
@@ -37,7 +38,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * marked, until it is over. An event for members is listed to a member, and to anyone else only where
  * the list is filtered on nothing but what its short form gives, the span of days and whether it is still
  * to come (API-5, R402): a filter by category, course, type, free or how a person comes, or of the
- * caller's own, leaves it out for them. A draft and a private event are on no calendar. The admins' list
+ * caller's own, leaves it out for them. A draft and a private event are on no calendar. Asked for states,
+ * the list keeps the events in them, and lists drafts and private events to a caller who reads every event
+ * alone. Without a span, an event is placed by its first meeting, those with none last. The admins' list
  * holds every event, private ones included, by its first meeting, those with none last.
  */
 final readonly class EventLists
@@ -69,9 +72,10 @@ final readonly class EventLists
     ) {}
 
     /**
-     * One page of the calendar.
+     * One page of the list of events: without a state, the calendar; with states, the events in one of
+     * them, drafts and private events for a caller who reads every event alone.
      *
-     * @param  CalendarFilter  $filter  The span and the filters.
+     * @param  CalendarFilter  $filter  The span, the states and the filters.
      * @param  bool  $members  Whether the caller is a member, who sees the events for members whole; anyone
      *                         else is given them in the short form, and only where the filter asks
      *                         nothing that form leaves out.
@@ -79,31 +83,44 @@ final readonly class EventLists
      * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the events they hold a
      *                              registration for, as the registrations part answers them; none for a
      *                              caller nobody signed in.
+     * @param  bool  $everyEvent  Whether the caller reads every event: they are listed drafts and private
+     *                            events where a state asks for them, and every event whole.
      * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function calendar(CalendarFilter $filter, bool $members, PageRequest $request, array $ownKeys = []): ListPage|Refusal
+    public function calendar(CalendarFilter $filter, bool $members, PageRequest $request, array $ownKeys = [], bool $everyEvent = false): ListPage|Refusal
     {
         if ($filter->mine && $ownKeys === []) {
             return new ListPage([], null);
         }
-        $from = $this->days->startOf($filter->from)->format(self::MOMENT);
-        $until = $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
+        $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
+        $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
-        $audiences = $members || ! self::filtersUnseen($filter) ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
+        $audiences = $members || $everyEvent || ! self::filtersUnseen($filter) ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
+        // Only the meetings in the span are joined, so an event is placed by the first of them, and one with
+        // none is placed last where no span is asked and kept out where one is.
         $inner = $this->connections->connection()->table('events')
-            ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
-            ->whereNotNull('events.published_at')
-            ->where('events.private', false)
-            ->where('event_meetings.starts_at', '>=', $from)
-            ->where('event_meetings.starts_at', '<', $until)
+            ->leftJoin('event_meetings', static function (JoinClause $join) use ($from, $until): void {
+                $join->on('event_meetings.event_id', '=', 'events.id');
+                if ($from !== null) {
+                    $join->where('event_meetings.starts_at', '>=', $from);
+                }
+                if ($until !== null) {
+                    $join->where('event_meetings.starts_at', '<', $until);
+                }
+            })
             ->where(static function (QueryBuilder $forThem) use ($audiences): void {
                 self::forAudiences($forThem, $audiences);
-            })
-            ->where(static function (QueryBuilder $shown) use ($now): void {
-                $shown->whereNull('events.canceled_at')->orWhereExists(static function (QueryBuilder $later) use ($now): void {
-                    $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
-                });
             });
+        if ($from !== null || $until !== null) {
+            $inner->whereNotNull('event_meetings.event_id');
+        }
+        self::inStates($inner, $filter->states, $everyEvent, $now);
+        if ($filter->audience !== null) {
+            $audience = $filter->audience->value;
+            $inner->where(static function (QueryBuilder $forThem) use ($audience): void {
+                self::forAudiences($forThem, [$audience]);
+            });
+        }
         if ($filter->categoryId !== null) {
             $category = $this->categories->find($filter->categoryId);
             if ($category === null) {
@@ -117,6 +134,13 @@ final readonly class EventLists
                 return new ListPage([], null);
             }
             $inner->where('events.course_id', $course->key);
+        }
+        if ($filter->areaId !== null) {
+            $area = $this->areas->find($filter->areaId);
+            if ($area === null) {
+                return new ListPage([], null);
+            }
+            $inner->where('events.place_type', EventPlaceType::Area->value)->where('events.area_id', $area->key);
         }
         if ($filter->instructorId !== null) {
             $instructor = $this->people->find($filter->instructorId);
@@ -147,9 +171,58 @@ final readonly class EventLists
                 $later->from('event_meetings as unended_meetings')->whereColumn('unended_meetings.event_id', 'events.id')->where('unended_meetings.ends_at', '>', $now);
             });
         }
-        $inner->groupBy('events.id')->select(['events.id as event_id', $this->connections->connection()->raw('min(event_meetings.starts_at) as first_start')]);
 
-        return $this->paged($inner, $request);
+        return $this->paged($this->firstStarts($inner), $request);
+    }
+
+    /**
+     * Keep a query of events to the states asked for. None asked keeps the calendar's: the published events
+     * that are not private, a canceled one until it is over. Each state asked is read as the admins' list
+     * reads it, and a caller who does not read every event is kept to the published events that are not
+     * private among them, so a draft and a private event are never listed to them.
+     *
+     * @param  QueryBuilder  $events  The query; changed in place.
+     * @param  list<EventState>  $states  The states asked for; none for the calendar's.
+     * @param  bool  $everyEvent  Whether the caller reads every event.
+     * @param  string  $now  The moment of the read, as a query takes it.
+     */
+    private static function inStates(QueryBuilder $events, array $states, bool $everyEvent, string $now): void
+    {
+        if ($states === [] || ! $everyEvent) {
+            $events->whereNotNull('events.published_at')->where('events.private', false);
+        }
+        if ($states === []) {
+            $events->where(static function (QueryBuilder $shown) use ($now): void {
+                $shown->whereNull('events.canceled_at')->orWhereExists(static function (QueryBuilder $later) use ($now): void {
+                    $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
+                });
+            });
+
+            return;
+        }
+        $events->where(static function (QueryBuilder $anyOf) use ($states): void {
+            foreach ($states as $state) {
+                $anyOf->orWhere(static function (QueryBuilder $in) use ($state): void {
+                    self::inState($in, $state);
+                });
+            }
+        });
+    }
+
+    /**
+     * Keep a query of events to one state, as {@see Event::state()} works it out.
+     *
+     * @param  QueryBuilder  $events  The query, inside a group of its own; changed in place.
+     * @param  EventState  $state  The state.
+     */
+    private static function inState(QueryBuilder $events, EventState $state): void
+    {
+        match ($state) {
+            EventState::Draft => $events->whereNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false),
+            EventState::Published => $events->whereNotNull('events.published_at')->whereNull('events.canceled_at'),
+            EventState::Private => $events->where('events.private', true)->whereNull('events.canceled_at'),
+            EventState::Canceled => $events->whereNotNull('events.canceled_at'),
+        };
     }
 
     /**
@@ -213,13 +286,12 @@ final readonly class EventLists
     private function managedEvents(ManagedFilter $filter): ?QueryBuilder
     {
         $inner = $this->connections->connection()->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
-        match ($filter->state) {
-            null => null,
-            EventState::Draft => $inner->whereNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false),
-            EventState::Published => $inner->whereNotNull('events.published_at')->whereNull('events.canceled_at'),
-            EventState::Private => $inner->where('events.private', true)->whereNull('events.canceled_at'),
-            EventState::Canceled => $inner->whereNotNull('events.canceled_at'),
-        };
+        if ($filter->state !== null) {
+            $state = $filter->state;
+            $inner->where(static function (QueryBuilder $in) use ($state): void {
+                self::inState($in, $state);
+            });
+        }
         if ($filter->audience !== null) {
             $audience = $filter->audience->value;
             $inner->where(static function (QueryBuilder $forThem) use ($audience): void {
@@ -411,7 +483,7 @@ final readonly class EventLists
 
     /**
      * Whether a filter of the calendar asks about what the short form of an event for members leaves out:
-     * its category, course or type, whether it is free, how a person comes, whether the caller holds a
+     * its category, course, type or area, whether it is free, how a person comes, whether the caller holds a
      * registration for it, who teaches it, or whether it needs a teacher.
      *
      * @param  CalendarFilter  $filter  The span and the filters.
@@ -420,6 +492,6 @@ final readonly class EventLists
     {
         return $filter->categoryId !== null || $filter->courseId !== null || $filter->type !== null
             || $filter->registration !== null || $filter->free !== null || $filter->mine || $filter->instructorId !== null
-            || $filter->needsTeacher !== null;
+            || $filter->needsTeacher !== null || $filter->areaId !== null;
     }
 }

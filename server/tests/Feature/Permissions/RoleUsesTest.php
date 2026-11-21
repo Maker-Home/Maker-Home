@@ -13,6 +13,9 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\HoldingUses;
+use App\Support\Api\AnswerWriter;
+use App\Support\Api\SeenClasses;
+use App\Support\Contract\ShownWith;
 use App\Support\Permissions\HoldingRef;
 use App\Support\PublicIdGenerator;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -24,7 +27,8 @@ use Tests\Support\Audit\Things;
 
 /**
  * When a given role was last used (docs/design.md PRM-8): each yes the permission function gives because
- * of a role stamps that holding, at most once an hour, and the answers that carry `lastUsedAt` read it.
+ * of a role stamps that holding, at most once an hour, and the answers that carry `lastUsedAt` read it. A
+ * field shown with a permission stamps the role that gives it, unless it is declared no use.
  */
 final class RoleUsesTest extends PermissionsTestCase
 {
@@ -127,6 +131,59 @@ final class RoleUsesTest extends PermissionsTestCase
 
         $this->assertNotNull($this->lastUsed($members), 'The name of another person left in an answer by the role.');
         $this->assertNotNull($this->lastUsed($system));
+    }
+
+    public function test_a_field_shown_with_a_permission_stamps_its_role_and_one_declared_no_use_stamps_nothing(): void
+    {
+        $answers = $this->app->make(PermissionAnswer::class);
+        $counted = new readonly class('Counted')
+        {
+            /**
+             * @param  string  $note  Shown to a caller who lists people.
+             */
+            public function __construct(#[ShownWith(Permission::MembersPersonList)] public string $note) {}
+        };
+        $notCounted = new readonly class('Not counted')
+        {
+            /**
+             * @param  string  $note  Shown to a caller who lists people, whose use is stamped elsewhere.
+             */
+            public function __construct(#[ShownWith(Permission::MembersPersonList, countsAsUse: false)] public string $note) {}
+        };
+        $stamped = $this->person();
+        $stampedGrant = $this->give($stamped, $this->role(['members' => 'view']));
+        $unstamped = $this->person();
+        $unstampedGrant = $this->give($unstamped, $this->role(['members' => 'view']));
+
+        $this->assertSame(['note' => 'Counted'], (new AnswerWriter($answers))->fields($counted, $this->callerOf($stamped)));
+        $this->assertSame(['note' => 'Not counted'], (new AnswerWriter($answers))->fields($notCounted, $this->callerOf($unstamped)));
+
+        $this->assertNotNull($this->lastUsed($stampedGrant), 'A field only the permission shows is a use of the role that gives it.');
+        $this->assertNull($this->lastUsed($unstampedGrant), 'A field declared no use is given without stamping the role.');
+    }
+
+    public function test_a_permission_answered_without_a_stamp_still_stamps_where_a_later_field_counts_as_a_use(): void
+    {
+        $answers = $this->app->make(PermissionAnswer::class);
+        $both = new readonly class('Not counted', 'Counted')
+        {
+            /**
+             * @param  string  $first  Shown to a caller who lists people, whose use is stamped elsewhere.
+             * @param  string  $second  Shown to a caller who lists people, a use of the role.
+             */
+            public function __construct(
+                #[ShownWith(Permission::MembersPersonList, countsAsUse: false)] public string $first,
+                #[ShownWith(Permission::MembersPersonList)] public string $second,
+            ) {}
+        };
+        $holder = $this->person();
+        $grant = $this->give($holder, $this->role(['members' => 'view']));
+        $caller = $this->callerOf($holder);
+        $seen = $this->app->make(SeenClasses::class);
+
+        $this->assertSame(['first' => 'Not counted', 'second' => 'Counted'], (new AnswerWriter($answers, seen: $seen))->fields($both, $caller));
+
+        $this->assertNotNull($this->lastUsed($grant), 'The answer kept without a stamp does not serve the question that stamps.');
     }
 
     /**

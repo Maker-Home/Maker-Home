@@ -10922,15 +10922,19 @@ final readonly class ApiClient
     }
 
     /**
-     * Read the calendar.
+     * List events.
      *
      * `GET /api/v1/events`, public.
      *
-     * @param  string  $from  The span's first day, where the organization is.
-     * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
+     * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it. Left out for a span open after.
+     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
+     * @param  EventAudience|null  $audience  Only events for this audience.
      * @param  string|null  $categoryId  Only events that name this category.
      * @param  EventType|null  $type  Only events of this type.
      * @param  string|null  $courseId  Only classes of this course.
+     * @param  string|null  $areaId  Only events held in this area.
      * @param  string|null  $instructorId  Only events this person teaches.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
@@ -10942,11 +10946,24 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
-        $query['from'] = $from;
-        $query['until'] = $until;
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($datePreset !== null) {
+            $query['datePreset'] = $datePreset->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($audience !== null) {
+            $query['audience'] = $audience->value;
+        }
         if ($categoryId !== null) {
             $query['categoryId'] = $categoryId;
         }
@@ -10955,6 +10972,9 @@ final readonly class ApiClient
         }
         if ($courseId !== null) {
             $query['courseId'] = $courseId;
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;

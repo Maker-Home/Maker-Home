@@ -200,17 +200,14 @@ final readonly class CalendarFeed
                 $answer = $this->api->listEvents(
                     $span->fromDay(),
                     $span->untilDay(),
-                    $query->category,
-                    $query->shows(CalendarShow::Classes) ? EventType::ClassValue : null,
-                    null,
-                    null,
-                    $query->shows(CalendarShow::Free) ? true : null,
-                    $query->shows(CalendarShow::NoSignUp) ? EventRegistration::None : null,
-                    $query->view === CalendarView::List ? true : null,
-                    $query->shows(CalendarShow::Mine) ? true : null,
-                    null,
-                    $cursor,
-                    self::PAGE,
+                    categoryId: $query->category,
+                    type: $query->shows(CalendarShow::Classes) ? EventType::ClassValue : null,
+                    free: $query->shows(CalendarShow::Free) ? true : null,
+                    registration: $query->shows(CalendarShow::NoSignUp) ? EventRegistration::None : null,
+                    coming: $query->view === CalendarView::List ? true : null,
+                    mine: $query->shows(CalendarShow::Mine) ? true : null,
+                    cursor: $cursor,
+                    limit: self::PAGE,
                 );
             } catch (UnexpectedAnswer $failure) {
                 $this->log->warning('The calendar could not be read', ['reason' => $failure->getMessage()]);

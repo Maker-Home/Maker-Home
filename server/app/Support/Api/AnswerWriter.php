@@ -7,12 +7,14 @@ namespace App\Support\Api;
 use App\Contracts\BilledRecordAnswer;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\PersonRecordAnswer;
 use App\Contracts\PersonRecordSight;
 use App\Contracts\ReachedPersonAnswer;
 use App\Contracts\RowAnswer;
 use App\Contracts\TextAnswer;
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
@@ -383,7 +385,10 @@ final readonly class AnswerWriter
     /**
      * Whether a field is given to the caller by its permission: one with no {@see ShownWith} always is, and
      * one with it only where the caller holds one of its permissions for the record the resource names, or
-     * for every record where the resource names none.
+     * for every record where the resource names none, and a personal token its person narrowed was given
+     * that permission's area (API-18), as a person's fields are kept to the areas it was given. Asking for
+     * every record stamps the role that gives the permission as used, unless the field is declared not to
+     * count as a use ({@see ShownWith::$countsAsUse}), when the question that stamps nothing is asked (PRM-8).
      *
      * @param  object  $resource  The resource.
      * @param  \ReflectionProperty  $property  The field.
@@ -396,16 +401,42 @@ final readonly class AnswerWriter
             return true;
         }
         $record = $resource instanceof ShownForRecord ? $resource->shownFor() : null;
-        foreach ($shownWith[0]->newInstance()->permissions as $permission) {
-            $holds = ! $resource instanceof ShownForRecord
-                ? $this->permissions->holdsForEveryRecord($caller, $permission) === true
-                : $record !== null && ! $caller->isNobody() && $this->seen->holds($caller, $record, $permission, fn (): bool => $this->permissions->forRecord($caller, $permission, $record) === true);
-            if ($holds) {
+        $declared = $shownWith[0]->newInstance();
+        foreach ($declared->permissions as $permission) {
+            if (TokenChoice::isNarrowed($caller) && ! TokenChoice::givesAreaOf($caller, $permission)) {
+                continue;
+            }
+            if (! $resource instanceof ShownForRecord) {
+                $holds = $declared->countsAsUse
+                    ? $this->seen->holdsForEvery($caller, $permission, true, fn (): bool => $this->permissions->holdsForEveryRecord($caller, $permission) === true)
+                    : $this->seen->holdsForEvery($caller, $permission, false, fn (): bool => $this->holdsForEveryRecordUnstamped($caller, $permission));
+                if ($holds) {
+                    return true;
+                }
+
+                continue;
+            }
+            if ($record !== null && ! $caller->isNobody() && $this->seen->holds($caller, $record, $permission, fn (): bool => $this->permissions->forRecord($caller, $permission, $record) === true)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether the caller holds a permission for every record, asked without stamping a use where the
+     * permission function can be asked so; a stand-in for it in a test that offers no such question is asked
+     * as it is.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    private function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): bool
+    {
+        return $this->permissions instanceof RecordReach
+            ? $this->permissions->holdsForEveryRecordUnstamped($caller, $permission) === true
+            : $this->permissions->holdsForEveryRecord($caller, $permission) === true;
     }
 
     /**

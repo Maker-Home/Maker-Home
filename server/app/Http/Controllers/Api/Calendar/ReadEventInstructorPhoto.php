@@ -23,14 +23,15 @@ use Illuminate\Http\Request;
  * photo a class's page shows beside each instructor's name, so a person signing up sees who teaches it.
  * It is given to every caller who may read the event whole, signed in or not, for each person named on
  * the event as one who teaches it, as the page names them: an event nobody registers for here, a canceled
- * one and a class over and submitted among them. It is never the private photo. A draft, a private
+ * one and a class over and submitted among them, and of any event to a caller who reads every event, as its
+ * read answers them. It is never the private photo. Otherwise a draft, a private
  * event, an event for members to a caller outside its audience, a person not named on it and an
  * instructor who gave no photo are all not found, the same in every case.
  */
 final readonly class ReadEventInstructorPhoto
 {
     /**
-     * @param  EventAudiences  $audiences  Whether the caller is a member, asked once.
+     * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
      * @param  EventRules  $rules  Who the event is for.
      * @param  EventInstructors  $instructors  Who is named on the event as teaching it.
      * @param  PersonPhotoFiles  $photos  Gives the photo.
@@ -54,8 +55,11 @@ final readonly class ReadEventInstructorPhoto
      */
     public function __invoke(Request $request, Event $eventId, Person $personId): StoredFileDownload|Refusal
     {
-        $readable = $eventId->published_at !== null && ! $eventId->private
-            && ($this->rules->of([$eventId])[$eventId->id]->whoCanCome->audience !== EventAudience::Members || $this->audiences->viewerOf(Caller::of($request))->isMember());
+        $caller = Caller::of($request);
+        $readable = ($eventId->published_at !== null && ! $eventId->private
+            && ($this->rules->of([$eventId])[$eventId->id]->whoCanCome->audience !== EventAudience::Members || $this->audiences->viewerOf($caller)->isMember()))
+            // A caller who reads every event reads it whole, as its read answers them; only then is that a use.
+            || $this->audiences->readsEveryEventInUse($caller);
         if (! $readable || ! in_array($personId->id, array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$eventId])[$eventId->id] ?? []), true)) {
             AnswerWithheld::mark($request);
 

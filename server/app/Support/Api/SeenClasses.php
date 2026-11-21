@@ -18,8 +18,9 @@ use Illuminate\Database\Eloquent\Model;
  * times, as a list of a person's own records does, asks the permission function once for that person, so
  * a page is written in a fixed number of statements. What an operation asked of a person's name before
  * its answer is written ({@see HoldingNames}) is kept here too, so the answer
- * does not ask it again. Whether the caller holds a permission for a record, which a field shown with one
- * asks ({@see ShownWith}), is kept the same way. What is kept is the caller's own: a caller is one
+ * does not ask it again. Whether the caller holds a permission for a record, or for every record, which a
+ * field shown with one asks ({@see ShownWith}), is kept the same way, so a page whose every row carries
+ * such fields asks once for each permission. What is kept is the caller's own: a caller is one
  * request's, and what one caller sees never serves another. It is emptied before and after a record is
  * written outside an answer, which may come before the operation changes what the caller sees.
  */
@@ -28,7 +29,7 @@ final class SeenClasses
     /** @var \WeakMap<Caller, array<string, list<VisibilityClass>>> By the caller, then the person's public id. */
     private \WeakMap $kept;
 
-    /** @var \WeakMap<Caller, array<string, bool>> By the caller, then the record and the permission. */
+    /** @var \WeakMap<Caller, array<string, bool>> By the caller, then the record and the permission, or, for every record, the question and the permission. */
     private \WeakMap $held;
 
     /**
@@ -80,6 +81,29 @@ final class SeenClasses
     public function holds(Caller $caller, object $record, Permission $permission, Closure $work): bool
     {
         $key = ($record instanceof Model ? $record::class.':'.(string) $record->getKey() : 'object:'.spl_object_id($record)).':'.$permission->value;
+        $held = $this->held[$caller] ?? [];
+        if (! array_key_exists($key, $held)) {
+            $held[$key] = $work();
+            $this->held[$caller] = $held;
+        }
+
+        return $held[$key];
+    }
+
+    /**
+     * Whether the caller holds a permission for every record, worked out by `$work` the first time for this
+     * caller: a page of rows that each carry fields shown with it asks once. The question that stamps a use
+     * and the one that stamps nothing are kept apart, so a field that counts as a use is never answered by
+     * an earlier question that stamped nothing, and the stamping question is asked, and stamps, once.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  bool  $countsAsUse  Whether `$work` is the question that stamps a use.
+     * @param  Closure(): bool  $work  Asks the permission function.
+     */
+    public function holdsForEvery(Caller $caller, Permission $permission, bool $countsAsUse, Closure $work): bool
+    {
+        $key = ($countsAsUse ? 'every:' : 'everyUnstamped:').$permission->value;
         $held = $this->held[$caller] ?? [];
         if (! array_key_exists($key, $held)) {
             $held[$key] = $work();

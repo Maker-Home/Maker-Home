@@ -149,6 +149,22 @@ final class EventPictureTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/managedEvents/'.$draft->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('event.picture.id', $replaced);
     }
 
+    public function test_an_admin_and_a_key_that_read_every_event_fetch_a_drafts_picture_where_the_event_is_read_and_a_member_is_refused_as_before(): void
+    {
+        $this->freezeTime();
+        $draft = $this->event('Draft night', publish: false);
+        $id = $this->idOf($this->set($draft, self::png(2, 2))->assertStatus(200));
+        [, $reader] = $this->signedIn([Permission::EventsEventViewAll]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]));
+        [, $member] = $this->signedIn(person: $this->member());
+
+        foreach (['an admin' => $reader, 'a key' => $key] as $who => $headers) {
+            $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('picture.id', $id);
+            $this->assertSame(self::png(2, 2), $this->read($draft, $id, $headers)->assertStatus(200)->streamedContent(), $who);
+        }
+        $this->assertSame($this->read($draft, $this->unknownId()->value, $member)->json(), $this->read($draft, $id, $member)->assertStatus(404)->json(), 'A member is refused in the same words as a picture that is not there.');
+    }
+
     public function test_both_writes_need_the_permission_to_change_the_events_text_and_change_nothing_without_it(): void
     {
         $this->freezeTime();

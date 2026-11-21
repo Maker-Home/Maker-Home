@@ -52,6 +52,22 @@ final readonly class CalendarEvent
      * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  EventPicture|null  $picture  Its picture, which its page and the calendar show, read by its own operation as a file at the event's address: a general event's own, and a class's its course's, under the course picture's id; left out for none, and of the short answer.
      * @param  list<DocumentSummary>|null  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
+     * @param  EventState|string|null  $state  Where it stands, worked out from its moments; given only to a caller who reads every event.
+     * @param  bool|null  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every event.
+     * @param  string|null  $onlineLink  The link of an online event; null for any other event. Given only to a caller who reads every event.
+     * @param  int|null  $lengthSeconds  How long a meeting of it lasts where its end is not given, a class's its course's; null for none. Given only to a caller who reads every event.
+     * @param  \DateTimeImmutable|null  $recordedAt  When a class that is over or canceled recorded what it ran at from its course, which it answers from then on; null while it follows its course, and for a general event. Given only to a caller who reads every event.
+     * @param  \DateTimeImmutable|null  $createdAt  When it was made; given only to a caller who reads every event.
+     * @param  \DateTimeImmutable|null  $publishedAt  When it was published; null for none. Given only to a caller who reads every event.
+     * @param  string|null  $firstOfRunId  The first event of its run, for a repeat; null for any other. Given only to a caller who reads every event.
+     * @param  string|null  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run. Given only to a caller who reads every event.
+     * @param  EventAccess|null  $access  What its registrations let their holders into, as an admin set it; given only to a caller who reads every event.
+     * @param  bool|null  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default. Given only to a caller who reads every event.
+     * @param  list<string>|null  $instructorsNotCertified  Its instructors whose holding of its course's instructor certification does not count now, expired, lapsed, revoked or ended, by name: the class keeps them (CERT-11). Empty for an event of no course, and for one all of whose instructors hold it. Given only to a caller who reads every event.
+     * @param  bool|null  $mayTakeAttendance  Whether the caller may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key; null for a caller who may not read its roster. Given only to a caller who reads every event.
+     * @param  EventPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every event and holds the permission to read the pay of instructors or to set it.
+     * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
+     * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public string $id,
@@ -92,6 +108,22 @@ final readonly class CalendarEvent
         public ?PendingChangeRequest $pendingChangeRequest,
         public ?EventPicture $picture,
         public ?array $documents,
+        public EventState|string|null $state,
+        public ?bool $private,
+        public ?string $onlineLink,
+        public ?int $lengthSeconds,
+        public ?\DateTimeImmutable $recordedAt,
+        public ?\DateTimeImmutable $createdAt,
+        public ?\DateTimeImmutable $publishedAt,
+        public ?string $firstOfRunId,
+        public ?string $runEndsOn,
+        public ?EventAccess $access,
+        public ?bool $waitlistModeOwn,
+        public ?array $instructorsNotCertified,
+        public ?bool $mayTakeAttendance,
+        public ?EventPayArrangement $payArrangement,
+        public ?array $listings,
+        public ?array $taxClasses,
     ) {}
 
     /**
@@ -142,6 +174,22 @@ final readonly class CalendarEvent
             pendingChangeRequest: ($data['pendingChangeRequest'] ?? null) === null ? null : PendingChangeRequest::fromArray(Decode::asObject($data['pendingChangeRequest'] ?? null)),
             picture: ($data['picture'] ?? null) === null ? null : EventPicture::fromArray(Decode::asObject($data['picture'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
+            state: ($data['state'] ?? null) === null ? null : Decode::caseOrValue(EventState::class, Decode::asString($data['state'] ?? null)),
+            private: ($data['private'] ?? null) === null ? null : Decode::asBool($data['private'] ?? null),
+            onlineLink: ($data['onlineLink'] ?? null) === null ? null : Decode::asString($data['onlineLink'] ?? null),
+            lengthSeconds: ($data['lengthSeconds'] ?? null) === null ? null : Decode::asInt($data['lengthSeconds'] ?? null),
+            recordedAt: ($data['recordedAt'] ?? null) === null ? null : Decode::asMoment($data['recordedAt'] ?? null),
+            createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
+            publishedAt: ($data['publishedAt'] ?? null) === null ? null : Decode::asMoment($data['publishedAt'] ?? null),
+            firstOfRunId: ($data['firstOfRunId'] ?? null) === null ? null : Decode::asString($data['firstOfRunId'] ?? null),
+            runEndsOn: ($data['runEndsOn'] ?? null) === null ? null : Decode::asString($data['runEndsOn'] ?? null),
+            access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
+            waitlistModeOwn: ($data['waitlistModeOwn'] ?? null) === null ? null : Decode::asBool($data['waitlistModeOwn'] ?? null),
+            instructorsNotCertified: ($data['instructorsNotCertified'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['instructorsNotCertified'] ?? null)),
+            mayTakeAttendance: ($data['mayTakeAttendance'] ?? null) === null ? null : Decode::asBool($data['mayTakeAttendance'] ?? null),
+            payArrangement: ($data['payArrangement'] ?? null) === null ? null : EventPayArrangement::fromArray(Decode::asObject($data['payArrangement'] ?? null)),
+            listings: ($data['listings'] ?? null) === null ? null : array_map(static fn (mixed $item): EventListing => EventListing::fromArray(Decode::asObject($item)), Decode::asList($data['listings'] ?? null)),
+            taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
         );
     }
 
@@ -191,6 +239,22 @@ final readonly class CalendarEvent
         $fields['pendingChangeRequest'] = $this->pendingChangeRequest === null ? null : $this->pendingChangeRequest->toArray();
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
+        $fields['state'] = $this->state === null ? null : ($this->state instanceof EventState ? $this->state->value : $this->state);
+        $fields['private'] = $this->private;
+        $fields['onlineLink'] = $this->onlineLink;
+        $fields['lengthSeconds'] = $this->lengthSeconds;
+        $fields['recordedAt'] = $this->recordedAt === null ? null : Decode::moment($this->recordedAt);
+        $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
+        $fields['publishedAt'] = $this->publishedAt === null ? null : Decode::moment($this->publishedAt);
+        $fields['firstOfRunId'] = $this->firstOfRunId;
+        $fields['runEndsOn'] = $this->runEndsOn;
+        $fields['access'] = $this->access === null ? null : $this->access->toArray();
+        $fields['waitlistModeOwn'] = $this->waitlistModeOwn;
+        $fields['instructorsNotCertified'] = $this->instructorsNotCertified;
+        $fields['mayTakeAttendance'] = $this->mayTakeAttendance;
+        $fields['payArrangement'] = $this->payArrangement === null ? null : $this->payArrangement->toArray();
+        $fields['listings'] = $this->listings === null ? null : array_map(static fn (EventListing $item): array => $item->toArray(), $this->listings);
+        $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
 
         return $fields;
     }

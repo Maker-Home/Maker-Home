@@ -36,7 +36,6 @@ use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
-use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
 use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
@@ -64,6 +63,7 @@ use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\GuestRule;
+use App\Support\Events\ManagedEventFacts;
 use App\Support\Events\RosterTypes;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -71,8 +71,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * The answers of the tags events and calendar (docs/design.md EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
  * in one place from the records and what the areas, categories and courses parts answer. The calendar's
- * answer names no person but those who teach each event, and never carries an online link; the admins'
- * adds it to it. A caller who may read an event's roster is also told how many are registered, when its
+ * answer names no person but those who teach each event, and carries an online link, and the other facts
+ * that manage an event, only to a caller who reads every event. A caller who may read an event's roster is also told how many are registered, when its
  * attendance was submitted, and at each meeting how many are checked in and marked no-shows, each a count
  * of people registered by name, with the guests among those registered and those checked in, and its
  * roster type in force; the counts are read only for those events. The caller who has just submitted an event's attendance is told when.
@@ -146,20 +146,23 @@ final readonly class EventAnswers
      * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the class ended with it.
      * @param  bool  $audienceLifted  Whether an event walk-in code lifts the audience for this read (EVT-40), so an event for members is answered whole to a caller outside it, at the price they would pay, and with no picture, whose bytes such a reader is not given.
+     * @param  bool  $everyEvent  Whether the caller reads every event ({@see EventAudiences::readsEveryEvent()}), and so is answered each event whole, whatever its audience, with the facts that manage it (ADM-1, EVT-26): where each is posted where it was read by its id.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false, bool $everyEvent = false): array
     {
-        $outside = $audienceLifted ? null : $viewer->excluded;
+        $outside = $audienceLifted || $everyEvent ? null : $viewer->excluded;
         $audiences = [];
-        foreach ($this->rules->of($events) as $key => $set) {
+        $rules = $this->rules->of($events);
+        foreach ($rules as $key => $set) {
             $audiences[$key] = $set->whoCanCome->audience;
         }
         $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members));
         $whole = [];
         $rights = $asking === null || $shown === [] ? [[], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
+        $managed = $everyEvent ? $this->managedFacts($shown, $rules, $rights, rows: ! $byId) : [];
         // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
-        foreach ($this->whole($shown, $viewer, $caller, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody()) as $index => $answer) {
+        foreach ($this->whole($shown, $viewer, $caller, rules: $everyEvent ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -276,9 +279,10 @@ final readonly class EventAnswers
      * @param  list<int>  $submitted  The row keys of the events whose attendance the caller has just submitted, who is told when whatever their right now.
      * @param  bool  $withPictures  Whether each event's picture is given; false for a read whose reader is not given its bytes.
      * @param  ?Caller  $presentedTo  Who is calling, who is presented the documents of each class's course they may read; null for none.
+     * @param  array<int, ManagedEventFacts>  $managed  The facts that manage each event, by its row key, for a caller who reads every event; none for any other.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null, array $managed = []): array
     {
         if ($events === []) {
             return [];
@@ -308,8 +312,9 @@ final readonly class EventAnswers
         // A class's documents are its course's, read for the page at once and kept to those the caller may read (CNT-7).
         $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses(array_values(array_unique($courseKeys)), $presentedTo);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
+            $facts = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
             $area = $event->area_id === null ? null : ($areas[$event->area_id] ?? null);
@@ -366,6 +371,22 @@ final readonly class EventAnswers
                 pendingChangeRequest: $pending[$event->id] ?? null,
                 picture: isset($pictures[$event->id]) ? EventPicture::of(...$pictures[$event->id]) : null,
                 documents: $event->course_id === null || $presentedTo === null ? null : $documents[$event->course_id] ?? [],
+                state: $facts?->state,
+                private: $facts?->private,
+                onlineLink: $facts?->onlineLink,
+                lengthSeconds: $facts?->lengthSeconds,
+                recordedAt: $facts?->recordedAt,
+                createdAt: $facts?->createdAt,
+                publishedAt: $facts?->publishedAt,
+                firstOfRunId: $facts?->firstOfRunId,
+                runEndsOn: $facts?->runEndsOn,
+                access: $facts?->access,
+                waitlistModeOwn: $facts?->waitlistModeOwn,
+                instructorsNotCertified: $facts?->instructorsNotCertified,
+                mayTakeAttendance: $facts?->mayTakeAttendance,
+                payArrangement: $facts?->payArrangement,
+                listings: $facts?->listings,
+                taxClasses: $facts?->taxClasses,
             );
         }, $events);
     }
@@ -385,8 +406,47 @@ final readonly class EventAnswers
     {
         $rules = $this->rules->of($events);
         $rights = $asking === null || $events === [] ? [[], [], [], []] : $this->rosterRights($asking, $events, $asking->signedInPersonId() !== null);
-        [$takers, $readers] = $rights;
         $calendar = $this->whole($events, $viewer, null, $rules, $rights, presentedTo: $asking ?? Caller::nobody());
+        $facts = $this->managedFacts($events, $rules, $rights, $rows);
+
+        return array_map(static fn (Event $event, CalendarEvent $answer): ManagedEvent => new ManagedEvent(
+            $answer,
+            $facts[$event->id]->state,
+            $facts[$event->id]->private,
+            $facts[$event->id]->onlineLink,
+            $facts[$event->id]->lengthSeconds,
+            $facts[$event->id]->recordedAt,
+            $facts[$event->id]->createdAt,
+            $facts[$event->id]->publishedAt,
+            $facts[$event->id]->firstOfRunId,
+            $facts[$event->id]->runEndsOn,
+            $facts[$event->id]->access,
+            $facts[$event->id]->waitlistModeOwn,
+            $facts[$event->id]->instructorsNotCertified,
+            $facts[$event->id]->mayTakeAttendance,
+            $facts[$event->id]->payArrangement,
+            $facts[$event->id]->listings,
+            $facts[$event->id]->taxClasses,
+        ), $events, $calendar);
+    }
+
+    /**
+     * What the admins who run events are told of each event beside what the calendar answers (docs/design.md
+     * ADM-1, EVT-26, EVT-29, CERT-11, INS-3, PAY-67), read for the page at once, in a number of statements
+     * that does not grow with it.
+     *
+     * @param  list<Event>  $events  The events.
+     * @param  array<int, EventRuleSet>  $rules  What each is, as read already.
+     * @param  array{0: list<int>, 1: list<int>, 2: list<int>, 3: list<int>}  $rights  The caller's rights over each event's roster, as {@see rosterRights()} answers them.
+     * @param  bool  $rows  Whether they are the rows of a list, built without where each is posted.
+     * @return array<int, ManagedEventFacts> By the events' row keys.
+     */
+    private function managedFacts(array $events, array $rules, array $rights, bool $rows): array
+    {
+        if ($events === []) {
+            return [];
+        }
+        [$takers, $readers] = $rights;
         $runEnds = $this->runEnds($events);
         $firsts = [];
         $firstKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->first_of_run_event_id, $events), static fn (?int $key): bool => $key !== null)));
@@ -406,27 +466,30 @@ final readonly class EventAnswers
             }
         }
         $notCertified = $classes === [] ? [] : $this->certifications->notCertifiedToTeach($classes, $this->instructors->of(array_values(array_filter($events, static fn (Event $event): bool => $event->course_id !== null))));
+        $facts = [];
+        foreach ($events as $index => $event) {
+            $facts[$event->id] = new ManagedEventFacts(
+                $event->state(),
+                $event->private,
+                $event->online_link,
+                $rules[$event->id]->lengthSeconds,
+                $event->recorded_at,
+                $event->created_at,
+                $event->published_at,
+                $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
+                $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
+                $access[$index],
+                $event->waitlist_mode !== null,
+                $notCertified[$event->id] ?? [],
+                in_array($event->id, $readers, true) ? in_array($event->id, $takers, true) : null,
+                $pay[$event->id] ?? null,
+                $rows ? null : ($listings[$event->id] ?? null),
+                // Read from the event's own row; a class's lines are its course's to set apart.
+                $event->course_id === null ? LineTypeTaxClass::setApart($event->seat_tax_class_key, $event->materials_fee_tax_class_key) : null,
+            );
+        }
 
-        return array_map(static fn (Event $event, CalendarEvent $answer, EventAccessAnswer $access): ManagedEvent => new ManagedEvent(
-            $answer,
-            $event->state(),
-            $event->private,
-            $event->online_link,
-            $rules[$event->id]->lengthSeconds,
-            $event->recorded_at,
-            $event->created_at,
-            $event->published_at,
-            $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
-            $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
-            $access,
-            $event->waitlist_mode !== null,
-            $notCertified[$event->id] ?? [],
-            in_array($event->id, $readers, true) ? in_array($event->id, $takers, true) : null,
-            $pay[$event->id] ?? null,
-            $listings[$event->id] ?? null,
-            // Read from the event's own row; a class's lines are its course's to set apart.
-            $event->course_id === null ? LineTypeTaxClass::setApart($event->seat_tax_class_key, $event->materials_fee_tax_class_key) : null,
-        ), $events, $calendar, $access);
+        return $facts;
     }
 
     /**

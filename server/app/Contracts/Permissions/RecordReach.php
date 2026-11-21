@@ -44,6 +44,18 @@ interface RecordReach
     public function forRecordUnstamped(Caller $caller, Permission $permission, object $record): true|Refusal;
 
     /**
+     * Whether the caller holds the permission for every record, by a live role or a key's grant, as the
+     * permission function's answer for every record gives it by the same rule, without stamping any holding
+     * as used. It is for a read that only works out what an answer holds, which stamps a use where the
+     * answer gives what the permission alone shows, and is never the guard of an act.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @return true|Refusal A refusal as the answer for every record gives it: `permissionMissing` or `secondFactorNeeded`.
+     */
+    public function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): true|Refusal;
+
+    /**
      * Whether a key that calls alone reaches the record by the permission only as the key of hardware
      * pointed at the record's event, a check-in tablet's (HW-11): its hardware reaches that event now, and
      * the key reaches the event and what is under it as an instructor of that one class does. False for

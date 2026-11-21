@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * Read an event's picture, as the file (docs/design.md EVT-38, EVT-2, SEC-17): the picture the event's page,
  * the calendar and each place it is posted show. It is given to every caller who may read the event whole,
  * signed in or not, by the rule an instructor's photo on the event's page is given by: a published event that
- * is not private, and of an event for members only to a caller in its audience. A draft, a private event, an
+ * is not private, and of an event for members only to a caller in its audience; and any event to a caller
+ * who reads every event, as its read answers them. Otherwise a draft, a private event, an
  * event for members to a caller outside its audience, and a picture since replaced or removed are all not
  * found, the same in every case. Its bytes never change under its id. A class's picture is its course's,
  * given here by the course picture's id to exactly those who read the class whole.
@@ -30,7 +31,7 @@ use Illuminate\Http\Request;
 final readonly class ReadEventPicture
 {
     /**
-     * @param  EventAudiences  $audiences  Whether the caller is a member, asked once.
+     * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
      * @param  EventRules  $rules  Who the event is for.
      * @param  EventPictures  $pictures  Gives the picture.
      */
@@ -52,8 +53,11 @@ final readonly class ReadEventPicture
      */
     public function __invoke(Request $request, Event $eventId, EventPicture|CoursePicture $eventPictureId): StoredFileDownload|Refusal
     {
-        $readable = $eventId->published_at !== null && ! $eventId->private
-            && ($this->rules->of([$eventId])[$eventId->id]->whoCanCome->audience !== EventAudience::Members || $this->audiences->viewerOf(Caller::of($request))->isMember());
+        $caller = Caller::of($request);
+        $readable = ($eventId->published_at !== null && ! $eventId->private
+            && ($this->rules->of([$eventId])[$eventId->id]->whoCanCome->audience !== EventAudience::Members || $this->audiences->viewerOf($caller)->isMember()))
+            // A caller who reads every event reads it whole, as its read answers them; only then is that a use.
+            || $this->audiences->readsEveryEventInUse($caller);
         if (! $readable) {
             AnswerWithheld::mark($request);
 

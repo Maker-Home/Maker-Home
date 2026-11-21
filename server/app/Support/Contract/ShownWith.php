@@ -19,6 +19,12 @@ use App\Support\Api\AnswerWriter;
  * required. A field that is always
  * there ({@see AlwaysPresent}) is never shown with a permission. On a person's record it is beside the
  * field's visibility class, and both must let the caller see it.
+ *
+ * Where the resource names no record, asking whether the caller holds the permission for every record
+ * stamps the role that gives it as used (docs/design.md PRM-8), as any question of the permission function
+ * does. A field declared `countsAsUse: false` is decided by the question that stamps nothing: it is one of
+ * the facts an answer carries on a record the caller would have been given anyway, whose use is stamped,
+ * where there is one, by the part that gives what only the permission lets in.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
 final readonly class ShownWith
@@ -28,10 +34,12 @@ final readonly class ShownWith
 
     /**
      * @param  Permission  $permission  The permission that shows the field.
-     * @param  Permission  ...$orPermissions  Others, any one of which shows it too.
+     * @param  ?Permission  $orPermission  Another that shows it too; null for none.
+     * @param  ?Permission  $orAnother  A third that shows it too; null for none.
+     * @param  bool  $countsAsUse  Whether deciding the field for every record stamps the role that gives the permission as used; false for a fact whose use is stamped elsewhere.
      */
-    public function __construct(Permission $permission, Permission ...$orPermissions)
+    public function __construct(Permission $permission, ?Permission $orPermission = null, ?Permission $orAnother = null, public bool $countsAsUse = true)
     {
-        $this->permissions = [$permission, ...array_values($orPermissions)];
+        $this->permissions = array_values(array_filter([$permission, $orPermission, $orAnother], static fn (?Permission $one): bool => $one !== null));
     }
 }

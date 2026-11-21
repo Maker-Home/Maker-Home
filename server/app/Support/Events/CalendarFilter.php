@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
+use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 
 /**
- * What the calendar is asked for (docs/design.md EVT-2, EVT-28, EVT-29): a span of days where the
- * organization is, and the filters, each optional (EVT-11 for who teaches, EVT-18 for a class that needs
- * a teacher).
+ * What the list of events is asked for (docs/design.md EVT-2, EVT-28, EVT-29, ADM-1): a span of days where
+ * the organization is, open on a side left out, and the filters, each optional (EVT-11 for who teaches,
+ * EVT-18 for a class that needs a teacher, EVT-26 for the states).
  */
 final readonly class CalendarFilter
 {
     /**
-     * @param  string  $from  The span's first day, `Y-m-d`.
-     * @param  string  $until  Its last day, `Y-m-d`, not before the first.
+     * @param  ?string  $from  The span's first day, `Y-m-d`; null for a span open before.
+     * @param  ?string  $until  Its last day, `Y-m-d`, not before the first; null for a span open after.
      * @param  ?string  $categoryId  Only events that name this category; null for any.
      * @param  ?EventType  $type  Only events of this type; null for both.
      * @param  ?string  $courseId  Only classes of this course; null for any.
@@ -26,10 +28,13 @@ final readonly class CalendarFilter
      * @param  bool  $mine  Only events the caller holds a registration for that is not canceled: none for a caller nobody signed in.
      * @param  ?string  $instructorId  Only events the person with this public id teaches; null for any.
      * @param  ?bool  $needsTeacher  Only the classes that need a teacher, or only the events that do not; null for both (EVT-18).
+     * @param  list<EventState>  $states  Only events in one of these states, each once; none for the calendar's own: the published events that are not private, canceled ones until they are over.
+     * @param  ?EventAudience  $audience  Only events for this audience; null for any.
+     * @param  ?string  $areaId  Only events held in this area; null for any.
      */
     public function __construct(
-        public string $from,
-        public string $until,
+        public ?string $from,
+        public ?string $until,
         public ?string $categoryId = null,
         public ?EventType $type = null,
         public ?string $courseId = null,
@@ -39,5 +44,8 @@ final readonly class CalendarFilter
         public bool $mine = false,
         public ?string $instructorId = null,
         public ?bool $needsTeacher = null,
+        public array $states = [],
+        public ?EventAudience $audience = null,
+        public ?string $areaId = null,
     ) {}
 }

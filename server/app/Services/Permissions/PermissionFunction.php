@@ -410,6 +410,20 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
+     * Whether the caller holds the permission for every record, as {@see holdsForEveryRecord()} answers by
+     * the same rule, without stamping any holding as used: for a read that only works out what an answer
+     * holds, since deciding what to show is no use of a role (PRM-8).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->holdsUnstamped($caller, $permission);
+    }
+
+    /**
      * The answer of {@see forRecord()}, stamping and noting what gave a yes only where it is a use.
      *
      * @param  Caller  $caller  Who is calling.

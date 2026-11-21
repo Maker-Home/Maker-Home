@@ -26,8 +26,8 @@ use PHPUnit\Framework\Attributes\Group;
  * The calendar as anyone reads it (docs/design.md EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
  * decisions 3, 11 to 15 and 25 of the plan): a visitor sees on today's mix the open nights and the classes
  * for everyone and nothing for members and nothing private; a member, in good standing or in grace, sees
- * the events for members too, and pays the member's price; a draft and a private event are on no list and
- * not found by their ids; an event for members is answered to anyone else in the short form, its title,
+ * the events for members too, and pays the member's price; a draft and a private event are on no calendar,
+ * and not found by their ids but to a caller who reads every event; an event for members is answered to anyone else in the short form, its title,
  * audience and meetings alone, kept by a filter of the span and left out by a filter on what that form
  * does not give, and by its id with the words that say who it is for; a key alone and a link's token for an address are
  * visitors, and a personal token sees what its person sees. The span is of the organization's days, an event is listed once in the order of its first
@@ -88,7 +88,7 @@ final class CalendarTest extends EventsTestCase
         $days = $this->span($category->id);
         $span = substr($days, 0, (int) strpos($days, '&categoryId='));
 
-        foreach ([[], $lapsed, $nobody, $this->key()] as $visitor) {
+        foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView)] as $visitor) {
             $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
             $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));
@@ -123,18 +123,19 @@ final class CalendarTest extends EventsTestCase
         $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom'], array_keys((array) $read->json()));
     }
 
-    public function test_a_draft_and_a_private_event_are_on_no_list_and_not_found_by_their_ids_for_anyone(): void
+    public function test_a_draft_and_a_private_event_are_on_no_calendar_and_not_found_by_their_ids_but_to_a_caller_who_reads_every_event(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
         $draft = $this->events->event('Draft', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None], publish: false);
         $private = $this->events->privateBooking($area, $category, $this->at(3));
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $key = $this->key();
 
-        foreach ([[], $member, $this->key()] as $caller) {
+        foreach ([[], $member, $key] as $caller) {
             $this->assertSame([], $this->listed($this->span($category->id), $caller));
             foreach ([$draft, $private] as $hidden) {
-                $this->callOperation('GET', '/api/v1/events/'.$hidden->public_id, headers: $caller)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                $this->callOperation('GET', '/api/v1/events/'.$hidden->public_id, headers: $caller)->assertStatus($caller === $key ? 200 : 404);
             }
         }
         $this->assertSame([], $this->eventHooks(), 'A private event and a draft announce nothing.');
@@ -246,14 +247,15 @@ final class CalendarTest extends EventsTestCase
         $this->travelBack();
     }
 
-    public function test_a_span_that_ends_before_it_starts_or_lasts_past_92_days_is_refused(): void
+    public function test_a_span_that_ends_before_it_starts_or_lasts_past_92_days_is_refused_and_one_open_on_a_side_is_not(): void
     {
         $today = CarbonImmutable::now()->utc();
 
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->subDay()->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(93)->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(92)->format('Y-m-d').'&categoryId='.$this->unknownId()->value)->assertStatus(200)->assertJsonPath('items', []);
-        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        // Either end left out, the span is open on that side.
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&categoryId='.$this->unknownId()->value)->assertStatus(200)->assertJsonPath('items', []);
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->format('Y-m-d').'&ownOnly=true')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ownOnly']]]);
     }
 
@@ -275,8 +277,11 @@ final class CalendarTest extends EventsTestCase
                         $walk((array) $contract['components']['schemas'][$name]);
                     }
                 } elseif ($key === 'properties' && is_array($value)) {
-                    $names = [...$names, ...array_keys($value)];
-                    $walk($value);
+                    // A field shown with a permission is given to its holders alone, as the tests of who reads
+                    // what hold: the facts that manage an event, its online link among them, are such fields.
+                    $given = array_filter($value, static fn (mixed $field): bool => ! is_array($field) || ! isset($field['x-shownWith']));
+                    $names = [...$names, ...array_keys($given)];
+                    $walk($given);
                 } elseif (is_array($value)) {
                     $walk($value);
                 }
@@ -295,18 +300,19 @@ final class CalendarTest extends EventsTestCase
 
     /**
      * A key made through the operation by an admin who may give it what it is given, which reads every
-     * event as an admin does: on the calendar it is still a visitor, since a key alone is never asked
-     * about.
+     * event as an admin does: it reads a draft and a private event by their ids, and pays as a visitor,
+     * since a key alone is never asked about the audience. A key given another permission is a visitor.
      *
+     * @param  Permission  $permission  What it is given: reading every event, or another permission for a key that is a visitor to the calendar.
      * @return array<string, string> The header that names it.
      */
-    private function key(): array
+    private function key(Permission $permission = Permission::EventsEventViewAll): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, $permission]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventViewAll->value],
+            'permissions' => [$permission->value],
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];

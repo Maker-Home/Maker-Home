@@ -128,6 +128,7 @@ final class ListFilterSchemasTest extends TestCase
             'listAccessRecords' => 'checkedAtPreset',
             'listAuditEntries' => 'datePreset',
             'listBillingRuns' => 'datePreset',
+            'listEvents' => 'datePreset',
             'listInvoices' => 'raisedPreset',
             'listLogEntries' => 'datePreset',
             'listManagedEvents' => 'datePreset',

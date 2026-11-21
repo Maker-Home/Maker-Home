@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Files\LocalStorageInTest;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The photos a class's roster and its page are given (docs/design.md POR-12, MEM-13, EVT-11, PRM-15,
@@ -285,6 +286,22 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->instructorPhoto($private, $named, [])->assertStatus(404);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($meetup, []));
         $this->instructorPhoto($meetup, $named, [])->assertStatus(404);
+    }
+
+    public function test_an_admin_and_a_key_that_read_every_event_fetch_the_photo_of_who_teaches_a_draft_and_a_member_is_refused_as_before(): void
+    {
+        $named = $this->people->person();
+        $given = $this->givenPhoto($named);
+        $draft = $this->events->event('A draft', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), publish: false);
+        $this->assertTrue($this->app->make(EventInstructors::class)->set($draft, [$named]));
+        [, $reader] = $this->signedIn([Permission::EventsEventViewAll]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]));
+        [, $member] = $this->signedIn(person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
+
+        foreach (['an admin' => $reader, 'a key' => $key] as $who => $headers) {
+            $this->assertSame($given, $this->instructorPhoto($draft, $named, $headers)->assertStatus(200)->streamedContent(), $who);
+        }
+        $this->assertSame($this->instructorPhoto($draft, $this->people->person(), $member)->json(), $this->instructorPhoto($draft, $named, $member)->assertStatus(404)->json(), 'A member is refused in the same words as a person not named on it.');
     }
 
     /**

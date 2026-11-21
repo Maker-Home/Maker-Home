@@ -9,9 +9,10 @@ use Illuminate\Validation\Validator;
 
 /**
  * The span of days of a read of the calendar (docs/design.md EVT-2, EVT-26): `from` and `until`, days
- * where the organization is, `Y-m-d`, both required, the span ending on or after its first day and at
- * most {@see self::MOST_DAYS} days after it. A request adds {@see spanRules()} to its rules and
- * {@see spanChecks()} to its checks, and reads the days with {@see firstDay()} and {@see lastDay()}.
+ * where the organization is, `Y-m-d`, the span ending on or after its first day and at most
+ * {@see self::MOST_DAYS} days after it. A request adds {@see spanRules()} to its rules where both are
+ * required, or {@see openSpanRules()} where either may be left out, and {@see spanChecks()} to its checks,
+ * which hold a span where both are sent, and reads the days with {@see firstDay()} and {@see lastDay()}.
  */
 trait SpanOfDays
 {
@@ -28,6 +29,19 @@ trait SpanOfDays
         return [
             'from' => ['required', 'string', EventFields::DAY_FORMAT],
             'until' => ['required', 'string', EventFields::DAY_FORMAT],
+        ];
+    }
+
+    /**
+     * The rules of the span's two days, each of which may be left out, for a span open on that side.
+     *
+     * @return array<string, list<string>>
+     */
+    protected function openSpanRules(): array
+    {
+        return [
+            'from' => ['sometimes', 'string', EventFields::DAY_FORMAT],
+            'until' => ['sometimes', 'string', EventFields::DAY_FORMAT],
         ];
     }
 

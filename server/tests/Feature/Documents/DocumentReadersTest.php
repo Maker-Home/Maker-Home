@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -231,6 +232,20 @@ final class DocumentReadersTest extends DocumentsTestCase
         $this->assertSame([self::LIST_STATEMENTS, self::LIST_STATEMENTS], [$fewForMember, $manyForMember], 'A member\'s list.');
         $this->assertSame([self::LIST_STATEMENTS_FOR_EVERY, self::LIST_STATEMENTS_FOR_EVERY], [$fewForEvery, $manyForEvery], 'The list of every document.');
         $this->assertSame([self::READ_STATEMENTS, self::READ_STATEMENTS], [$oneFile, $fiveFiles], 'The read.');
+    }
+
+    public function test_a_field_only_a_permission_shows_is_given_to_a_personal_token_only_where_its_person_gave_it_that_area(): void
+    {
+        [$person] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        $document = $this->documents->document(null, 'For everyone.');
+        $path = '/api/v1/documents/'.$document->public_id;
+        $whole = $this->callers->withPersonalToken($person)['headers'];
+        $withMessages = $this->callers->withPersonalToken($person, [TokenScope::MessagesRead, TokenScope::RolePowers])['headers'];
+        $withEvents = $this->callers->withPersonalToken($person, [TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
+
+        $this->callOperation('GET', $path, headers: $whole)->assertStatus(200)->assertJsonPath('audienceInUse', true);
+        $this->callOperation('GET', $path, headers: $withMessages)->assertStatus(200)->assertJsonPath('audienceInUse', true);
+        $this->assertArrayNotHasKey('audienceInUse', (array) $this->callOperation('GET', $path, headers: $withEvents)->assertStatus(200)->json(), 'A token narrowed to another area is not shown it.');
     }
 
     public function test_a_signed_in_callers_answers_and_a_sets_files_are_not_stored_along_the_way(): void

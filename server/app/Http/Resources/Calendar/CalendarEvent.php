@@ -4,16 +4,25 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 use App\Enums\Events\WaitlistMode;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
+use App\Http\Resources\EventListings\EventListing;
+use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\Events\EventPicture;
+use App\Http\Resources\InstructorPay\EventPayArrangement;
+use App\Http\Resources\Pricing\LineTypeTaxClass;
+use App\Services\Events\EventAudiences;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
@@ -32,6 +41,19 @@ use App\Support\PublicId;
  * teaches it: they are told `yours`, what concerns teaching it and, of registering, what is so for them as
  * for any person outside its audience (EVT-11). Every field left out of the short answer is one the
  * contract marks as one that may be absent.
+ *
+ * A caller who reads every event, the admins who run events (docs/design.md ADM-1, EVT-26, EVT-29), is
+ * answered every event whole, a draft and a private one included, with the facts that manage it: where it
+ * stands, its online link, when it was made and published, its run, what its registrations open, which of
+ * its instructors are not certified to teach it, whether they may take its attendance, and, read by its id,
+ * where it is posted. To such a caller who sees money, how its instructors are paid (INS-3); to one who
+ * reads the tax table, which of a general event's lines are set apart in a tax class (PAY-67). Each of these
+ * is left out for every other caller, and is null to such a caller where it has no value. How its
+ * instructors are paid and its tax classes are left out too for a caller who sees money and does not read
+ * every event, who was never given them, and the tax classes of a class, which its course sets apart.
+ * Giving these facts is no use of a role (PRM-8): they are decided without stamping one, and the role that
+ * reads every event is stamped used only where an answer gives a draft or a private event
+ * ({@see EventAudiences::stampWhereHidden()}).
  */
 final readonly class CalendarEvent
 {
@@ -73,6 +95,22 @@ final readonly class CalendarEvent
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
+     * @param  ?EventState  $state  Where it stands, worked out from its moments; given only to a caller who reads every event.
+     * @param  ?bool  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every event.
+     * @param  ?string  $onlineLink  The link of an online event; null for any other event. Given only to a caller who reads every event.
+     * @param  ?int  $lengthSeconds  How long a meeting of it lasts where its end is not given, a class's its course's; null for none. Given only to a caller who reads every event.
+     * @param  ?\DateTimeInterface  $recordedAt  When a class that is over or canceled recorded what it ran at from its course, which it answers from then on; null while it follows its course, and for a general event. Given only to a caller who reads every event.
+     * @param  ?\DateTimeInterface  $createdAt  When it was made; given only to a caller who reads every event.
+     * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none. Given only to a caller who reads every event.
+     * @param  ?PublicId  $firstOfRunId  The first event of its run, for a repeat; null for any other. Given only to a caller who reads every event.
+     * @param  ?string  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run. Given only to a caller who reads every event.
+     * @param  ?EventAccess  $access  What its registrations let their holders into, as an admin set it; given only to a caller who reads every event.
+     * @param  ?bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default. Given only to a caller who reads every event.
+     * @param  ?list<PublicId>  $instructorsNotCertified  Its instructors whose holding of its course's instructor certification does not count now, expired, lapsed, revoked or ended, by name: the class keeps them (CERT-11). Empty for an event of no course, and for one all of whose instructors hold it. Given only to a caller who reads every event.
+     * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key; null for a caller who may not read its roster. Given only to a caller who reads every event.
+     * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every event and holds the permission to read the pay of instructors or to set it.
+     * @param  ?list<EventListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
+     * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public PublicId $id,
@@ -112,5 +150,23 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?PendingChangeRequest $pendingChangeRequest = null,
         #[MayBeLeftOut] public ?EventPicture $picture = null,
         #[MayBeLeftOut] public ?array $documents = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?EventState $state = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?bool $private = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?string $onlineLink = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?int $lengthSeconds = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?\DateTimeInterface $recordedAt = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?\DateTimeInterface $createdAt = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?\DateTimeInterface $publishedAt = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?PublicId $firstOfRunId = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?string $runEndsOn = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?EventAccess $access = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?bool $waitlistModeOwn = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?array $instructorsNotCertified = null,
+        #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?bool $mayTakeAttendance = null,
+        #[MayBeLeftOut, ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet, countsAsUse: false)] public ?EventPayArrangement $payArrangement = null,
+        /** @var ?list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event. */
+        #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?array $listings = null,
+        /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it. */
+        #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxTableManage, countsAsUse: false)] public ?array $taxClasses = null,
     ) {}
 }
