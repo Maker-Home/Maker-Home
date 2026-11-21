@@ -42,7 +42,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
      */
     private static function document(array $fields = []): array
     {
-        return ['id' => A::id('waiverxxxxxxxxxxxxxxxx'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n- not a list\n", 'bodyFormat' => 'plain',
+        return ['id' => A::id('waiverxxxxxxxxxxxxxxxx'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n- not a list\n", 'bodyFormat' => 'plain', 'pdf' => null,
             'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365], 'version' => 3, 'changedAt' => A::MOMENT,
             'retiredAt' => null, 'yours' => ['mayChange' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
@@ -70,7 +70,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('waiverxxxxxxxxxxxxxxxx'), 'number' => $number, 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain',
+        return ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('waiverxxxxxxxxxxxxxxxx'), 'number' => $number, 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null,
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 

@@ -128,7 +128,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['etag' => '"r9572fed0021ead92f75d748c8cbc6d01"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks',
+        return ['etag' => '"r9572fed0021ead92f75d748c8cbc6d01"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks', 'pdf' => null,
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 

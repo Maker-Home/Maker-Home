@@ -13,6 +13,7 @@ use App\Http\Resources\Documents\DocumentFile;
 use App\Http\Resources\Documents\DocumentSigning;
 use App\Http\Resources\Documents\DocumentVersion;
 use App\Http\Resources\Documents\DocumentVersionFile;
+use App\Http\Resources\Documents\DocumentVersionPdf;
 use App\Http\Resources\Documents\DocumentYours;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
@@ -37,6 +38,7 @@ final readonly class DocumentAnswers
      * @param  DocumentVersions  $versions  The files each version held, and who may read each document.
      * @param  IntegrationKeyService  $keys  The public ids of the keys that made versions.
      * @param  AttachedDocuments  $attached  The courses and certifications it goes with, and whose stewards write each.
+     * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
      */
     public function __construct(
         private DocumentBook $book,
@@ -44,11 +46,13 @@ final readonly class DocumentAnswers
         private DocumentVersions $versions,
         private IntegrationKeyService $keys,
         private AttachedDocuments $attached,
+        private DocumentVersionPdfs $pdfs,
     ) {}
 
     /**
      * A document as its read gives it to the caller, with its body and its files, and the courses and
-     * certifications it goes with, in two statements more.
+     * certifications it goes with, in two statements more, and the PDF of the version it stands at in one more
+     * where that is given as one.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
@@ -68,7 +72,7 @@ final readonly class DocumentAnswers
         return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files, $current->body_format, [
             array_values(array_filter(array_map(CourseSummary::of(...), $carriers['courses']))),
             array_map(CertificationSummary::of(...), $carriers['certifications']),
-        ]);
+        ], $this->pdfsOf([$current])[$current->id] ?? null);
     }
 
     /**
@@ -120,8 +124,9 @@ final readonly class DocumentAnswers
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
      * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn; null for a row.
      * @param  ?array{0: list<CourseSummary>, 1: list<CertificationSummary>}  $carriers  The courses and the certifications it goes with; null for a row.
+     * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -138,6 +143,7 @@ final readonly class DocumentAnswers
             $audienceInUse,
             $body,
             $bodyFormat,
+            $pdf,
             $files,
             $carriers[0] ?? null,
             $carriers[1] ?? null,
@@ -146,7 +152,8 @@ final readonly class DocumentAnswers
 
     /**
      * Versions of one document, each with the files it held: a file's bytes are kept only where the document as
-     * it stands holds the same bytes under the same id.
+     * it stands holds the same bytes under the same id; and each given as a PDF with its PDF, read for them all in
+     * one statement.
      *
      * @param  Document  $document  Their document.
      * @param  list<DocumentVersionRecord>  $versions  The versions.
@@ -160,12 +167,13 @@ final readonly class DocumentAnswers
         // A version read while the migration that keeps the key is pending has no such column, and names no key.
         $keyIds = $this->keys->publicIdsOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
         $held = $this->versions->filesOf($versions);
+        $pdfs = $this->pdfsOf($versions);
         $kept = [];
         foreach ($this->files->of($document) as [$file, $stored]) {
             $kept[$file->public_id] = $stored->public_id;
         }
 
-        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $kept): DocumentVersion {
+        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $kept, $pdfs): DocumentVersion {
             $maker = $version->made_by_person_id === null ? null : ($ids[$version->made_by_person_id] ?? null);
             $files = array_map(static fn (DocumentVersionFileRecord $file): DocumentVersionFile => new DocumentVersionFile(
                 self::publicId($file->document_file),
@@ -181,6 +189,7 @@ final readonly class DocumentAnswers
                 $version->title,
                 $version->body,
                 $version->body_format,
+                $pdfs[$version->id] ?? null,
                 $files,
                 $maker === null ? null : self::publicId($maker),
                 $version->made_by_integration_key_id === null ? null : ($keyIds[$version->made_by_integration_key_id] ?? null),
@@ -188,6 +197,27 @@ final readonly class DocumentAnswers
                 $version->created_at,
             );
         }, $versions);
+    }
+
+    /**
+     * The PDF of each of some versions given as one, read for them all in one statement, and none for a version
+     * of text.
+     *
+     * @param  list<DocumentVersionRecord>  $versions  The versions.
+     * @return array<int, DocumentVersionPdf> By the row keys of those given as a PDF.
+     *
+     * @throws \LogicException When a version given as a PDF holds no file, which no version is written without.
+     */
+    private function pdfsOf(array $versions): array
+    {
+        $given = array_values(array_filter($versions, static fn (DocumentVersionRecord $version): bool => $version->body_format === DocumentBodyFormat::Pdf));
+        $files = $given === [] ? [] : $this->pdfs->of($given);
+        $answers = [];
+        foreach ($given as $version) {
+            $answers[$version->id] = DocumentVersionPdf::of($files[$version->id] ?? throw new \LogicException('A version given as a PDF holds its file.'));
+        }
+
+        return $answers;
     }
 
     /**

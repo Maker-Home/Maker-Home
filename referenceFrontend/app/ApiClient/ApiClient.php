@@ -7050,6 +7050,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Fetch the PDF of a version of a document given as one.
+     *
+     * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}/pdf`, public.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentVersionNumber  The number of a version of the document, from 1.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDocumentVersionPdf(string $documentId, string $documentVersionNumber): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}/versions/{documentVersionNumber}/pdf', ['{documentId}' => rawurlencode((string) $documentId), '{documentVersionNumber}' => rawurlencode((string) $documentVersionNumber)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * Read a run of a report.
      *
      * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.report.run.

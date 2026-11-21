@@ -127,18 +127,21 @@ final readonly class DocumentVersions
      *                                      document becomes readable by everyone; null for everyone.
      * @param  ?string  $signAgainBy  The day by which everyone signs an agreement's version again, `Y-m-d`, which
      *                                its operation lets through only once the version keeps it; null for none.
+     * @param  DocumentBodyFormat  $format  How it is drawn: with its marks, as every text published now is, or
+     *                                      given as a PDF, with an empty body and no document files, whose file
+     *                                      the caller keeps in the same transaction.
      *
      * @throws \LogicException When a day is given while the migration that keeps it is pending.
      */
-    public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null): DocumentVersion
+    public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null, DocumentBodyFormat $format = DocumentBodyFormat::Marks): DocumentVersion
     {
         $version = new DocumentVersion([
             'document_id' => $document->id,
             'number' => $number,
             'title' => $writing->title,
             'body' => $writing->body,
-            // Every version published now is drawn with its marks; only a version moved from an agreement is plain.
-            'body_format' => DocumentBodyFormat::Marks,
+            // Every text published now is drawn with its marks; only a version moved from an agreement is plain.
+            'body_format' => $format,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),
         ]);
         if ($this->signing->isThere()) {

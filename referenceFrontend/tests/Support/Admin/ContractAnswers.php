@@ -193,7 +193,7 @@ final class ContractAnswers
     {
         return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'title' => 'Liability waiver', 'version' => $version, 'changedAt' => self::MOMENT, 'audience' => null, 'inMenu' => false,
             'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'yours' => ['mayChange' => false],
-            'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'files' => [], ...$fields];
+            'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => [], ...$fields];
     }
 
     /**
@@ -209,7 +209,7 @@ final class ContractAnswers
      */
     public static function agreementVersion(string $word, int $number, string $body, string $bodyFormat = 'plain', array $fields = []): array
     {
-        return ['etag' => '"rfd08f59e6c8662997f6e5e79d1ee00fe"', 'documentId' => self::id($word), 'number' => $number, 'title' => 'Liability waiver', 'body' => $body, 'bodyFormat' => $bodyFormat, 'files' => [],
+        return ['etag' => '"rfd08f59e6c8662997f6e5e79d1ee00fe"', 'documentId' => self::id($word), 'number' => $number, 'title' => 'Liability waiver', 'body' => $body, 'bodyFormat' => $bodyFormat, 'pdf' => null, 'files' => [],
             'signAgainBy' => null, 'createdAt' => self::MOMENT, ...$fields];
     }
 

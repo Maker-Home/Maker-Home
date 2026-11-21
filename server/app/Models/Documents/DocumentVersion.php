@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentInMenuColumn;
+use App\Services\Documents\DocumentVersionPdfs;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,6 +30,10 @@ use Illuminate\Database\Eloquent\Model;
  * Every change to a document is a new version, one
  * more than the last, and the newest is the document as it stands. A version keeps how its body is drawn,
  * so it is always drawn as it was published: a version of an agreement is evidence of what was signed. A
+ * version of an agreement may be given as a PDF, `body_format` `pdf`: its body is empty and its whole is its one
+ * PDF file, kept by the files part under the purpose of {@see DocumentVersionPdfs} with the version as its owner,
+ * written in the same transaction as the version, and never removed, since the version that owns it is kept as
+ * written; it holds no column of its own, and its size and digest are read from the file's record. A
  * version is kept as it was written: never changed and never removed, a person's details deleted included,
  * but for a merge of two people moving the person who made it to the person kept (MEM-14).
  * Written only through {@see DocumentBook}.
@@ -39,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $number From 1, one more than the version before.
  * @property string $title
  * @property string $body Plain text with marks, or text drawn as typed, its lines ended by a line feed.
- * @property DocumentBodyFormat $body_format How the body is drawn: with its marks, or exactly as typed.
+ * @property DocumentBodyFormat $body_format How the body is drawn: with its marks, or exactly as typed; or `pdf`, a version given as a PDF, whose body is empty.
  * @property ?int $made_by_person_id The person who made it; null where an integration key or the system did.
  * @property ?int $made_by_integration_key_id The integration key that made it; null where a person or the system did.
  * @property ?string $sign_again_by `Y-m-d`, the day by which everyone who signed an earlier version of an agreement

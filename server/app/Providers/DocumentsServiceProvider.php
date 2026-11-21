@@ -23,6 +23,7 @@ use App\Services\Documents\DocumentRowLocks;
 use App\Services\Documents\DocumentSearchSource;
 use App\Services\Documents\DocumentSigningColumns;
 use App\Services\Documents\DocumentVersionPathResolver;
+use App\Services\Documents\DocumentVersionPdfs;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Documents\DocumentFileName;
@@ -36,7 +37,8 @@ use Illuminate\Support\ServiceProvider;
  * numbered versions, and the files attached to them.
  *
  * It declares the purpose a document's files are kept for, so the files part keeps them for their document and
- * refuses to delete a document that holds one; resolves the path parameters `documentId`, `documentFileId` and
+ * refuses to delete a document that holds one, and the purpose of the PDF a version of an agreement given as one
+ * holds; resolves the path parameters `documentId`, `documentFileId` and
  * `documentVersionNumber`, which name its records, and `documentFileName`, the name a file is put at, declaring
  * the two that are not ids; registers the answers of `documentId` and `documentFileName` for the check of a
  * write's `If-Match`; and registers its holder of references to people for a merge. Whether a document
@@ -67,6 +69,7 @@ final class DocumentsServiceProvider extends ServiceProvider
         $this->app->make(SearchSources::class)->add(SearchGroup::Documents, fn (): SearchSource => $this->app->make(DocumentSearchSource::class));
 
         $this->app->make(FilePurposes::class)->declare(DocumentFiles::purpose());
+        $this->app->make(FilePurposes::class)->declare(DocumentVersionPdfs::purpose());
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('documentId', fn (): PathRecordResolver => $this->app->make(DocumentPathResolver::class));

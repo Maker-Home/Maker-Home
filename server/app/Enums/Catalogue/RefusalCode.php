@@ -391,6 +391,15 @@ enum RefusalCode: string
      */
     case DocumentSigned = 'documentSigned';
 
+    /** A version given as a PDF is taken only by a document that must be signed, an agreement (AGR-1, CNT-7). */
+    case DocumentNotAgreement = 'documentNotAgreement';
+
+    /**
+     * The document stands at a version given as a PDF, which only an agreement takes, so it is not made one that
+     * need not be signed until a text version follows (CNT-7, AGR-1).
+     */
+    case DocumentIsPdf = 'documentIsPdf';
+
     /**
      * The document is not retired while something still asks it: it holds memberships, or events ask it as
      * the waiver (CNT-7, MEM-6, AGR-4).
@@ -1126,6 +1135,8 @@ enum RefusalCode: string
             self::DocumentRetired,
             self::DocumentNotSignable,
             self::DocumentSigned,
+            self::DocumentNotAgreement,
+            self::DocumentIsPdf,
             self::DocumentInUse,
             self::DocumentHasSignatures => RefusalType::Conflict,
             // The notifications part.

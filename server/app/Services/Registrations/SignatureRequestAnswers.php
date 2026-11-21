@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Enums\Agreements\AgreementSigner;
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
@@ -21,6 +22,7 @@ use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Documents\DocumentVersionPdfs;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\People\MaskedEmail;
@@ -41,6 +43,7 @@ final readonly class SignatureRequestAnswers
      * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  The integration key that made a request.
+     * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
      */
     public function __construct(
         private SignatureRequests $requests,
@@ -49,6 +52,7 @@ final readonly class SignatureRequestAnswers
         private AgreementSignatures $signatures,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
+        private DocumentVersionPdfs $pdfs,
     ) {}
 
     /**
@@ -104,6 +108,7 @@ final readonly class SignatureRequestAnswers
         $current = $this->agreementBook->currentVersions(array_values($agreements));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->document_id]], $requests));
+        $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($current), ...array_values($signedVersions)]));
 
         $answers = [];
         foreach ($requests as $index => $request) {
@@ -116,7 +121,7 @@ final readonly class SignatureRequestAnswers
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
-                SignatureRequestAgreement::of($agreement, $version),
+                SignatureRequestAgreement::of($agreement, $version, $pdfs[$version->id] ?? null),
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
@@ -177,6 +182,7 @@ final readonly class SignatureRequestAnswers
             $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->document_id] ?? null)];
         }
         $parts = $this->partsOf($asked);
+        $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($askedVersions), ...array_values($signedVersions)]));
 
         $answers = [];
         foreach ($requests as $index => $request) {
@@ -192,7 +198,7 @@ final readonly class SignatureRequestAnswers
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
-                $version === null || $agreement === null ? null : SignatureRequestAgreement::of($agreement, $version),
+                $version === null || $agreement === null ? null : SignatureRequestAgreement::of($agreement, $version, $pdfs[$version->id] ?? null),
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
@@ -211,6 +217,24 @@ final readonly class SignatureRequestAnswers
         }
 
         return $answers;
+    }
+
+    /**
+     * Of some versions, those given as a PDF, each once, whose files are read for them all in one statement.
+     *
+     * @param  list<DocumentVersion>  $versions  The versions.
+     * @return list<DocumentVersion>
+     */
+    private static function givenAsPdf(array $versions): array
+    {
+        $given = [];
+        foreach ($versions as $version) {
+            if ($version->body_format === DocumentBodyFormat::Pdf) {
+                $given[$version->id] = $version;
+            }
+        }
+
+        return array_values($given);
     }
 
     /**

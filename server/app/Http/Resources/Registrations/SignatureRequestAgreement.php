@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Documents\DocumentBodyFormat;
+use App\Http\Resources\Documents\DocumentVersionPdf;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
+use App\Models\Files\StoredFile;
 use App\Support\PublicId;
 
 /**
  * The agreement a signature request asks (docs/design.md AGR-6, CNT-7): the document that must be signed, the
- * version to read and sign, its title, and its text, with how the text is drawn, so the page that signs it
+ * version to read and sign, its title, and its text, with how the text is drawn, or the PDF it is given as, so the page that signs it
  * draws the version as it is signed.
  */
 final readonly class SignatureRequestAgreement
@@ -21,8 +23,11 @@ final readonly class SignatureRequestAgreement
      * @param  int  $versionNumber  The version to sign.
      * @param  string  $title  The version's title.
      * @param  string  $body  The version's text, exactly as published.
-     * @param  DocumentBodyFormat  $bodyFormat  How the text is drawn: `marks`, with the marks of a page, or
-     *                                          `plain`, exactly as typed.
+     * @param  DocumentBodyFormat  $bodyFormat  How the text is drawn: `marks`, with the marks of a page,
+     *                                          `plain`, exactly as typed, or `pdf`, a version given as a PDF,
+     *                                          whose text is empty.
+     * @param  ?DocumentVersionPdf  $pdf  The PDF of a version given as one, its size and digest; null for text.
+     *                                    The file is fetched by readDocumentVersionPdf.
      */
     public function __construct(
         public PublicId $documentId,
@@ -30,6 +35,7 @@ final readonly class SignatureRequestAgreement
         public string $title,
         public string $body,
         public DocumentBodyFormat $bodyFormat,
+        public ?DocumentVersionPdf $pdf,
     ) {}
 
     /**
@@ -37,9 +43,16 @@ final readonly class SignatureRequestAgreement
      *
      * @param  Document  $agreement  The agreement.
      * @param  DocumentVersion  $version  The version, read with its title, its body and its format.
+     * @param  ?StoredFile  $pdf  Its PDF, where it is given as one; null for text, which is never given one.
+     *
+     * @throws \LogicException When a version given as a PDF comes without its file, which no version is written without.
      */
-    public static function of(Document $agreement, DocumentVersion $version): self
+    public static function of(Document $agreement, DocumentVersion $version, ?StoredFile $pdf): self
     {
-        return new self($agreement->publicId(), $version->number, $version->title, $version->body, $version->body_format);
+        if ($version->body_format === DocumentBodyFormat::Pdf && $pdf === null) {
+            throw new \LogicException('A version given as a PDF holds its file.');
+        }
+
+        return new self($agreement->publicId(), $version->number, $version->title, $version->body, $version->body_format, $pdf === null ? null : DocumentVersionPdf::of($pdf));
     }
 }

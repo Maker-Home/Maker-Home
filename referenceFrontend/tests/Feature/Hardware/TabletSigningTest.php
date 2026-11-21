@@ -65,7 +65,7 @@ final class TabletSigningTest extends SigningTestCase
 
     public function test_a_link_in_the_waivers_text_is_drawn_as_its_text_alone_at_the_tablet_and_as_a_link_on_the_phone(): void
     {
-        $agreement = ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks'];
+        $agreement = ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null];
         $this->scriptRequest('open', 'person', ['agreement' => $agreement]);
 
         $tablet = $this->get(self::page())->assertOk();

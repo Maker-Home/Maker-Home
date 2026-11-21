@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * the document's files as they stand, under the person who wrote it. The version before is kept as it was, and
  * a text that is the current version's again writes nothing. The idempotency key is required, so a version
  * sent twice is written once. A version of a document that must be signed may require everyone to sign it again
- * by a day after today, which the version keeps.
+ * by a day after today, which the version keeps, and may be given as a PDF in place of its text (AGR-1).
  */
 final readonly class PublishDocumentVersion
 {
@@ -41,7 +41,9 @@ final readonly class PublishDocumentVersion
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
      *                                `malformed` for a day to sign again by on a document that need not be
-     *                                signed, or `unavailable` for a key while a version cannot keep it.
+     *                                signed, `documentNotAgreement` for a PDF on one, `fileRefused` for a PDF
+     *                                that is not one or is too large, or `unavailable` for a key while a version
+     *                                cannot keep it, or when no storage plugin can take a PDF now.
      */
     public function __invoke(PublishDocumentVersionRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
@@ -50,7 +52,10 @@ final readonly class PublishDocumentVersion
             return $by;
         }
         $document = DocumentForAudience::documentOf($documentId);
-        $current = $this->book->publish($document, $request->writing(), $by, $request->signAgainBy(), Caller::of($request));
+        $pdf = $request->pdf();
+        $current = $pdf === null
+            ? $this->book->publish($document, $request->writing(), $by, $request->signAgainBy(), Caller::of($request))
+            : $this->book->publishPdf($document, $request->title(), $pdf, $by, $request->signAgainBy(), Caller::of($request));
 
         return $current instanceof Refusal ? $current : $this->answers->one(Caller::of($request), $document, $current);
     }

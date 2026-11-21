@@ -197,7 +197,7 @@ final readonly class DocumentInput
             return null;
         }
 
-        return new PublishDocumentVersionRequest($this->title, $this->body, $signAgainBy ?? Omitted::Field);
+        return new PublishDocumentVersionRequest(title: $this->title, body: $this->body, signAgainBy: $signAgainBy ?? Omitted::Field);
     }
 
     /**

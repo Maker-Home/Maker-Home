@@ -116,7 +116,7 @@ final class OnboardingSigningTest extends PortalTestCase
     public function test_new_code_makes_a_code_for_the_same_agreement_and_keeps_the_newer(): void
     {
         $this->makeCode('first', self::SECRET, 'rulesxxxxxxxxxxxxxxxxx');
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'House rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain']]));
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'House rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null]]));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
@@ -242,7 +242,7 @@ final class OnboardingSigningTest extends PortalTestCase
     private function makeCode(string $word, string $secret, string $documentId = 'waiverxxxxxxxxxxxxxxxx'): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['documentId' => $documentId, 'versionNumber' => 1, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain']]));
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['documentId' => $documentId, 'versionNumber' => 1, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null]]));
         $this->post(self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => $documentId, 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
         $this->api->forgetAnswers();
     }
@@ -315,7 +315,7 @@ final class OnboardingSigningTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r5d6d6ddbc933cf4c836af506e862ab4d"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain'], 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'etag' => '"r79df3df3f547f6d960bf771ee068dee1"', 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];

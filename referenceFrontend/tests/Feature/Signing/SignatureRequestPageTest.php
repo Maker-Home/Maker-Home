@@ -42,9 +42,9 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('waiver'), 'versionNumber' => 2, 'title' => 'Sample waiver',
-            'body' => "# not a heading\n- not a list\n*not emphasis*", 'bodyFormat' => 'plain']]));
+            'body' => "# not a heading\n- not a list\n*not emphasis*", 'bodyFormat' => 'plain', 'pdf' => null]]));
         $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('waiver'), 'versionNumber' => 2, 'title' => 'Sample waiver',
-            'body' => "# A heading\n- An item\n*emphasis*", 'bodyFormat' => 'marks']]));
+            'body' => "# A heading\n- An item\n*emphasis*", 'bodyFormat' => 'marks', 'pdf' => null]]));
 
         $plain = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
         $marks = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
@@ -175,7 +175,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
-        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Sample waiver', 'body' => 'The newer text of the waiver.', 'bodyFormat' => 'plain']]);
+        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Sample waiver', 'body' => 'The newer text of the waiver.', 'bodyFormat' => 'plain', 'pdf' => null]]);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();

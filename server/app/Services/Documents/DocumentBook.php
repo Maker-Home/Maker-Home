@@ -11,10 +11,12 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Documents\DocumentVersionFile;
+use App\Models\Files\StoredFile;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Audit\AuditReader;
 use App\Services\Memberships\MembershipDays;
@@ -29,6 +31,8 @@ use App\Support\Api\TokenChoice;
 use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Documents\DocumentWriting;
+use App\Support\Documents\VersionPdfRefused;
+use App\Support\Files\FileRefused;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -49,7 +53,9 @@ use Psr\Clock\ClockInterface;
  *
  * A document is made with its first version, so every document has one: the newest is the document as it stands. A
  * new title or body is published as a new version holding them and the document's files as they stand, with
- * who made it, and a text that is the current one again writes nothing ({@see DocumentVersions}). A version is
+ * who made it, and a text that is the current one again writes nothing ({@see DocumentVersions}). A version of an
+ * agreement may be given as a PDF instead ({@see publishPdf()}): an empty body and one PDF file kept with the
+ * version, written together or not at all ({@see DocumentVersionPdfs}). A version is
  * written under a lock on its document, the one its files and its retirement take, so two at once are numbered
  * one after the other and neither is lost; one that names the version it was made from is refused once the
  * document has moved past it, so an admin who edited a document that changed meanwhile is told, and
@@ -97,6 +103,7 @@ final readonly class DocumentBook
      * @param  AuditReader  $trail  Whether a document was ever for a set of people.
      * @param  AttachedDocuments  $attached  The courses and certifications that carry a document, and whose stewards write it.
      * @param  ReadableDocuments  $readable  Which documents a caller reads by their audience.
+     * @param  DocumentVersionPdfs  $pdfs  Keeps and reads the PDF of a version given as one.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -117,6 +124,7 @@ final readonly class DocumentBook
         private AuditReader $trail,
         private AttachedDocuments $attached,
         private ReadableDocuments $readable,
+        private DocumentVersionPdfs $pdfs,
     ) {}
 
     /**
@@ -155,10 +163,11 @@ final readonly class DocumentBook
     /**
      * Publish a new text of a document: the next version, holding the title and the body given and the
      * document's files as they stand, under the person who wrote it. A text that is the current one again
-     * writes nothing. A version of a document that must be signed is announced as `agreement.versionPublished`
-     * once it commits, with its day to sign again by (AGR-1, AGR-3). It is written under the lock on the
-     * document that shuts out every signer, so no signature of the version that was current is recorded
-     * after it took effect.
+     * writes nothing; a document that stands at a version given as a PDF never stands at a text, so any text
+     * after it is a new version. A version of a document that must be signed is announced as
+     * `agreement.versionPublished` once it commits, with its day to sign again by (AGR-1, AGR-3). It is written
+     * under the lock on the document that shuts out every signer, so no signature of the version that was current
+     * is recorded after it took effect.
      *
      * @param  Document  $document  The document.
      * @param  DocumentWriting  $writing  The whole text.
@@ -174,7 +183,81 @@ final readonly class DocumentBook
      */
     public function publish(Document $document, DocumentWriting $writing, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($document, $writing, $by, $signAgainBy, $caller): DocumentVersion|Refusal {
+        return $this->published($document, $signAgainBy, $caller, false, function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
+            if ($current->body_format !== DocumentBodyFormat::Pdf && $writing->sameAs(DocumentVersions::writingOf($current))) {
+                return $current;
+            }
+
+            return $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current), $signAgainBy);
+        });
+    }
+
+    /**
+     * Publish a version of an agreement given as a PDF (AGR-1): the next version, of format `pdf`, with the title
+     * given, an empty body and no document files, and the PDF kept with it by the files part, in one transaction
+     * under the document's lock, as {@see publish()} writes a text, with the same check of who may write it, the
+     * same day to sign again by and the same announcement. Only a document that must be signed takes one. The same
+     * PDF, to the byte by its SHA-256, under the same title as the version it stands at writes nothing. A PDF the
+     * files part refuses undoes the version, its audit entries and its announcement whole, so no version of format
+     * `pdf` ever stands without its file, and nothing is left of the publish.
+     *
+     * @param  Document  $document  The document.
+     * @param  string  $title  The version's title.
+     * @param  \SplFileObject  $pdf  The PDF's bytes; read from its start, and rewound.
+     * @param  ActedBy  $by  Who publishes it: a person, an integration key, or the system.
+     * @param  ?string  $signAgainBy  The day by which everyone who signed an earlier version signs this one, as
+     *                                {@see publish()} takes it; null for none.
+     * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
+     * @return DocumentVersion|Refusal The version the document stands at after it; as {@see publish()} refuses; a
+     *                                 refusal with code `documentNotAgreement` for a document that need not be
+     *                                 signed, `fileRefused` naming `pdfBase64` for bytes that are not a PDF or are
+     *                                 more than {@see DocumentVersionPdfs::MAX_BYTES}, or `unavailable` when no
+     *                                 storage plugin can take it now.
+     */
+    public function publishPdf(Document $document, string $title, #[\SensitiveParameter] \SplFileObject $pdf, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
+    {
+        try {
+            return $this->published($document, $signAgainBy, $caller, true, function (Document $locked, DocumentVersion $current) use ($title, $pdf, $by, $signAgainBy): DocumentVersion {
+                $sha256 = self::sha256Of($pdf);
+                if ($current->body_format === DocumentBodyFormat::Pdf && $current->title === $title && ($this->pdfs->of([$current])[$current->id] ?? null)?->sha256 === $sha256) {
+                    return $current;
+                }
+                $version = $this->versions->write($locked, new DocumentWriting($title, ''), $current->number + 1, $by, [], $this->versions->audienceOf($locked, $current), $signAgainBy, DocumentBodyFormat::Pdf);
+                $kept = $this->pdfs->keep($version, $pdf);
+                if (! $kept instanceof StoredFile) {
+                    // Undone whole: the version, its audit entries and its announcement with it.
+                    throw new VersionPdfRefused($kept);
+                }
+
+                return $version;
+            });
+        } catch (VersionPdfRefused $refused) {
+            return $refused->refusal instanceof FileRefused
+                ? new Refusal(RefusalCode::FileRefused, 'An agreement\'s PDF must be a PDF file of up to 5 MB.', "The file was refused: {$refused->refusal->reason->value}. Its type is decided from its bytes.", ['pdfBase64' => 'This is not a PDF file of up to 5 MB.'])
+                : $refused->refusal;
+        }
+    }
+
+    /**
+     * The one path a version is published by, as text or as a PDF: in one transaction, the document locked to
+     * write with the permission to manage documents, which on a document that must be signed asks whoever manages
+     * agreements; a retired document refused; a PDF refused on a document that need not be signed; a day to sign
+     * again by refused on one; then the version written, and, where it is new and the document must be signed,
+     * announced.
+     *
+     * @param  Document  $document  The document.
+     * @param  ?string  $signAgainBy  The day to sign again by; null for none.
+     * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
+     * @param  bool  $pdf  Whether the version is given as a PDF, which only a document that must be signed takes.
+     * @param  Closure(Document, DocumentVersion): DocumentVersion  $write  Writes the version, given the document
+     *                                                                      locked and the version it stands at,
+     *                                                                      and answers it; the one it stands at
+     *                                                                      where nothing is written.
+     * @return DocumentVersion|Refusal As {@see publish()} and {@see publishPdf()} answer.
+     */
+    private function published(Document $document, ?string $signAgainBy, ?Caller $caller, bool $pdf, Closure $write): DocumentVersion|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($document, $signAgainBy, $caller, $pdf, $write): DocumentVersion|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -182,21 +265,41 @@ final readonly class DocumentBook
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
             }
+            if ($pdf && ! $locked->mustBeSigned()) {
+                return new Refusal(RefusalCode::DocumentNotAgreement, 'Only an agreement can be a PDF. Require signing first.', 'A version given as a PDF is taken only on a document that must be signed.');
+            }
             if ($signAgainBy !== null && ! $locked->mustBeSigned()) {
                 return StandardRefusals::malformed(['signAgainBy' => 'Only an agreement asks people to sign again.'], 'signAgainBy is taken only on a document that must be signed.');
             }
             $current = $this->versions->current($locked);
-            if ($writing->sameAs(DocumentVersions::writingOf($current))) {
-                return $current;
-            }
-
-            $version = $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current), $signAgainBy);
-            if ($locked->mustBeSigned()) {
+            $version = $write($locked, $current);
+            if ($version->id !== $current->id && $locked->mustBeSigned()) {
                 $this->hooks->announce(HookName::AgreementVersionPublished, ['documentId' => $locked->public_id, 'versionNumber' => $version->number, 'signAgainBy' => $signAgainBy]);
             }
 
             return $version;
         });
+    }
+
+    /**
+     * The SHA-256 of a file's bytes, in lower-case hexadecimal, read from its start; the file is rewound.
+     *
+     * @param  \SplFileObject  $file  The file.
+     */
+    private static function sha256Of(#[\SensitiveParameter] \SplFileObject $file): string
+    {
+        $file->rewind();
+        $digest = hash_init('sha256');
+        while (! $file->eof()) {
+            $chunk = $file->fread(1 << 20);
+            if ($chunk === false) {
+                throw new \RuntimeException('The file could not be read.');
+            }
+            hash_update($digest, $chunk);
+        }
+        $file->rewind();
+
+        return hash_final($digest);
     }
 
     /**
@@ -360,14 +463,16 @@ final readonly class DocumentBook
     /**
      * Make a document one that need not be signed, clearing its terms, under the document's lock, through its own
      * audit path. Once anyone has signed it, a voided signature among them, it stays one that must be signed,
-     * so no signature comes to stand under a text written after it. A document that need not be signed, as every document is while the migration that keeps
+     * so no signature comes to stand under a text written after it; and while it stands at a version given as a
+     * PDF, which only an agreement takes, it stays one too. A document that need not be signed, as every document is while the migration that keeps
      * signing is pending, is left as it stands.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not clear it
-     *                          now; a refusal with code `documentRetired` for a retired document, or
-     *                          `documentHasSignatures` for one that anyone has signed.
+     *                          now; a refusal with code `documentRetired` for a retired document,
+     *                          `documentHasSignatures` for one that anyone has signed, or `documentIsPdf` for one
+     *                          that stands at a version given as a PDF.
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {
@@ -381,6 +486,11 @@ final readonly class DocumentBook
             }
             if ($locked->mustBeSigned() && $this->agreements->hasSignatures($locked)) {
                 return new Refusal(RefusalCode::DocumentHasSignatures, 'People have signed it, so it stays an agreement. Delete it instead to stop offering it.', 'A signature names a version of the document, a voided one among them, so signing is not cleared: retire it instead.');
+            }
+            // A document that need not be signed takes files, and a file writes the next version as text, so a PDF
+            // left current would silently become an empty text.
+            if ($locked->mustBeSigned() && $this->versions->current($locked)->body_format === DocumentBodyFormat::Pdf) {
+                return new Refusal(RefusalCode::DocumentIsPdf, 'Publish the agreement as text first, then stop requiring signing.', 'The document stands at a version given as a PDF, which only an agreement takes.');
             }
             if ($locked->mustBeSigned()) {
                 $locked->fill(['signing' => false, 'signing_holds_memberships_from' => null, 'signing_lifetime_days' => null]);

@@ -50,6 +50,9 @@ abstract class DocumentsTestCase extends MembershipsTestCase
 
     protected DocumentFixture $documents;
 
+    /** The folder the test's copy of the local disk plugin keeps its files in. */
+    protected string $storageFolder;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -194,6 +197,7 @@ abstract class DocumentsTestCase extends MembershipsTestCase
         $name = 'Disk'.$this->ids->next()->value;
         $root = $this->newFolder('plugins');
         $folder = $this->newFolder('files');
+        $this->storageFolder = $folder;
         mkdir($root.'/'.$name);
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);

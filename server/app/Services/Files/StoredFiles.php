@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\StorageAbility;
 use App\Jobs\Files\RemoveKeptFile;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Integrations\GuardedStoragePlugin;
@@ -87,6 +88,11 @@ use Psr\Log\LoggerInterface;
  * plugin once the change has committed. A record that files belong to is never deleted while it holds
  * one: the part that owns it removes them first ({@see removeAllOf()}), and a delete that finds one left
  * is a mistake in the code ({@see refuseOwnerDelete()}).
+ *
+ * A record kept as written ({@see KeptAsWritten}: an agreement's version, a signature) keeps its files: they are
+ * evidence of what was signed, so no file of a purpose whose record is one is ever removed, by any path, and
+ * {@see remove()} and {@see removeAllOf()} refuse it before they read anything (SEC-5, AGR-2). Since such a record
+ * is never deleted either, its files stand for good.
  */
 final readonly class StoredFiles implements PersonReferenceHolder
 {
@@ -250,6 +256,29 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
+     * The files of a purpose that each of some records holds, in one read, each record's oldest first.
+     *
+     * @param  string  $purpose  What the files are for.
+     * @param  list<int>  $ownerIds  The records' row keys.
+     * @return array<int, list<StoredFile>> By the row keys of those that hold one; a record that holds none is left out.
+     *
+     * @throws \LogicException When the purpose is not declared.
+     */
+    public function ofOwners(string $purpose, array $ownerIds): array
+    {
+        $this->purposes->get($purpose);
+        if ($ownerIds === []) {
+            return [];
+        }
+        $found = [];
+        foreach (StoredFile::query()->where('purpose', $purpose)->whereIn('owner_id', $ownerIds)->orderBy('id')->get() as $file) {
+            $found[$file->owner_id][] = $file;
+        }
+
+        return $found;
+    }
+
+    /**
      * Open one of a record's files.
      *
      * @param  string  $purpose  What it is for.
@@ -317,10 +346,12 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @return true|Refusal A refusal with code `notFound` for a file that is not this record's for this
      *                      purpose.
      *
-     * @throws \LogicException When the purpose is not declared or the record is not of its type.
+     * @throws \LogicException When the purpose is not declared, the record is not of its type, or its record is
+     *                         kept as written, whose files are never removed.
      */
     public function remove(string $purpose, Model&AuditedRecord $owner, string $fileId): true|Refusal
     {
+        $this->refuseKeptAsWritten($purpose);
         $file = $this->holding($purpose, $this->ownerId($this->purposes->get($purpose), $owner))->where('public_id', $fileId)->lockForUpdate()->first();
         if ($file === null) {
             return StandardRefusals::notFound();
@@ -338,11 +369,12 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  Model&AuditedRecord  $owner  The record.
      * @return int How many were removed.
      *
-     * @throws \LogicException When the purpose is not declared, the record is not of its type, or no
-     *                         transaction is open.
+     * @throws \LogicException When the purpose is not declared, the record is not of its type, its record is
+     *                         kept as written, whose files are never removed, or no transaction is open.
      */
     public function removeAllOf(string $purpose, Model&AuditedRecord $owner): int
     {
+        $this->refuseKeptAsWritten($purpose);
         $ownerId = $this->ownerId($this->purposes->get($purpose), $owner);
         if ($this->connection()->transactionLevel() === 0) {
             throw new \LogicException('Files are removed inside the transaction of the change they belong to.');
@@ -592,6 +624,22 @@ final readonly class StoredFiles implements PersonReferenceHolder
         }
 
         return $changed;
+    }
+
+    /**
+     * Refuse removing a file of a purpose whose record is kept as written ({@see KeptAsWritten}): such a record
+     * keeps its files, which are evidence of what it holds. It names no purpose: it is asked of the purpose's
+     * declared owner, before anything is read.
+     *
+     * @param  string  $purpose  What the file is for.
+     *
+     * @throws \LogicException When the purpose is not declared, or its record is kept as written.
+     */
+    private function refuseKeptAsWritten(string $purpose): void
+    {
+        if (in_array(KeptAsWritten::class, class_uses_recursive($this->purposes->get($purpose)->owner), true)) {
+            throw new \LogicException('A file of a record kept as written is never removed.');
+        }
     }
 
     /**

@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Documents\PublishDocumentVersion;
 use App\Http\Controllers\Api\Documents\ReadDocument;
 use App\Http\Controllers\Api\Documents\ReadDocumentFile;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersion;
+use App\Http\Controllers\Api\Documents\ReadDocumentVersionPdf;
 use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Api\Documents\RetireDocument;
 use App\Http\Controllers\Api\Documents\SetDocumentSigning;
@@ -126,7 +127,7 @@ Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentHasSignatures),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentHasSignatures, RefusalCode::DocumentIsPdf),
     RequireIfMatch::of('documentId'),
 ]);
 // Every version of an agreement is read by anyone, as what people sign; any other document's by a caller who
@@ -143,7 +144,7 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::Unavailable, RefusalCode::FileRefused, RefusalCode::DocumentNotAgreement),
     KeepIdempotency::class,
     // A version sent twice by a person's hand is written once (API-4).
     RequireIdempotencyKey::class,
@@ -151,6 +152,14 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     RequireIfMatch::of('documentId'),
 ]);
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocumentVersion::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
+// A version given as a PDF is read by whoever reads the version, and by nobody else (AGR-1, AGR-2).
+Route::get('/documents/{documentId}/versions/{documentVersionNumber}/pdf', [ReadDocumentVersionPdf::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

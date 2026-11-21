@@ -45,9 +45,12 @@ final readonly class Document
      *                                until its audience is changed. Given only to a caller who holds the
      *                                permission to read every document or to manage documents.
      * @param  ?string  $body  Its body: plain text with marks, every line ended by a line feed. Given by the read alone.
-     * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn: `marks`, with the marks of a page, or `plain`,
+     * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn: `marks`, with the marks of a page, `plain`,
      *                                           exactly as typed, as a version of an agreement from before
-     *                                           agreements were documents is. Given by the read alone.
+     *                                           agreements were documents is, or `pdf`, a version of an agreement
+     *                                           given as a PDF, whose body is empty. Given by the read alone.
+     * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for
+     *                                    text. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  ?list<CourseSummary>  $courses  The courses it goes with, by name. Given by the read alone.
      * @param  ?list<CertificationSummary>  $certifications  The certifications it goes with, by name. Given by the read alone.
@@ -65,8 +68,10 @@ final readonly class Document
         #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
         /** @var string Its body: plain text with marks, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,
-        /** @var DocumentBodyFormat How its body is drawn: with the marks of a page, or exactly as typed. Given by the read alone. */
+        /** @var DocumentBodyFormat How its body is drawn: with the marks of a page, exactly as typed, or `pdf`, given as a PDF with an empty body. Given by the read alone. */
         #[ReadAlone] public ?DocumentBodyFormat $bodyFormat = null,
+        /** @var ?DocumentVersionPdf The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone. */
+        #[ReadAlone] public ?DocumentVersionPdf $pdf = null,
         /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */
         #[ReadAlone] public ?array $files = null,
         /** @var list<CourseSummary> The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone. */

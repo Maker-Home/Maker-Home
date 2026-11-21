@@ -120,7 +120,7 @@ final class TabletCallsTest extends TestCase
         return [
             'id' => A::id('request'),
             'etag' => '"ree01f37720c6668521c5536536ba9737"', 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => 'The waiver.', 'bodyFormat' => 'plain'],
+            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => 'The waiver.', 'bodyFormat' => 'plain', 'pdf' => null],
             'forName' => 'Amy Arrived', 'stillToSign' => $status === 'signed' ? [] : ['person'], 'signers' => ['person'],
             'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rfe7f735048d320dcc02c685f196382e1"', 'title' => 'Woodshop basics', 'startsAt' => CarbonImmutable::now('UTC')->setTime(18, 0)->format(C::MOMENT)],
         ];
