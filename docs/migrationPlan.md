@@ -93,16 +93,16 @@ The account inventory has been run, reading only, and its result is in `design.m
 | 2.6 | Write the inventory's result into the design. It is written. | Project lead, developer | MIG-21 |
 | 2.7 | Legacy PayPal subscribers. The fields that hold each one's PayPal subscription id and PayPal address are named, and the account inventory has confirmed them (step 2.9). Wild Apricot holds no payment from the legacy program, so the subscription id cannot be checked against payments there. Count the live subscriptions in the PayPal account and check the field against them: once the import has brought the subscribers, the member system's comparison with what PayPal took names each difference (`design.md` MIG-35), and each is explained. Read the legacy program that receives PayPal's notifications, and find what it writes into Wild Apricot in place of a payment. Write the result into the design with the others. | System admin, treasurer | MIG-33 to MIG-35, W-104 |
 | 2.8 | Sales tax. The account inventory found no tax on the invoices it read, which were the newest, and Wild Apricot's API shows no tax settings. The treasurer confirms on Wild Apricot's own tax screen whether any tax is set up. The treasurer's accountant confirms what should be taxed in the member system. | Treasurer | MIG-40, PAY-72; question 56 |
-| 2.9 | The fields the hackerspace keeps on each contact for its other systems (MIG-2). The table below names them, and the account inventory found each under its name. Write them into the import's field map, each when the part that holds it is built. | System admin, project lead | MIG-2, MIG-21 |
+| 2.9 | The fields the hackerspace keeps on each contact for its other systems (MIG-2). The table below names them, and the account inventory found each under its name. Write them into the import's field map: the card numbers as `accessCard` and `secondAccessCard`. A dry run lists every card that cannot be assigned, with the reason and no number, and those are settled before the real run. | System admin, project lead | MIG-2, MIG-21 |
 | 2.10 | Confirm what the account inventory left open, each on the account itself. An admin reads on one paid invoice whether the renewal day is the last paid day or the first unpaid one, and tries on a test contact whether a deleted contact answers as not found by its id, and what a merge leaves behind. The treasurer confirms whether the tender that the account calls a special discount is money received. Whether any tax is set up is step 2.8, and what the legacy program writes is step 2.7. | An admin, treasurer | MIG-21 |
 
 The fields of step 2.9, as the project lead named them. The account inventory found each under its name (MIG-21, MIG-33).
 
 | Field in Wild Apricot | What it holds | Where it goes in the member system |
 |---|---|---|
-| `primary_hidcardno` | The number of the member's access card, as the card system knows it | An access card of the person, when the doors move (stage 7) |
+| `primary_hidcardno` | The number of the member's access card, as the card system knows it | An access card of the person, assigned by the import with the record's link and this field kept on it (MIG-2). It opens doors once they move (stage 7) |
 | `primary_memberid` | The member id kept beside the first card. It is all but empty in the account. What uses it today is to confirm | To confirm. Whether it stays in the import is question 85 |
-| `secondary_hidcardno` | The number of the member's second access card, where they have two (ACC-6) | A second access card of the same person (stage 7) |
+| `secondary_hidcardno` | The number of the member's second access card, where they have two (ACC-6) | A second access card of the same person, assigned the same way (MIG-2) |
 | `secondary_memberid` | The member id kept beside the second card. It is all but empty in the account | To confirm. Whether it stays in the import is question 85 |
 | `slackid` | The id of the member's Slack account | The person's chat account, tied by the import. Matching by email address serves a member with none (step 6.6) |
 | `Paypal Email` | The address of the PayPal account a legacy subscriber pays from | Matches a legacy PayPal payment to its member where the subscription id does not (step 2.7) |
@@ -110,7 +110,7 @@ The fields of step 2.9, as the project lead named them. The account inventory fo
 
 Beside those fields, the import reads how Wild Apricot groups members: a membership bundle becomes a household on a family plan, and the bundle's coordinator becomes its payer (MIG-2). The account inventory counted the bundles and the contacts in them (MIG-21).
 
-The import takes some of these fields only when the part that holds them is built: the card numbers with access cards and the PayPal fields with the record of a legacy subscription (MIG-2).
+The import brings each of these fields but the two member ids (MIG-2). A card that the source names and that cannot be assigned, such as one assigned to another person here, is listed and not assigned.
 
 What stage 2 has found so far is given below, a line each, with the step of this plan that takes it up. The findings themselves are in `design.md`: the account inventory's in section 16.2 (MIG-21), and what is known of how Wild Apricot charges in section 16.1. What the inventory left open is step 2.10.
 

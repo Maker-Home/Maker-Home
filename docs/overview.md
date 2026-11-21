@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 251 of 343. Partly built: 50. Not started: 42.
+In the whole section, built: 254 of 343. Partly built: 47. Not started: 42.
 
 ### Members and plans
 Built: 27 of 34.
@@ -77,7 +77,7 @@ Built: 7 of 9.
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
-| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the waiver and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet; no station, and no reminder before a class |
+| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the waiver and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet, with what is still to sign marked on a class page and each registration; no station, no reminder before a class, and no marks on a child's registrations |
 | Checked at check-in, signed on the spot: a person who has not signed waits, and the instructor shows a code that the person scans with their own phone, or sends a link to their email. The person signs on their phone with a typed name and is checked in when they sign | Launch | Asked | AGR-6 | ✓ |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 | ✓ |
 | Two signatures on the waiver of every person under 18: their own and a parent's or guardian's, with no age below which the guardian's stands alone, and with one of the two they are not current. At the door and at onboarding one phone takes both, and any name typed counts as the parent's or guardian's | Launch | Asked | AGR-8, AGR-6 | ✓ |
@@ -134,7 +134,7 @@ Built: 19 of 28.
 | Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: donation items given once or recurring, by a member or a visitor, the Donate page, the receipt and the link that stops one, and the line at a checkout and at a member's registration, and register donations read in; those are not counted with the others in the money reports |
 
 ### Failed payments
-Built: 10 of 12.
+Built: 11 of 12.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -142,7 +142,7 @@ Built: 10 of 12.
 | Retries chosen by the reason for the failure | Launch | Asked | PAY-21 | ✓ |
 | A recovery case that stays open until resolved. A renewal by invoice that is not paid gets one too, the day after its invoice was due, and follows the same recovery path with nothing charged | Launch | Asked | PAY-22 | ✓ |
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
-| A failed payment is told in steps through the grace period, each on every channel the member has: email, portal, Slack, text, and the door's display | Launch | Asked | PAY-23 | Part: email, direct message, text, the final notice by text behind a setting, and the reader; as the steps start, the first notice goes by email alone and a donation's by no text; no banner in the portal |
+| A failed payment is told in steps through the grace period, each on every channel the member has: email, portal, Slack, text, and the door's display | Launch | Asked | PAY-23 | ✓ |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
 | Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | ✓ |
 | Daily summary in the admin channel | Launch | Asked | PAY-27 | ✓ |
@@ -152,7 +152,7 @@ Built: 10 of 12.
 | A second payment method tried when the first fails | Next | Useful | PAY-20 | |
 
 ### Certifications
-Built: 9 of 13.
+Built: 10 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -163,7 +163,7 @@ Built: 9 of 13.
 | A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning. Where the certification is not earned in time, the later registration goes to Needs Attention for an admin to cancel or let stand | Launch | Asked | CERT-5, EVT-7, QUE-3 | ✓ |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | ✓ |
-| Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: the warnings, with what stops one to a line; not words of its own for each permission, whose words are cut from its description |
+| Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | ✓ |
 | Revocation | Launch | Useful | CERT-9 | ✓ |
 | Who may teach a course | Launch | Hand | CERT-11 | ✓ |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | ✓ |
@@ -310,7 +310,7 @@ Built: 18 of 23.
 | An instructor moves or cancels a class they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | ✓ |
 | Members-only documents and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the documents for members, with an audience of certification holders, and the admin's screens; and an audience of the people registered for a course; no migration of the old pages (CNT-6) |
-| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course | Launch | Asked | CNT-7 | Part: a page is a document, on the server and on the screens. Who may read a document and whether it must be signed are kept on the document, and publishing a version is its own operation. An agreement is a document that must be signed, written on the documents' screens. A course and a certification carry documents, chosen on their pages, a steward writes their own certification's, and the documents a course asks to be signed are asked at registration and check-in; not the member's and the instructor's screens of them, or reordering a course's documents from its page |
+| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course | Launch | Asked | CNT-7 | Part: a page is a document, on the server and on the screens. Who may read a document and whether it must be signed are kept on the document, and publishing a version is its own operation. An agreement is a document that must be signed, written on the documents' screens. A course and a certification carry documents, chosen on their pages, a steward writes their own certification's, the documents a course asks to be signed are asked at registration and check-in, and a member's and an instructor's screens show them with what is still to sign; not reordering a course's documents from its page |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A dark theme by default on every page of the website, and on the sign-in pages | Launch | Asked | `design.md` section 5.4 | ✓ |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
@@ -375,7 +375,7 @@ Built: 16 of 23.
 | The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3 | ✓ |
 | Who may do what, and which role or certification gives it | Launch | Useful | PRM-8 | Part: for a role and a certification in the answers and on a person's page, a person's permissions and a permission's holders; the report of every admin does not name a certification yet |
 | A permission held through a certification: a certification carries levels and permissions apart as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | Part: on the server, with the guards on granting it, and what it carries within its course reaching the course's students, and on the screens, where a system admin sets what it carries; the server names who gave a role and the permissions a holding carries, while a person's page does not yet name who gave a role, and a member's own profile counts the permissions they would lose without naming them |
-| A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | Part: on the server and on the screens: a role's page and form, the review that names who would stop, the roles stopped by training in the list of who has which role, and a member's certifications; not the stopped holdings in the report of every admin |
+| A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | Part: on the server and on the screens: a role's page and form, the review that names who would stop, the roles stopped by training in the list of who has which role, a member's certifications, and the stopped holdings in the report of every admin; not, in that report, the holders due to stop within the warning window |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 | ✓ |
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
@@ -466,13 +466,13 @@ Built: 11 of 14.
 | An integration key does whatever its permissions allow, money included, never more than its maker holds, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
-Built: 16 of 26.
+Built: 17 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | A repeatable import with a comparison against Wild Apricot | Launch | Asked | MIG-2, MIG-3 | ✓ |
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3 | ✓ |
-| The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2 | Part: the Slack account id, and a legacy subscriber's PayPal subscription id and address; not the access card numbers |
+| The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2 | ✓ |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | ✓ |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Wild Apricot keeps no record of past lapses, so the import claims no membership for the days before its first run. How far back a member's past standing must be right is not decided | Launch | Safe | MIG-2, MEM-17, question 82 | ✓ |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 | ✓ |
