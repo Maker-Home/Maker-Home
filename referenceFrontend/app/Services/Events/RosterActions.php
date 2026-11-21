@@ -109,9 +109,6 @@ final readonly class RosterActions
     /** How many random bytes a scan's idempotency key is made of. */
     private const int KEY_BYTES = 16;
 
-    /** The refusals after which a scan's outcome is not known. */
-    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
-
     /** The refusals that lead somewhere, as every control of the roster leads: the second factor, a reauthentication, signing in again. */
     private const array LEADING = [RefusalCode::SecondFactorNeeded, RefusalCode::ReauthenticationNeeded, RefusalCode::SignInNeeded];
 
@@ -501,7 +498,7 @@ final readonly class RosterActions
     {
         $shown = $this->refusals->forPerson($refusal, 'checkInRegistration');
         $code = $shown->knownCode();
-        if (in_array($code, self::UNSURE, true)) {
+        if (IdempotencyKeys::keepsKey($code)) {
             return [self::MAY_HAVE_GONE_THROUGH, ScanTone::Warning];
         }
         if ($code === RefusalCode::TooEarly) {

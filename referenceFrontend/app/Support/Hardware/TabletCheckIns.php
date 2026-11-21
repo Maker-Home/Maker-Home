@@ -15,6 +15,7 @@ use App\Contracts\RandomSource;
 use App\Enums\ScanTone;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Psr\Clock\ClockInterface;
@@ -43,9 +44,6 @@ final readonly class TabletCheckIns
 {
     /** How many random bytes a scan's idempotency key is made of. */
     private const int KEY_BYTES = 16;
-
-    /** The refusals after which a check-in's outcome is not known. */
-    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
 
     /** The refusals said as a warning: the person needs to know, not to do something else. */
     private const array WARNINGS = [RefusalCode::AlreadyCheckedIn, RefusalCode::TooEarly];
@@ -212,7 +210,7 @@ final readonly class TabletCheckIns
     {
         $shown = $this->refusals->forPerson($refusal, $operation);
         $code = $shown->knownCode();
-        if (in_array($code, self::UNSURE, true)) {
+        if (IdempotencyKeys::keepsKey($code)) {
             return [TabletWords::MAY_HAVE_GONE_THROUGH, ScanTone::Warning];
         }
 

@@ -16,6 +16,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Closures\ClosureDraft;
 use App\Support\Admin\Closures\PeriodEvent;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -33,9 +34,6 @@ final readonly class ClosurePages
 {
     /** The form's name, which its refusal names. */
     public const string FORM = 'declareClosure';
-
-    /** The refusals after which a sending's outcome is not known, so the check keeps its key for a repeat. */
-    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
 
     /**
      * @param  ApiClient  $api  The API, to name an event the period no longer lists.
@@ -131,13 +129,13 @@ final readonly class ClosurePages
     /**
      * The page a refusal of the declaration is shown on: the events' page for one that names an event,
      * which it names by its title; the period's page for one that names the period or the texts; and the
-     * check for any other, whose form keeps its key where the outcome is not known.
+     * check for any other, whose form keeps its key after a refusal that keeps one ({@see IdempotencyKeys::keepsKey()}).
      *
      * @param  ClosureDraft  $draft  What was sent.
      * @param  list<string>  $sentEventIds  The events sent, in the order sent, which the refusal names by place.
      * @param  ShownRefusal  $refusal  The refusal.
      * @param  string  $idempotencyKey  The key that was sent.
-     * @param  string  $newKey  A new key, for a sending whose outcome is known.
+     * @param  string  $newKey  A new key, for a refusal after which the key is not kept.
      */
     public function refused(ClosureDraft $draft, array $sentEventIds, ShownRefusal $refusal, string $idempotencyKey, string $newKey): Response
     {
@@ -157,7 +155,7 @@ final readonly class ClosurePages
             }
         }
 
-        return $this->review($draft, in_array($refusal->knownCode(), self::UNSURE, true) ? $idempotencyKey : $newKey, $refusal);
+        return $this->review($draft, IdempotencyKeys::keepsKey($refusal->knownCode()) ? $idempotencyKey : $newKey, $refusal);
     }
 
     /**

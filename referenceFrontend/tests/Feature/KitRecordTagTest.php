@@ -42,6 +42,11 @@ final class KitRecordTagTest extends TestCase
         $this->assertSame(self::TAG, RecordTags::forForm($this->page('fileRefused', 'sample'), 'sample', self::TAG), 'After any other refusal, the record as it now stands.');
     }
 
+    public function test_after_the_key_was_used_already_with_other_details_the_tag_sent_is_put_back_with_the_key(): void
+    {
+        $this->assertSame(self::SENT, RecordTags::forForm($this->page('idempotencyKeyReused', 'sample'), 'sample', self::TAG), 'A repeat carries what the first sending carried.');
+    }
+
     public function test_the_controller_reads_the_tag_as_sent_and_null_only_for_a_form_without_the_field(): void
     {
         $this->assertSame(self::TAG, RecordTags::sent(Request::create('/form', 'POST', ['etag' => self::TAG])));

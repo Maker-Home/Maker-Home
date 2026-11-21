@@ -298,6 +298,20 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->get(self::roster())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)->assertSeeTextInOrder(['Amy Arrived', $words]);
     }
 
+    public function test_a_rows_check_in_keeps_the_key_it_sent_after_the_key_was_used_already_with_other_details_until_the_roster_is_opened_again(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/checkIns', 409, A::refusal('idempotencyKeyReused', 'That was already sent with different details.'));
+        $sent = str_repeat('c', 32);
+
+        $this->from(self::roster())->post(self::person('amy').'/checkIn', ['idempotencyKey' => $sent])->assertRedirect(self::roster());
+
+        $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
+        $this->get(self::roster())->assertOk()->assertSee('That was already sent with different details.')->assertSee('value="'.$sent.'"', false);
+        $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
+        $this->get(self::roster())->assertOk()->assertDontSee('value="'.$sent.'"', false);
+    }
+
     public function test_a_check_in_too_early_opens_the_confirm_box_whose_button_sends_it_again_confirmed(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);

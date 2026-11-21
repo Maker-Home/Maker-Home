@@ -347,6 +347,18 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertSame('declareClosure', $reauthentication['operationId']);
     }
 
+    public function test_the_check_keeps_the_key_it_sent_after_the_key_was_used_already_with_other_details(): void
+    {
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->scriptPeriodEvents();
+        $this->api->answer('POST', self::CLOSURES, 409, A::refusal('idempotencyKeyReused', 'That was already sent with different details.'));
+
+        $page = $this->post('/admin/closures', [...self::chosen(), IdempotencyKeys::FIELD => self::KEY]);
+
+        $page->assertSee('data-testid="closureCheck"', false)->assertSee('That was already sent with different details.');
+        $page->assertSee('<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="'.self::KEY.'">', false);
+    }
+
     public function test_a_refusal_of_the_period_is_drawn_on_the_period_page_on_its_field_with_what_was_typed(): void
     {
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);

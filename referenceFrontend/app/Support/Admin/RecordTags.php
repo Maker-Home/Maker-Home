@@ -21,9 +21,9 @@ use Illuminate\Http\Request;
  * refused the same way, and nothing is saved over a version they have not seen, until they open the record
  * again (the link the refusal offers), which draws the form afresh with the record's tag as it now stands.
  *
- * After a sending whose outcome is not known (`unavailable`, `unexpected`, `idempotencyKeyInFlight`) the
- * tag that was sent is put back, as its idempotency key is ({@see IdempotencyKeys}), so that pressing again
- * repeats that sending. A form kept while the person confirms it is them keeps the tag with its other
+ * After a refusal that keeps the form's idempotency key ({@see IdempotencyKeys::keepsKey()}: a sending whose
+ * outcome is not known, or one whose key was used already with other details) the tag that was sent is put
+ * back with the key, so that pressing again repeats that sending as the first carried it. A form kept while the person confirms it is them keeps the tag with its other
  * fields. A record the person was given no tag of, as for one who may change it and not read it, is drawn
  * with the field empty, and the empty tag is sent: the server asks none of such a caller.
  */
@@ -35,15 +35,12 @@ final readonly class RecordTags
     /** What a person is told where a form arrives without the field, in the server's words for `ifMatchNeeded`. */
     public const string NEEDED = 'Open it first, then save.';
 
-    /** The refusals after which a sending's outcome is not known, so its tag is kept for a repeat. */
-    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
-
     /** The refusals of a save not made from the version as it stands, after which the tag sent is kept. */
     private const array STALE = [RefusalCode::ChangedSinceRead, RefusalCode::IfMatchNeeded];
 
     /**
      * The tag one form of the page carries now: the record's, as this view read it, but after a sending of
-     * the same form whose outcome is not known, or that was refused as not made from the version as it
+     * the same form that keeps its idempotency key, or that was refused as not made from the version as it
      * stands, the tag that was sent.
      *
      * @param  Request  $request  The request for the page, with what the last sending of the form left.
@@ -56,7 +53,7 @@ final readonly class RecordTags
         $refused = $request->session()->get(AdminFeedback::REFUSAL);
         $sent = $request->old(self::FIELD);
         if (is_array($refused) && ($refused['form'] ?? null) === $form && is_string($sent) && $sent !== ''
-            && in_array(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''), [...self::UNSURE, ...self::STALE], true)) {
+            && self::keepsTag(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''))) {
             return $sent;
         }
 
@@ -78,5 +75,16 @@ final readonly class RecordTags
         $sent = $request->input(self::FIELD);
 
         return is_string($sent) ? $sent : ($sent === null ? '' : null);
+    }
+
+    /**
+     * Whether a form refused with a code goes on carrying the tag it sent: where it keeps its idempotency
+     * key, and where the save was not made from the version as it stands.
+     *
+     * @param  ?RefusalCode  $code  The refusal's code; null for a code this client does not know.
+     */
+    private static function keepsTag(?RefusalCode $code): bool
+    {
+        return IdempotencyKeys::keepsKey($code) || in_array($code, self::STALE, true);
     }
 }

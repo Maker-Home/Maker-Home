@@ -40,6 +40,12 @@ final class IdempotencyKeysTest extends TestCase
         $this->assertSame(self::SENT, $this->keys()->forForm($this->after($code, null), null));
     }
 
+    public function test_after_the_key_was_used_already_with_other_details_the_form_keeps_the_key_it_sent(): void
+    {
+        $this->assertSame(self::SENT, $this->keys()->forForm($this->after('idempotencyKeyReused', 'assign'), 'assign'), 'Every further press is answered as the first was.');
+        $this->assertSame(self::SENT, $this->keys()->forForm($this->after('idempotencyKeyReused', null), null));
+    }
+
     public function test_after_a_sure_refusal_a_new_key_is_drawn(): void
     {
         $key = $this->keys()->forForm($this->after('unknownReference', 'assign'), 'assign');
