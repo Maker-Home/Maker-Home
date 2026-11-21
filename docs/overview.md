@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 271 of 344. Partly built: 30. Not started: 43.
+In the whole section, built: 273 of 344. Partly built: 29. Not started: 42.
 
 ### Members and plans
 Built: 28 of 34.
@@ -253,7 +253,7 @@ Built: 24 of 33.
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
 
 ### Check-in, completion and no-shows
-Built: 15 of 16.
+Built: 16 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -264,7 +264,7 @@ Built: 15 of 16.
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
 | An event walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | ✓ |
-| A guided tour of a page that has many controls: the page dims, each control is lit in turn and a short text says what it does. First on the teacher card, on a practice class that is always in an instructor's list and shows every case: it stands out until they have done it, and is then dimmed at the foot of the list to do again. The first time a person opens an admin list that has the bar, a tour of the bar starts, once for all such lists | Launch | Asked | POR-21, POR-12, ADM-1, API-27 | Part: the tours are built; that a person took one is kept by the browser, not yet with the person on the server (API-27) |
+| A guided tour of a page that has many controls: the page dims, each control is lit in turn and a short text says what it does. First on the teacher card, on a practice class that is always in an instructor's list and shows every case: it stands out until they have done it, and is then dimmed at the foot of the list to do again. The first time a person opens an admin list that has the bar, a tour of the bar starts, once for all such lists | Launch | Asked | POR-21, POR-12, ADM-1, API-27 | ✓ |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
 | The no-show policy carried out: a first no-show brings a warning that the person must acknowledge, and each repeat a block from registering for a set time, longer with each repeat. An admin ends a block, with a reason, before registering the person. A blocked person who registers without signing in is refused on the page, in words that give no reason, and an email to their address says that they cannot register for classes and until when. No fee is raised, so nothing is owed | Launch | Asked | EVT-21, EVT-4 | ✓ |
 | Appeals: a person, or their guardian, asks once, while the no-show counts and until the last day a setting gives, from the portal or the notice's link, that a no-show or the block that followed it be lifted. A waiting appeal lifts nothing. No money moves | Launch | Hand | EVT-22 | ✓ |
@@ -362,7 +362,7 @@ Built: 19 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: no list of services |
+| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: the recurring items are listed on each Store item's page, with no search; whether one list of them all is built waits for the project lead |
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
@@ -446,7 +446,7 @@ Built: 23 of 34.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 13 of 15.
+Built: 14 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -461,8 +461,8 @@ Built: 13 of 15.
 | Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
 | Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169 | ✓ |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |
-| A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | Part: every record an answer gives carries its version tag, and a save from an older version is refused for documents, a tool's or an area's age lines, and the writes of people, sign-in, the directory, roles, keys, settings, messages, signatures, memberships, billing, the ledger, payments, purchases, pricing, legacy subscriptions and checkout; not yet for the writes of the other areas, events, access and certifications among them |
-| App data: an app keeps what it needs to remember about a person, as one JSON object for that app and that person, which the server stores and never reads into. The first use is the website remembering that a person took a guided tour. It is shown on no profile and no admin screen | Launch | Asked | API-27, POR-21 | |
+| A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | Part: every record an answer gives carries its version tag, and a save from an older version is refused for documents and the writes of people, sign-in, the directory, roles, keys, settings, messages, signatures, memberships, billing, the ledger, payments, purchases, pricing, legacy subscriptions, checkout, tools, areas, hardware, access, cards, badges, certifications, items and the Store's waitlists and recurring items; not yet for events, courses, registrations, blasts, hooks, the system's areas and the rest that `design.md` API-26 names |
+| App data: an app keeps what it needs to remember about a person, as one JSON object for that app and that person, which the server stores and never reads into. The first use is the website remembering that a person took a guided tour. It is shown on no profile and no admin screen | Launch | Asked | API-27, POR-21 | ✓ |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
 | An integration key does whatever its permissions allow, money included, never more than its maker holds, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
