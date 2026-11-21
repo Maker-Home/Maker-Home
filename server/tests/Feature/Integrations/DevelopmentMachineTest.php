@@ -111,8 +111,12 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
             }
         }
 
-        $this->assertNotContains('DevelopmentMail', $elsewhere);
-        $this->assertNotContains('DevelopmentMail', $production);
+        $listed = array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $this->app->make(PluginRegistry::class)->installed());
+        foreach (['DevelopmentMail', 'SamplePayments', 'SamplePaymentsTwo'] as $name) {
+            $this->assertNotContains($name, $elsewhere);
+            $this->assertNotContains($name, $production);
+            $this->assertContains($name, $listed);
+        }
         $this->assertNotNull($development);
         $this->assertNull($development->unfit, 'It reaches nothing outside the machine, so it fits there.');
         $this->assertSame(Capability::MessageTransportInterface, $development->manifest->capability);

@@ -17,6 +17,7 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -37,6 +38,8 @@ use Tests\Support\Integrations\MovingClock;
  * it did in the memory every process shares, a pending charge settles once it has waited, and it takes
  * no card. Its manifest is the one the suite is told of. Its suite runs a second time over the memory
  * the registry gives it, each call in a transaction ({@see SamplePaymentsInTransactionsTest}).
+ * Its second copy, SamplePaymentsTwo, names the same class with the same manifest but for its name, and
+ * carries the same script, so a page can offer two ways to pay.
  */
 class SamplePaymentsTest extends PaymentInterfaceConformance
 {
@@ -61,6 +64,24 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertSame([[], [], [], []], [$manifest->checkoutHosts->scriptHosts, $manifest->checkoutHosts->frameHosts, $manifest->checkoutHosts->connectHosts, $manifest->checkoutHosts->imageHosts], 'Its fields load nothing from outside.');
         $this->assertFileExists(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentPlugins/SamplePayments/checkout.js');
+    }
+
+    public function test_the_second_copys_manifest_reads_as_a_payment_plugin_that_presents_fields_and_saves_methods(): void
+    {
+        $folder = dirname(__DIR__, 2).'/Support/Integrations/DevelopmentPlugins/SamplePaymentsTwo';
+        $manifest = PluginManifest::read((string) file_get_contents($folder.'/manifest.json'), 'SamplePaymentsTwo');
+
+        $this->assertSame([Capability::PaymentInterface, SamplePayments::class, 'SamplePaymentsTwo'], [$manifest->capability, $manifest->class, $manifest->name]);
+        $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
+        $this->assertContains(PaymentAbility::ChargesSavedMethod, $manifest->abilities);
+        $this->assertSame($this->abilities(), $manifest->abilities);
+    }
+
+    public function test_the_second_copys_checkout_script_is_the_first_ones(): void
+    {
+        $folders = dirname(__DIR__, 2).'/Support/Integrations/DevelopmentPlugins';
+
+        $this->assertFileEquals($folders.'/SamplePayments/checkout.js', $folders.'/SamplePaymentsTwo/checkout.js');
     }
 
     public function test_a_pending_charge_is_read_as_succeeded_once_it_has_waited_a_minute(): void
