@@ -84,8 +84,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
  * the two buttons are then drawn only where they read Move and Cancel class. Neither asks first whether
  * the person may ask: the server refuses where they may not, in its own words at the top. Beside them,
- * for a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a person not on the course's
- * list of instructors.
+ * while the class is not canceled, Message the class, opening its form ({@see ShowClassMessage}), drawn
+ * disabled where the class's own answer says the person may not message its people now
+ * (`yours.mayMessage`); and for a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a
+ * person not on the course's list of instructors.
  *
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`),
  * since an instructor holds that permission for their own class alone and no read of what the person
@@ -254,6 +256,7 @@ final readonly class ShowTeachingCard
             'ask' => $this->ask($event),
             'tour' => $screen->offersTour(),
             'tablets' => $this->tablets->of($eventId, 'portal.teaching'),
+            'message' => $this->message($event),
             'editCourse' => $this->courseText->of($event),
         ])->render());
     }
@@ -570,6 +573,25 @@ final readonly class ShowTeachingCard
             'moveWords' => $atOnce ? 'Move' : self::ASK_TO_MOVE,
             'cancelWords' => $atOnce ? 'Cancel class' : self::ASK_TO_CANCEL,
             'atOnce' => $atOnce,
+        ];
+    }
+
+    /**
+     * Message the class: where its form is, and whether the person may send it now, as the class's own
+     * answer says (`yours.mayMessage`).
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @return ?array{address: string, allowed: bool} Null for a canceled class, which has no such act.
+     */
+    private function message(CalendarEvent $event): ?array
+    {
+        if ($event->cancellation !== null) {
+            return null;
+        }
+
+        return [
+            'address' => $this->urls->route('portal.teaching.message', ['eventId' => $event->id]),
+            'allowed' => $event->yours?->mayMessage === true,
         ];
     }
 

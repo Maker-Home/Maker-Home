@@ -21,6 +21,7 @@
     <label @class(['form-label', 'required' => $required ?? false]) for="{{ $inputId }}">{{ $label }}</label>
     @if (($type ?? 'text') === 'textarea')
         <textarea @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $name }}" rows="{{ (int) ($rows ?? 3) }}"
+                  @if (isset($maxlength)) maxlength="{{ (int) $maxlength }}" @endif
                   @if ($required ?? false) required @endif @if ($readonly ?? false) readonly @endif @if ($off) disabled @endif
                   @if ($fault !== null) aria-invalid="true" @endif
                   @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>{{ $entered }}</textarea>

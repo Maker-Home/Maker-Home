@@ -36,7 +36,8 @@
     behind a box that counts what is about to be submitted (#submitCounts). Under it the card of the
     check-in tablets (hardware.tablet.card, #checkInTablets), whose presses redraw it alone. At the very foot, under a rule
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
-    Withdraw, and the two buttons ($ask), each opening its form in the modal.
+    Withdraw, the two buttons ($ask), each opening its form in the modal, and Message the class
+    ($message, portal.teaching.messageAct), before Edit the course.
 
     Every press acts in place (public/assets/parts.js). The card's parts, each drawn always, empty where it
     shows nothing, so a press can name it: the place of a press too early (#cardEarly); the summary
@@ -108,6 +109,7 @@
     $tour ??= true;
     $tablets ??= null;
     $editCourse ??= null;
+    $message ??= null;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
@@ -316,7 +318,7 @@
             @endif
 
             <div id="cardFoot" data-mh-part>
-                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $editCourse !== null)
+                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $message !== null || $editCourse !== null)
                     <div class="mh-teach__foot" data-testid="classActs">
                         @if ($refused['foot'] !== null)
                             <div data-testid="footRefused"><x-refusal :refusal="$refused['foot']" /></div>
@@ -345,6 +347,7 @@
                                 @endif
                             </div>
                         @endif
+                        @include('portal.teaching.messageAct')
                         @include('portal.teaching.editCourseAct')
                     </div>
                 @endif
