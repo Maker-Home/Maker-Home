@@ -169,7 +169,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     {
         $history = $this->payments(state: PluginState::HistoryOnly);
         $off = $this->payments(state: PluginState::Off, marked: false);
-        $abilities = array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsTransactions);
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsTransactions));
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)], marked: false);
         $installed = $this->now();
         $this->company->transactions = [$this->transaction('tx-history', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];

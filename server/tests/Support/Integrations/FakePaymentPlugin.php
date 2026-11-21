@@ -35,6 +35,9 @@ use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransaction;
 use App\Contracts\Capabilities\PaymentTransactionPage;
 use App\Contracts\Capabilities\PaymentTransactionReporter;
@@ -98,7 +101,7 @@ use Psr\Clock\ClockInterface;
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
  */
-final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PaymentTransactionReporter, PluginFactReporter, WebhookReceiver
+final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PaymentSubscriptionPaymentReader, PaymentTransactionReporter, PluginFactReporter, WebhookReceiver
 {
     /** The setting that holds the secret its calls are signed with. */
     public const string SECRET_SETTING = 'signingSecret';
@@ -741,6 +744,51 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         $next = $start + $request->page->limit;
 
         return new PaymentTransactionPage(array_slice($inPeriod, $start, $request->page->limit), $next < count($inPeriod) ? 'transactions-from-'.$next : null);
+    }
+
+    /**
+     * The payments its company took in a period for the subscriptions it runs itself, in its company's
+     * order, a page of the limit asked at a time, each request kept as it was asked. A refusal with code
+     * `unavailable` or `settingsNeeded` where its company is told to answer one
+     * (`answersWrong['readSubscriptionPayments']`), or with code `malformed` where the script says so or for
+     * a cursor it did not give. Told `onePerPage`, a page holds one payment whatever its limit; told
+     * `neverEnds`, every page gives a cursor to another, as a company whose list never ends does.
+     *
+     * @param  PaymentPeriodRequest  $request  The period and the page.
+     */
+    #[\Override]
+    public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
+    {
+        $this->company->subscriptionPaymentsAsked[] = $request;
+        $this->script->before($this->context->name, 'readSubscriptionPayments');
+        if (! $this->company->has(PaymentAbility::ReadsSubscriptionPayments)) {
+            return $this->refused(PaymentAbility::ReadsSubscriptionPayments->value);
+        }
+        if ($this->script->refuses($this->context->name, 'readSubscriptionPayments')) {
+            return new Refusal(RefusalCode::Malformed, 'The company will not list its subscriptions\' payments now.', 'The fake was told to refuse reading the subscriptions\' payments.');
+        }
+        $wrong = $this->company->answersWrong['readSubscriptionPayments'] ?? null;
+        if ($wrong === 'unavailable') {
+            return new Refusal(RefusalCode::Unavailable, 'The company cannot list its subscriptions\' payments now. Try again later.', 'The fake was told to answer that it cannot be read now.');
+        }
+        if ($wrong === 'settingsNeeded') {
+            return new Refusal(RefusalCode::SettingsNeeded, 'Let the plugin search the account\'s transactions in the company\'s settings.', 'The fake was told to answer that an admin must act.');
+        }
+        $offset = 0;
+        if ($request->page->cursor !== null) {
+            if (preg_match('/^subscription-payments-from-(\d+)\z/', $request->page->cursor, $found) !== 1) {
+                return new Refusal(RefusalCode::Malformed, 'This page of subscription payments was not asked for here.', 'The fake did not give that cursor.');
+            }
+            $offset = (int) $found[1];
+        }
+        $inPeriod = array_values(array_filter(
+            $this->company->subscriptionPayments,
+            static fn (PaymentSubscriptionPayment $payment): bool => $payment->at >= $request->from && $payment->at < $request->until,
+        ));
+        $limit = $wrong === 'onePerPage' ? 1 : $request->page->limit;
+        $next = $offset + $limit;
+
+        return new PaymentSubscriptionPaymentPage(array_slice($inPeriod, $offset, $limit), $next < count($inPeriod) || $wrong === 'neverEnds' ? 'subscription-payments-from-'.$next : null);
     }
 
     /**

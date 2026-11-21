@@ -24,6 +24,8 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SubscriptionReport;
@@ -322,6 +324,14 @@ final class PaymentContractValuesTest extends TestCase
             'a dispute that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportType::Dispute, 'dp-1', $at, null, 'ch-1')],
             'a charge report with a dispute\'s standing' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at, null, null, PaymentOutcome::Succeeded, null, null, null, PaymentDisputeState::Won)],
             'a subscription payment that names no payment' => [static fn (): object => new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'sub-1', $at)],
+            'a subscription\'s payment of nothing' => [static fn (): object => new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(0, 'USD'), $at)],
+            'a subscription\'s payment below nothing' => [static fn (): object => new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(-100, 'USD'), $at)],
+            'a subscription\'s payment that names no subscription' => [static fn (): object => new PaymentSubscriptionPayment('', 'PAYSUB1', new Money(100, 'USD'), $at)],
+            'a subscription\'s payment named by a card number' => [static fn (): object => new PaymentSubscriptionPayment('4111111111111111', 'PAYSUB1', new Money(100, 'USD'), $at)],
+            'a subscription\'s payment that names no payment' => [static fn (): object => new PaymentSubscriptionPayment('I-SUB0000001', ' ', new Money(100, 'USD'), $at)],
+            'a subscription\'s payer address that is a line' => [static fn (): object => new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(100, 'USD'), $at, "payer@example.org\nBcc: other")],
+            'a page of subscription payments that holds another value' => [static fn (): object => new PaymentSubscriptionPaymentPage(self::untyped([$method]), null)],
+            'a page of subscription payments whose cursor is a line' => [static fn (): object => new PaymentSubscriptionPaymentPage([], "next\npage")],
             'a payout that does not add up' => [static fn (): object => new PaymentSettlement('po-1', $at, new Money(1000, 'USD'), new Money(30, 'USD'), new Money(980, 'USD'))],
             'a payout whose refunds are in another currency' => [static fn (): object => new PaymentSettlement('po-1', $at, new Money(1000, 'USD'), new Money(30, 'USD'), new Money(570, 'USD'), [], new Money(400, 'EUR'))],
             'a page of raw rows' => [static fn (): object => new PaymentMethodPage(self::untyped([['card' => 'a customer record']]), null)],
@@ -419,6 +429,10 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertSame([2, '2'], [count((new PaymentMethodPage([new PaymentAdoptableMethod($method, 'cus_1'), new PaymentAdoptableMethod($method, 'cus_2')], '2'))->methods), '2']);
         $whole = self::outside($at, new Money(2000, 'USD'), new Money(2000, 'USD'), new Money(2000, 'USD'), $at);
         $this->assertEquals([new Money(2000, 'USD'), new Money(2000, 'USD'), $at], [$whole->donation, $whole->givenBackDonation, $whole->changedAt], 'A donation of the whole, given back whole, and changed as it was taken, are held at their bounds.');
+        $paid = new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(1, 'USD'), $at, 'payer@example.org');
+        $this->assertSame(['I-SUB0000001', 'PAYSUB1', 1, 'payer@example.org'], [$paid->subscriptionKey, $paid->paymentReference, $paid->amount->amount, $paid->payerAddress], 'A subscription\'s payment of the least amount is held as given.');
+        $this->assertNull((new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB2', new Money(100, 'USD'), $at))->payerAddress, 'A payment that gives no address carries none.');
+        $this->assertSame([[$paid], 'next-page'], [(new PaymentSubscriptionPaymentPage([$paid], 'next-page'))->payments, 'next-page']);
         $plain = new PaymentOutsidePayment('PAYOUTSIDE2', null, new Money(500, 'USD'), null, $at);
         $this->assertSame([null, null, null], [$plain->donation, $plain->givenBackDonation, $plain->changedAt], 'A payment that says nothing of them carries none.');
     }

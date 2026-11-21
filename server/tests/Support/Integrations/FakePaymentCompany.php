@@ -9,9 +9,11 @@ use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PaymentTransaction;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -132,6 +134,15 @@ final class FakePaymentCompany
     public array $transactions = [];
 
     /**
+     * @var list<PaymentSubscriptionPayment> The payments it took for the subscriptions it runs itself, in
+     *                                       its order, as it lists them a page of the limit asked at a time.
+     */
+    public array $subscriptionPayments = [];
+
+    /** @var list<PaymentPeriodRequest> Each page of subscription payments its plugin was asked for, in order. */
+    public array $subscriptionPaymentsAsked = [];
+
+    /**
      * @var array<string, string> What a call of its plugin answers wrongly, by the call's name, for a
      *                            test of the guard: `amount` (another amount), `held` (a checkout's
      *                            charge held and not taken), `method` (a method saved that nobody asked
@@ -147,6 +158,9 @@ final class FakePaymentCompany
      *                            admin must act), `repeatsAcrossPages` (each page after the first
      *                            begins with the last of the page before) or `includesEnd` (a period
      *                            lists what was made at its end too),
+     *                            of subscription payments (`readSubscriptionPayments`), `unavailable`,
+     *                            `settingsNeeded`, `onePerPage` (a page holds one payment) or `neverEnds`
+     *                            (every page gives a cursor to another),
      *                            of asking back, `unnamed` (a call proven with no sender's id for it),
      *                            of a checkout completed again, `savesAgain` (a method saved anew where
      *                            the one it saved was removed), of a refund, `byCompanyIdAlone` or

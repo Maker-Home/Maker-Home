@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentAbility;
@@ -137,7 +138,22 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     #[\Override]
     protected function abilities(): array
     {
-        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions, PaymentAbility::ReportsSettlements];
+        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions, PaymentAbility::ReportsSettlements, PaymentAbility::ReadsSubscriptionPayments];
+    }
+
+    /**
+     * Two payments of a subscription PayPal runs itself, and a payment of an order between them, in the
+     * transaction search.
+     */
+    #[\Override]
+    protected function subscriptionPaymentsTaken(): PaymentPeriodRequest
+    {
+        $now = $this->harness->clock->now();
+        $this->harness->paypal->transactsFor('I-CONFORMANCE01', $now->modify('-40 days'), '25.00', 'payer@example.org');
+        $this->harness->paypal->transactsFor('ORDER-CONFORMANCE', $now->modify('-30 days'), '18.00', null, 'T0006', 'S', 'ODR');
+        $this->harness->paypal->transactsFor('I-CONFORMANCE01', $now->modify('-10 days'), '25.00', 'payer@example.org');
+
+        return new PaymentPeriodRequest($now->modify('-60 days'), $now->modify('-1 day'));
     }
 
     /**

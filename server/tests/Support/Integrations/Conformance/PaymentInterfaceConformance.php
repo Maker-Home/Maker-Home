@@ -27,6 +27,9 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -59,7 +62,9 @@ use PHPUnit\Framework\TestCase;
  * answered as it stands when asked again. Where it declares holding without taking, a hold is made once,
  * taken once and never past what it holds, is never taken once let go, is never let go once taken, and is
  * never refunded before it is taken; where it declares ending subscriptions, ending one twice answers the
- * same. A plugin refuses each call its abilities leave out, and implements the calls of each ability it
+ * same; where it declares reading subscription payments, a period is read a page at a time, each page of its
+ * shape and each payment within the period, the same each time it is read, and a cursor it did not give is
+ * refused as malformed. A plugin refuses each call its abilities leave out, and implements the calls of each ability it
  * declares; no method it saves holds a card number; and, for one that receives calls, a report proven and
  * processed twice is named alike and answers the same report, stamped with the charge's own time. The
  * report is proven by the path the subclass names ({@see provesByAskingBack()}): at the door, where the
@@ -113,6 +118,9 @@ abstract class PaymentInterfaceConformance extends TestCase
 
     /** What each charge of the suite takes, in minor units. */
     protected const int CHARGED = 1800;
+
+    /** The most subscription payments the suite asks for on one page. */
+    protected const int SUBSCRIPTION_PAGE_LIMIT = 1;
 
     /**
      * A plugin to try. Within one test each call answers from the same outside system.
@@ -785,6 +793,32 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertSame(RefusalCode::NotFound, $unknown->code);
     }
 
+    public function test_subscription_payments_are_read_a_page_at_a_time_the_same_each_time_and_a_cursor_it_did_not_give_is_malformed(): void
+    {
+        $plugin = $this->plugin();
+        $period = $this->subscriptionPaymentsTaken();
+        if (! in_array(PaymentAbility::ReadsSubscriptionPayments, $this->abilities(), true)) {
+            $this->assertNull($period, 'A plugin that does not read subscription payments is given none to read.');
+
+            return;
+        }
+        $this->assertNotNull($period, static::class.' declares it reads subscription payments, so it gives payments to read.');
+        $this->assertInstanceOf(PaymentSubscriptionPaymentReader::class, $plugin);
+
+        [$payments, $pages] = $this->subscriptionPaymentsRead($plugin, $period);
+        [$again] = $this->subscriptionPaymentsRead($plugin, $period);
+        $foreign = $plugin->readSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest('not-a-cursor-it-gave', self::SUBSCRIPTION_PAGE_LIMIT)));
+
+        $this->assertGreaterThanOrEqual(2, count($payments), 'The period holds the payments it was given.');
+        $this->assertGreaterThan(1, $pages, 'The period is read over more than one page.');
+        foreach ($payments as $payment) {
+            $this->assertTrue($payment->at >= $period->from && $payment->at < $period->until, 'A payment read is one taken within the period.');
+        }
+        $this->assertEquals($payments, $again, 'A period read twice answers the same.');
+        $this->assertInstanceOf(Refusal::class, $foreign);
+        $this->assertSame(RefusalCode::Malformed, $foreign->code, 'A cursor it did not give is refused as malformed.');
+    }
+
     public function test_a_plugin_refuses_each_call_its_abilities_leave_out_and_implements_each_it_declares(): void
     {
         $plugin = $this->plugin();
@@ -811,6 +845,7 @@ abstract class PaymentInterfaceConformance extends TestCase
             PaymentAbility::ReportsSettlements->value => static fn (): mixed => $plugin instanceof PaymentSettlementReporter ? $plugin->readSettlements($period) : null,
             PaymentAbility::ReportsOutsidePayments->value => static fn (): mixed => $plugin instanceof PaymentOutsideReporter ? $plugin->readOutsidePayments($period) : null,
             PaymentAbility::ReportsTransactions->value => static fn (): mixed => $plugin instanceof PaymentTransactionReporter ? $plugin->readTransactions($period) : null,
+            PaymentAbility::ReadsSubscriptionPayments->value => static fn (): mixed => $plugin instanceof PaymentSubscriptionPaymentReader ? $plugin->readSubscriptionPayments($period) : null,
             PaymentAbility::EndsSubscriptions->value => static fn (): mixed => $plugin instanceof PaymentSubscriptionEnder ? $plugin->endSubscription('undeclared') : null,
         ];
         foreach ($calls as $ability => $call) {
@@ -1187,6 +1222,41 @@ abstract class PaymentInterfaceConformance extends TestCase
     protected function chargeMadeElsewhereAs(int $amount, string $as): ?string
     {
         return null;
+    }
+
+    /**
+     * Payments the payment company took for the subscriptions it runs itself, at least two, made at its
+     * outside system so that a read of the period, {@see SUBSCRIPTION_PAGE_LIMIT} to a page, takes more than
+     * one page: the period that holds them. Null for a plugin that does not declare
+     * {@see PaymentAbility::ReadsSubscriptionPayments}; a plugin that declares it gives one.
+     */
+    protected function subscriptionPaymentsTaken(): ?PaymentPeriodRequest
+    {
+        return null;
+    }
+
+    /**
+     * Every payment a period answers, following its cursors, with how many pages it took; at most a hundred.
+     *
+     * @param  PaymentSubscriptionPaymentReader  $plugin  The plugin.
+     * @param  PaymentPeriodRequest  $period  The period.
+     * @return array{0: list<PaymentSubscriptionPayment>, 1: int}
+     */
+    private function subscriptionPaymentsRead(PaymentSubscriptionPaymentReader $plugin, PaymentPeriodRequest $period): array
+    {
+        $payments = [];
+        $cursor = null;
+        for ($pages = 1; $pages <= 100; $pages++) {
+            $page = $plugin->readSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor, self::SUBSCRIPTION_PAGE_LIMIT)));
+            $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page, 'Each page of a period is read.');
+            $this->assertLessThanOrEqual(self::SUBSCRIPTION_PAGE_LIMIT, count($page->payments), 'A page holds no more than its limit.');
+            array_push($payments, ...$page->payments);
+            if ($page->nextCursor === null) {
+                return [$payments, $pages];
+            }
+            $cursor = $page->nextCursor;
+        }
+        $this->fail('A period of a few payments ends within a hundred pages.');
     }
 
     /**

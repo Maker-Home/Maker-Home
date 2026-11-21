@@ -9,9 +9,11 @@ use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Integrations\PaymentAbility;
@@ -109,6 +111,25 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     protected function abilities(): array
     {
         return $this->company->declared;
+    }
+
+    /**
+     * Two payments of a subscription its company runs itself, where its company declares it reads them.
+     */
+    #[\Override]
+    protected function subscriptionPaymentsTaken(): ?PaymentPeriodRequest
+    {
+        if (! $this->company->has(PaymentAbility::ReadsSubscriptionPayments)) {
+            return null;
+        }
+        $at = new \DateTimeImmutable('@1800000000');
+        $this->company->subscriptionPayments = [
+            new PaymentSubscriptionPayment('fake-sub-running', 'fake-sub-payment-1', new Money(2500, self::CURRENCY), $at->modify('-40 days'), 'payer@example.org'),
+            new PaymentSubscriptionPayment('fake-sub-running', 'fake-sub-payment-2', new Money(2500, self::CURRENCY), $at->modify('-10 days')),
+            new PaymentSubscriptionPayment('fake-sub-running', 'fake-sub-payment-later', new Money(2500, self::CURRENCY), $at->modify('+1 day')),
+        ];
+
+        return new PaymentPeriodRequest($at->modify('-60 days'), $at);
     }
 
     /**

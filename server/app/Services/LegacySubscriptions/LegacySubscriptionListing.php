@@ -169,12 +169,13 @@ final readonly class LegacySubscriptionListing
     }
 
     /**
-     * Whether the caller may see the name and the money of the person a row pays for.
+     * Whether the caller may see the name and the money of the person a row pays for: the one rule of who
+     * is given a subscription's person, for the list and the comparison with the payment company's own.
      *
      * @param  Caller  $caller  Who asks.
      * @param  LegacySubscriptionAnswer  $answer  The row.
      */
-    private function shows(Caller $caller, LegacySubscriptionAnswer $answer): bool
+    public function shows(Caller $caller, LegacySubscriptionAnswer $answer): bool
     {
         $classes = $this->permissions->visibleClasses($caller, $answer->person->id);
 

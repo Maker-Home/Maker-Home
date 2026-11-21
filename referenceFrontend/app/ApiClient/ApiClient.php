@@ -8496,6 +8496,23 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the legacy subscriptions on record set beside the ones the payment companies run themselves.
+     *
+     * `GET /api/v1/legacySubscriptionComparison`, permission money.legacySubscription.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readLegacySubscriptionComparison(): LegacySubscriptionComparison|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/legacySubscriptionComparison', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscriptionComparison::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the subscriptions that payment companies run themselves for memberships.
      *
      * `GET /api/v1/legacySubscriptions`, permission money.legacySubscription.view.

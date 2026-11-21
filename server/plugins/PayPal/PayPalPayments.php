@@ -19,6 +19,8 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
@@ -140,11 +142,13 @@ use Psr\Log\LoggerInterface;
  * ({@see SignedNoticeProof}) and named by PayPal's own id for it; a legacy one is stored unproven and
  * proven by asking PayPal back ({@see LegacyConfirmation}). What each reports is answered in what
  * processing it gives ({@see ProcessedCall}), and the core takes it from there and decides what it means.
- * The account's withdrawals are read as its payouts, each with what it carried ({@see PayPalReading}).
+ * The account's withdrawals are read as its payouts, each with what it carried ({@see PayPalReading}), and
+ * the payments of the subscriptions PayPal runs itself are read by each subscription's id
+ * ({@see PayPalSubscriptionPayments}).
  * No card number, expiry or security code is ever asked for or passed on: the payer types those only in
  * PayPal's own frames and window. No body of a call, no credential, no token and nothing of the payer is ever logged.
  */
-final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, PaymentSettlementReporter, WebhookReceiver
+final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, PaymentSettlementReporter, PaymentSubscriptionPaymentReader, WebhookReceiver
 {
     /** The most orders begun under one reference, past which none is begun again. */
     public const int MOST_BEGUN = 20;
@@ -167,6 +171,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * @param  SignedNoticeProof  $signed  Proves a signed notification.
      * @param  LegacyConfirmation  $legacy  Proves a legacy notification by asking back.
      * @param  PayPalReading  $reading  Reads the withdrawals, as payouts.
+     * @param  PayPalSubscriptionPayments  $subscriptionPayments  Reads the payments of the subscriptions PayPal runs itself.
      * @param  ClockInterface  $clock  The time of an answer that names none.
      * @param  LoggerInterface  $log  The plugin's log.
      */
@@ -176,6 +181,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         private SignedNoticeProof $signed,
         private LegacyConfirmation $legacy,
         private PayPalReading $reading,
+        private PayPalSubscriptionPayments $subscriptionPayments,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -1434,6 +1440,18 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
     {
         return $this->reading->settlements($request, $this->settings());
+    }
+
+    /**
+     * Read one page of the payments PayPal took over a period for the subscriptions it runs itself
+     * ({@see PayPalSubscriptionPayments}).
+     *
+     * @param  PaymentPeriodRequest  $request  The period and the page.
+     */
+    #[\Override]
+    public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
+    {
+        return $this->subscriptionPayments->read($request, $this->settings());
     }
 
     /**

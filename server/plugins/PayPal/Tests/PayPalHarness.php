@@ -13,6 +13,7 @@ use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalReading;
 use Plugins\PayPal\PayPalSettings;
+use Plugins\PayPal\PayPalSubscriptionPayments;
 use Plugins\PayPal\SignedNoticeProof;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
@@ -107,6 +108,7 @@ final class PayPalHarness
             new SignedNoticeProof($api, $this->log),
             new LegacyConfirmation($api),
             new PayPalReading($api, $this->clock, $this->log),
+            new PayPalSubscriptionPayments($api),
             $this->clock,
             $this->log,
         );

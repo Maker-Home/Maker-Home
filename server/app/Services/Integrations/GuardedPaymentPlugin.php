@@ -30,6 +30,8 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransactionPage;
 use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -442,6 +444,26 @@ final readonly class GuardedPaymentPlugin
             'paymentInterface.readTransactions',
             static fn (): PaymentTransactionPage|Refusal => $inner->readTransactions($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentTransactionPage && count($answer->transactions) <= $request->page->limit,
+        );
+    }
+
+    /**
+     * Read a page of the payments a payment company took for the subscriptions it runs itself, guarded. It
+     * is handed as every read is, to a plugin kept for history alone.
+     *
+     * @param  PaymentPeriodRequest  $request  The period and the page.
+     *
+     * @throws \LogicException When the plugin does not declare that it reads subscription payments.
+     */
+    public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
+    {
+        $inner = $this->demand(PaymentAbility::ReadsSubscriptionPayments, PaymentSubscriptionPaymentReader::class);
+
+        /** @var PaymentSubscriptionPaymentPage|Refusal */
+        return $this->asked(
+            'paymentInterface.readSubscriptionPayments',
+            static fn (): PaymentSubscriptionPaymentPage|Refusal => $inner->readSubscriptionPayments($request),
+            static fn (mixed $answer): bool => $answer instanceof PaymentSubscriptionPaymentPage && count($answer->payments) <= $request->page->limit,
         );
     }
 

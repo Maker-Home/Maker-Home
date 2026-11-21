@@ -373,6 +373,7 @@ final class OperationReauthentications
         'settleRefundByHand' => Reauthentication::Recent,
         'readHeldPayment' => Reauthentication::None,
         'assignHeldPayment' => Reauthentication::Recent,
+        'readLegacySubscriptionComparison' => Reauthentication::None,
         'listLegacySubscriptions' => Reauthentication::None,
         'createLegacySubscription' => Reauthentication::Recent,
         'readLegacySubscription' => Reauthentication::None,

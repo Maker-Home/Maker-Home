@@ -14,6 +14,7 @@ use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentSettlementPage;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
@@ -55,6 +56,7 @@ use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalReading;
 use Plugins\PayPal\PayPalSettings;
+use Plugins\PayPal\PayPalSubscriptionPayments;
 use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\PayPalValues;
 use Plugins\PayPal\SignedNoticeProof;
@@ -566,6 +568,19 @@ final class PayPalSandboxTest extends TestCase
     }
 
     /**
+     * The payments of the subscriptions the sandbox account runs are read over its last 30 days, a page
+     * without fault. It only reads.
+     */
+    public function test_the_payments_of_the_account_s_subscriptions_are_read_over_the_last_thirty_days(): void
+    {
+        $now = $this->app->make(ClockInterface::class)->now();
+
+        $page = $this->plugin()->readSubscriptionPayments(new PaymentPeriodRequest($now->modify('-30 days'), $now));
+
+        $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page, $page instanceof Refusal ? $page->message : '');
+    }
+
+    /**
      * An order paid by one of PayPal's sandbox cards, saved in the vault on success. The card is typed here,
      * in the test alone, as PayPal's guide to testing cards in the sandbox does it: the plugin never takes one.
      *
@@ -696,6 +711,7 @@ final class PayPalSandboxTest extends TestCase
             new SignedNoticeProof($api, $log),
             new LegacyConfirmation($api),
             new PayPalReading($api, $clock, $log),
+            new PayPalSubscriptionPayments($api),
             $clock,
             $log,
         );

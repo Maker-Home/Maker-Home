@@ -223,12 +223,13 @@ final readonly class LegacySubscriptionsNotPaid
     }
 
     /**
-     * A day some months on, held to the last day of a shorter month.
+     * A day some months on, held to the last day of a shorter month: the one way a subscription's next
+     * payment day is counted, here and in the comparison with the payment company's own.
      *
      * @param  string  $day  The day, `Y-m-d`.
      * @param  int  $months  How many months on, above nothing.
      */
-    private static function addMonths(string $day, int $months): string
+    public static function addMonths(string $day, int $months): string
     {
         [$year, $month, $date] = array_map(intval(...), explode('-', $day));
         $index = $year * 12 + ($month - 1) + $months;

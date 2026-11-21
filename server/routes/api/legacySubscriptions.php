@@ -5,7 +5,8 @@
  * PAY-58, PAY-59): the subscriptions payment companies run themselves for memberships, listed, read with
  * where a member's move to a saved method stands, and read with their history of reports; an admin's
  * acts on them by hand, making one, linking one to another membership and recording an end no report
- * gave; and the payments that matched no member, read and assigned. No operation moves a member (R184).
+ * gave; the subscriptions on record set beside the ones the payment companies run (MIG-35); and the
+ * payments that matched no member, read and assigned. No operation moves a member (R184).
  * Loaded under /api/v1 in the api group.
  */
 
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\LegacySubscriptions\ListLegacySubscriptionReports;
 use App\Http\Controllers\Api\LegacySubscriptions\ListLegacySubscriptions;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadHeldPayment;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscription;
+use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscriptionComparison;
 use App\Http\Controllers\Api\LegacySubscriptions\SetLegacySubscriptionMembership;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -77,6 +79,14 @@ Route::put('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscrip
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PaidAfterEnd),
+]);
+// The subscriptions on record set beside the payment companies' own (MIG-35): the lines count everyone, so it is
+// refused to a caller who may not see everyone's, and a difference about a person is given only where the caller sees them.
+Route::get('/legacySubscriptionComparison', [ReadLegacySubscriptionComparison::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyLegacySubscriptionView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/heldPayments/{heldPaymentId}', [ReadHeldPayment::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyHeldPaymentView),

@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PaymentMethodReceiver;
 use App\Contracts\Capabilities\PaymentOutsideReporter;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\PluginAbility;
 
@@ -65,6 +66,9 @@ enum PaymentAbility: string implements PluginAbility
     /** It lists the charges and refunds its payment company made over a period, one by one, a period at a time (PAY-14). */
     case ReportsTransactions = 'reportsTransactions';
 
+    /** It reads the payments the payment company took over a period for the subscriptions it runs itself, each by the subscription's own id (MIG-35). It only reads. */
+    case ReadsSubscriptionPayments = 'readsSubscriptionPayments';
+
     /**
      * The PHP interface of the calls this ability adds, which a plugin that declares it implements; null for
      * an ability that adds no call.
@@ -80,6 +84,7 @@ enum PaymentAbility: string implements PluginAbility
             self::ReportsSettlements => PaymentSettlementReporter::class,
             self::ReportsOutsidePayments => PaymentOutsideReporter::class,
             self::ReportsTransactions => PaymentTransactionReporter::class,
+            self::ReadsSubscriptionPayments => PaymentSubscriptionPaymentReader::class,
             self::EndsSubscriptions => PaymentSubscriptionEnder::class,
             self::RefundsChargesMadeElsewhere => PaymentChargeMadeElsewhereReader::class,
             self::ChargesSavedMethod, self::RefundsInPart, self::BankDebit, self::ReportsDisputes, self::UpdatesExpiredCards, self::ReportsSubscriptions => null,

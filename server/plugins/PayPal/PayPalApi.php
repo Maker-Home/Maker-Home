@@ -74,6 +74,9 @@ final class PayPalApi
     /** The most records one page of the transaction search holds, the most PayPal documents. */
     public const int SEARCH_PAGE_SIZE = 500;
 
+    /** The groups of fields the transaction search answers unless more are asked for: each transaction's details. */
+    public const string SEARCH_FIELDS = 'transaction_info';
+
     /** The user agent a confirmation is sent with, as PayPal asks of a listener. */
     public const string USER_AGENT = 'MakerHome-PayPal-Listener';
 
@@ -259,8 +262,9 @@ final class PayPalApi
      * Read one page of the account's transactions over a time (Transaction Search v1), which the library
      * does not cover: the page is read by Laravel's client, from the environment's own address, with an
      * access token the caller asked for once for the whole of its read ({@see accessToken()}). Only the
-     * records that change the account's balance are asked for, with their transaction's details alone, 500
-     * to a page. It only reads.
+     * records that change the account's balance are asked for, with the groups of fields the caller names
+     * (their transaction's details alone unless it names more), 500 to a page unless it asks fewer. It
+     * only reads.
      *
      * PayPal documents the times as RFC 3339 with seconds, at most 31 days apart, and the search as needing
      * the REST app's Transaction search feature (the scope `https://uri.paypal.com/services/reporting/search/read`).
@@ -270,19 +274,21 @@ final class PayPalApi
      * @param  \DateTimeImmutable  $from  The first moment.
      * @param  \DateTimeImmutable  $until  The last moment, at most 31 days after the first.
      * @param  int  $page  Which page, from 1.
+     * @param  string  $fields  The groups of fields asked for, as PayPal's `fields` names them, joined by commas.
+     * @param  int  $pageSize  How many records a page holds, 1 to {@see SEARCH_PAGE_SIZE}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit.
      */
-    public function searchTransactions(PayPalSettings $settings, #[\SensitiveParameter] string $token, \DateTimeImmutable $from, \DateTimeImmutable $until, int $page): PayPalAnswer
+    public function searchTransactions(PayPalSettings $settings, #[\SensitiveParameter] string $token, \DateTimeImmutable $from, \DateTimeImmutable $until, int $page, string $fields = self::SEARCH_FIELDS, int $pageSize = self::SEARCH_PAGE_SIZE): PayPalAnswer
     {
         $utc = new \DateTimeZone('UTC');
         $query = [
             'start_date' => $from->setTimezone($utc)->format('Y-m-d\\TH:i:s\\Z'),
             'end_date' => $until->setTimezone($utc)->format('Y-m-d\\TH:i:s\\Z'),
             'balance_affecting_records_only' => 'Y',
-            'fields' => 'transaction_info',
-            'page_size' => self::SEARCH_PAGE_SIZE,
+            'fields' => $fields,
+            'page_size' => $pageSize,
             'page' => $page,
         ];
         $address = PayPalSettings::API[$settings->environment].'/v1/reporting/transactions';

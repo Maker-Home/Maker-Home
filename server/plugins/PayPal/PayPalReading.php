@@ -392,7 +392,7 @@ final readonly class PayPalReading
      *
      * @throws PluginNonsense When it is not of the shape PayPal documents.
      */
-    private static function record(mixed $detail): array
+    public static function record(mixed $detail): array
     {
         $info = is_array($detail) && is_array($detail['transaction_info'] ?? null) ? $detail['transaction_info'] : [];
         $id = PayPalValues::id($info['transaction_id'] ?? null);

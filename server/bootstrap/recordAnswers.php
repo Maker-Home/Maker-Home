@@ -120,6 +120,8 @@ return [
     'App\\Http\\Resources\\Ledger\\LedgerPayoutOrder' => null,
     'App\\Http\\Resources\\LegacySubscriptions\\HeldPayment' => null,
     'App\\Http\\Resources\\LegacySubscriptions\\LegacySubscription' => null,
+    'App\\Http\\Resources\\LegacySubscriptions\\LegacySubscriptionComparison' => null,
+    'App\\Http\\Resources\\LegacySubscriptions\\LegacySubscriptionComparisonItem' => null,
     'App\\Http\\Resources\\LegacySubscriptions\\LegacySubscriptionReport' => null,
     'App\\Http\\Resources\\Lists\\ListNeighbors' => null,
     'App\\Http\\Resources\\MailingLists\\MailingListAddressSubscriptions' => null,

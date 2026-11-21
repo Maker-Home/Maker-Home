@@ -1,11 +1,11 @@
 {
   "name": "PayPal",
   "version": "1.0.0",
-  "description": "Takes payments on the checkout page with PayPal's own button, which opens PayPal's window for a PayPal account, and PayPal's own card fields, which take a card with no PayPal account; gives payments back in whole or in part; keeps a payer's PayPal account or card in PayPal's vault, and charges it later with the payer away, each such charge marked as one the merchant started. It hears PayPal's signed notifications, each proven by PayPal's signature with the certificate fetched only from the environment's own host, and the legacy notifications of the subscriptions PayPal runs itself, each stored unproven and proven by sending it back to PayPal. It reads the account's withdrawals, with the payments, refunds and fees each one carried, from PayPal's transaction search. A withdrawal the bank sends back is still read as a payout, and its return as an adjustment of the withdrawal after it.",
+  "description": "Takes payments on the checkout page with PayPal's own button, which opens PayPal's window for a PayPal account, and PayPal's own card fields, which take a card with no PayPal account; gives payments back in whole or in part; keeps a payer's PayPal account or card in PayPal's vault, and charges it later with the payer away, each such charge marked as one the merchant started. It hears PayPal's signed notifications, each proven by PayPal's signature with the certificate fetched only from the environment's own host, and the legacy notifications of the subscriptions PayPal runs itself, each stored unproven and proven by sending it back to PayPal. It reads the account's withdrawals, with the payments, refunds and fees each one carried, from PayPal's transaction search. A withdrawal the bank sends back is still read as a payout, and its return as an adjustment of the withdrawal after it. It reads the payments PayPal took for the subscriptions it runs itself, each by the subscription's id, from the same search.",
   "capability": "paymentInterface",
   "contractVersion": "1",
   "class": "Plugins\\PayPal\\PayPalPayments",
-  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "reportsSettlements", "asksBack"],
+  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "reportsSettlements", "readsSubscriptionPayments", "asksBack"],
   "cancelUrl": "https://www.paypal.com/us/money-hub/article/how-to-cancel-recurring-subscriptions",
   "cancelInstructions": "Sign in to PayPal. Go to Settings, then Payments, and select Automatic payments. Select this merchant, and cancel the payment there.",
   "settings": [

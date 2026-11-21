@@ -26,7 +26,8 @@ use Psr\Http\Message\ResponseInterface;
  * exception where no answer came or no access token was given. Each call is also kept as the request the
  * library writes for it, its body the model as the library serializes it, so a test reads it as PayPal
  * would. The legacy confirmation address, the certificate host, the disputes and the transaction search,
- * which the library does not cover, are faked in Laravel's HTTP client, which the plugin still calls them by. A capture, a refund
+ * which the library does not cover, are faked in Laravel's HTTP client (the search answering each record's payer where
+ * it is asked for), which the plugin still calls them by. A capture, a refund
  * or a dispute a test says PayPal shows ({@see shows()}) is read as PayPal shows it, beside what its orders hold.
  *
  * Each client the library answers for gets an access token at its first call, as the library does, and
@@ -151,6 +152,12 @@ final class RecordedPayPal
 
     /** @var list<array<string, mixed>> The account's transactions the search shows, each as its `transaction_info`. */
     private array $transactions = [];
+
+    /** @var ?array{status: int, body: string, type: string} What the next search is answered, whatever it asks; null for the search's own answer. */
+    private ?array $nextSearchAnswer = null;
+
+    /** @var array<string, array<string, mixed>> The payer of each transaction that names one, as the search's `payer_info`, by the transaction's id. */
+    private array $payers = [];
 
     /** @var ?array{status: int, name: string, issue: string} How PayPal refuses the next searches; null while it answers them. */
     private ?array $searchRefusal = null;
@@ -464,6 +471,51 @@ final class RecordedPayPal
         ], static fn (mixed $field): bool => $field !== null);
 
         return $id;
+    }
+
+    /**
+     * A transaction the search shows with a reference beside its details, as PayPal's search writes one
+     * (`paypal_reference_id` and `paypal_reference_id_type`), and its payer where one is given: a
+     * subscription's payment, by default, of a subscription PayPal runs itself.
+     *
+     * @param  string  $reference  The reference, such as a subscription's `I-` id.
+     * @param  \DateTimeImmutable  $at  When it was made.
+     * @param  string  $value  Its amount, such as "25.00".
+     * @param  ?string  $payerEmail  The payer's email address; null for a payer the search names by no address.
+     * @param  string  $code  Its event code: `T0002` for a subscription's payment.
+     * @param  string  $status  Its status: `S` for completed.
+     * @param  string  $referenceType  What the reference is: `SUB` for a subscription, `TXN`, `ODR` or `PAP` otherwise.
+     * @return string Its id.
+     */
+    public function transactsFor(string $reference, \DateTimeImmutable $at, string $value, ?string $payerEmail, string $code = 'T0002', string $status = 'S', string $referenceType = 'SUB'): string
+    {
+        $id = $this->transacts($code, $at, $value, str_starts_with($value, '-') ? null : '-1.03', 'USD', $status);
+        $last = count($this->transactions) - 1;
+        $this->transactions[$last]['paypal_reference_id'] = $reference;
+        $this->transactions[$last]['paypal_reference_id_type'] = $referenceType;
+        $this->payers[$id] = array_filter([
+            'account_id' => 'QWERTY12ASDFG',
+            'email_address' => $payerEmail,
+            'address_status' => 'Y',
+            'payer_status' => 'Y',
+            'payer_name' => ['alternate_full_name' => 'Sample Payer'],
+            'country_code' => 'US',
+        ], static fn (mixed $field): bool => $field !== null);
+
+        return $id;
+    }
+
+    /**
+     * PayPal answers the next search with this answer, whatever it asks, as when something between
+     * answers in its place.
+     *
+     * @param  int  $status  The status.
+     * @param  string  $body  The body.
+     * @param  string  $type  Its content type.
+     */
+    public function answersNextSearch(int $status, string $body, string $type): void
+    {
+        $this->nextSearchAnswer = ['status' => $status, 'body' => $body, 'type' => $type];
     }
 
     /**
@@ -1231,13 +1283,21 @@ final class RecordedPayPal
         if ($this->searchRefusal !== null) {
             return self::issue($this->searchRefusal['status'], $this->searchRefusal['name'], $this->searchRefusal['issue']);
         }
+        if ($this->nextSearchAnswer !== null) {
+            ['status' => $status, 'body' => $body, 'type' => $type] = $this->nextSearchAnswer;
+            $this->nextSearchAnswer = null;
+
+            return Factory::response($body, $status, ['Content-Type' => $type]);
+        }
         parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
         $start = is_string($query['start_date'] ?? null) ? PayPalValues::time($query['start_date']) : null;
         $end = is_string($query['end_date'] ?? null) ? PayPalValues::time($query['end_date']) : null;
         $size = (int) ($query['page_size'] ?? 100);
         $page = (int) ($query['page'] ?? 1);
+        $fields = explode(',', is_string($query['fields'] ?? null) ? $query['fields'] : 'transaction_info');
         if ($start === null || $end === null || $end < $start || $end->getTimestamp() - $start->getTimestamp() > 31 * 86_400 || $size < 1 || $size > 500 || $page < 1
-            || ($query['balance_affecting_records_only'] ?? 'Y') !== 'Y') {
+            || ($query['balance_affecting_records_only'] ?? 'Y') !== 'Y'
+            || array_diff($fields, ['transaction_info', 'payer_info', 'shipping_info', 'auction_info', 'cart_info', 'incentive_info', 'store_info', 'all']) !== []) {
             return self::issue(400, 'INVALID_REQUEST', 'INVALID_REQUEST');
         }
         $made = array_values(array_filter($this->transactions, static function (array $info) use ($start, $end): bool {
@@ -1254,7 +1314,9 @@ final class RecordedPayPal
         }
 
         return self::json([
-            'transaction_details' => array_map(static fn (array $info): array => ['transaction_info' => $info], $shown),
+            'transaction_details' => array_map(fn (array $info): array => in_array('payer_info', $fields, true) || in_array('all', $fields, true)
+                ? ['transaction_info' => $info, 'payer_info' => $this->payers[(string) $info['transaction_id']] ?? ['account_id' => 'QWERTY12ASDFG']]
+                : ['transaction_info' => $info], $shown),
             'account_number' => self::ACCOUNT_NUMBER,
             'start_date' => $query['start_date'],
             'end_date' => $query['end_date'],
