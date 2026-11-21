@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 265 of 344. Partly built: 36. Not started: 43.
+In the whole section, built: 271 of 344. Partly built: 30. Not started: 43.
 
 ### Members and plans
-Built: 27 of 34.
+Built: 28 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Built: 27 of 34.
 | A child on a plan who has not set up their own way to sign in is given no access card, and comes in with their parent, by the parent's card | Launch | Asked | MEM-2, ACC-18 | ✓ |
 | Joining online with payment and agreements. A visitor types their email address twice. Each agreement is signed on a page of its own, and nothing of the person is made until the payment succeeds | Launch | WA | MEM-4, PAY-24 | ✓ |
 | A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4 | ✓ |
-| A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4 | Part: the refusal online, and each step at the desk on the admin's screens: the record, the guardian, and a membership to be paid, which the person pays in the portal |
+| A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4 | ✓ |
 | A member from the moment of joining; access granted at onboarding, after the tour, which is a class of an Onboarding course whose instructors see the members who have not completed it, and whose page has no Mark completed, so a class never grants the orientation alone | Launch | Asked | MEM-5 | ✓ |
 | Identity checked in person. A certification can require an ID check, and nobody is granted it, by a class or by hand, until their check is on record. The hackerspace sets that on its orientation, which is done in onboarding. The ID check and the private photo are recorded only in onboarding and on a person's admin page: a class has no ID check step, and teaching a class gives neither. No image of the ID is taken or kept. The access card is given in onboarding or on a person's admin page, only by a holder of the permission to assign one, through a role or a course's instructor certification that carries it, for the course's students | Launch | Asked | MEM-18, MEM-22, CERT-15, ACC-18 | ✓ |
 | A person has two names, a legal name and a display name, each one field of free text: a name is never split into a first and a last, and every form that asks a name asks one long field. The display name is what other people see, and it starts as a copy of the legal name. The legal name is on agreements, invoices and receipts and at the ID check. An invoice or a receipt keeps the name as it was when it was made. A legal name that does not match the ID is corrected at the check by the person checking, or by an admin, and not by the person. Once the hackerspace has checked a person's ID and accepted their legal name, the person no longer changes it: only an admin does | Launch | Asked | MEM-13, MEM-18 | ✓ |
@@ -64,7 +64,7 @@ Built: 27 of 34.
 | The voting roll for any date | Launch | Hand | MEM-17 | ✓ |
 | Running board elections | Future | WA | `design.md` section 22.1 | |
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
-| Member directory, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it. Its pages are out of the website for now, and it is to come back in a different form, which is not decided | Launch | Asked | DIR-1 to DIR-5, POR-14, question 101 | Part: built on the server: the list of names and the entry, with no email address; completed courses wait for completion to be recorded. No page of the website shows it |
+| Member directory, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it. Its pages are out of the website for now, and it is to come back in a different form, which is not decided | Launch | Asked | DIR-1 to DIR-5, POR-14, question 101 | Part: built on the server: the list of names and the entry, with no email address and each field its person chose to show; the entry gives no completed courses yet, though completion is recorded; pronouns are not part of every entry; listing choices are not imported (DIR-5). No page of the website shows it |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 | Part: on the server, by name, skill or interest; not by certification |
 | Referrals: a member who brings a new member earns credit, cash or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | |
 
@@ -73,7 +73,7 @@ Built: 7 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Versioned agreements, written as safe, limited formatted text or given as a PDF, each version kept exactly as it was signed. A web address is never the agreement, only a link inside its text. A PDF is never drawn inside a page: the page gives its title, that it is a PDF, its size and a link that opens it in the device's own viewer | Launch | Asked | AGR-1, AGR-2 | Part: versions of formatted text, and of plain text drawn as typed, with the exact signed text kept; a PDF is not built |
+| Versioned agreements, written as safe, limited formatted text or given as a PDF, each version kept exactly as it was signed. A web address is never the agreement, only a link inside its text. A PDF is never drawn inside a page: the page gives its title, that it is a PDF, its size and a link that opens it in the device's own viewer | Launch | Asked | AGR-1, AGR-2 | Part: a signature made at a check-in tablet does not say whether the person showed a credential |
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
@@ -100,19 +100,19 @@ Built: 9 of 10.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 23 of 28.
+Built: 25 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 | ✓ |
-| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | Part: the plugins are built, and AffiniPay's is on and the payment settings keep it from new payments; not PayPal's reading of a notification back before it is acted on (section 8.2) |
+| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | ✓ |
 | Payment settings: a matrix of the payment plugins that are on, each a yes or a no for checkout of membership dues and other recurring charges, for checkout of single payments, and for an admin charging to it. Where several are offered, the customer chooses at the checkout | Launch | Asked | PAY-4, ADM-18 | ✓ |
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program. The PayPal plugin keeps the membership paid by itself, and no screen is planned for it | Launch | Asked | PAY-52 to PAY-58 | ✓ |
 | A legacy PayPal subscriber moves to a saved card by saving one as any member does and canceling at PayPal. PayPal's own notice ends the subscription, then dues renew on the card. Never charged twice, and no screen tracks the move | Launch | Asked | PAY-59 | ✓ |
 | Sales at the Square register read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's register sales are read in daily, kept beside the ledger with no payer, listed in the report Sales at a register and counted in the money reports; not the reading of Square's storage invoices (PAY-64) |
-| Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server, the treasurer's screen for the table, a Store item's own tax class, an event's and a course's lines in a class of their own, set on a general event's Edit form and on a course's Edit form and shown read only on a class's form, and the tax report on the Reports screen; not those fields on the New and Duplicate forms of an event, nor on the New course form |
+| Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | ✓ |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
 | A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing tab of the admin's person page | Launch | Asked | PAY-32 | ✓ |
 | One billing day for a payer, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 | ✓ |
@@ -175,8 +175,8 @@ Built: 20 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, certifications, a plan's areas and hours with an area's hours, and the rules plugins add; the access check is its only caller so far, and the other paths that ask join later |
-| A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: every reason, with its two lines at a reader; the portal does not show a person every reason |
+| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, certifications, a plan's areas and hours with an area's hours, and the rules plugins add; the access check and a tool's read for its caller ask it; an admin's "why was this refused", the cached list for an offline door (ACC-11) and a push to an outside door system do not ask it yet |
+| A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: every reason, with its two lines at a reader, and a tool's read answers a person every reason; no page of the portal shows them |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
 | A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: the answer worked out from a person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
@@ -214,7 +214,7 @@ Built: 20 of 34.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 22 of 33.
+Built: 24 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -234,7 +234,7 @@ Built: 22 of 33.
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12 | ✓ |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | ✓ |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | ✓ |
-| First come, first served on a waiting list: when a person leaves a class that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each event says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | Part: built, with the event's choice, the two settings and the event page's words; the notice goes by email and chat and not by text, and an admin's registration is still held by the time for those waiting |
+| First come, first served on a waiting list: when a person leaves a class that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each event says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | ✓ |
 | Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time. Where the money cannot go back to the method that paid (cash, a check, a payment recorded by hand, or a company that refunds only whole charges), or its refund fails later, the person's own cancel still goes through and the money becomes credit on their Billing that they can spend at once | Launch | WA | EVT-7, PAY-32 | ✓ |
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
@@ -244,7 +244,7 @@ Built: 22 of 33.
 | Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
 | Posted to a Slack channel and Google Calendar by program, and to social media as prepared text for an admin to post | Launch | Asked | EVT-13, EVT-38 | ✓ |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | ✓ |
-| Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
+| Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | ✓ |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
 | A course can be taken online, in a person's own time, with no class and no instructor. MakerHome plays its lessons and records what came of each, and the course is completed when every lesson is done | Next | Asked | ONL-1, ONL-5, ONL-6 | |
 | A video lesson: a YouTube video that the system knows the person watched, by the parts of it that played, so skipping to the end does not count | Next | Asked | ONL-2 | |
@@ -362,7 +362,7 @@ Built: 19 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: search and filters, with a preset of days on every range of days and a filter by a person, on every list's page; saved views on the lists of people, invoices, payments, the audit trail, events, the access record, certifications, courses, tools, integration keys and the storage billed at the store, and on a Store item's recurring items and a certification's holders; not yet the People list's filters by a course, by whether it was completed and by a coming registration, nor a list of services, and no saved views, only built-in views, on the billing switch, Shadow billing, the payments board, the database's changes, No-shows, documents, the Demand tab of Class demand, webhook deliveries, incoming webhooks, background tasks, task runs, the system log, Billing runs, Upcoming renewals and a discount code's claims |
+| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: no list of services |
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
@@ -406,7 +406,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 22 of 34.
+Built: 23 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -427,7 +427,7 @@ Built: 22 of 34.
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
 | Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 | ✓ |
 | Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 | ✓ |
-| Challenge on public forms when needed | Launch | Safe | SEC-15 | Part: public checkout asks it, through the Turnstile plugin, only of a caller who is nobody; no other public form asks one |
+| Challenge on public forms when needed | Launch | Safe | SEC-15 | ✓ |
 | A second factor for everyone who holds a permission through a role or a certification, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 | ✓ |
 | Sensitive actions ask a person to prove again who they are, which is a reauthentication, in one dialog: changing a saved card, a refund, a change of role, an export and the like. A reauthentication given lasts a little while, so a person who does several such things in a row is asked once. An action that changes how the person signs in, such as a new password or sign-in address, asks each time. Each action is then done at once and recorded, and the board is told afterwards of the six with the most at stake. The asking is switched off for now, by one setting of the install | Launch | Asked | SEC-59 | ✓ |
 | Single-purpose links in messages | Launch | Safe | SEC-32 | ✓ |

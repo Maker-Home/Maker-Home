@@ -175,7 +175,7 @@ A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
 
-Steps 1 to 4 are built, on the server and on the join pages, and the last page says that the access card comes at orientation (`design.md` MEM-4). Not built yet: the offer of orientation sessions in step 5, and joining at the desk, where an admin assigns the membership (W-13). Approval of a plan is not built, since no plan of the hackerspace needs it: a person is a member as soon as they have paid, and the orientation is for access (MEM-5).
+Steps 1 to 4 are built, on the server and on the join pages, and the last page says that the access card comes at orientation (`design.md` MEM-4). Not built yet: the offer of orientation sessions in step 5. Approval of a plan is not built, since no plan of the hackerspace needs it: a person is a member as soon as they have paid, and the orientation is for access (MEM-5).
 
 **Ends with:** a member in good standing who does not yet have access, and a seat at orientation.
 **Goes wrong:** the payment is declined (they try again at the same checkout; nothing is created twice, and nothing of them is on record); the form is filled in and left (nothing of them is on record, and what they typed is purged a day after the join runs out); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form stops before payment, says that an account exists and offers to sign them in, and they join as themselves, MEM-4); they are under 18 (the form says to come with a parent or guardian, and they join at the desk); they already hold a membership that is pending, good or in grace (the form says so; one whose membership has lapsed or ended joins again, W-12).
@@ -342,7 +342,7 @@ A term of a membership that has lapsed is no longer payable: coming back is a ne
 5. A person who has never signed in is sent the link that sets up their sign-in.
 6. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason (W-124). A wrong one is ended and assigned again (MEM-11).
 
-A sponsored membership (step 2) and ending one (step 6) are built. Not built yet: the choice of step 1, steps 3 to 5, and the refusal of a person whom a membership already covers (`design.md` MEM-11).
+This is built, on the server and on the admin's screens (`design.md` MEM-11).
 
 **Goes wrong:** a membership that is pending, good or in grace already covers the person (refused); the household is larger than the family plan covers (refused); an agreement is not yet signed (the membership is pending until it is); the first term is still unpaid when the plan's grace period has run from its first day (it can no longer be paid, and what is left of its bill is voided; the membership stays pending until an admin ends it, W-124, or the person cancels it, W-11).
 **Needs:** MEM-11, MEM-3, MEM-4, MEM-5, MEM-6, PAY-7, PAY-12, PAY-13, PAY-25, PAY-33, API-13.
@@ -499,7 +499,7 @@ These steps are built: a job reads the register's sales daily and keeps each bes
 
 ### W-18 Publishing a new waiver version
 **Who:** a board member. **Starts when:** the waiver text changes.
-1. On the waiver's page among the documents, its Text card's Publish version, they enter the new text as its next version: formatted text, or a PDF once that is built (AGR-1). Whether signatures expire with time is on the document's Signing card, apart from the text, and it starts from what the agreement says now, so "no" is already chosen for an agreement that never expires.
+1. On the waiver's page among the documents, its Text card's Publish version, they choose Text or PDF and enter the new text, or choose a PDF file of up to 5 MB, as its next version (AGR-1). Whether signatures expire with time is on the document's Signing card, apart from the text, and it starts from what the agreement says now, so "no" is already chosen for an agreement that never expires.
 2. They confirm. From then on, anyone signing signs the new version.
 3. Everyone who signed an earlier version stays current. Nobody is asked to sign again because the wording changed, and no reader refuses anyone over it.
 4. The record still shows which version each person signed.
@@ -985,7 +985,7 @@ This is built, on the server and on the teacher card (EVT-11, POR-12).
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
 
-The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers the waiver stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. A person who comes too early is told when check-in opens.
+The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers the waiver stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing runs out 60 seconds after it was made or after the last Sign, so a person who reads for longer starts again. A person who comes too early is told when check-in opens.
 
 The teacher card, with its roster and marks, is W-95.
 
