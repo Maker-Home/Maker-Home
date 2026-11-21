@@ -18,8 +18,14 @@
     publishes its next version: its title and its save say so, its line says the version takes effect
     immediately, and under Preview it asks whether everyone must sign again and by which day, no earlier
     than $tomorrow (admin.documents.signAgain). Where the version it stands at was kept as plain text
-    ($fromPlain), the hint under the body says the new one is drawn with formatting. A form's own page
-    (<x-modal-page>), which the list or the document's page opens in a modal.
+    ($fromPlain), the hint under the body says the new one is drawn with formatting. A document edited asks
+    first its Type (AGR-1), Text or PDF, starting at the document's own ($input->bodyType) or, after a
+    refusal, at the one sent: with Text, the body, its marks, its files and Preview; with PDF, the PDF file
+    in their place, which is never put back after a refusal, as its hint says. Each is shown by
+    formFits.js while its Type is chosen, and with script off both are drawn and the Type chosen is what is
+    sent. Only an agreement can be a PDF: on any other document PDF is drawn disabled with
+    DocumentForm::PDF_ONLY_AGREEMENT and Text is chosen. A form's own page (<x-modal-page>), which the list
+    or the document's page opens in a modal; a document edited sends it as multipart form data, for the file.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
@@ -32,6 +38,8 @@
     $fromPlain = $agreement && $document->bodyFormat === \App\ApiClient\DocumentBodyFormat::Plain;
     $save = $document === null ? 'Create document' : ($agreement ? 'Publish version '.($document->version + 1) : 'Save');
     $inMenu = $faults->form === $form ? old(DocumentInput::IN_MENU, $input->inMenu ? '1' : '0') === '1' : $input->inMenu;
+    $bodyType = $agreement ? ($faults->form === $form ? old(DocumentInput::BODY_TYPE, $input->bodyType) : $input->bodyType) : DocumentInput::TEXT;
+    $pdfFault = $faults->fieldFor($form, DocumentInput::PDF) ?? $faults->fieldFor($form, DocumentInput::PDF_BASE64);
     $address = static fn (string $fileId): string => $document === null ? '' : route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
@@ -41,7 +49,7 @@
     <x-modal-page :title="$title" id="pageForm" testid="pageForm" :save="$save" :method="$document === null ? 'post' : 'patch'"
                   :back="$document !== null ? route('admin.documents.show', ['documentId' => $document->id]) : ($certification !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : route('admin.documents.index'))"
                   :action="$document !== null ? route('admin.documents.change', ['documentId' => $document->id]) : ($certification !== null ? route('admin.certifications.documents.store', ['certificationId' => $certification->id]) : route('admin.documents.store'))"
-                  :refusal="$faults->refusalFor($form)" :etag="$etag">
+                  :refusal="$faults->refusalFor($form)" :etag="$etag" :files="$document !== null">
         <x-slot:line>{{ $document === null ? ($certification !== null ? 'For '.$certification->name.'. It is kept as version 1, not in the menu, and added last to its documents. Its files are added from its page once it is created.' : 'It is kept as version 1. Its files are added from its page once it is created.') : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
         @if ($document !== null && in_array($faults->refusalFor($form)?->knownCode(), [\App\ApiClient\RefusalCode::ChangedSinceRead, \App\ApiClient\RefusalCode::IfMatchNeeded], true))
             <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
@@ -57,26 +65,56 @@
         @if ($idempotencyKey !== null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @endif
+        @if ($document !== null)
+            <fieldset class="mb-3" data-testid="bodyType">
+                <legend class="form-label">Type</legend>
+                <label class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::TEXT }}" @checked($bodyType !== DocumentInput::PDF) data-testid="bodyTypeText">
+                    <span class="form-check-label">Text</span>
+                </label>
+                <label class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::PDF }}" @checked($bodyType === DocumentInput::PDF) @disabled(! $agreement)
+                           @if (! $agreement) aria-describedby="{{ $form }}-bodyType-hint" @endif data-testid="bodyTypePdf">
+                    <span class="form-check-label">PDF</span>
+                </label>
+                @if (! $agreement)
+                    <div class="form-hint" id="{{ $form }}-bodyType-hint">{{ DocumentForm::PDF_ONLY_AGREEMENT }}</div>
+                @endif
+            </fieldset>
+        @endif
         @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::TITLE, 'name' => DocumentInput::TITLE, 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'value' => $input->title])
-        @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::BODY, 'name' => DocumentInput::BODY, 'label' => 'Body', 'type' => 'textarea', 'rows' => 14, 'value' => $input->body,
-            'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included. It may be empty.'.($fromPlain ? ' '.DocumentForm::FROM_PLAIN : '')])
-        <ul class="form-hint mb-3" aria-label="Marks the body may use" data-testid="pageMarks">
-            <li><code># Heading</code>, <code>## Heading</code> or <code>### Heading</code> at the start of a line: a heading.</li>
-            <li><code>- Item</code> at the start of a line: an item of a list.</li>
-            <li><code>*text*</code>: emphasis.</li>
-            <li><code>[text](https://example.org)</code>: a link. Only http, https and mailto addresses make a link.</li>
-            <li><code>[text](file:id)</code>: a link that saves a file of the document, and <code>![text](file:id)</code>: a picture of the document.</li>
-        </ul>
-        @if ($document !== null && ($document->files ?? []) !== [])
-            <div class="mb-3" data-testid="formFiles">
-                <div class="form-label">Its files, with the mark for each</div>
-                <ul class="list-unstyled mb-0">
-                    @foreach ($document->files ?? [] as $file)
-                        <li>{{ $file->name }}: <code>{{ DocumentWords::mark($file->id, $file->name, $file->type) }}</code></li>
-                    @endforeach
-                </ul>
+        @if ($agreement)
+            <div class="mb-3" data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::PDF }}">
+                <label class="form-label required" for="{{ $form }}-pdf">PDF file</label>
+                <input type="file" @class(['form-control', 'is-invalid' => $pdfFault !== null]) id="{{ $form }}-pdf" name="{{ DocumentInput::PDF }}" accept="application/pdf" data-testid="pdfFile"
+                       aria-describedby="{{ $form }}-pdf-hint{{ $pdfFault !== null ? ' '.$form.'-pdf-error' : '' }}" @if ($pdfFault !== null) aria-invalid="true" @endif>
+                <div class="form-hint" id="{{ $form }}-pdf-hint">A PDF, up to 5 MB. If the form comes back, choose the file again.</div>
+                @if ($pdfFault !== null)
+                    <div class="invalid-feedback" id="{{ $form }}-pdf-error">{{ $pdfFault }}</div>
+                @endif
             </div>
         @endif
+        <div data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::TEXT }}">
+            @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::BODY, 'name' => DocumentInput::BODY, 'label' => 'Body', 'type' => 'textarea', 'rows' => 14, 'value' => $input->body,
+                'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included. It may be empty.'.($fromPlain ? ' '.DocumentForm::FROM_PLAIN : '')])
+            <ul class="form-hint mb-3" aria-label="Marks the body may use" data-testid="pageMarks">
+                <li><code># Heading</code>, <code>## Heading</code> or <code>### Heading</code> at the start of a line: a heading.</li>
+                <li><code>- Item</code> at the start of a line: an item of a list.</li>
+                <li><code>*text*</code>: emphasis.</li>
+                <li><code>[text](https://example.org)</code>: a link. Only http, https and mailto addresses make a link.</li>
+                <li><code>[text](file:id)</code>: a link that saves a file of the document, and <code>![text](file:id)</code>: a picture of the document.</li>
+            </ul>
+            @if ($document !== null && ($document->files ?? []) !== [])
+                <div class="mb-3" data-testid="formFiles">
+                    <div class="form-label">Its files, with the mark for each</div>
+                    <ul class="list-unstyled mb-0">
+                        @foreach ($document->files ?? [] as $file)
+                            <li>{{ $file->name }}: <code>{{ DocumentWords::mark($file->id, $file->name, $file->type) }}</code></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </div>
         @if ($document === null)
             @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices])
         @endif
@@ -90,7 +128,7 @@
                 <div class="form-hint" id="documentInMenuHint">Members find it on Documents in their menu. Left off, it is still read at its own address.</div>
             </div>
         @endif
-        <div class="mb-3">
+        <div class="mb-3" data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::TEXT }}">
             <button type="submit" class="btn btn-outline-secondary" name="{{ DocumentInput::PREVIEW }}" value="1" data-testid="preview">Preview</button>
         </div>
         @if ($agreement)

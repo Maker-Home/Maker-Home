@@ -12,8 +12,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/documents/{documentId}/edit`: Edit, the form that publishes a document's title and text as its
  * next version (docs/design.md CNT-1, CNT-7, readDocument), starting from the document as it stands, with
- * its files listed, each with the mark that puts it in the text ({@see DocumentForm}). It asks nothing
- * else. It carries the document's version tag as this view read it ({@see RecordTags}), so a version
+ * its files listed, each with the mark that puts it in the text ({@see DocumentForm}). It asks first the
+ * Type, Text or PDF, starting at the document's own; an agreement's next version may be given as a PDF
+ * in place of the text (AGR-1). It asks nothing else. It carries the document's version tag as this view read it ({@see RecordTags}), so a version
  * someone else published meanwhile is refused and not overwritten, and the idempotency key the new version
  * is published under, so a second press publishes no second version. Drawn again after its own refusal, it
  * holds what was typed, put back, and the tag of the document as it now stands: after "someone changed

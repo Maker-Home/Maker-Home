@@ -24,6 +24,9 @@ use Psr\Clock\ClockInterface;
  * marks into markup of the frontend's own, so nothing typed becomes markup (SEC-19). For an agreement, a
  * document that must be signed, the text form publishes its next version (AGR-1, AGR-3): it asks as well
  * whether everyone must sign again and by which day, tomorrow or later in the organization's time zone.
+ * Edit asks first its Type, Text or PDF (AGR-1): with PDF, a PDF file in place of the text and its marks,
+ * and no Preview; only an agreement can be a PDF, so on any other document PDF is drawn disabled and why.
+ * The form for a new document asks no Type.
  * A new document of a certification is drawn on the same form from the certification's page, its audience
  * starting at the holders of that certification, and asks nothing of the menu, since it is made not in it.
  * The audience form, for Change, asks who can read the document and nothing else.
@@ -35,6 +38,12 @@ final readonly class DocumentForm
 
     /** What the body's hint adds where an agreement's version before was kept as plain text, since its next one is drawn with the marks. */
     public const string FROM_PLAIN = 'The earlier versions were plain text. This one is drawn with formatting, so check the preview before publishing.';
+
+    /** The hint beside PDF, drawn disabled, on Edit's Type of a document that need not be signed. */
+    public const string PDF_ONLY_AGREEMENT = 'Only an agreement can be a PDF.';
+
+    /** The most bytes a PDF version may have, the API's own limit (the server's DocumentVersionPdfs::MAX_BYTES). */
+    public const int PDF_MOST_BYTES = 5_000_000;
 
     /** The audience form's name on its page, as its refusal names it. */
     public const string AUDIENCE_FORM = 'documentAudience';
@@ -57,7 +66,7 @@ final readonly class DocumentForm
      *
      * @param  ?Document  $document  The document edited, as it stands; null for a new one.
      * @param  DocumentInput  $input  What the form holds.
-     * @param  bool  $preview  Whether to show the text as members see it.
+     * @param  bool  $preview  Whether to show the text as members see it; never while Type is PDF.
      * @param  ?string  $idempotencyKey  The key the form sends: a new document's, or its new version's.
      * @param  ?string  $etag  The tag of the document an edit's form was drawn with ({@see RecordTags}); null for a new document.
      * @param  ?Certification  $certification  The certification a new document is made for (createCertificationDocument); null for any other.
@@ -72,7 +81,7 @@ final readonly class DocumentForm
             'certification' => $certification,
             'input' => $input,
             'choices' => $document === null ? $this->audiences->choices() : null,
-            'preview' => $preview ? DocumentMarks::blocks($input->body, $fileIds) : null,
+            'preview' => $preview && $input->bodyType === DocumentInput::TEXT ? DocumentMarks::blocks($input->body, $fileIds) : null,
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'idempotencyKey' => $idempotencyKey,
             'etag' => $etag,

@@ -18,6 +18,7 @@ final class FileUploadsTest extends TestCase
     /** The controllers that take a file, each through the reader. */
     private const array TAKE_A_FILE = [
         'Admin/Documents/AddDocumentFile.php',
+        'Admin/Documents/ChangeDocument.php',
         'Admin/Events/EventPictureInput.php',
         'Admin/People/AttachScan.php',
         'Admin/People/RecordPaperSignature.php',

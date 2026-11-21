@@ -12,6 +12,7 @@ use App\ApiClient\CreateCertificationDocumentRequestAudience;
 use App\ApiClient\CreateDocumentRequest;
 use App\ApiClient\CreateDocumentRequestAudience;
 use App\ApiClient\Document;
+use App\ApiClient\DocumentBodyFormat;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PublishDocumentVersionRequest;
@@ -21,8 +22,8 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the document forms hold (docs/design.md CNT-1, CNT-7): its title and its text, which Edit publishes
- * as a new version; who can read it, chosen from the audiences the forms offer ({@see DocumentWords::AUDIENCES})
+ * What the document forms hold (docs/design.md CNT-1, CNT-7, AGR-1): its title and its text, which Edit publishes
+ * as a new version, or, where Edit's Type is PDF, its title and a PDF in place of the text; who can read it, chosen from the audiences the forms offer ({@see DocumentWords::AUDIENCES})
  * with the plan, the role or the certification that a choice of one names, which Change sets on the
  * document; and, for a new document, whether it is shown in the menu. The text's line ends are sent as
  * line feeds. A choice of one plan, role or certification with none chosen cannot be sent at all, so it is
@@ -60,6 +61,18 @@ final readonly class DocumentInput
     /** The field of the record an audience names, as the operations name it in a refusal. */
     public const string RECORD_FIELD = 'audience.recordId';
 
+    /** The field of Edit's Type, {@see TEXT} or {@see PDF}: whether the version is written as text or given as a PDF. */
+    public const string BODY_TYPE = 'bodyType';
+
+    /** The Type of a version written as text. */
+    public const string TEXT = 'text';
+
+    /** The Type of a version given as a PDF, and the field of the PDF file chosen. */
+    public const string PDF = 'pdf';
+
+    /** The field of the PDF, as the operation names it in a refusal. */
+    public const string PDF_BASE64 = 'pdfBase64';
+
     /**
      * @param  string  $title  The title typed.
      * @param  string  $body  The text typed, its lines ended by line feeds.
@@ -68,6 +81,7 @@ final readonly class DocumentInput
      * @param  string  $roleId  The role chosen, or empty.
      * @param  string  $certificationId  The certification chosen, or empty.
      * @param  bool  $inMenu  Whether a new document is to be shown in the menu.
+     * @param  string  $bodyType  Edit's Type: {@see TEXT}, or {@see PDF} for a version given as a PDF.
      */
     public function __construct(
         public string $title,
@@ -77,6 +91,7 @@ final readonly class DocumentInput
         public string $roleId,
         public string $certificationId,
         public bool $inMenu,
+        public string $bodyType = self::TEXT,
     ) {}
 
     /**
@@ -94,11 +109,13 @@ final readonly class DocumentInput
             FormInput::text($request, self::ROLE),
             FormInput::text($request, self::CERTIFICATION),
             FormInput::text($request, self::IN_MENU) === '1',
+            FormInput::text($request, self::BODY_TYPE) === self::PDF ? self::PDF : self::TEXT,
         );
     }
 
     /**
-     * The forms as a document stands: what Edit and Change start from.
+     * The forms as a document stands: what Edit and Change start from, Type at PDF where the version it
+     * stands at is given as a PDF.
      *
      * @param  Document  $document  The document.
      */
@@ -111,7 +128,7 @@ final readonly class DocumentInput
             $choice === PeopleSetKey::OnPlan->value ? $recordId : '',
             $choice === PeopleSetKey::RoleHolders->value ? $recordId : '',
             $choice === PeopleSetKey::CertificationHolders->value ? $recordId : '',
-            $document->inMenu);
+            $document->inMenu, $document->bodyFormat === DocumentBodyFormat::Pdf ? self::PDF : self::TEXT);
     }
 
     /**
@@ -184,20 +201,34 @@ final readonly class DocumentInput
 
     /**
      * The new version of a document, as publishDocumentVersion takes it: the title and the text whole, where
-     * either differs from the document as it stands; for an agreement, the day by which everyone must sign it
+     * either differs from the document as it stands, or where it stands at a PDF; for an agreement, the day by which everyone must sign it
      * again, where one is given. The version it was drawn from goes as the document's tag, beside it.
      *
      * @param  Document  $document  The document as it stands.
      * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign this one by; null for none.
-     * @return ?PublishDocumentVersionRequest Null where neither differs.
+     * @return ?PublishDocumentVersionRequest Null where neither differs from a document written as text.
      */
     public function toVersion(Document $document, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
     {
-        if ($this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
+        if ($document->bodyFormat !== DocumentBodyFormat::Pdf && $this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
             return null;
         }
 
         return new PublishDocumentVersionRequest(title: $this->title, body: $this->body, signAgainBy: $signAgainBy ?? Omitted::Field);
+    }
+
+    /**
+     * The new version of an agreement given as a PDF, as publishDocumentVersion takes it: the title, and the
+     * PDF's bytes in base64 (the standard alphabet, padded) in place of the text, encoded here once; the day
+     * by which everyone must sign it again, where one is given. It is always sent: the API answers a PDF and
+     * a title that are the document's as it stands with the version it stands at.
+     *
+     * @param  string  $bytes  The PDF's bytes, as the file chosen holds them.
+     * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign this one by; null for none.
+     */
+    public function toPdfVersion(string $bytes, ?string $signAgainBy = null): PublishDocumentVersionRequest
+    {
+        return new PublishDocumentVersionRequest(title: $this->title, pdfBase64: base64_encode($bytes), signAgainBy: $signAgainBy ?? Omitted::Field);
     }
 
     /**

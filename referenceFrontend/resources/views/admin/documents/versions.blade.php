@@ -3,7 +3,8 @@
     Versions tab of its page, under its head (admin/documents/head.blade.php, which takes $document): $document
     as it stands heads the list, and $versions is a page of the API's list, the first first, with $cursor the
     page's cursor. Each row is a link to the version, read only, with the title it gave the document, how many
-    files the document held, who made it and when, and for an agreement ($document->signing) the day by
+    files the document held, who made it and when, a badge PDF after the title of a version given as a PDF
+    (AGR-1), and for an agreement ($document->signing) the day by
     which everyone who signed an earlier version must sign it, where it asks that. On a phone the
     table is a stack of blocks.
 --}}
@@ -26,7 +27,7 @@
                     @foreach ($versions->items as $version)
                         <tr data-testid="versionRow">
                             <td><a href="{{ route('admin.documents.version', ['documentId' => $document->id, 'versionNumber' => $version->number]) }}">Version {{ $version->number }}</a></td>
-                            <td>{{ $version->title }}</td>
+                            <td>{{ $version->title }}@if ($version->bodyFormat === \App\ApiClient\DocumentBodyFormat::Pdf) <span class="badge bg-secondary-lt" data-testid="versionPdf">PDF</span>@endif</td>
                             <td>{{ count($version->files) }}</td>
                             <td>
                                 @if ($version->madeByPersonId !== null)
