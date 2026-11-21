@@ -239,6 +239,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  StudentsMemo  $studentsKept  Keeps who is a student of the caller's person for that caller's life.
      * @param  CourseFieldLists  $fieldLists  The fields each course lets its instructors set for its students.
      * @param  RequestReach  $requestReach  Notes the courses the request reached a record through, which its audit entries name.
+     * @param  RoleNeeds  $needs  The certification a refusal for a missing permission names, where a role held in date would give it but for what it needs.
      */
     public function __construct(
         private PersonRecords $people,
@@ -263,6 +264,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         private StudentsMemo $studentsKept,
         private CourseFieldLists $fieldLists,
         private RequestReach $requestReach,
+        private RoleNeeds $needs,
     ) {}
 
     /**
@@ -331,7 +333,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * caller's person holds it through no source now but holds a certification that would, were the
      * holding counting (CERT-6, CERT-9): the one whose holding stopped last, expired, lapsed or revoked.
      * Null where none would, and where the caller may not see the person's holding of it, who is given the
-     * standard words. Asked only here, once the answer is that refusal, so a yes reads nothing of it; what
+     * standard words. Else, where a role the person holds in date would give it but for a certification it
+     * needs that does not count for them (PRM-7), the refusal names that certification: the role is their
+     * own, and so is what it needs of them. Asked only here, once the answer is that refusal, so a yes reads nothing of it; what
      * a certification gives is the certifications part's to say ({@see HeldCertificationSources}).
      *
      * @param  Caller  $caller  A caller with a person's token, refused.
@@ -344,9 +348,14 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return null;
         }
         $person = $this->people->find($personId->value);
-        $source = $person === null ? null : ($this->certifications->stoppedGiving($person->id, $permission)[0] ?? null);
-        if ($source === null || $this->forRecord($caller, Permission::CertificationsHoldingView, $source->holding) !== true) {
+        if ($person === null) {
             return null;
+        }
+        $source = $this->certifications->stoppedGiving($person->id, $permission)[0] ?? null;
+        if ($source === null || $this->forRecord($caller, Permission::CertificationsHoldingView, $source->holding) !== true) {
+            $needed = $this->needs->stoppedNaming($person->id, $permission);
+
+            return $needed === null ? null : StandardRefusals::permissionMissingWhileRoleNeeds($permission, $needed->certification->name, $needed->revoked, $needed->since === null);
         }
         $name = $source->holding->certification->name;
 

@@ -340,6 +340,6 @@ final class QueueSettingsTest extends AdminTestCase
     {
         $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
 
-        return ['id' => $id, 'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'levels' => $levels, 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+        return ['id' => $id, 'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'levels' => $levels, 'permissionsApart' => [], 'needsCertifications' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
     }
 }

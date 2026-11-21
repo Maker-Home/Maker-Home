@@ -26,6 +26,7 @@ final readonly class CertificationHolding
      * @param  CertificationGrant  $lastGrant  The grant that gave its latest period.
      * @param  CertificationRefresher|null  $refresher  The certification's refresher course and that course's next class; null where the certification has no refresher course.
      * @param  CertificationRevocation|null  $revocation  When, by whom and why it was revoked; null while it is not.
+     * @param  list<CertificationNeededBy>|null  $neededBy  The roles in use the holder holds that need its certification, in the order they were made (PRM-7); empty for none. Each counts for the holder only while this holding does, unless it carries the global admin permission. Given only to a caller who may see the holder's roles.
      * @param  \DateTimeImmutable  $createdAt  When its first grant was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed: its last grant, or its revocation.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
@@ -45,6 +46,7 @@ final readonly class CertificationHolding
         public CertificationGrant $lastGrant,
         public ?CertificationRefresher $refresher,
         public ?CertificationRevocation $revocation,
+        public ?array $neededBy,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
         public ?\DateTimeImmutable $lastUsedAt,
@@ -74,6 +76,7 @@ final readonly class CertificationHolding
             lastGrant: CertificationGrant::fromArray(Decode::asObject(Decode::field($data, 'lastGrant'))),
             refresher: (Decode::field($data, 'refresher')) === null ? null : CertificationRefresher::fromArray(Decode::asObject(Decode::field($data, 'refresher'))),
             revocation: (Decode::field($data, 'revocation')) === null ? null : CertificationRevocation::fromArray(Decode::asObject(Decode::field($data, 'revocation'))),
+            neededBy: ($data['neededBy'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationNeededBy => CertificationNeededBy::fromArray(Decode::asObject($item)), Decode::asList($data['neededBy'] ?? null)),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             lastUsedAt: ($data['lastUsedAt'] ?? null) === null ? null : Decode::asMoment($data['lastUsedAt'] ?? null),
@@ -102,6 +105,7 @@ final readonly class CertificationHolding
         $fields['lastGrant'] = $this->lastGrant->toArray();
         $fields['refresher'] = $this->refresher === null ? null : $this->refresher->toArray();
         $fields['revocation'] = $this->revocation === null ? null : $this->revocation->toArray();
+        $fields['neededBy'] = $this->neededBy === null ? null : array_map(static fn (CertificationNeededBy $item): array => $item->toArray(), $this->neededBy);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);

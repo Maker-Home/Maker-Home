@@ -13,11 +13,13 @@ final readonly class CreateRoleRequest
      * The fields, as the contract names them.
      *
      * @param  list<string>  $permissionsApart  The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.
+     * @param  list<string>|Omitted  $needsCertifications  The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.
      */
     public function __construct(
         public string $name,
         public RoleLevelsInput $levels,
         public array $permissionsApart,
+        public array|Omitted $needsCertifications = Omitted::Field,
     ) {}
 
     /**
@@ -33,6 +35,7 @@ final readonly class CreateRoleRequest
             name: Decode::asString(Decode::field($data, 'name')),
             levels: RoleLevelsInput::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
             permissionsApart: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsApart'))),
+            needsCertifications: array_key_exists('needsCertifications', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['needsCertifications']))) : Omitted::Field,
         );
     }
 
@@ -47,6 +50,9 @@ final readonly class CreateRoleRequest
         $fields['name'] = $this->name;
         $fields['levels'] = $this->levels->toArray();
         $fields['permissionsApart'] = $this->permissionsApart;
+        if ($this->needsCertifications !== Omitted::Field) {
+            $fields['needsCertifications'] = $this->needsCertifications;
+        }
 
         return $fields;
     }

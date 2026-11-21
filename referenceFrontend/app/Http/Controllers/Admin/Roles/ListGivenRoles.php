@@ -88,7 +88,7 @@ final readonly class ListGivenRoles
     public function __invoke(Request $request): Response
     {
         try {
-            $holdings = $this->api->listGivenRoles(null, FormInput::query($request, 'cursor'));
+            $holdings = $this->api->listGivenRoles(cursor: FormInput::query($request, 'cursor'));
         } catch (UnexpectedAnswer $failure) {
             $holdings = UnreadableAnswer::of($failure);
         }

@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Roles;
+
+use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
+
+/**
+ * The input of asking who would stop were a role to need some certifications (docs/design.md PRM-7): the
+ * certifications it would need, whole.
+ */
+#[Describes('The ids of the certifications the role would need, whole, as changeRole would set them. A certification deleted or never made is refused.', field: 'needsCertifications')]
+#[Example(['needsCertifications' => ['Lp3sQx8RwN2vTb6KmY4hZc']])]
+final class PreviewRoleNeedsRequest extends ApiRequest
+{
+    /**
+     * The certifications.
+     *
+     * @return array<string, list<string>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'needsCertifications' => ['present', 'list', 'max:50'],
+            'needsCertifications.*' => ['string', 'distinct', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+        ];
+    }
+
+    /**
+     * The ids of the certifications sent, in the order sent.
+     *
+     * @return list<string>
+     */
+    public function needsCertifications(): array
+    {
+        $needs = $this->validated('needsCertifications');
+
+        return is_array($needs) ? array_values(array_filter($needs, is_string(...))) : [];
+    }
+}

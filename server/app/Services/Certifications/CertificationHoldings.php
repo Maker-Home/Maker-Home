@@ -7,6 +7,7 @@ namespace App\Services\Certifications;
 use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\CertificationState;
@@ -17,6 +18,7 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -55,6 +57,10 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * shared lock, so a set of what it carries and a grant take turns. A renewal of a holding that still
  * stands is asked only that nobody renews their own. An import grants no such certification, since no
  * person stands behind it.
+ *
+ * Nobody grants or renews for themselves a certification that a role they hold in date needs, nor a key for
+ * its maker (PRM-7): the role stops while it does not count, and only another person who may grant it makes
+ * it count again. Every grant asks it beside what a certification carries; the system's own act does not.
  */
 final readonly class CertificationHoldings
 {
@@ -69,6 +75,8 @@ final readonly class CertificationHoldings
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
      * @param  HoldingsCache  $holdingsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
      * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
+     * @param  NeededByRoles  $neededBy  Which roles of the grantee need the certification, and announces a system admin's role kept working past a revocation of one it needs.
+     * @param  ResponsiblePerson  $responsible  The person a grant is answerable to: the person, or a key's maker.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -81,6 +89,8 @@ final readonly class CertificationHoldings
         private KeyColumns $keyColumns,
         private HoldingsCache $holdingsCache,
         private CarriedPermissionGrants $carried,
+        private NeededByRoles $neededBy,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -99,9 +109,11 @@ final readonly class CertificationHoldings
      *                                      identity check the person does not have on record,
      *                                      `certificationHeld` for a holder still current before
      *                                      renewal opens, `renewalMethodNotAllowed` for a renewal by hand
-     *                                      of one not renewed by a new grant, or for a new holder of one
+     *                                      of one not renewed by a new grant, for a new holder of one
      *                                      that carries permissions `ownRecord` or `permissionNotHeld`
-     *                                      ({@see CarriedPermissionGrants::refusal()}).
+     *                                      ({@see CarriedPermissionGrants::refusal()}), or `ownRecord` for
+     *                                      a grant or renewal to oneself, or to a key's maker, of one a
+     *                                      role they hold needs.
      */
     public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $eventKey = null): CertificationHolding|Refusal
     {
@@ -137,7 +149,7 @@ final readonly class CertificationHoldings
                 }
                 $startsOn = $this->standings->renewalStartsOn($standing, $today);
             }
-            $refused = $this->carried->refusal($by, $person, $certification, $renewal);
+            $refused = $this->carried->refusal($by, $person, $certification, $renewal) ?? $this->ownNeededRefusal($by, $person, $certification);
             if ($refused !== null) {
                 return $refused;
             }
@@ -303,8 +315,9 @@ final readonly class CertificationHoldings
     }
 
     /**
-     * Revoke a holding now, with a reason. One revoked already is left as it is. The caller has its actor
-     * set.
+     * Revoke a holding now, with a reason. One revoked already is left as it is. Each holding of the
+     * holder's of a role that carries the global admin permission and needs the certification is announced
+     * as kept working at once (PRM-7). The caller has its actor set.
      *
      * @param  CertificationHolding  $holding  The holding the path named.
      * @param  ActedBy  $by  Who revokes it: a person, an integration key, or the system where nobody on record does.
@@ -328,6 +341,7 @@ final readonly class CertificationHoldings
                 'certificationId' => $locked->certification->public_id,
                 'certificationHoldingId' => $locked->public_id,
             ]);
+            $this->neededBy->revoked($locked->person_id, $locked->certification_id);
             $this->holdingsCache->forget();
 
             return $locked;
@@ -783,5 +797,30 @@ final readonly class CertificationHoldings
     private function lastGrantOf(CertificationHolding $holding): CertificationGrant
     {
         return CertificationGrant::query()->where('certification_holding_id', $holding->id)->orderByDesc('id')->first() ?? throw new \LogicException('A holding has a grant.');
+    }
+
+    /**
+     * The refusal of a grant to oneself, or by a key to its maker, of a certification that a role the
+     * grantee holds in date needs, a renewal included; none for the system's own act, for another
+     * person, or where no such role needs it.
+     *
+     * @param  ActedBy  $by  Who grants it.
+     * @param  Person  $person  Who would hold it.
+     * @param  Certification  $certification  What.
+     */
+    private function ownNeededRefusal(ActedBy $by, Person $person, Certification $certification): ?Refusal
+    {
+        if ($by->isSystem() || ! $this->responsible->is($by, $person->id)) {
+            return null;
+        }
+        if (($this->neededBy->rolesNeeding([$person->id], [$certification->id])[$person->id][$certification->id] ?? []) === []) {
+            return null;
+        }
+
+        return new Refusal(
+            RefusalCode::OwnRecord,
+            "You can't grant yourself {$certification->name}: a role you hold needs it. Another person who may grant it can.",
+            'A role the person holds needs the certification, and nobody grants or renews it for themselves, nor a key for its maker.',
+        );
     }
 }

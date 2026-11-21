@@ -9,21 +9,27 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleHoldings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The holders of one role (docs/design.md PRM-4, PRM-6): a person whose holding of it counts at the
- * moment, given by then and not yet at its end, of a role not yet retired. A holding that carries a limit
- * is a holding of the role all the same. A role that is not on record holds nobody.
+ * moment, given by then and not yet at its end, of a role not yet retired, and whose role's needed
+ * certifications counted for them that day (PRM-7). A holding that carries a limit is a holding of the
+ * role all the same. A role that is not on record holds nobody.
  */
 final readonly class RoleHolders implements PeopleSet
 {
     /**
-     * @param  RoleHoldings  $holdings  The holdings that count now.
+     * @param  RoleHoldings  $holdings  The holdings that count now, and the condition of a role's needed certifications.
+     * @param  MembershipDays  $days  The organization's day of the moment asked about.
      */
-    public function __construct(private RoleHoldings $holdings) {}
+    public function __construct(
+        private RoleHoldings $holdings,
+        private MembershipDays $days,
+    ) {}
 
     /**
      * The set of a role's holders.
@@ -54,10 +60,12 @@ final readonly class RoleHolders implements PeopleSet
         }
         $when = $moment->format(Role::MOMENT_FORMAT);
 
-        return RoleGrant::query()->where('person_id', $person->id)->where('role_id', $role->id)->where('created_at', '<=', $when)
+        $held = RoleGrant::query()->where('person_id', $person->id)->where('role_id', $role->id)->where('created_at', '<=', $when)
             ->where(static function (Builder $query) use ($when): void {
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $when);
-            })->exists();
+            });
+
+        return $this->holdings->meetingNeeds($held, $this->days->dayOf($moment))->exists();
     }
 
     /**

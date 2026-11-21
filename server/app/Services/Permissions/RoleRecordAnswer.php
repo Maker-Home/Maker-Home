@@ -27,11 +27,13 @@ final readonly class RoleRecordAnswer implements PathRecordAnswer
      * @param  RoleService  $roles  The lock every change of a role takes.
      * @param  RoleHoldings  $holdings  The roles in use, and the permissions each carries apart.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
+     * @param  RoleNeeds  $needs  The certifications each needs.
      */
     public function __construct(
         private RoleService $roles,
         private RoleHoldings $holdings,
         private ReadPermission $reads,
+        private RoleNeeds $needs,
     ) {}
 
     /**
@@ -51,6 +53,6 @@ final readonly class RoleRecordAnswer implements PathRecordAnswer
         $this->roles->lock();
         $role = $this->holdings->inUse()->whereKey($named->id)->first();
 
-        return $role === null ? null : RoleAnswer::of($role, $this->holdings->apartOf([$role])[$role->id] ?? []);
+        return $role === null ? null : RoleAnswer::of($role, $this->holdings->apartOf([$role])[$role->id] ?? [], $this->needs->of([$role])[$role->id] ?? []);
     }
 }

@@ -127,7 +127,7 @@ final class ContractAnswers
             $all[$area] = $levels[$area] ?? 'none';
         }
 
-        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'levels' => $all, 'permissionsApart' => $apart, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'levels' => $all, 'permissionsApart' => $apart, 'needsCertifications' => [], 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
     }
 
     /**
@@ -165,7 +165,7 @@ final class ContractAnswers
         return [
             'id' => self::id($word),
             'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'person' => self::personSummary($personWord, $personName), 'role' => self::roleSummary($roleWord, $roleName),
-            'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null,
+            'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null, 'status' => 'counting', 'unmetNeeds' => [], 'stopsOn' => null,
         ];
     }
 

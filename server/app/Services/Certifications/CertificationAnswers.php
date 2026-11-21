@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
@@ -16,6 +17,7 @@ use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Certifications\Certification as CertificationAnswer;
 use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
 use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
+use App\Http\Resources\Certifications\CertificationNeededBy;
 use App\Http\Resources\Certifications\CertificationRequiredBy;
 use App\Http\Resources\Certifications\CertificationRevocation;
 use App\Http\Resources\Certifications\CertificationSourceEvent;
@@ -70,6 +72,7 @@ final readonly class CertificationAnswers
      * @param  CertificationSources  $sources  The permissions each certification carries.
      * @param  HoldingUses  $uses  When each holding of a certification that carries permissions was last used.
      * @param  AttachedDocumentAnswers  $documents  The documents each certification carries.
+     * @param  NeededByRoles  $roles  The roles of each holder that need the certification held.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -82,6 +85,7 @@ final readonly class CertificationAnswers
         private CertificationSources $sources,
         private HoldingUses $uses,
         private AttachedDocumentAnswers $documents,
+        private NeededByRoles $roles,
     ) {}
 
     /**
@@ -213,6 +217,7 @@ final readonly class CertificationAnswers
         $used = $this->uses->lastUsedAt(HoldingType::CertificationHolding, array_map(static fn (CertificationHolding $holding): int => $holding->id, $carrying));
         // What each certification carries is presented to the caller, those they may read, while a holding of it can still be theirs.
         $documents = $this->documents->ofCertifications(array_keys($certifications), $caller);
+        $needing = $this->roles->rolesNeeding(array_map(static fn (CertificationHolding $holding): int => $holding->person_id, $holdings), array_keys($certifications));
         $answers = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
@@ -229,6 +234,7 @@ final readonly class CertificationAnswers
                 GrantAnswer::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null)),
                 $refreshers[$holding->certification_id] ?? null,
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), $keyed($holding->revoked_by_integration_key_id), (string) $holding->revocation_reason),
+                array_map(CertificationNeededBy::of(...), $needing[$holding->person_id][$holding->certification_id] ?? []),
                 $holding->created_at,
                 $holding->updated_at,
                 $used[$holding->id] ?? null,

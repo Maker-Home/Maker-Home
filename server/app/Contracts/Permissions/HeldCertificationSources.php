@@ -6,8 +6,10 @@ namespace App\Contracts\Permissions;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
+use App\Services\Certifications\CertificationStandings;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
+use App\Support\Permissions\NeededStanding;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\StoppedSource;
 use Illuminate\Database\Query\Builder;
@@ -92,6 +94,30 @@ interface HeldCertificationSources
      * @return list<StoppedSource>
      */
     public function stoppedGiving(int $personKey, Permission $permission): array;
+
+    /**
+     * The holdings that count on a day, current or due for renewal, of certifications not deleted, whatever
+     * they carry, kept to the person and the certification two columns of the caller's own statement name:
+     * a query to ask `EXISTS` or `NOT EXISTS` of, correlated to that statement, so a role's holding is kept
+     * to those whose role's needed certifications all count (PRM-7) in the statement that reads it. It is
+     * made of the one condition the doors read ({@see CertificationStandings::countingCondition()}).
+     *
+     * @param  string  $personColumn  The caller's column of the person's row key, qualified by its table.
+     * @param  string  $certificationColumn  The caller's column of the certification's row key, qualified by its table.
+     * @param  ?string  $day  The day asked about, `Y-m-d`; null for the organization's today.
+     */
+    public function countingHoldingOf(string $personColumn, string $certificationColumn, ?string $day = null): Builder;
+
+    /**
+     * Where some people's holdings of some certifications stand today (PRM-7, PRM-8, CERT-8), in a fixed
+     * number of statements however many: by the person's row key, then the certification's. A person who
+     * holds a certification not at all is left out of it.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, array<int, NeededStanding>>
+     */
+    public function neededStandings(array $personKeys, array $certificationKeys): array;
 
     /**
      * Whether a statement that read {@see countingHoldingsOf()} failed only because the migration is

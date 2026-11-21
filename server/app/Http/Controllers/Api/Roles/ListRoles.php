@@ -9,6 +9,7 @@ use App\Http\Resources\Roles\Role;
 use App\Http\Resources\Roles\RoleList;
 use App\Models\Permissions\Role as RoleRecord;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
 
@@ -21,10 +22,12 @@ final readonly class ListRoles
     /**
      * @param  RoleService  $roles  The roles.
      * @param  RoleHoldings  $holdings  The permissions apart each carries.
+     * @param  RoleNeeds  $needs  The certifications each needs.
      */
     public function __construct(
         private RoleService $roles,
         private RoleHoldings $holdings,
+        private RoleNeeds $needs,
     ) {}
 
     /**
@@ -41,7 +44,8 @@ final readonly class ListRoles
         }
         $roles = $page->items;
         $apart = $this->holdings->apartOf($roles);
+        $needs = $this->needs->of($roles);
 
-        return new RoleList(array_map(static fn (RoleRecord $role): Role => Role::of($role, $apart[$role->id] ?? []), $roles), $page->nextCursor);
+        return new RoleList(array_map(static fn (RoleRecord $role): Role => Role::of($role, $apart[$role->id] ?? [], $needs[$role->id] ?? []), $roles), $page->nextCursor);
     }
 }

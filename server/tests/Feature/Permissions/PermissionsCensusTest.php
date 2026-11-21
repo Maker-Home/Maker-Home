@@ -6,6 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Permissions\RoleNeededCertification;
 use App\Models\Permissions\RolePermissionApart;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -19,11 +20,11 @@ use Tests\TestCase;
 final class PermissionsCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['roles', 'role_permissions_apart', 'role_grants'];
+    private const array TABLES = ['roles', 'role_permissions_apart', 'role_grants', 'role_needed_certifications'];
 
     public function test_every_permissions_model_declares_every_column_and_reference(): void
     {
-        $models = [Role::class, RolePermissionApart::class, RoleGrant::class];
+        $models = [Role::class, RolePermissionApart::class, RoleGrant::class, RoleNeededCertification::class];
 
         foreach ($models as $model) {
             $this->assertContains($model, AuditedModelCensus::applicationModels());

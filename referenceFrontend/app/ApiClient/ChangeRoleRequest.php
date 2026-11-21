@@ -15,11 +15,13 @@ final readonly class ChangeRoleRequest
      * The fields, as the contract names them.
      *
      * @param  list<string>|Omitted  $permissionsApart  The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.
+     * @param  list<string>|Omitted  $needsCertifications  The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
         public RoleLevelsInput|Omitted $levels = Omitted::Field,
         public array|Omitted $permissionsApart = Omitted::Field,
+        public array|Omitted $needsCertifications = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class ChangeRoleRequest
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             levels: array_key_exists('levels', $data) ? (RoleLevelsInput::fromArray(Decode::asObject($data['levels']))) : Omitted::Field,
             permissionsApart: array_key_exists('permissionsApart', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['permissionsApart']))) : Omitted::Field,
+            needsCertifications: array_key_exists('needsCertifications', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['needsCertifications']))) : Omitted::Field,
         );
     }
 
@@ -54,6 +57,9 @@ final readonly class ChangeRoleRequest
         }
         if ($this->permissionsApart !== Omitted::Field) {
             $fields['permissionsApart'] = $this->permissionsApart;
+        }
+        if ($this->needsCertifications !== Omitted::Field) {
+            $fields['needsCertifications'] = $this->needsCertifications;
         }
 
         return $fields;

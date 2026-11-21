@@ -23,6 +23,7 @@ use App\Support\Permissions\PersonHoldings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -54,6 +55,13 @@ use Psr\Log\LoggerInterface;
  * system run ({@see lastingSystemAdmins()}). A holding whose type the catalogue no longer holds carries a
  * type all the same, so it is never counted as the role held either. A certification never counts as a
  * role held, limited or not.
+ *
+ * A role may need certifications (PRM-7): a holding of it counts only while each one it needs counts for
+ * its holder, a condition of {@see current()} itself, so `of()`, `holders()`, {@see wholeHoldings()} and
+ * every reader of who holds a role follow at the next call, and nothing is stored or undone when a
+ * certification starts or stops counting. A role that carries the global admin permission keeps working
+ * past a lapse. A holding in date that a needed certification stops is still the admin's to change or
+ * end ({@see inDate()}, {@see stopped()}).
  */
 final readonly class RoleHoldings implements RoleGivings
 {
@@ -414,11 +422,26 @@ final readonly class RoleHoldings implements RoleGivings
     }
 
     /**
-     * The holdings that count now: given, not yet at their end, of a role still in use.
+     * The holdings that count now: given, not yet at their end, of a role still in use, and of a role
+     * whose needed certifications each count for the holder today (PRM-7, {@see meetingNeeds()}). The one
+     * condition of a role held: what a person may do, and every reader of who holds a role, follow it at
+     * the next call, and nothing is stored when a certification starts or stops counting.
      *
      * @return Builder<RoleGrant>
      */
     public function current(): Builder
+    {
+        return $this->meetingNeeds($this->inDate());
+    }
+
+    /**
+     * The holdings in date: given, not yet at their end, of a role still in use, whether or not a
+     * certification their role needs counts. What an admin gives, changes and ends, and what the list of
+     * holdings shows with what each lacks; never what a holder may do, which is {@see current()}.
+     *
+     * @return Builder<RoleGrant>
+     */
+    public function inDate(): Builder
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc()->format(Role::MOMENT_FORMAT);
 
@@ -427,6 +450,53 @@ final readonly class RoleHoldings implements RoleGivings
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $now);
             })
             ->whereIn('role_id', $this->inUse()->select('id'));
+    }
+
+    /**
+     * The holdings in date that a certification their role needs stops: those of {@see inDate()} that
+     * {@see current()} leaves out.
+     *
+     * @return Builder<RoleGrant>
+     */
+    public function stopped(): Builder
+    {
+        return $this->inDate()->whereExists(fn (QueryBuilder $needed): QueryBuilder => $this->unmetNeed($needed, null));
+    }
+
+    /**
+     * Keep a query of holdings to those whose role's needed certifications each count for the holder on a
+     * day (PRM-7): a `NOT EXISTS` over the role's needed certifications that lack a holding of the holder's
+     * that counts, as the certifications part answers it ({@see HeldCertificationSources::countingHoldingOf()}).
+     * A role that carries the global admin permission is left out of the condition, so a lapse never leaves
+     * nobody able to act ({@see lastingSystemAdmins()}); its holders and the board are told instead. A role
+     * that needs nothing is not touched by it.
+     *
+     * @param  Builder<RoleGrant>  $grants  A query of `role_grants`.
+     * @param  ?string  $day  The day asked about, `Y-m-d`; null for the organization's today.
+     * @return Builder<RoleGrant>
+     */
+    public function meetingNeeds(Builder $grants, ?string $day = null): Builder
+    {
+        return $grants->whereNotExists(fn (QueryBuilder $needed): QueryBuilder => $this->unmetNeed($needed, $day));
+    }
+
+    /**
+     * The needed certifications of a holding's role, carried by no role that carries the global admin
+     * permission, that the holder holds not counting on a day: the condition {@see meetingNeeds()} asks
+     * there is none of, correlated to `role_grants`.
+     *
+     * @param  QueryBuilder  $needed  The subquery to fill.
+     * @param  ?string  $day  The day asked about, `Y-m-d`; null for the organization's today.
+     */
+    private function unmetNeed(QueryBuilder $needed, ?string $day): QueryBuilder
+    {
+        return $needed->selectRaw('1')
+            ->from('role_needed_certifications')
+            ->whereColumn('role_needed_certifications.role_id', 'role_grants.role_id')
+            ->whereNotExists(static fn (QueryBuilder $admin): QueryBuilder => $admin->selectRaw('1')->from('role_permissions_apart')
+                ->whereColumn('role_permissions_apart.role_id', 'role_needed_certifications.role_id')
+                ->where('role_permissions_apart.permission', Permission::SystemGlobalAdmin->value))
+            ->whereNotExists($this->certifications->countingHoldingOf('role_grants.person_id', 'role_needed_certifications.certification_id', $day));
     }
 
     /**

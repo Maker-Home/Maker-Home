@@ -106,6 +106,30 @@ final class StandardRefusals
     }
 
     /**
+     * The caller lacks the permission, which a role of theirs would give were a certification it needs
+     * counting for them (docs/design.md PRM-7, PRM-8): its words say that it was revoked, that they do not
+     * hold it, or that it has run out.
+     *
+     * @param  Permission  $permission  The permission missing.
+     * @param  string  $certification  The certification's name.
+     * @param  bool  $revoked  Whether their holding of it was revoked.
+     * @param  bool  $neverHeld  Whether they hold none of it to renew.
+     */
+    public static function permissionMissingWhileRoleNeeds(Permission $permission, string $certification, bool $revoked, bool $neverHeld): Refusal
+    {
+        return new Refusal(
+            RefusalCode::PermissionMissing,
+            match (true) {
+                $revoked => "You can't do this since your {$certification} was revoked.",
+                $neverHeld => "You can't do this until you hold {$certification}.",
+                default => "You can't do this while your {$certification} has run out. Renew it to carry on.",
+            },
+            'The operation requires the permission '.$permission->value.', which the caller does not hold.',
+            permission: $permission,
+        );
+    }
+
+    /**
      * The token's scope does not include the operation (API-24).
      */
     public static function scopeExcludes(): Refusal

@@ -15,8 +15,10 @@ use App\Support\Permissions\GivenRoleView;
 use App\Support\Refusal;
 
 /**
- * List every admin with their roles (docs/design.md PRM-8): every holding that counts now, oldest first,
- * of one role if asked, so that powers nobody uses can be taken back. A role that is not in use holds
+ * List every admin with their roles (docs/design.md PRM-7, PRM-8): every holding that counts now, oldest
+ * first, or, where asked, every holding in date that a certification its role needs stops, of one role if
+ * asked. Each says what it lacks of what its role needs and when a needed certification due for renewal
+ * stops counting, so the board and the system admins see who would stop and who has, so that powers nobody uses can be taken back. A role that is not in use holds
  * nothing to list. The list names no person, so only a caller who holds `system.role.view` for
  * everyone reaches it. A holding names its person whole, so one whose person's name the caller may not
  * see is in no page and no count: the holdings are kept to those of the people the caller may name
@@ -49,7 +51,7 @@ final readonly class ListGivenRoles
             return new GivenRoleList([], null);
         }
         $nameable = $this->names->shownTo(Caller::of($request));
-        $page = $this->grants->page($request->page(), $role, null, $nameable);
+        $page = $this->grants->page($request->page(), $role, null, $nameable, $request->status());
         if ($page instanceof Refusal) {
             return $page;
         }

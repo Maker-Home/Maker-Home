@@ -36,6 +36,7 @@ enum HookName: string
     case SecondFactorReset = 'secondFactor.reset';
     case RoleGranted = 'role.granted';
     case RoleEnded = 'role.ended';
+    case RoleNeededCertificationStopped = 'role.neededCertificationStopped';
     case IntegrationKeyCreated = 'integrationKey.created';
     case IntegrationKeyRevoked = 'integrationKey.revoked';
     case IntegrationKeyReplaced = 'integrationKey.replaced';

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Roles;
 use App\Http\Resources\Roles\Role;
 use App\Models\Permissions\Role as RoleRecord;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleNeeds;
 
 /**
  * Read one role in use (docs/design.md PRM-3).
@@ -18,8 +19,12 @@ final readonly class ReadRole
 {
     /**
      * @param  RoleHoldings  $holdings  The permissions apart it carries.
+     * @param  RoleNeeds  $needs  The certifications it needs.
      */
-    public function __construct(private RoleHoldings $holdings) {}
+    public function __construct(
+        private RoleHoldings $holdings,
+        private RoleNeeds $needs,
+    ) {}
 
     /**
      * The role.
@@ -28,6 +33,6 @@ final readonly class ReadRole
      */
     public function __invoke(RoleRecord $roleId): Role
     {
-        return Role::of($roleId, $this->holdings->apartOf([$roleId])[$roleId->id] ?? []);
+        return Role::of($roleId, $this->holdings->apartOf([$roleId])[$roleId->id] ?? [], $this->needs->of([$roleId])[$roleId->id] ?? []);
     }
 }

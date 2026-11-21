@@ -6,6 +6,7 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\Permissions\NeededByRoles;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -49,6 +50,9 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     /** The parameter that says, as a sentence, which permissions it carries stop with it; empty for one that carries none. */
     public const string CARRIES = 'carries';
 
+    /** The parameter that says, a sentence for each, which roles of the holder that need it stop with it; empty for none. A role that keeps working without it is left out. */
+    public const string ROLES = 'roles';
+
     /** The path of a class's page on the frontend, before its id. */
     private const string CLASS_PAGE_PATH = '/events/';
 
@@ -65,6 +69,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  SettingsReader  $settings  The frontend's address and the organization's time zone.
      * @param  CertificationSources  $sources  The permissions the certification carries.
+     * @param  NeededByRoles  $roles  The roles of the holder that need it.
      */
     public function __construct(
         private PersonRecords $people,
@@ -73,6 +78,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         private NoticeValues $values,
         private SettingsReader $settings,
         private CertificationSources $sources,
+        private NeededByRoles $roles,
     ) {}
 
     /**
@@ -112,6 +118,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
             self::RENEW_BY => self::day($standing->renewableUntil),
             self::REFRESHER => $this->refresherWords($refresher),
             self::CARRIES => $this->carriesWords($holding->certification, $stands),
+            self::ROLES => $this->rolesWords($holding, $stands),
         ])];
     }
 
@@ -134,6 +141,27 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         }
 
         return ($stands === CertificationState::Expired ? 'You have also lost: ' : 'When it runs out you also lose: ').implode(', ', $names).'.';
+    }
+
+    /**
+     * Which roles stop with it, a sentence for each role of the holder's that needs it (PRM-7, CERT-8), in
+     * the order the roles were made; empty for none. A role that carries the global admin permission keeps
+     * working, so it is left out.
+     *
+     * @param  CertificationHolding  $holding  The holding.
+     * @param  CertificationState  $stands  Due for renewal, for the notice that it runs out soon, or expired.
+     */
+    private function rolesWords(CertificationHolding $holding, CertificationState $stands): string
+    {
+        $words = [];
+        foreach ($this->roles->rolesNeeding([$holding->person_id], [$holding->certification_id])[$holding->person_id][$holding->certification_id] ?? [] as $role) {
+            if ($this->roles->keepsWorking($role)) {
+                continue;
+            }
+            $words[] = $stands === CertificationState::Expired ? "Your role {$role->name} has stopped working." : "Your role {$role->name} stops working when it runs out.";
+        }
+
+        return implode(' ', $words);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Resources\Roles\Role;
 use App\Models\Permissions\Role as RoleRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -19,6 +20,7 @@ use App\Support\Refusal;
  * it takes effect on the next request of everyone who holds the role. Nobody raises what a role they
  * hold gives; lowering it is allowed. A role that carries the global admin permission has all
  * permissions whatever its levels, so a change of its levels is refused; its name still changes (D295).
+ * What it needs is set whole (PRM-7), and the holders it stops stop at their next request.
  */
 final readonly class ChangeRole
 {
@@ -26,11 +28,13 @@ final readonly class ChangeRole
      * @param  RoleService  $roles  The roles.
      * @param  RoleHoldings  $holdings  The permissions apart it carries afterwards.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
+     * @param  RoleNeeds  $needs  The certifications it needs afterwards.
      */
     public function __construct(
         private RoleService $roles,
         private RoleHoldings $holdings,
         private ActedByCaller $actors,
+        private RoleNeeds $needs,
     ) {}
 
     /**
@@ -41,7 +45,8 @@ final readonly class ChangeRole
      * @return Role|Refusal A refusal with code `roleHasAllPermissions` for a change of the levels of a
      *                      role that carries the global admin permission, `ownRoles` for a raise of a
      *                      role the caller holds, or `lastSystemAdmin` when the role would stop carrying the global admin
-     *                      permission and nobody else would hold it with no end.
+     *                      permission and nobody else would hold it with no end, or `unknownReference`
+     *                      naming the field of a certification it would need that is deleted or never made.
      */
     public function __invoke(RoleRecord $roleId, ChangeRoleRequest $request): Role|Refusal
     {
@@ -49,11 +54,11 @@ final readonly class ChangeRole
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $changed = $this->roles->change($roleId, $request->name(), $request->levels(), $request->permissionsApart(), $by);
+        $changed = $this->roles->change($roleId, $request->name(), $request->levels(), $request->permissionsApart(), $by, $request->needsCertifications());
         if ($changed instanceof Refusal) {
             return $changed;
         }
 
-        return Role::of($changed, $this->holdings->apartOf([$changed])[$changed->id] ?? []);
+        return Role::of($changed, $this->holdings->apartOf([$changed])[$changed->id] ?? [], $this->needs->of([$changed])[$changed->id] ?? []);
     }
 }

@@ -10,6 +10,7 @@ use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
@@ -19,7 +20,7 @@ use App\Support\PublicId;
  * A person's holding of a certification, as the API gives it (docs/design.md CERT-6, CERT-7, CERT-9,
  * CERT-10, PRM-8): who holds what, where it stands today and the days of its latest period, worked out when asked
  * and never stored (P6), its last grant, how it is refreshed and, once revoked, its revocation. It is given only to a caller who
- * may see the holder's name. The permissions its certification carries and its last use are given only
+ * may see the holder's name. The permissions its certification carries, its last use and the roles that need it are given only
  * to a caller who may see the holder's roles, as a role held is (SEC-10). The documents its certification carries are
  * presented with it while it can still be the holder's (CNT-7). One shape for its read, a row of a list and every write to it.
  */
@@ -39,10 +40,11 @@ final readonly class CertificationHolding implements ShownForRecord
      * @param  ?CertificationRevocation  $revocation  When, by whom and why it was revoked; null while it is not.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
      * @param  list<Permission>  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
+     * @param  list<CertificationNeededBy>  $neededBy  The roles in use the holder holds that need its certification, in the order they were made (PRM-7); empty for none. Each counts for the holder only while this holding does, unless it carries the global admin permission. Given only to a caller who may see the holder's roles.
      * @param  \DateTimeInterface  $createdAt  When its first grant was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed: its last grant, or its revocation.
      * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
-     * @param  Person  $holder  The holder, whose roles a caller must see to be given the permissions it carries and its last use; not a field of the answer.
+     * @param  Person  $holder  The holder, whose roles a caller must see to be given the permissions it carries, its last use and the roles that need it; not a field of the answer.
      */
     public function __construct(
         public PublicId $id,
@@ -56,6 +58,7 @@ final readonly class CertificationHolding implements ShownForRecord
         public CertificationGrant $lastGrant,
         public ?CertificationRefresher $refresher,
         public ?CertificationRevocation $revocation,
+        #[Derived] #[ShownWith(Permission::SystemRoleView)] public array $neededBy,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[ShownWith(Permission::SystemRoleView)] public ?\DateTimeInterface $lastUsedAt,
@@ -65,7 +68,7 @@ final readonly class CertificationHolding implements ShownForRecord
     ) {}
 
     /**
-     * The holder, of whom the permission that shows what it carries and its last use is asked.
+     * The holder, of whom the permission that shows what it carries, its last use and the roles that need it is asked.
      */
     #[\Override]
     public function shownFor(): Person

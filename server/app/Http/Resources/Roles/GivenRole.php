@@ -7,12 +7,16 @@ namespace App\Http\Resources\Roles;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
+use App\Enums\Permissions\GivenRoleStatus;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Format;
 use App\Support\Contract\ShownWith;
 use App\Support\Permissions\GivenRoleView;
+use App\Support\Permissions\GrantNeeds;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\PublicId;
 
@@ -22,7 +26,8 @@ use App\Support\PublicId;
  * sees everyone's. Who gave it is a person beside the holding's subject, so it is named only to a caller
  * who may see that person's name, and is null for any other (R129). Where an integration key gave it, the
  * key is named to a caller who may see integration keys, so a key's holding never reads as the command
- * line's. A holding limited to a type of record
+ * line's. What it lacks of the certifications its role needs, and when one due for renewal stops, are
+ * worked out at each read (PRM-7). A holding limited to a type of record
  * the catalogue no longer holds gives nothing, and answers no limit.
  */
 final readonly class GivenRole implements PersonRecordAnswer
@@ -39,6 +44,9 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
      * @param  ?GivenRoleLimit  $limit  The one record the holding is limited to; null for a holding with no limit.
+     * @param  GivenRoleStatus  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
+     * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
+     * @param  ?string  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PublicId $id,
@@ -50,6 +58,9 @@ final readonly class GivenRole implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?GivenRoleLimit $limit,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public GivenRoleStatus $status,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $unmetNeeds,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[Format(StringFormat::Date)] public ?string $stopsOn,
     ) {}
 
     /**
@@ -63,6 +74,7 @@ final readonly class GivenRole implements PersonRecordAnswer
     {
         $givenBy = $view->givenBy;
         $limit = $view->grant->limit();
+        $needs = $view->needs ?? GrantNeeds::none();
 
         return new self(
             $view->grant->publicId(),
@@ -74,6 +86,9 @@ final readonly class GivenRole implements PersonRecordAnswer
             $view->grant->ends_at,
             $view->lastUsedAt,
             $limit instanceof HoldingLimit ? GivenRoleLimit::of($limit) : null,
+            $needs->status,
+            array_map(UnmetNeed::of(...), $needs->unmet),
+            $needs->stopsOn,
         );
     }
 

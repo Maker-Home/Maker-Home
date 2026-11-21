@@ -110,7 +110,7 @@ final class ProfileCertificationsTest extends PortalTestCase
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => $validUntil,
             'renewableFrom' => $validUntil === null ? null : self::day('-40 days'), 'renewableUntil' => $validUntil === null ? null : self::day('+110 days'),
             'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"r53d2b93be756a1298a998b7a6a84be7b"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
-            'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => $moment, 'updatedAt' => $moment,
+            'refresher' => $refresher, 'revocation' => $revocation, 'neededBy' => [], 'createdAt' => $moment, 'updatedAt' => $moment,
         ];
     }
 }

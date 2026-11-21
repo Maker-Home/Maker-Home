@@ -7,7 +7,9 @@ namespace App\Services\Permissions;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\Certifications\Certification;
 use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleNeededCertification;
 use App\Models\Permissions\RolePermissionApart;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\ResponsiblePerson;
@@ -41,7 +43,10 @@ use Psr\Clock\ClockInterface;
  * end is refused as `lastSystemAdmin`. A person never raises what a role they hold gives, by a higher
  * level in any area or one more permission apart (`ownRoles`), and a key never raises what a role its
  * maker holds gives: another system admin does; lowering is allowed. A role
- * still given to someone is not retired (`roleStillHeld`). A change takes effect on the next request of
+ * still given to someone is not retired (`roleStillHeld`), a holding in date that a certification its
+ * role needs stops included. What a role needs is set whole (PRM-7), each certification read again under
+ * the lock and held for share, so a deletion of it waits or is waited on; one deleted or never made is
+ * refused as `unknownReference`. A change takes effect on the next request of
  * everyone who holds the role (SEC-21), and a change of its permissions apart alone still moves the
  * role's own `updated_at` and its trail.
  *
@@ -66,6 +71,7 @@ final readonly class RoleService
      * @param  ClockInterface  $clock  The time a role is retired at.
      * @param  IntegrationKeyService  $keys  Whether a key that acts still holds the global admin permission.
      * @param  ResponsiblePerson  $responsible  The person a change is made as: the person, or a key's maker.
+     * @param  RoleNeeds  $needs  The certifications a role is to need, read again under the lock.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -76,6 +82,7 @@ final readonly class RoleService
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
         private ResponsiblePerson $responsible,
+        private RoleNeeds $needs,
     ) {}
 
     /**
@@ -98,22 +105,31 @@ final readonly class RoleService
      *
      * @param  RoleDefinition  $definition  What it says.
      * @param  ActedBy  $by  Who makes it; the system for the command line.
+     * @param  list<string>  $needs  The public ids of the certifications it needs (PRM-7), each once.
      * @return Role|Refusal A refusal with code `permissionMissing` when the person or the key no longer
-     *                      holds the global admin permission.
+     *                      holds the global admin permission, or `unknownReference` naming the field for a
+     *                      certification it would need that is deleted or was never made.
      */
-    public function createAs(RoleDefinition $definition, ActedBy $by): Role|Refusal
+    public function createAs(RoleDefinition $definition, ActedBy $by, array $needs = []): Role|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($definition, $by): Role|Refusal {
+        return $this->connections->connection()->transaction(function () use ($definition, $by, $needs): Role|Refusal {
             $this->lock();
             $refused = $this->refusalOfActing($by);
             if ($refused !== null) {
                 return $refused;
+            }
+            $needed = $this->needs->inUse($needs, true);
+            if ($needed instanceof Refusal) {
+                return $needed;
             }
             $role = new Role(['name' => $definition->name]);
             $role->setLevels($definition->levels);
             $role->save();
             foreach ($definition->permissionsApart as $permission) {
                 (new RolePermissionApart(['role_id' => $role->id, 'permission' => $permission->value]))->save();
+            }
+            foreach ($needed as $certification) {
+                (new RoleNeededCertification(['role_id' => $role->id, 'certification_id' => $certification->id]))->save();
             }
             $this->memo->forget();
 
@@ -129,16 +145,19 @@ final readonly class RoleService
      * @param  ?AreaLevels  $levels  Its new levels.
      * @param  ?list<Permission>  $permissionsApart  Its new permissions apart, each one that stands apart.
      * @param  ActedBy  $by  Who changes it; the system for the command line.
+     * @param  ?list<string>  $needs  The public ids of the certifications it needs from now (PRM-7), each once, set whole; null to keep what it needs.
      * @return Role|Refusal The role as stored now, or a refusal: `notFound` for a role retired meanwhile,
+     *                      `unknownReference` naming the field for a certification it would need that is
+     *                      deleted or was never made,
      *                      `permissionMissing` when the person or the key no longer holds the global admin
      *                      permission, `roleHasAllPermissions` for a person's or a key's change of the levels of
      *                      a role that carries that permission, `ownRoles` for a raise of a role they, or the key's maker, hold, or `lastSystemAdmin`
      *                      when the role would no longer carry the global admin permission and nobody
      *                      else would hold it with no end.
      */
-    public function change(Role $role, ?string $name, ?AreaLevels $levels, ?array $permissionsApart, ActedBy $by): Role|Refusal
+    public function change(Role $role, ?string $name, ?AreaLevels $levels, ?array $permissionsApart, ActedBy $by, ?array $needs = null): Role|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($role, $name, $levels, $permissionsApart, $by): Role|Refusal {
+        return $this->connections->connection()->transaction(function () use ($role, $name, $levels, $permissionsApart, $by, $needs): Role|Refusal {
             $this->lock();
             $refused = $this->refusalOfActing($by);
             if ($refused !== null) {
@@ -154,13 +173,17 @@ final readonly class RoleService
             }
             $responsible = $this->responsible->of($by);
             if ($responsible !== null && PermissionSetRules::raises($stored->levels(), $carried, $levels, $permissionsApart)
-                && $this->holdings->current()->where('person_id', $responsible->id)->where('role_id', $stored->id)->exists()) {
+                && $this->holdings->inDate()->where('person_id', $responsible->id)->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a role they have. Another system admin can.', 'The change raises a level or adds a permission apart on a role the caller holds.');
             }
             if ($permissionsApart !== null && in_array(Permission::SystemGlobalAdmin, $carried, true)
                 && ! in_array(Permission::SystemGlobalAdmin, $permissionsApart, true)
                 && $this->wouldLeaveNoSystemAdmin(null, $stored->id)) {
                 return self::lastSystemAdmin();
+            }
+            $needed = $needs === null ? null : $this->needs->inUse($needs, true);
+            if ($needed instanceof Refusal) {
+                return $needed;
             }
             if ($name !== null) {
                 $stored->name = $name;
@@ -183,6 +206,9 @@ final readonly class RoleService
                         $apartChanged = true;
                     }
                 }
+            }
+            if ($needed !== null && $this->setNeeds($stored, $needed)) {
+                $apartChanged = true;
             }
             if ($apartChanged && ! $stored->isDirty()) {
                 $stored->touch();
@@ -219,7 +245,7 @@ final readonly class RoleService
             if ($stored->starting_key !== null && in_array($stored->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
                 return new Refusal(RefusalCode::NoticesGoToRole, 'The system sends notifications to this role, so it cannot be deleted. Its holdings can be ended.', 'A starting role that notices are sent to is never retired (R211).');
             }
-            if ($this->holdings->current()->where('role_id', $stored->id)->exists()) {
+            if ($this->holdings->inDate()->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::RoleStillHeld, 'Someone still has this role. End each holding first.', 'The role is still given to someone; end every holding of it before it is retired.');
             }
             $stored->retired_at = CarbonImmutable::instance($this->clock->now())->utc();
@@ -228,6 +254,38 @@ final readonly class RoleService
 
             return true;
         });
+    }
+
+    /**
+     * Set what a role needs, whole: each row it no longer needs removed, each new one added, through the
+     * audited model, so the change is in the role's trail.
+     *
+     * @param  Role  $role  The role, as stored and locked.
+     * @param  list<Certification>  $needed  What it needs from now.
+     * @return bool Whether anything changed.
+     */
+    private function setNeeds(Role $role, array $needed): bool
+    {
+        $wanted = array_map(static fn (Certification $certification): int => $certification->id, $needed);
+        $changed = false;
+        $kept = [];
+        foreach (RoleNeededCertification::query()->where('role_id', $role->id)->orderBy('id')->get() as $row) {
+            if (in_array($row->certification_id, $wanted, true)) {
+                $kept[] = $row->certification_id;
+
+                continue;
+            }
+            $row->delete();
+            $changed = true;
+        }
+        foreach ($wanted as $certificationKey) {
+            if (! in_array($certificationKey, $kept, true)) {
+                (new RoleNeededCertification(['role_id' => $role->id, 'certification_id' => $certificationKey]))->save();
+                $changed = true;
+            }
+        }
+
+        return $changed;
     }
 
     /**

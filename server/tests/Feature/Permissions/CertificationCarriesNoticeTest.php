@@ -55,7 +55,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
         $renderer = $this->app->make(WordingRenderer::class);
         foreach ([$expiring, $expired] as $entry) {
             foreach ($entry->defaults as $wording) {
-                $this->assertStringEndsWith('{carries}', $wording->body, 'The parameter ends each default wording.');
+                $this->assertStringEndsWith('{carries} {roles}', $wording->body, 'The two parameters end each default wording.');
             }
         }
         $this->assertStringEndsWith("You have also lost: {$permissions}.", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);

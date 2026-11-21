@@ -24,6 +24,9 @@ final readonly class GivenRole
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).
      * @param  GivenRoleLimit|null  $limit  The one record the holding is limited to; null for a holding with no limit.
+     * @param  GivenRoleStatus|string  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
+     * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
+     * @param  string|null  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
      */
     public function __construct(
         public string $id,
@@ -36,6 +39,9 @@ final readonly class GivenRole
         public ?\DateTimeImmutable $endsAt,
         public ?\DateTimeImmutable $lastUsedAt,
         public ?GivenRoleLimit $limit,
+        public GivenRoleStatus|string $status,
+        public array $unmetNeeds,
+        public ?string $stopsOn,
     ) {}
 
     /**
@@ -58,6 +64,9 @@ final readonly class GivenRole
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
             limit: (Decode::field($data, 'limit')) === null ? null : GivenRoleLimit::fromArray(Decode::asObject(Decode::field($data, 'limit'))),
+            status: Decode::caseOrValue(GivenRoleStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            unmetNeeds: array_map(static fn (mixed $item): UnmetNeed => UnmetNeed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unmetNeeds'))),
+            stopsOn: (Decode::field($data, 'stopsOn')) === null ? null : Decode::asString(Decode::field($data, 'stopsOn')),
         );
     }
 
@@ -79,6 +88,9 @@ final readonly class GivenRole
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
         $fields['limit'] = $this->limit === null ? null : $this->limit->toArray();
+        $fields['status'] = ($this->status instanceof GivenRoleStatus ? $this->status->value : $this->status);
+        $fields['unmetNeeds'] = array_map(static fn (UnmetNeed $item): array => $item->toArray(), $this->unmetNeeds);
+        $fields['stopsOn'] = $this->stopsOn;
 
         return $fields;
     }

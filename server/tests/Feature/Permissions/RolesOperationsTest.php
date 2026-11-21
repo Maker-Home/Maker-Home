@@ -122,7 +122,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $response = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers', 'levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => ['members.person.suspend', 'members.person.suspend']], $as);
 
         $response->assertStatus(201)->assertJsonPath('name', 'Helpers')->assertJsonPath('levels.events', 'view')->assertJsonPath('permissionsApart', ['members.person.suspend']);
-        $this->assertSame(['id', 'etag', 'name', 'levels', 'permissionsApart', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'levels', 'permissionsApart', 'needsCertifications', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $entry = DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);

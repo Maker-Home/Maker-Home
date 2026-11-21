@@ -89,6 +89,14 @@ enum HookName: string
     /** A person's holding of a role ended (PRM-6, PRM-7). */
     case RoleEnded = 'role.ended';
 
+    /**
+     * A holding with no limit of a role that carries the global admin permission keeps working though a
+     * certification the role needs does not count for its holder (PRM-7): announced at once when the
+     * certification is revoked, and once a day until it counts again. It carries the person's id, the
+     * role's and the certification's.
+     */
+    case RoleNeededCertificationStopped = 'role.neededCertificationStopped';
+
     /** An integration key was made (SEC-28). */
     case IntegrationKeyCreated = 'integrationKey.created';
 
@@ -453,6 +461,7 @@ enum HookName: string
             self::SecondFactorReset,
             self::RoleGranted,
             self::RoleEnded,
+            self::RoleNeededCertificationStopped,
             self::IntegrationKeyCreated,
             self::IntegrationKeyRevoked,
             self::IntegrationKeyReplaced,

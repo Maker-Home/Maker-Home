@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\WorkingTable;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Permissions\RoleNeededCertification;
 use App\Models\Permissions\RolePermissionApart;
 use App\Models\Queues\QueueRole;
 use App\Services\Audit\MigrationWindow;
@@ -107,7 +108,7 @@ final class MembershipGrantMigrationTest extends PermissionsTestCase
                 $store = $this->app->make(WorkingStore::class);
                 $store->statement(WorkingTable::RoleGrantUses, 'DELETE FROM role_grant_uses');
                 $store->statement(WorkingTable::RoleEndAnnouncements, 'DELETE FROM role_end_announcements');
-                foreach ([RoleGrant::class, RolePermissionApart::class, QueueRole::class, Role::class] as $model) {
+                foreach ([RoleGrant::class, RolePermissionApart::class, RoleNeededCertification::class, QueueRole::class, Role::class] as $model) {
                     foreach ($this->stored($model)->get() as $row) {
                         $row->delete();
                     }

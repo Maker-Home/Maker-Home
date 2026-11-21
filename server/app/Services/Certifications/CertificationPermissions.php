@@ -218,6 +218,23 @@ final readonly class CertificationPermissions
     }
 
     /**
+     * The refusal of a change of how long a certification a role needs lasts, or how it is earned, by a
+     * caller who does not hold the global admin permission (PRM-7), so nobody stops another's role by
+     * shortening it.
+     *
+     * @param  Certification  $certification  The certification.
+     */
+    public static function onlyASystemAdminForARole(Certification $certification): Refusal
+    {
+        return new Refusal(
+            RefusalCode::PermissionMissing,
+            "Only a system admin can change how long {$certification->name} lasts, or how it is earned, because a role needs it.",
+            'A role in use needs the certification, so a change of its validity, its renewal, whether it is granted by hand, the courses that grant or refresh it, or the area it is managed from requires the permission '.Permission::SystemGlobalAdmin->value.'.',
+            permission: Permission::SystemGlobalAdmin,
+        );
+    }
+
+    /**
      * The refusal of permissions within a certification's area, where it is managed from none.
      */
     public static function noAreaToReach(): Refusal

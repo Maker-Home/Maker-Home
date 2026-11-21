@@ -115,6 +115,7 @@ final class OperationReauthentications
         'readRole' => Reauthentication::None,
         'changeRole' => Reauthentication::Recent,
         'retireRole' => Reauthentication::Recent,
+        'previewRoleNeeds' => Reauthentication::None,
         'listQueues' => Reauthentication::None,
         'readQueue' => Reauthentication::None,
         'changeQueue' => Reauthentication::None,

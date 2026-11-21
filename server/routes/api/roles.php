@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\Roles\ListPermissionHolders;
 use App\Http\Controllers\Api\Roles\ListPermissions;
 use App\Http\Controllers\Api\Roles\ListPersonPermissions;
 use App\Http\Controllers\Api\Roles\ListRoles;
+use App\Http\Controllers\Api\Roles\PreviewRoleNeeds;
 use App\Http\Controllers\Api\Roles\ReadRole;
 use App\Http\Controllers\Api\Roles\RetireRole;
 use App\Http\Middleware\AnswerStatus;
@@ -58,6 +59,7 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
@@ -72,8 +74,16 @@ Route::patch('/roles/{roleId}', [ChangeRole::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::RoleHasAllPermissions),
+    DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::RoleHasAllPermissions, RefusalCode::UnknownReference),
     RequireIfMatch::of('roleId'),
+]);
+Route::post('/roles/{roleId}/needsPreviews', [PreviewRoleNeeds::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemGlobalAdmin),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemGlobalAdmin),

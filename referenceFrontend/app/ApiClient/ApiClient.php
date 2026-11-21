@@ -2104,16 +2104,20 @@ final readonly class ApiClient
      * `GET /api/v1/givenRoles`, permission system.role.view.
      *
      * @param  string|null  $roleId  Only holdings of this role.
+     * @param  GivenRoleStatus|null  $status  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listGivenRoles(?string $roleId = null, ?string $cursor = null, ?int $limit = null): GivenRoleList|Refusal
+    public function listGivenRoles(?string $roleId = null, ?GivenRoleStatus $status = null, ?string $cursor = null, ?int $limit = null): GivenRoleList|Refusal
     {
         $query = [];
         if ($roleId !== null) {
             $query['roleId'] = $roleId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -2384,6 +2388,26 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * Ask who would stop were a role to need some certifications.
+     *
+     * `POST /api/v1/roles/{roleId}/needsPreviews`, permission system.globalAdmin.
+     *
+     * @param  string  $roleId  The role's id.
+     * @param  PreviewRoleNeedsRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function previewRoleNeeds(string $roleId, PreviewRoleNeedsRequest $body): RoleNeedsPreview|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/roles/{roleId}/needsPreviews', ['{roleId}' => rawurlencode((string) $roleId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RoleNeedsPreview::fromArray(Decode::asObject($response->object()));
     }
 
     /**

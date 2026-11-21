@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RefusalCode;
@@ -73,6 +74,7 @@ final readonly class Certifications
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
      * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a change.
      * @param  AttachedDocuments  $documents  Writes the documents one carries.
+     * @param  NeededByRoles  $neededBy  The role in use that needs one, which keeps it from deletion and its change to a system admin.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -85,6 +87,7 @@ final readonly class Certifications
         private RoleService $roles,
         private HoldingsCache $cache,
         private AttachedDocuments $documents,
+        private NeededByRoles $neededBy,
     ) {}
 
     /**
@@ -143,8 +146,9 @@ final readonly class Certifications
      * @param  ?ActedBy  $by  Who changes it; null for the system, as the command line and the samples change it.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code `notFound`
      *                               for one deleted, `permissionMissing` naming `system.globalAdmin` for a
-     *                               change of how long one that carries permissions lasts or how it is
-     *                               earned by a caller who does not hold it, `limitNotAllowed` for no area
+     *                               change of how long one that carries permissions, or that a role in use
+     *                               needs (PRM-7), lasts or how it is earned, and for one a role needs of
+     *                               whether it is granted by hand, by a caller who does not hold it, `limitNotAllowed` for no area
      *                               on one whose permissions reach its area, `malformed` naming `courseId` for a course that
      *                               requires it before registering, which never also grants it (CERT-5), or
      *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
@@ -157,7 +161,7 @@ final readonly class Certifications
         $today = $this->days->today();
         $withColumn = $this->identityCheckColumn->isThere();
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
-        $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
+        $sendsGuarded = (self::sendsGuarded($change) || $change->grantedByHand !== null) && $this->permissionsColumns->areThere();
 
         return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withColumn, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
             if ($sendsGuarded) {
@@ -167,11 +171,15 @@ final readonly class Certifications
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
             }
-            $guarded = $sendsGuarded && self::changesGuarded($locked, $change) && $this->permissions->carries($locked);
+            $changesGuarded = $sendsGuarded && self::changesGuarded($locked, $change);
+            $changesHand = $sendsGuarded && $change->grantedByHand !== null && $change->grantedByHand !== $locked->granted_by_hand;
+            $carries = $changesGuarded && $this->permissions->carries($locked);
+            $neededBy = ! $carries && ($changesGuarded || $changesHand) && $this->neededBy->roleNeeding($locked->id) !== null;
+            $guarded = $carries || $neededBy;
             if ($guarded && $this->roles->refusalOfActing($by ?? ActedBy::system()) !== null) {
-                return CertificationPermissions::onlyASystemAdmin($locked);
+                return $carries ? CertificationPermissions::onlyASystemAdmin($locked) : CertificationPermissions::onlyASystemAdminForARole($locked);
             }
-            if ($guarded && $change->changesArea && $change->area === null && $locked->permissionsWithin() === PermissionsWithin::Area) {
+            if ($carries && $change->changesArea && $change->area === null && $locked->permissionsWithin() === PermissionsWithin::Area) {
                 return CertificationPermissions::noAreaToReach();
             }
             foreach (['name' => $change->name, 'description' => $change->description, 'renewal_opens_days' => $change->renewalOpensDays, 'renewable_days_after_expiry' => $change->renewableDaysAfterExpiry, 'granted_by_hand' => $change->grantedByHand] as $column => $value) {
@@ -219,7 +227,7 @@ final readonly class Certifications
             if ($carried !== null) {
                 return $carried;
             }
-            if ($guarded) {
+            if ($carries) {
                 $this->permissions->announce($locked, $by ?? ActedBy::system());
             }
             $this->cache->forget();
@@ -235,13 +243,16 @@ final readonly class Certifications
      * certification for update too, so the two take turns (CERT-2, CERT-5). One a course only grants or
      * refreshes is deleted and keeps its courses. One a course names for its teachers, retired or not,
      * is refused, since the course's instructors are its holders (CERT-11). One an item's offered row of
-     * included units names is refused too, since its holders are given units by it (SVC-11). The caller has
+     * included units names is refused too, since its holders are given units by it (SVC-11), and so is one
+     * a role in use needs, since the role's holders would stop (PRM-7): setting what a role needs holds the
+     * certification for share, so the two take turns. The caller has
      * its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code
      *                               `certificationInUse` while a tool, an area or a course requires it, an
-     *                               item includes units with it, or a course names it for its teachers.
+     *                               item includes units with it, a course names it for its teachers, or a
+     *                               role in use needs it (PRM-7).
      */
     public function delete(Certification $certification): Certification|Refusal
     {
@@ -270,6 +281,14 @@ final readonly class Certifications
             }
             if ($locked->retired_at === null && $this->teachersCourseOf($locked->id) !== null) {
                 return self::forTeachers();
+            }
+            $role = $locked->retired_at === null ? $this->neededBy->roleNeeding($locked->id) : null;
+            if ($role !== null) {
+                return new Refusal(
+                    RefusalCode::CertificationInUse,
+                    "{$locked->name} is needed by the role {$role->name}. Remove it there first.",
+                    'A role in use needs the certification.',
+                );
             }
             if ($locked->retired_at === null) {
                 $locked->retired_at = CarbonImmutable::instance($this->days->now())->utc();

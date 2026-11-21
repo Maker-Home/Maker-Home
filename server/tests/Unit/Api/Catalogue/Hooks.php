@@ -37,6 +37,7 @@ final class Hooks
         'secondFactor.reset' => 'signInAndSecurity',
         'role.granted' => 'signInAndSecurity',
         'role.ended' => 'signInAndSecurity',
+        'role.neededCertificationStopped' => 'signInAndSecurity',
         'integrationKey.created' => 'signInAndSecurity',
         'integrationKey.revoked' => 'signInAndSecurity',
         'integrationKey.replaced' => 'signInAndSecurity',

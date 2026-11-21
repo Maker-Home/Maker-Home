@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\WorkingTable;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Permissions\RoleNeededCertification;
 use App\Models\Permissions\RolePermissionApart;
 use App\Models\Queues\QueueRole;
 use App\Services\Audit\MigrationWindow;
@@ -86,6 +87,9 @@ final class StartingRolesSeedTest extends PermissionsTestCase
                 }
                 foreach ($this->stored(RolePermissionApart::class)->get() as $apart) {
                     $apart->delete();
+                }
+                foreach ($this->stored(RoleNeededCertification::class)->get() as $need) {
+                    $need->delete();
                 }
                 foreach ($this->stored(QueueRole::class)->get() as $given) {
                     $given->delete();

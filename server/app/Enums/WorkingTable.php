@@ -49,6 +49,7 @@ enum WorkingTable: string
     case RoleGrantUses = 'role_grant_uses';
     case CertificationHoldingUses = 'certification_holding_uses';
     case RoleEndAnnouncements = 'role_end_announcements';
+    case RoleNeedAnnouncements = 'role_need_announcements';
     case ImportRuns = 'import_runs';
     case ImportUnplacedRecords = 'import_unplaced_records';
     case ImportComparisonRows = 'import_comparison_rows';
@@ -168,6 +169,7 @@ enum WorkingTable: string
             self::RoleGrantUses => 'When each given role last allowed something, stamped at most once an hour (PRM-8).',
             self::CertificationHoldingUses => 'When each holding of a certification last gave a permission that was used, stamped at most once an hour (PRM-8).',
             self::RoleEndAnnouncements => 'Which ended holdings of a role were announced, so each end is announced once (section 6.3).',
+            self::RoleNeedAnnouncements => 'Which holding of a role that carries the global admin permission was announced on which day as kept working past a needed certification that stopped counting, so each is announced once a day (PRM-7).',
             self::ImportRuns => 'Each run of an import, where it stands and what it did; what it writes to records is audited apart (MIG-3, R88).',
             self::ImportUnplacedRecords => 'The records an import run could not place and why, purged with their run (MIG-3, R88).',
             self::ImportComparisonRows => 'The lines of an import run\'s comparison with its source, purged with their run (MIG-3, R88).',

@@ -50,6 +50,7 @@ final class CertificationNotices
         HolderOfCertificationMoment::EXPIRES_ON => 'the last day it is valid',
         HolderOfCertificationMoment::RENEW_BY => 'the last day it can be renewed',
         HolderOfCertificationMoment::CARRIES => 'When it runs out you also lose: events.event.manage.',
+        HolderOfCertificationMoment::ROLES => 'Your role Sample role stops working when it runs out.',
         HolderOfCertificationMoment::REFRESHER => 'To renew it, take the refresher course Sample refresher. Its next class starts on the day and at the time it is scheduled: https://members.example.org/events/h4Tq9ZsLw2RxK7nVb5McJp',
     ];
 
@@ -66,10 +67,10 @@ final class CertificationNotices
             self::entry(self::REVOKED, HookName::CertificationRevoked, 'Your certification {certification} was revoked',
                 'Hello {name}. Your certification {certification} at {organization} was revoked at {when}, and it no longer lets you use what it gave you. If this is wrong, tell an admin.'),
             self::entry(self::EXPIRING, HookName::CertificationExpiring, 'Your certification {certification} expires on {expiresOn}',
-                'Hello {name}. Your certification {certification} at {organization} is valid until {expiresOn}, and you can renew it now. Renewing early loses nothing: the new period starts when this one ends. {refresher} {carries}',
+                'Hello {name}. Your certification {certification} at {organization} is valid until {expiresOn}, and you can renew it now. Renewing early loses nothing: the new period starts when this one ends. {refresher} {carries} {roles}',
                 HolderOfCertificationMoment::class),
             self::entry(self::EXPIRED, HookName::CertificationExpired, 'Your certification {certification} has expired',
-                'Hello {name}. Your certification {certification} at {organization} expired after {expiresOn}, and it no longer lets you use what it gave you. You can renew it until {renewBy}. After that you have to earn it again from the start. {refresher} {carries}',
+                'Hello {name}. Your certification {certification} at {organization} expired after {expiresOn}, and it no longer lets you use what it gave you. You can renew it until {renewBy}. After that you have to earn it again from the start. {refresher} {carries} {roles}',
                 HolderOfCertificationMoment::class),
             self::permissionsChanged(),
         ];

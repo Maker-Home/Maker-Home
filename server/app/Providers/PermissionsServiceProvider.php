@@ -15,6 +15,7 @@ use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HoldingsCache;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\NeededByRoles;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\RoleGivings;
@@ -29,6 +30,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Permissions\AnnounceEndedRoles;
+use App\Jobs\Permissions\AnnounceStoppedSystemAdmins;
 use App\Listeners\Permissions\MakeStartingRoles;
 use App\Services\PeopleSets\CertificationHolders;
 use App\Services\PeopleSets\CompletedCourse;
@@ -47,6 +49,8 @@ use App\Services\Permissions\PermissionKeyPathResolver;
 use App\Services\Permissions\RoleAnnouncements;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleNeeds;
+use App\Services\Permissions\RoleNotices;
 use App\Services\Permissions\RolePathResolver;
 use App\Services\Permissions\RoleRecordAnswer;
 use App\Services\Permissions\RoleSearchSource;
@@ -57,6 +61,7 @@ use App\Services\Permissions\StudentsMemo;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\PeopleSets\PeopleSets;
@@ -119,6 +124,8 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(RoleService::class);
         $this->app->singleton(RoleGrantService::class);
         $this->app->singleton(RoleAnnouncements::class);
+        $this->app->singleton(RoleNeeds::class);
+        $this->app->singleton(NeededByRoles::class, RoleNeeds::class);
         $this->app->singleton(SystemAdmins::class, RoleGrantService::class);
         $this->app->singleton(PermissionFunction::class);
         $this->app->singleton(PermissionAnswer::class, PermissionFunction::class);
@@ -194,8 +201,14 @@ final class PermissionsServiceProvider extends ServiceProvider
 
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingRoles::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedRoles::class);
+        $this->app->make(SchedulableJobs::class)->register(AnnounceStoppedSystemAdmins::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceEndedRoles::class)->name(AnnounceEndedRoles::key())->daily();
+            $schedule->job(AnnounceStoppedSystemAdmins::class)->name(AnnounceStoppedSystemAdmins::key())->daily();
         });
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (RoleNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
     }
 }

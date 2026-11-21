@@ -10,8 +10,9 @@ use App\Support\Permissions\PermissionSetRules;
 use Illuminate\Validation\Validator;
 
 /**
- * What a role's form request reads (docs/design.md PRM-2, PRM-3): the name, a level in each of the eight
- * areas, and the permissions apart, each a key of the catalogue that stands apart from the levels. A
+ * What a role's form request reads (docs/design.md PRM-2, PRM-3, PRM-7): the name, a level in each of the
+ * eight areas, the permissions apart, each a key of the catalogue that stands apart from the levels, and
+ * the certifications it needs. A
  * permission sent twice is carried once. The rules are those of every set of permissions
  * ({@see PermissionSetRules}).
  */
@@ -44,6 +45,35 @@ trait ReadsRole
                 $validator->errors()->add($field, $words);
             }
         }];
+    }
+
+    /**
+     * The rules of the certifications a role needs, a list of ids each once.
+     *
+     * @param  string  $presence  How the list must be there: `sometimes`.
+     * @return array<string, list<string>>
+     */
+    private static function needsRules(string $presence): array
+    {
+        return [
+            'needsCertifications' => [$presence, 'list', 'max:50'],
+            'needsCertifications.*' => ['string', 'distinct', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+        ];
+    }
+
+    /**
+     * The ids of the certifications sent as needed, in the order sent; null when none were sent.
+     *
+     * @return ?list<string>
+     */
+    public function needsCertifications(): ?array
+    {
+        $needs = $this->validated('needsCertifications');
+        if (! is_array($needs)) {
+            return null;
+        }
+
+        return array_values(array_filter($needs, is_string(...)));
     }
 
     /**

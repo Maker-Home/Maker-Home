@@ -7,6 +7,7 @@ namespace App\Services\Permissions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Permissions\GivenRoleStatus;
 use App\Enums\Permissions\HoldingType;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -75,6 +76,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ResponsiblePerson  $responsible  The person a change is made as: the person, or a key's maker.
      * @param  KeyColumns  $keyColumns  Writes who gave a role.
      * @param  IntegrationKeyService  $keys  The public id of the key that gave a role.
+     * @param  RoleNeeds  $needs  What each holding lacks of the certifications its role needs.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -90,6 +92,7 @@ final readonly class RoleGrantService implements SystemAdmins
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
+        private RoleNeeds $needs,
     ) {}
 
     /**
@@ -278,8 +281,8 @@ final readonly class RoleGrantService implements SystemAdmins
     }
 
     /**
-     * A person's holding that counts now, by its public id: null for one ended, another person's, or an
-     * id of the wrong shape.
+     * A person's holding in date, by its public id, one a certification its role needs stops included, so
+     * an admin still changes or ends it: null for one ended, another person's, or an id of the wrong shape.
      *
      * @param  Person  $person  The person the path named.
      * @param  string  $publicId  The id as it arrived.
@@ -290,11 +293,12 @@ final readonly class RoleGrantService implements SystemAdmins
             return null;
         }
 
-        return $this->holdings->current()->where('person_id', $person->id)->where('public_id', $publicId)->first();
+        return $this->holdings->inDate()->where('person_id', $person->id)->where('public_id', $publicId)->first();
     }
 
     /**
-     * One page of the holdings that count now, oldest first: of one role, of one person, or every one,
+     * One page of the holdings that count now, or of those in date that a certification their role needs
+     * stops (PRM-7), oldest first: of one role, of one person, or every one,
      * and of the people a caller may be told of, before the page is cut (R129), so the pages and their
      * cursors count nobody else.
      *
@@ -302,11 +306,12 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?Role  $role  Only holdings of this role.
      * @param  ?Person  $person  Only this person's holdings.
      * @param  ?\Closure(Person): bool  $shown  Whether a holder is one the caller may be told of; null for every one.
+     * @param  GivenRoleStatus  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
      * @return Page<GivenRoleView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null): Page|Refusal
+    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, GivenRoleStatus $status = GivenRoleStatus::Counting): Page|Refusal
     {
-        $query = $this->holdings->current()->orderBy('id');
+        $query = ($status === GivenRoleStatus::Stopped ? $this->holdings->stopped() : $this->holdings->current())->orderBy('id');
         if ($role !== null) {
             $query->where('role_id', $role->id);
         }
@@ -329,7 +334,8 @@ final readonly class RoleGrantService implements SystemAdmins
     }
 
     /**
-     * Every holding of a person that counts now, oldest first, with what its answer names: the roles they
+     * Every holding of a person in date, oldest first, one a certification its role needs stops included,
+     * which its answer says, with what its answer names: the roles they
      * hold, which no rule lets grow past the roles there are, read in the same few statements however many.
      *
      * @param  Person  $person  The person.
@@ -338,13 +344,14 @@ final readonly class RoleGrantService implements SystemAdmins
     public function heldBy(Person $person): array
     {
         /** @var list<RoleGrant> $grants */
-        $grants = array_values($this->holdings->current()->where('person_id', $person->id)->orderBy('id')->get()->all());
+        $grants = array_values($this->holdings->inDate()->where('person_id', $person->id)->orderBy('id')->get()->all());
 
         return $grants === [] ? [] : $this->views($grants);
     }
 
     /**
-     * Holdings with what their answers name, and when each was last used.
+     * Holdings with what their answers name, when each was last used, and what each lacks of the
+     * certifications its role needs.
      *
      * @param  list<RoleGrant>  $grants  The holdings.
      * @return list<GivenRoleView>
@@ -365,6 +372,7 @@ final readonly class RoleGrantService implements SystemAdmins
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
         $lastUsed = $this->uses->lastUsedAt(HoldingType::RoleGrant, array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
         $keyIds = $this->keys->publicIdsOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
+        $lacking = $this->needs->lackingOf($grants);
         $views = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
@@ -373,7 +381,7 @@ final readonly class RoleGrantService implements SystemAdmins
             if (! $role instanceof Role || ! $person instanceof Person) {
                 throw new \LogicException('A holding names its role and its person.');
             }
-            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable(), $grant->given_by_integration_key_id === null ? null : ($keyIds[$grant->given_by_integration_key_id] ?? null));
+            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable(), $grant->given_by_integration_key_id === null ? null : ($keyIds[$grant->given_by_integration_key_id] ?? null), $lacking[$grant->id] ?? null);
         }
 
         return $views;
@@ -395,7 +403,7 @@ final readonly class RoleGrantService implements SystemAdmins
         if ($refused !== null) {
             return $refused;
         }
-        $stored = $this->holdings->current()->whereKey($grant->id)->where('person_id', $grant->person_id)->first();
+        $stored = $this->holdings->inDate()->whereKey($grant->id)->where('person_id', $grant->person_id)->first();
         if ($stored === null) {
             return StandardRefusals::notFound();
         }
@@ -417,7 +425,7 @@ final readonly class RoleGrantService implements SystemAdmins
      */
     private function heldUnder(Person $person, Role $role, ?HoldingLimit $limit, ?int $exceptKey = null): ?RoleGrant
     {
-        $query = $this->holdings->current()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id');
+        $query = $this->holdings->inDate()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id');
         if ($exceptKey !== null) {
             $query->whereKeyNot($exceptKey);
         }

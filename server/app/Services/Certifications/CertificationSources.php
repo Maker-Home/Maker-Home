@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
@@ -22,6 +23,7 @@ use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\NeededStanding;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\StoppedSource;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -385,6 +387,89 @@ final class CertificationSources implements HeldCertificationSources
     public function carriesCondition(): string
     {
         return $this->missing ? 'FALSE' : $this->carries();
+    }
+
+    /**
+     * The holdings that count on a day, of certifications not deleted, whatever they carry, kept to the
+     * person and the certification the caller's columns name: one correlated query, made of the doors'
+     * condition.
+     *
+     * @param  string  $personColumn  The caller's column of the person's row key, qualified by its table.
+     * @param  string  $certificationColumn  The caller's column of the certification's row key, qualified by its table.
+     * @param  ?string  $day  The day asked about, `Y-m-d`; null for the organization's today.
+     */
+    #[\Override]
+    public function countingHoldingOf(string $personColumn, string $certificationColumn, ?string $day = null): Builder
+    {
+        [$condition, $bindings] = $this->standings->countingCondition($day ?? $this->days->today());
+
+        return CertificationHolding::query()->toBase()
+            ->selectRaw('1')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->whereColumn('certification_holdings.person_id', $personColumn)
+            ->whereColumn('certification_holdings.certification_id', $certificationColumn)
+            ->whereNull('certifications.retired_at')
+            ->whereRaw($condition, $bindings);
+    }
+
+    /**
+     * Where some people's holdings of some certifications stand today: three statements, however many. A
+     * holding of a deleted certification counts not at all, and says no day it stopped.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, array<int, NeededStanding>>
+     */
+    #[\Override]
+    public function neededStandings(array $personKeys, array $certificationKeys): array
+    {
+        if ($personKeys === [] || $certificationKeys === []) {
+            return [];
+        }
+        $holdings = CertificationHolding::query()->with('certification')
+            ->whereIn('person_id', array_values(array_unique($personKeys)))
+            ->whereIn('certification_id', array_values(array_unique($certificationKeys)))
+            ->orderBy('id')->get()->all();
+        $starts = $this->lastStarts($holdings);
+        $today = $this->days->today();
+        $standings = [];
+        foreach ($holdings as $holding) {
+            $start = $starts[$holding->id] ?? null;
+            if ($start === null) {
+                continue;
+            }
+            $known = $standings[$holding->person_id][$holding->certification_id] ?? null;
+            if ($known !== null && $known->counts) {
+                continue;
+            }
+            $standings[$holding->person_id][$holding->certification_id] = $this->neededStanding($holding, $start, $today);
+        }
+
+        return $standings;
+    }
+
+    /**
+     * Where one holding stands today, as a role that needs its certification reads it.
+     *
+     * @param  CertificationHolding  $holding  The holding, with its certification read.
+     * @param  string  $start  The first day of its last grant's period, `Y-m-d`.
+     * @param  string  $today  The organization's today, `Y-m-d`.
+     */
+    private function neededStanding(CertificationHolding $holding, string $start, string $today): NeededStanding
+    {
+        if ($holding->certification->retired_at !== null) {
+            return new NeededStanding(false, null, null);
+        }
+        $revoked = $holding->revoked_at !== null;
+        $standing = $this->standings->standing($holding->certification, $start, $revoked, $today);
+        $after = $standing->validUntil === null ? null : self::dayAfter($standing->validUntil);
+
+        return match ($standing->state) {
+            CertificationState::Current => new NeededStanding(true, null, null),
+            CertificationState::DueForRenewal => new NeededStanding(true, null, $after),
+            CertificationState::Revoked => new NeededStanding(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, true),
+            CertificationState::Expired, CertificationState::Lapsed => new NeededStanding(false, $after, null),
+        };
     }
 
     /**
