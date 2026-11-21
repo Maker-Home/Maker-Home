@@ -23,4 +23,16 @@ enum RenewalHoldReason: string
 
     /** Its last term was voided whole, until an admin resumes it or the membership ends (PAY-6). */
     case TermVoided = 'termVoided';
+
+    /**
+     * Why the renewal is held, in a short phrase for an admin, as a report of renewals lists it.
+     */
+    public function words(): string
+    {
+        return match ($this) {
+            self::LegacySubscription => 'A subscription at the payment company still pays for it',
+            self::TermRefunded => 'Its last term was refunded',
+            self::TermVoided => 'Its last term was voided',
+        };
+    }
 }

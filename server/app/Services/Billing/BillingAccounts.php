@@ -36,6 +36,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Billing\BillingRunRow;
+use App\Support\Billing\ExpectedRenewal;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
@@ -143,6 +144,28 @@ final readonly class BillingAccounts
      */
     public function upcoming(string $from, string $until, Caller $caller): array
     {
+        $expected = $this->expectedRenewals($from, $until);
+        $payers = $this->payersNamed(array_values(array_unique(array_map(static fn (ExpectedRenewal $renewal): string => $renewal->payerId, $expected))), $caller);
+
+        return array_map(static fn (ExpectedRenewal $renewal): BillingUpcomingRenewal => new BillingUpcomingRenewal(
+            $renewal->dueOn,
+            $payers[$renewal->payerId] ?? null,
+            $renewal->things,
+            MoneyAnswer::of($renewal->listTotal),
+        ), $expected);
+    }
+
+    /**
+     * The renewals expected on the days from one day to another, both included, the soonest first, at
+     * list price, as {@see upcoming()} lists them, each with its payer's public id and naming nobody: the
+     * one reading of them, which the list and the report of renewals expected both give.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $until  The last day, `Y-m-d`.
+     * @return list<ExpectedRenewal>
+     */
+    public function expectedRenewals(string $from, string $until): array
+    {
         /** @var array<string, array<string, array{due: list<DueItem>, held: list<array{item: DueItem, reasons: list<RenewalHoldReason>}>}>> $byPayer What falls due and what is held, by payer and day. */
         $byPayer = [];
         foreach ($this->schedule->payersDue($until, MembershipBiller::Here) as $payerId) {
@@ -165,23 +188,22 @@ final readonly class BillingAccounts
             $byPayer[$held['payer']->public_id][$held['renewsOn']]['held'][] = ['item' => $held['item'], 'reasons' => $held['reasons']];
         }
         $byInvoice = $this->byInvoiceAmong($byPayer);
-        $payers = $this->payersNamed(array_map(strval(...), array_keys($byPayer)), $caller);
         $currency = $this->ledger->currency();
         $renewals = [];
         foreach ($byPayer as $payerId => $days) {
             foreach ($days as $day => $found) {
-                $renewals[] = new BillingUpcomingRenewal(
+                $renewals[] = new ExpectedRenewal(
+                    (string) $payerId,
                     (string) $day,
-                    $payers[(string) $payerId] ?? null,
                     [
                         ...array_map(static fn (DueItem $item): BillingDueThing => BillingDueThing::of($item, isset($byInvoice[$item->forId]), []), $found['due']),
                         ...array_map(static fn (array $held): BillingDueThing => BillingDueThing::of($held['item'], isset($byInvoice[$held['item']->forId]), $held['reasons']), $found['held']),
                     ],
-                    new MoneyAnswer(array_sum(array_map(static fn (DueItem $item): int => $item->amount->amount, $found['due'])), $currency),
+                    new Money(array_sum(array_map(static fn (DueItem $item): int => $item->amount->amount, $found['due'])), $currency),
                 );
             }
         }
-        usort($renewals, static fn (BillingUpcomingRenewal $one, BillingUpcomingRenewal $other): int => $one->dueOn <=> $other->dueOn);
+        usort($renewals, static fn (ExpectedRenewal $one, ExpectedRenewal $other): int => $one->dueOn <=> $other->dueOn);
 
         return $renewals;
     }
