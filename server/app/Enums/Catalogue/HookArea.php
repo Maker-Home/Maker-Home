@@ -34,4 +34,9 @@ enum HookArea: string
 
     /** A certification a person holds: granted or revoked (section 6.3, CERT-4, CERT-9). */
     case Certifications = 'certifications';
+
+    // The access part.
+
+    /** A tool or an area: a session at a tool started or ended (section 6.3, ACC-9). */
+    case Access = 'access';
 }

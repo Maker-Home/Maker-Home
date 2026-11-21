@@ -100,4 +100,6 @@ enum HookName: string
     case CertificationExpiring = 'certification.expiring';
     case CertificationExpired = 'certification.expired';
     case CertificationPermissionsChanged = 'certification.permissionsChanged';
+    case SessionStarted = 'session.started';
+    case SessionEnded = 'session.ended';
 }

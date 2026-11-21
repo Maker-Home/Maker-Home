@@ -13,6 +13,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Activity\ActivityType;
+use App\Jobs\Access\AnnounceEndedToolSessions;
 use App\Services\Access\AccessCertificationReader;
 use App\Services\Access\AccessRecordPresence;
 use App\Services\Access\AccessRecords;
@@ -30,8 +31,10 @@ use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
@@ -43,7 +46,8 @@ use Psr\Clock\ClockInterface;
  * of age lines ({@see PlaceAgeLines}), and who is present ({@see AccessRecordPresence}), declares how long a
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
  * building, and from when imported members are asked for the waiver ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
- * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. The waiver it reads is given by the registrations part. The types of
+ * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
+ * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}). The waiver it reads is given by the registrations part. The types of
  * credential add their resolvers to the registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider
@@ -68,7 +72,8 @@ final class AccessServiceProvider extends ServiceProvider
     /**
      * Declare the settings, with their checks, register the holder of references to people, add the
      * activity sources of the scans and of the tool sessions, which ask the caller of the request they are
-     * asked in, and resolve a tool session named in a path.
+     * asked in, resolve a tool session named in a path, and schedule the job that announces the ends of
+     * sessions past their limit every minute.
      */
     public function boot(): void
     {
@@ -94,5 +99,9 @@ final class AccessServiceProvider extends ServiceProvider
             $this->app->make(ClockInterface::class),
         ));
         $this->app->make(PathRecords::class)->register('toolSessionId', fn (): PathRecordResolver => $this->app->make(ToolSessionPathResolver::class));
+        $this->app->make(SchedulableJobs::class)->register(AnnounceEndedToolSessions::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(AnnounceEndedToolSessions::class)->name(AnnounceEndedToolSessions::key())->everyMinute();
+        });
     }
 }

@@ -45,6 +45,10 @@ use Psr\Log\LoggerInterface;
  * Each open, extension and end logs one line with the session's, the tool's, the key's and the person's
  * public ids, and never the credential. No audit entry is written beyond the row's own: a session is a
  * record of activity, as the access record is.
+ *
+ * Each open announces `session.started`, and each end heard announces `session.ended` once, in the
+ * transaction that writes it ({@see ToolSessionAnnouncements}); an extension and a past session a loader
+ * writes announce nothing. A hook is told after the fact and changes nothing of it.
  */
 final readonly class ToolSessions
 {
@@ -60,6 +64,7 @@ final readonly class ToolSessions
      * @param  LoggerInterface  $log  Where each open, extension and end is logged.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ToolSessionsTable  $table  Whether the table is there yet.
+     * @param  ToolSessionAnnouncements  $announcements  Announces each open and each end heard.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -67,6 +72,7 @@ final readonly class ToolSessions
         private LoggerInterface $log,
         private CursorPager $pager,
         private ToolSessionsTable $table,
+        private ToolSessionAnnouncements $announcements,
     ) {}
 
     /**
@@ -166,7 +172,8 @@ final readonly class ToolSessions
 
     /**
      * Open a session at a tool, on an allowed check, in the caller's transaction, which holds the tool's
-     * row: the tool's mode, from the moment, to the moment and the tool's time. The caller has its actor set.
+     * row: the tool's mode, from the moment, to the moment and the tool's time, announced as started. The
+     * caller has its actor set.
      *
      * @param  Tool  $tool  The tool, locked.
      * @param  Person  $person  Whom the check allowed.
@@ -191,6 +198,7 @@ final readonly class ToolSessions
         ]);
         $session->save();
         $this->logged('Tool session opened', $session, $tool->public_id, $key->public_id, $person->public_id);
+        $this->announcements->started($session, $tool->public_id, $person->public_id, $this->hardwareOf($key->id));
 
         return $session;
     }
@@ -217,8 +225,8 @@ final readonly class ToolSessions
 
     /**
      * End a session that runs on and off, on its holder's scan at the reader that opened it: it ended at
-     * the moment, scanned off, heard then, by that check. The caller holds the tool's row and the
-     * session's, and has its actor set.
+     * the moment, scanned off, heard then, by that check, its end announced once. The caller holds the
+     * tool's row and the session's, and has its actor set.
      *
      * @param  ToolSession  $session  The session, open and locked.
      * @param  Tool  $tool  Its tool, locked.
@@ -235,6 +243,7 @@ final readonly class ToolSessions
         $session->ended_by_access_record_id = $record->id;
         $session->save();
         $this->logged('Tool session ended', $session, $tool->public_id, $key->public_id, $person->public_id);
+        $this->announcements->ended($session, $tool->public_id, $person->public_id, $this->hardwareOf($key->id), $at);
 
         return $session;
     }
@@ -455,7 +464,7 @@ final readonly class ToolSessions
 
     /**
      * Write a reader's end, or a stop, of a session no end was heard for: at the moment given, or now,
-     * brought between its start and the earlier of now and its limit, heard now.
+     * brought between its start and the earlier of now and its limit, heard now, its end announced once.
      *
      * @param  ToolSession  $session  The session, locked, with no end heard.
      * @param  Tool  $tool  Its tool, locked.
@@ -475,6 +484,20 @@ final readonly class ToolSessions
         $key = IntegrationKey::query()->whereKey($session->integration_key_id)->value('public_id');
         $person = Person::query()->whereKey($session->person_id)->value('public_id');
         $this->logged('Tool session ended', $session, $tool->public_id, is_string($key) ? $key : '', is_string($person) ? $person : '');
+        $this->announcements->ended($session, $tool->public_id, is_string($person) ? $person : '', $this->hardwareOf($session->integration_key_id), $now);
+    }
+
+    /**
+     * The public id of the hardware a key was made for; null for a key made for none.
+     *
+     * @param  int  $keyId  The key's row key.
+     */
+    private function hardwareOf(int $keyId): ?string
+    {
+        $hardwareId = Hardware::query()->join('integration_keys', 'integration_keys.hardware_id', '=', 'hardware.id')
+            ->where('integration_keys.id', $keyId)->value('hardware.public_id');
+
+        return is_string($hardwareId) ? $hardwareId : null;
     }
 
     /**

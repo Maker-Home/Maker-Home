@@ -429,6 +429,25 @@ enum HookName: string
      */
     case CertificationPermissionsChanged = 'certification.permissionsChanged';
 
+    // The access part.
+
+    /**
+     * A session at a tool started: an allowed check at a tool opened it (ACC-9). It carries the session's
+     * id, the tool's, the person's and the hardware's whose key opened it, how it runs, when it started and
+     * its limit, `endsAt`, as the session's answer names it. An extension of a session that runs on only is no new session and announces
+     * nothing.
+     */
+    case SessionStarted = 'session.started';
+
+    /**
+     * A session at a tool ended, announced once whoever ended it: a scan off, the reader that opened it, a
+     * stop, or its limit passing with no end heard, which a scheduled job announces (ACC-9). It carries the
+     * session's id, the tool's, the person's and the hardware's whose key opened it, when it ended, why,
+     * whether its end was heard and how long it ran, in whole seconds, as the session's own answer gives
+     * them at that moment.
+     */
+    case SessionEnded = 'session.ended';
+
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -537,6 +556,9 @@ enum HookName: string
             self::CertificationExpiring,
             self::CertificationExpired,
             self::CertificationPermissionsChanged => HookArea::Certifications,
+            // The access part.
+            self::SessionStarted,
+            self::SessionEnded => HookArea::Access,
         };
     }
 }

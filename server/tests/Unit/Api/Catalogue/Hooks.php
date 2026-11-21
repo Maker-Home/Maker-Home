@@ -107,5 +107,8 @@ final class Hooks
         'certification.expiring' => 'certifications',
         'certification.expired' => 'certifications',
         'certification.permissionsChanged' => 'certifications',
+        // The access part.
+        'session.started' => 'access',
+        'session.ended' => 'access',
     ];
 }
