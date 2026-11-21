@@ -73,8 +73,8 @@ final class WaitlistLinkTokenTest extends TestCase
     {
         $this->get('/waitlist/open?secret=aWaitlistLinkSecretOfAtLeastOneHundredTwentyEightBits00')->assertRedirect('/waitlist/'.$this->entryId);
         $this->get('/waitlist/'.$this->entryId)->assertOk()->assertSee('A seat is held for you until');
-        $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor'])->assertRedirect('/events/'.$this->eventId);
-        $this->delete('/waitlist/'.$this->entryId)->assertRedirect('http://localhost/waitlist/'.$this->entryId);
+        $this->post('/waitlist/'.$this->entryId.'/purchases', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor'])->assertRedirect('/events/'.$this->eventId);
+        $this->delete('/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect('http://localhost/waitlist/'.$this->entryId);
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
         foreach (['GET', 'POST', 'DELETE'] as $method) {

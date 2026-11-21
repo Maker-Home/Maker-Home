@@ -73,7 +73,7 @@ final class WaitlistsTest extends PortalTestCase
         $leave = '/events/'.A::id('waitclass').'/waitlistEntries/'.A::id('waits');
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 200, self::entry('waits', 'waitclass', 'Waiting class', 'left', null));
 
-        $this->call('DELETE', $leave, [], [], [], InPlace::pressed(WaitlistsReader::PART, $page))
+        $this->call('DELETE', $leave, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(WaitlistsReader::PART, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
@@ -85,7 +85,7 @@ final class WaitlistsTest extends PortalTestCase
         $this->api->forgetAnswers();
         $this->signInAsMember();
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 404, A::refusal('notFound', 'You are no longer on this waiting list.'));
-        $this->call('DELETE', $leave, [], [], [], InPlace::pressed(WaitlistsReader::PART, $page))->assertRedirect($page);
+        $this->call('DELETE', $leave, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(WaitlistsReader::PART, $page))->assertRedirect($page);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
         $html = (string) $this->get('/portal/registrations', InPlace::read(WaitlistsReader::PART))->assertOk()->getContent();

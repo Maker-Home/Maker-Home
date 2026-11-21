@@ -32,7 +32,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->scriptPage(['state' => 'published', 'publishedAt' => self::at('now')]);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publication', 200, self::managed(['state' => 'published']));
 
-        $this->call('POST', self::PAGE.'/publication', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))
+        $this->call('POST', self::PAGE.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::WHOLE);
 
@@ -49,7 +49,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->scriptPage(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
 
-        $answer = $this->call('POST', self::PAGE.'/cancellation', ['idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE));
+        $answer = $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE));
         $answer->assertRedirect(self::PAGE);
         $html = $this->read(ShowEvent::WHOLE);
 
@@ -58,6 +58,28 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-mh-confirm-action-opens', $head, 'The box is shown over the page again.');
         $this->assertStringContainsString('data-testid="cancelRefused"', $head);
         $this->assertStringContainsString('This event is over, so it is not canceled.', $head);
+    }
+
+    public function test_cancel_sends_the_tag_the_page_was_drawn_with_and_a_change_made_since_is_drawn_in_its_box_with_the_event_as_it_stands(): void
+    {
+        $this->signedInToManage();
+        $published = ['state' => 'published', 'publishedAt' => self::at('-1 day')];
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$published]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$published, 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"'], ['title' => 'Renamed since']));
+        $this->scriptPage($published);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+
+        $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventHead');
+        $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))
+            ->assertRedirect(self::PAGE);
+        $head = InPlace::part($this->read(ShowEvent::WHOLE), 'eventHead');
+
+        $hidden = '<input type="hidden" name="etag" value="'.e(self::EVENT_TAG).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/cancellation')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $head, 'The refusal is drawn in the box that was pressed.');
+        $this->assertStringContainsString($hidden, $head, 'The box keeps the tag it was sent with until the event is opened again.');
+        $this->assertStringContainsString('Renamed since', $head, 'The page is drawn from the event as it stands.');
     }
 
     public function test_the_forms_of_the_head_open_in_the_modal_and_their_saves_redraw_the_whole_page(): void
@@ -90,7 +112,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => null, 'refundOrderId' => null]);
 
-        $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['reason' => '', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))
+        $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::REGISTRATIONS);
 
@@ -127,7 +149,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/payArrangement', 200, [...self::pay(), 'fromCourse' => true]);
 
-        $this->call('DELETE', self::PAGE.'/instructors/'.A::id('avery'), [], [], [], InPlace::pressed(ShowEvent::INSTRUCTORS, self::PAGE))
+        $this->call('DELETE', self::PAGE.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG], [], [], InPlace::pressed(ShowEvent::INSTRUCTORS, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::INSTRUCTORS);
 
@@ -163,7 +185,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day')], ['cancellation' => $canceled]);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 200, self::managed(['state' => 'canceled'], ['cancellation' => $canceled]));
 
-        $this->call('POST', self::PAGE.'/cancellation', ['idempotencyKey' => str_repeat('a', 32), 'reason' => 'The instructor is ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))
+        $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'The instructor is ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::WHOLE);
 
@@ -181,7 +203,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $kept = str_repeat('e', 32);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
 
-        $this->call('POST', self::PAGE.'/cancellation', ['idempotencyKey' => $kept, 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertRedirect(self::PAGE);
+        $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => $kept, 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertRedirect(self::PAGE);
         $html = $this->read(ShowEvent::WHOLE);
 
         $box = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById('cancelEvent')?->outerHTML;
@@ -196,7 +218,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day')], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Already.']]);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
 
-        $this->call('POST', self::PAGE.'/cancellation', ['idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertRedirect(self::PAGE);
+        $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertRedirect(self::PAGE);
         $body = InPlace::part($this->read(ShowEvent::WHOLE), 'eventBody');
 
         $this->assertStringContainsString('data-testid="cancelRefused"', $body);
@@ -210,7 +232,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $kept = str_repeat('f', 32);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('first').'/cancellation', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
 
-        $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['reason' => '', 'idempotencyKey' => $kept], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))->assertRedirect(self::PAGE);
+        $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => $kept], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))->assertRedirect(self::PAGE);
         $document = HTMLDocument::createFromString($this->read(ShowEvent::REGISTRATIONS), LIBXML_NOERROR);
 
         $first = (string) $document->getElementById('registrant-'.A::id('first'))?->outerHTML;

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\Routing\Router;
-use Tests\Support\NotYetSwept;
 use Tests\Support\RecordTagWalk;
 use Tests\TestCase;
 
@@ -19,10 +18,6 @@ use Tests\TestCase;
  * (tests/Support/NotYetTagged/<Area>.php, each a class whose `FORMS` lists each form as its template's path
  * and the route it is sent to). The table only shrinks: a row whose form now carries the tag, or that names
  * no such form, fails, so it is taken out in the change that moves the form.
- *
- * The server's calls not yet swept that a press makes first wait in a table of their own ({@see NotYetSwept}):
- * a tag taken from the answer of one counts as taken from a call that made the record, and a row whose call
- * the server declares already fails.
  */
 final class RecordTagsDeclaredTest extends TestCase
 {
@@ -174,34 +169,6 @@ final class RecordTagsDeclaredTest extends TestCase
         $this->assertSame(['App\\Sample\\ChainFromAnswer', 'App\\Sample\\EditDetails'], $walked['callers'], 'A chain on a record shown is a caller for its first call, so its form carries the tag; a chain from a record just made is not.');
     }
 
-    public function test_the_calls_not_yet_swept_are_calls_of_the_client_the_server_declares_nothing_of_yet(): void
-    {
-        $declared = RecordTagWalk::declaringIfMatch(self::contract());
-        $client = (string) file_get_contents(app_path('ApiClient/ApiClient.php'));
-
-        foreach (NotYetSwept::calls() as $operation) {
-            $this->assertStringContainsString('    public function '.$operation.'(', $client, $operation.' is a method of the generated client.');
-            $this->assertNotContains($operation, $declared, $operation.' declares the tag now: its row is taken out of tests/Support/NotYetSwept.php.');
-        }
-    }
-
-    public function test_a_tag_answered_by_a_call_not_yet_swept_counts_as_made_and_one_read_at_the_press_is_still_a_fault(): void
-    {
-        $sources = ['sample/Started.php' => <<<'PHP'
-            <?php
-            namespace App\Sample;
-            final class Started
-            {
-                public function started($request): void { $made = $this->api->startEventPurchase('id', $body); $this->api->completePurchase($made->record->id, $body, $made->record->etag); }
-                public function read($request): void { $read = $this->api->readPurchase('id'); $this->api->completePurchase($read->id, $body, $read->etag); }
-            }
-            PHP];
-
-        $walked = RecordTagWalk::calls($sources, ['completePurchase' => 2], NotYetSwept::calls());
-
-        $this->assertSame(['sample/Started.php:6'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']));
-    }
-
     public function test_the_walk_finds_a_form_a_page_and_a_box_sent_to_such_a_route_without_the_tag(): void
     {
         $views = ['sample.blade.php' => <<<'BLADE'
@@ -225,7 +192,7 @@ final class RecordTagsDeclaredTest extends TestCase
      */
     private function walked(): array
     {
-        return self::$walked ??= RecordTagWalk::calls($this->classes(), $this->guarded(), [...RecordTagWalk::makesRecord(self::contract()), ...NotYetSwept::calls()]);
+        return self::$walked ??= RecordTagWalk::calls($this->classes(), $this->guarded(), RecordTagWalk::makesRecord(self::contract()));
     }
 
     /**

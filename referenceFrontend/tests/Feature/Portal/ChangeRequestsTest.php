@@ -77,7 +77,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'mayMessage' => false, 'mayTakeAttendance' => true],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], 2);
 
@@ -170,9 +170,9 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_withdraw_withdraws_the_request_and_the_card_says_so_once(): void
     {
         $this->signInTeaching();
-        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 204);
+        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
 
-        $this->from(self::card())->delete(self::card('/changeRequests/'.A::id(self::REQUEST_WORD)))->assertRedirect(self::card());
+        $this->from(self::card())->delete(self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect(self::card());
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD)));
         $this->scriptCard($this->taught());
@@ -184,9 +184,9 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 204);
+        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
 
-        $this->call('DELETE', self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), [], [], [], InPlace::pressed(ShowTeachingCard::FOOT, $meetingCard))
+        $this->call('DELETE', self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowTeachingCard::FOOT, $meetingCard))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
         $this->scriptCard($this->taught());
         $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();

@@ -64,7 +64,7 @@ final class TeachingTimeTest extends PortalTestCase
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $starts, [
             'etag' => '"r502ef5f692655682e655f5aeb538d443"',
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r48be27a9c9dc1bc0380033915771ab70"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 0,
         ], $meetings);

@@ -41,7 +41,8 @@
                                     <span class="d-block fw-bold">{{ $request['name'] }}</span>
                                     <span class="d-block text-secondary mb-2" data-testid="classRequestWhen">{{ $request['when'] }}</span>
                                     <x-confirm-action :id="'withdrawClassRequest'.$loop->index" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$request['name'].'?'" confirm="Remove"
-                                                      method="delete" :action="$request['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS" />
+                                                      method="delete" :action="$request['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS"
+                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), WithdrawClassRequest::FORM, $request['etag'])" />
                                 </li>
                             @endforeach
                         </ul>

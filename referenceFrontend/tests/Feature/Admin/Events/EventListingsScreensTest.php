@@ -233,8 +233,8 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $place = static fn (?string $ticked, string $drawnAs): array => ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => $drawnAs,
             'posted' => $ticked === null ? [] : ['class' => $ticked]];
 
-        $this->patch(self::PAGE, [...$form, 'listing' => [self::CHANNEL => $place('1', '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch(self::PAGE, [...$form, 'listing' => [self::CHANNEL => $place(null, '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$form, 'listing' => [self::CHANNEL => $place('1', '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$form, 'listing' => [self::CHANNEL => $place(null, '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'The event was changed.');
 
         $this->assertSame([['listingChoices' => [['publisherId' => self::CHANNEL, 'posted' => false], ['publisherId' => self::BOARD, 'posted' => false]]]],
             array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));

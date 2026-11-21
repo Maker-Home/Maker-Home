@@ -35,6 +35,12 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     /** A meeting of the event. */
     protected const string MEETING = 'MeetingMeetingMeetin01';
 
+    /** The event's version tag as {@see managed()} answers it, which its forms carry. */
+    protected const string EVENT_TAG = '"r651ecfa386656a77dbb83b11590b8f72"';
+
+    /** The version tag a form of a row carries where a test sends the form without drawing its page first. */
+    protected const string ROW_TAG = '"r0a0b0c0d0e0f00112233445566778899"';
+
     /**
      * The clock stands still through each test, since a test builds its answers and what it expects to
      * see from the clock more than once, and a page shows a moment to the minute: read a second apart
@@ -119,7 +125,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     {
         return [
             ...self::calendarEvent($event),
-            'etag' => '"r651ecfa386656a77dbb83b11590b8f72"',
+            'etag' => self::EVENT_TAG,
             'state' => 'draft',
             'private' => ($managed['state'] ?? null) === 'private',
             'onlineLink' => null,

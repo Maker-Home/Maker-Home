@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,8 @@ use Illuminate\Http\Request;
  * one with its reason (setEventMeetings, docs/design.md EVT-15, EVT-8, EVT-25). Each time typed is read
  * where the organization is and sent as a moment in UTC ({@see EventInput}); a time the clocks skip is
  * refused on its field before anything is sent. An area another event holds then is refused by the
- * server in words that name that event and its time, which the form then shows.
+ * server in words that name that event and its time, which the form then shows. It goes with the event's
+ * version tag the form was drawn with ({@see RecordTags}).
  */
 final readonly class SetEventMeetings
 {
@@ -45,10 +47,15 @@ final readonly class SetEventMeetings
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
+        $form = $this->urls->route('admin.events.meetings', ['eventId' => $eventId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setEventMeetings', self::FORM, $form);
+        }
         $meetings = (new EventInput($request, $this->time))->toMeetings();
-        $set = $meetings instanceof Refusal ? $meetings : $this->api->setEventMeetings($eventId, $meetings);
+        $set = $meetings instanceof Refusal ? $meetings : $this->api->setEventMeetings($eventId, $meetings, $etag);
         if ($set instanceof Refusal) {
-            return $this->outcome->refused($request, $set, 'setEventMeetings', self::FORM, $this->urls->route('admin.events.meetings', ['eventId' => $eventId]));
+            return $this->outcome->refused($request, $set, 'setEventMeetings', self::FORM, $form);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), 'The times and the location were saved.');

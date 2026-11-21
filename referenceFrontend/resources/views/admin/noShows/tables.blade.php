@@ -7,7 +7,8 @@
     whom, when and why; else the block it called for, by its status, linked to that block's page except on
     the page of the block $current names, whose row is marked "This block"; else a warning, acknowledged
     or not. A no-show with an appeal that waits reads "Appealed" first, linked to the appeal's page
-    (EVT-22), which every reader of these tables may read. Each row offers Excuse, a box that asks the reason, where no excuse stands, or Clear excuse
+    (EVT-22), which every reader of these tables may read. Each row's forms carry the row's own version tag,
+    and End block the block's as the Blocks table gives it. Each row offers Excuse, a box that asks the reason, where no excuse stands, or Clear excuse
     behind the confirm box where one does. The Blocks table is $blocks, the person's blocks as
     listRegistrationBlocks answers them, the newest made first: from and until, its status, its days, who
     decided it and why it was declined or ended; with $endOnRows, End block on a block that holds, a box
@@ -80,7 +81,8 @@
                             <x-permitted-action :when="$mayDecide" label="Excuse" testid="excuseNoShow" small>
                                 <x-confirm-action :id="'excuse-'.$tableId.'-'.$registration->id" testid="excuseNoShow" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
                                                   :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])"
-                                                  :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART">
+                                                  :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART"
+                                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\NoShows\NoShowForms::excuse($registration->id), $row->etag)">
                                     <x-slot:fields>
                                         @foreach ($from as $field => $value)
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
@@ -96,7 +98,8 @@
                             <x-permitted-action :when="$mayDecide" label="Clear excuse" testid="clearExcuse" small>
                                 <x-confirm-action :id="'clearExcuse-'.$tableId.'-'.$registration->id" testid="clearExcuse" label="Clear excuse" small title="Clear the excuse?" confirm="Clear excuse" method="delete"
                                                   :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])"
-                                                  :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART">
+                                                  :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART"
+                                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\NoShows\NoShowForms::clearExcuse($registration->id), $row->etag)">
                                     <x-slot:fields>
                                         @foreach ($from as $field => $value)
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">

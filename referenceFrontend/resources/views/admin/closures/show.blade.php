@@ -74,6 +74,7 @@
                     <form method="post" action="{{ route('admin.closures.lift', ['closureId' => $closure->id]) }}" data-testid="liftForm" data-mh-target="closureBody">
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), LiftClosure::FORM, $closure->etag)" />
                         @include('admin.shared.field', ['form' => LiftClosure::FORM, 'field' => 'announcement', 'name' => 'announcement', 'label' => 'Announcement', 'type' => 'textarea', 'rows' => 5, 'required' => true, 'hint' => ClosureWords::SENT_TO, 'noPermission' => ! $mayLift])
                         <x-permitted-action :when="$mayLift" label="Lift the closure" testid="liftClosure"><button type="submit" class="btn btn-primary" data-testid="liftClosure">Lift the closure</button></x-permitted-action>
                     </form>

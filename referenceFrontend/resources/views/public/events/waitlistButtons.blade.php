@@ -4,7 +4,7 @@
     (portal/registrations/waitlists.blade.php). Each is a form that works with script off. $join draws
     "Join the waiting list", nothing paid; otherwise, for the place $entryId: "Take the seat" where
     $offered, which goes on as registering does, and the quiet "Leave the waiting list" behind an "are you
-    sure" box, which with a seat offered declines it. $key is the idempotency key of the press that joins
+    sure" box, which with a seat offered declines it, carrying the place's version tag $entryTag. $key is the idempotency key of the press that joins
     or takes the seat. $eventId is the event. Optional: $small draws the buttons small, for a row of a
     list; $registrations says they stand on the page of registrations; $payChoice the ways to pay offered
     for the seat, drawn in "Take the seat" above its button where there is more than one (<x-pay-with>),
@@ -20,6 +20,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $small ??= false;
+    $entryTag ??= null;
     $registrations ??= false;
     $payChoice ??= \App\Services\Checkout\PaymentChoice::none();
 @endphp
@@ -41,10 +42,12 @@
     @if ($registrations)
         <x-confirm-action :id="'leaveWaitlist'.$entryId" testid="eventLeaveWaitlist" :label="WaitlistWords::LEAVE" :title="WaitlistWords::LEAVE.'?'"
                           :confirm="WaitlistWords::LEAVE" tone="secondary" method="delete" :small="$small" level="3" :target="\App\Http\Controllers\Portal\Registrations\WaitlistsReader::PART"
-                          :action="route('events.leaveWaitlist', ['eventId' => $eventId, 'eventWaitlistEntryId' => $entryId])" />
+                          :action="route('events.leaveWaitlist', ['eventId' => $eventId, 'eventWaitlistEntryId' => $entryId])"
+                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Events\MemberSide::WAITLIST_FORM, $entryTag)" />
     @else
         <x-confirm-action :id="'leaveWaitlist'.$entryId" testid="eventLeaveWaitlist" :label="WaitlistWords::LEAVE" :title="WaitlistWords::LEAVE.'?'"
                           :confirm="WaitlistWords::LEAVE" tone="secondary" method="delete" :small="$small" level="3" :target="\App\Http\Controllers\Public\Events\ShowEvent::WAITLIST"
-                          :action="route('events.leaveWaitlist', ['eventId' => $eventId, 'eventWaitlistEntryId' => $entryId])" />
+                          :action="route('events.leaveWaitlist', ['eventId' => $eventId, 'eventWaitlistEntryId' => $entryId])"
+                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Events\MemberSide::WAITLIST_FORM, $entryTag)" />
     @endif
 @endif

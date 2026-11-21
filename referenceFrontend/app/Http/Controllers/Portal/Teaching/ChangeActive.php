@@ -13,6 +13,7 @@ use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,9 @@ use Illuminate\Http\Request;
  * press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
  * refused with no call, as the admin's course page does. Teaching comes back and says "Marked active" or
  * "Marked not active" once; a refusal, the second factor not live among them, is shown at its top in the
- * server's words, once the dialog that confirms it is you has been offered where it applies.
+ * server's words, once the dialog that confirms it is you has been offered where it applies. It sends the
+ * version tag the form carries ({@see RecordTags}), empty, since the person is given no row of the course's
+ * list of instructors and the server asks none of them.
  */
 final readonly class ChangeActive
 {
@@ -70,7 +73,11 @@ final readonly class ChangeActive
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $teaching);
         }
-        $changed = $this->api->changeCourseInstructor($courseId, $token->personId, new ChangeCourseInstructorRequest($active));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeCourseInstructor', self::FORM, $teaching);
+        }
+        $changed = $this->api->changeCourseInstructor($courseId, $token->personId, new ChangeCourseInstructorRequest($active), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeCourseInstructor', self::FORM, $teaching);
         }

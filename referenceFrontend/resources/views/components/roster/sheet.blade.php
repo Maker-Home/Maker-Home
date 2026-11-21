@@ -21,7 +21,9 @@
     document's id, or null for the one form), and holds what was typed
     (`email['typed']`); where `email['permitted']` is false the field and Send are drawn disabled with the
     kit's sentence. Then each act (`acts`): its words, a form to its `action` with its `method` and its
-    hidden `fields`, drawn pressed with the check icon where `pressed` is true. Where an act's `permitted`
+    hidden `fields`, drawn pressed with the check icon where `pressed` is true. An act given an `etag`, and
+    the guests given one, carry it as the version tag of the record they change (<x-record-tag>), as
+    App\Support\Admin\RecordTags::forForm() gives it for the form `tagForm` names. Where an act's `permitted`
     is false, or `guests['permitted']` is for Fewer and More, it is drawn disabled with the kit's sentence
     (<x-permitted-action>), in place of being left out. Each form also carries
     {@see \App\Services\Events\RosterActions::FROM_SHEET}, so a refusal comes back to this sheet. Last,
@@ -78,6 +80,9 @@
                         <form method="post" action="{{ $guests['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}Guests{{ $step['testid'] }}" data-mh-step>
                             @csrf
                             @method('PATCH')
+                            @if (array_key_exists('etag', $guests))
+                                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), $guests['tagForm'] ?? null, $guests['etag'])" />
+                            @endif
                             <input type="hidden" name="{{ RosterActions::GUESTS_PRESENT }}" value="{{ $step['to'] }}">
                             <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
                             <button type="submit" class="btn btn-outline-secondary"><span aria-hidden="true">{{ $step['glyph'] }}</span> {{ $step['words'] }}<span class="visually-hidden"> guests</span></button>
@@ -139,6 +144,9 @@
                         @csrf
                         @if (strtoupper($act['method']) !== 'POST')
                             @method(strtoupper($act['method']))
+                        @endif
+                        @if (array_key_exists('etag', $act))
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), $act['tagForm'] ?? null, $act['etag'])" />
                         @endif
                         @foreach ($act['fields'] ?? [] as $field => $value)
                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">

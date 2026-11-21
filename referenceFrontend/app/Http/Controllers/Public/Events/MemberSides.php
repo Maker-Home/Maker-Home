@@ -92,7 +92,7 @@ use Psr\Clock\ClockInterface;
  *   offered, a place still waiting, or, where everyone waiting is told and the server says they may
  *   register, the seat open to them. Where they hold no place, the server says registering is refused as
  *   full, and its waiting list is open, they may join it; any other thing missing is said as it is.
- * - **A missed class** (EVT-21, EVT-22): `yours.noShow`, the registration's own no-show: "No-show" or
+ * - **A missed class** (EVT-21, EVT-22): `yours.registration.noShow`, the registration's own no-show: "No-show" or
  *   "Excused", Appeal while it may be appealed and no appeal is on file, or the appeal's status.
  * - **A block** (EVT-21): where what is missing is `registrationBlocked`, from the event's `yours` or the
  *   code's read's, the side draws "Register" disabled with the server's words under it. A walk-in code
@@ -112,7 +112,8 @@ use Psr\Clock\ClockInterface;
  *   in "Take the seat" where a seat is offered that costs the person something ({@see EventPaymentChoice}).
  *
  * Nothing is read that the side does not draw: a person registered is asked for no card, and an event
- * with nothing to pay for no quote.
+ * with nothing to pay for no quote. Cancel carries the version tag of the registration as `yours` gives it,
+ * with no read of its own; Leave the waiting list carries the place's, as `yours` answers it.
  */
 final readonly class MemberSides
 {
@@ -179,8 +180,9 @@ final readonly class MemberSides
         $credit = $code?->creditApplied !== null && $code->creditApplied->amount > 0 && $amount !== null ? [MoneyAmount::shown($code->creditApplied->amount, $code->creditApplied->currency), MoneyAmount::shown($amount->amount, $amount->currency)] : null;
         $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM) ?? $faults->refusalFor(MemberSide::WAITLIST_FORM);
         $terms = $event->terms;
-        if ($terms !== null && $event->yours !== null && $event->yours->registrationId !== null) {
-            $terms = TermsWords::forRegistration($terms, $event->yours->fullRefundUntil);
+        $registration = $event->yours?->registration;
+        if ($terms !== null && $registration !== null) {
+            $terms = TermsWords::forRegistration($terms, $registration->fullRefundUntil);
         }
         $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event));
         $done = $faults->done;
@@ -204,12 +206,12 @@ final readonly class MemberSides
         if ($held === self::GOING_THROUGH) {
             return new MemberSide(MemberSide::WAITING, null, null, null, [], null, [], $closing, null, null, $refusal, $done, '', $event->id);
         }
-        if ($held === self::UNDER_WAY || (($event->yours->paymentUnderWay ?? false) && ($event->yours->registrationId ?? null) === null)) {
+        if ($held === self::UNDER_WAY || (($event->yours->paymentUnderWay ?? false) && $registration === null)) {
             return self::side(MemberSide::MISSING, '', $closing, $refusal, $done, MemberSide::UNDER_WAY_WORDS);
         }
         if ($held instanceof ShownRefusal) {
             $refusal = $held;
-        } elseif ($held === self::PAID && ($event->yours->registrationId ?? null) !== null) {
+        } elseif ($held === self::PAID && $registration !== null) {
             $done = RegisterForEvent::DONE;
         }
         $paid = $code === null ? self::paid($event) : $amount === null || $amount->amount > 0;
@@ -219,23 +221,24 @@ final readonly class MemberSides
         }
         // Each of what is left to sign is offered, in the server's order.
         $toSign = $this->toSign->of($event, $walkIn !== null ? $walkIn->toSign : $yours->toSign);
-        if ($yours !== null && $terms !== null && $yours->registrationId !== null) {
-            $paying = $yours->registrationState === RegistrationState::AwaitingPayment;
+        if ($terms !== null && $registration !== null) {
+            $paying = $registration->state === RegistrationState::AwaitingPayment;
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
             return self::side(
                 $paying ? MemberSide::PAYING : MemberSide::REGISTERED,
                 $this->keys->forForm($request, MemberSide::CANCEL_FORM), $closing, $refusal, $done,
-                givenBack: $paying || ! $yours->mayCancel ? null : TermsWords::givenBack($terms, $now, $paid),
+                givenBack: $paying || ! $registration->mayCancel ? null : TermsWords::givenBack($terms, $now, $paid),
                 registeredLine: self::whenAndWhere($panel),
-                registrationId: $yours->registrationId,
+                registrationId: $registration->id,
                 toSign: $toSign,
-                mayCancel: $yours->mayCancel,
-                restsOn: $paying ? [] : $yours->restsOn,
-                heldUp: $paying ? [] : $yours->heldUp,
-                later: $this->laterCancels->of($yours->registrationId, $paying ? [] : $yours->heldUp),
-                noShow: $yours->noShow,
+                mayCancel: $registration->mayCancel,
+                restsOn: $paying ? [] : $registration->restsOn,
+                heldUp: $paying ? [] : $registration->heldUp,
+                later: $this->laterCancels->of($registration->id, $paying ? [] : $registration->heldUp),
+                noShow: $registration->noShow,
                 now: $now,
+                registrationTag: $registration->etag,
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
@@ -261,7 +264,7 @@ final readonly class MemberSides
             $offered = WaitlistWords::offered($entry);
 
             return new MemberSide(MemberSide::WAITLISTED, null, null, null, [], null, [], $closing, null, null, $refusal, $done, $waitlistKey,
-                waitlistWords: $words, waitlistEntryId: $entry->id, offered: $offered, payChoice: $offered && self::paid($event) ? $this->payChoice($event, false) : PaymentChoice::none());
+                waitlistWords: $words, waitlistEntryId: $entry->id, waitlistEntryTag: $entry->etag, offered: $offered, payChoice: $offered && self::paid($event) ? $this->payChoice($event, false) : PaymentChoice::none());
         }
         if (! $yours->mayRegister) {
             if (($event->seats->waitlistOpen ?? false) && ($yours->missing->code ?? null) === RefusalCode::EventFull->value) {
@@ -275,7 +278,7 @@ final readonly class MemberSides
         $children = NonmemberSides::takesChildren($event);
 
         return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, $children, $entry?->id, people: $children ? $this->party($request) : null,
-            choosing: $request, codeRefusal: $faults->refusalFor(MemberSide::CODE_FORM), donationRefusal: $faults->refusalFor(MemberSide::DONATION_FORM), codeDone: $codeDone);
+            waitlistEntryTag: $entry?->etag, choosing: $request, codeRefusal: $faults->refusalFor(MemberSide::CODE_FORM), donationRefusal: $faults->refusalFor(MemberSide::DONATION_FORM), codeDone: $codeDone);
     }
 
     /**
@@ -308,8 +311,9 @@ final readonly class MemberSides
      * @param  ?ShownRefusal  $codeRefusal  The refusal of the last press of the discount code.
      * @param  ?ShownRefusal  $donationRefusal  The refusal of the last press of the donation line.
      * @param  ?string  $codeDone  What the last press of the discount code did.
+     * @param  ?string  $waitlistEntryTag  The version tag of that place, as `yours` answers it; null for none.
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null, ?string $waitlistEntryTag = null): MemberSide
     {
         $method = null;
         $button = 'Register';
@@ -360,7 +364,7 @@ final readonly class MemberSides
         $lines = $choices !== null && ($choices['code'] !== null || $choices['donation'] !== null) ? $quoted['quote'] : null;
 
         return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $children ? $this->who() : [], toSign: $toSign, paid: $paid,
-            waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount),
+            waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount),
             walkInCredit: $walkInCredit ?? ($quoted['credit'] ?? null), shown: $quotedDue === null ? null : AmountShown::field($quotedDue), shownFor: implode(',', $party),
             code: $code, donation: $donation, quote: $lines, party: $party, payChoice: $paid ? $this->payChoice($event, true) : PaymentChoice::none());
     }
@@ -504,10 +508,12 @@ final readonly class MemberSides
      * @param  ?PricingQuoteWithCredit  $quote  The quote whose lines the side draws; null for the amount alone.
      * @param  list<string>  $party  Whom the quote is for, where the person chose; empty for the person alone.
      * @param  PaymentChoice  $payChoice  The ways to pay offered for the seats' checkout; none where it is not drawn.
+     * @param  ?string  $waitlistEntryTag  The version tag of their place on the waiting list; null for none.
+     * @param  ?string  $registrationTag  The version tag of their registration, as `yours` gives it; null for none.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([])): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, registrationTag: $registrationTag, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
             code: $code, donation: $donation, quote: $quote, party: $party, payChoice: $payChoice,
             noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow));
     }

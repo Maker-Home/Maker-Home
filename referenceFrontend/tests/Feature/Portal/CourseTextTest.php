@@ -55,28 +55,31 @@ final class CourseTextTest extends PortalTestCase
         $this->assertStringContainsString('href="http://localhost/portal/teaching/'.A::id('woodClass').'" data-mh-modal-close>Cancel</a>', $html);
     }
 
-    public function test_a_save_sends_the_description_first_and_then_the_picture_and_lands_on_the_card(): void
+    public function test_a_save_sends_the_description_first_and_then_the_picture_with_the_tag_its_save_answered_and_lands_on_the_card(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PATCH', self::AT_THE_API.'/text', 200, C::course('course', ['description' => 'Bring gloves and closed shoes.', 'yours' => C::yoursAsInstructor()]));
-        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::picture('picture'));
+        $saved = '"r7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"';
+        $this->api->answer('PATCH', self::AT_THE_API.'/text', 200, [...C::course('course', ['description' => 'Bring gloves and closed shoes.', 'yours' => C::yoursAsInstructor()]), 'etag' => $saved]);
+        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor(), 'picture' => C::picture('picture')]));
 
         $this->patch(self::PAGE, [
-            'eventId' => A::id('woodClass'), 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring gloves and closed shoes.',
+            'eventId' => A::id('woodClass'), 'etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring gloves and closed shoes.',
             'picture' => UploadedFile::fake()->createWithContent('picture.png', self::BYTES),
         ])->assertRedirect('http://localhost/portal/teaching/'.A::id('woodClass'))->assertSessionHas(AdminFeedback::DONE, 'The course was changed.');
 
         $this->assertSame(['PATCH '.self::AT_THE_API.'/text', 'PUT '.self::AT_THE_API.'/picture'], $this->changes());
         $this->assertSame(['description' => 'Bring gloves and closed shoes.'], $this->api->callsTo('PATCH', self::AT_THE_API.'/text')[0]['body']);
         $this->assertSame(self::BYTES, $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['body']);
+        $this->assertSame(C::ETAG, $this->api->callsTo('PATCH', self::AT_THE_API.'/text')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($saved, $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['headers']['If-Match'] ?? null, 'The picture goes with the tag the description\'s save answered.');
     }
 
     public function test_the_tick_alone_removes_the_picture_and_lands_on_teaching(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', self::AT_THE_API.'/picture', 204);
+        $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor()]));
 
-        $this->patch(self::PAGE, ['drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring closed shoes.', 'removePicture' => '1'])
+        $this->patch(self::PAGE, ['etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring closed shoes.', 'removePicture' => '1'])
             ->assertRedirect('http://localhost/portal/teaching')->assertSessionHas(AdminFeedback::DONE, 'The picture was removed.');
 
         $this->assertSame(['DELETE '.self::AT_THE_API.'/picture'], $this->changes());

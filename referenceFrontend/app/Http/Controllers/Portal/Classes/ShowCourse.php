@@ -115,6 +115,7 @@ final readonly class ShowCourse
             'asked' => $yours?->classRequest === null ? null : [
                 'when' => ClassRequestWords::when($yours->classRequest->weekdays, $yours->classRequest->timesOfDay),
                 'withdraw' => $this->urls->route('portal.classes.withdraw', ['classRequestId' => $yours->classRequest->id]),
+                'etag' => $yours->classRequest->etag,
             ],
             'missing' => $yours?->missing?->words,
             'action' => $this->urls->route('portal.classes.request', ['courseId' => $course->id]),

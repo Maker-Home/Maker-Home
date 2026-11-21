@@ -8,7 +8,7 @@
     (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), or null; $taxChoices the tax classes a general event's lines are offered
     (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null for a class, chosen as the
     event has them; $etag the event's version tag as this view read it (App\Support\Admin\RecordTags),
-    which setting a class sends back. A class's form asks only what is its own, and draws its course's facts, its
+    which the save sends back. A class's form asks only what is its own, and draws its course's facts, its
     prices and its seats read only. A published event is not offered private, and keeps its course. Its
     times and location are the times form's: the form shows the location at its top, with Change the
     location, which opens that form (a move, for a published event) as a page of its own, since a modal

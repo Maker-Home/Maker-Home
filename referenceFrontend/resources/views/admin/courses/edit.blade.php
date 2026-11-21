@@ -7,7 +7,7 @@
     saved before the picture was refused, and the form is then drawn from the course as it now stands.
     $taxChoices are the tax classes the lines of every class of it are offered
     (App\Http\Controllers\Admin\Courses\CourseTaxClasses::choices()), chosen as the course has them; $etag
-    the course's version tag as this view read it (App\Support\Admin\RecordTags), which setting a class
+    the course's version tag as this view read it (App\Support\Admin\RecordTags), which the save
     sends back.
 --}}
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')

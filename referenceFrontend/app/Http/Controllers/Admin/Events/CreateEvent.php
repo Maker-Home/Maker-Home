@@ -33,11 +33,13 @@ use Illuminate\Http\Request;
  * stays that its picture was not saved, in the server's words.
  *
  * Before the picture, for a general event, the tax class of its seat and of its materials fee chosen on the
- * form apart from the class of its type is set ({@see EventTaxClasses::setChosenOnNew()}), the seat first,
- * with the version tag the creation answered, where the form drew the fields and the person may set them.
+ * form apart from the class of its type is set ({@see EventTaxClasses::toSetOnNew()}), the seat first,
+ * the first with the version tag the creation answered and each after with the tag the line before answered, where the form drew the fields and the person may set them.
  * Where a class is refused, a reauthentication asked among them, the event stands: the picture is still
  * sent, and the browser goes on to the event's page, which says in a notice that stays that its tax classes
- * were not saved, in the server's words, beside the picture's own notice where it too was refused.
+ * were not saved, in the server's words, beside the picture's own notice where it too was refused. The
+ * picture goes with the event's version tag the creation answered, or, where a line's class was set, the tag
+ * the last line's write answered.
  */
 final readonly class CreateEvent
 {
@@ -90,15 +92,23 @@ final readonly class CreateEvent
             return $this->refused($request, $made, $picture, $general, $backTo);
         }
         $page = $this->urls->route('admin.events.show', ['eventId' => $made->id]);
-        $classed = $general ? $this->taxClasses->setChosenOnNew($made->id, $made->etag, $request) : null;
-        if ($classed !== null) {
-            $this->feedback->keep(EventTaxClasses::NOT_SAVED, ['words' => EventTaxClasses::notSavedWords($classed->message)]);
+        $etag = $made->etag;
+        $notSaved = false;
+        foreach ($general ? $this->taxClasses->toSetOnNew($made->id, $request) : [] as $chosen) {
+            $classed = $this->api->setEventTaxClass($made->id, $chosen['line'], $chosen['body'], $etag);
+            if ($classed instanceof Refusal) {
+                $this->feedback->keep(EventTaxClasses::NOT_SAVED, ['words' => $this->taxClasses->refusedOnNew($classed)]);
+                $notSaved = true;
+
+                break;
+            }
+            $etag = $classed->etag;
         }
-        $sent = $general ? $picture->send($this->api, $this->refusals, $made->id) : null;
+        $sent = $general ? $picture->sendPicture($made->id, $etag, $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
             $this->feedback->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
         }
-        if ($classed !== null || $sent instanceof ShownRefusal) {
+        if ($notSaved || $sent instanceof ShownRefusal) {
             return new RedirectResponse($page, 303);
         }
 

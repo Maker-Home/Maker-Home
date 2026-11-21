@@ -393,14 +393,14 @@ final class TeachingBoardTest extends PortalTestCase
 
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
-        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
+        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertSame(['active' => false], $this->api->callsTo('PATCH', $path)[0]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Marked not active</div>', false);
 
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => true]);
-        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '1'])->assertStatus(303);
+        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '1'])->assertStatus(303);
         $this->assertSame(['active' => true], $this->api->callsTo('PATCH', $path)[1]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting')]);
@@ -413,7 +413,7 @@ final class TeachingBoardTest extends PortalTestCase
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
 
-        $this->call('PATCH', '/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'], [], [], InPlace::pressed(ShowTeaching::BOARD, url('/portal/teaching')))
+        $this->call('PATCH', '/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'], [], [], InPlace::pressed(ShowTeaching::BOARD, url('/portal/teaching')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/teaching'));
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
@@ -428,14 +428,14 @@ final class TeachingBoardTest extends PortalTestCase
         $this->signInTeaching();
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
 
-        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => 'yes'])->assertRedirect(url('/portal/teaching'));
+        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => 'yes'])->assertRedirect(url('/portal/teaching'));
         $this->assertCount(0, $this->api->callsTo('PATCH', $path));
         $this->scriptBoard([self::course('laser', 'Laser cutting')]);
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="pressRefused"', false)->assertSeeText('Choose whether you are active.');
 
         $this->drawAgain();
         $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'You are not an instructor of this course.'));
-        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['active' => '0'])->assertRedirect(url('/portal/teaching'));
+        $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'])->assertRedirect(url('/portal/teaching'));
         $this->scriptBoard([self::course('laser', 'Laser cutting')]);
         $page = $this->get('/portal/teaching')->assertOk();
         $page->assertSeeInOrder(['data-testid="teachingClasses"', 'data-testid="pressRefused"', 'You are not an instructor of this course.', 'data-testid="coursesYouTeach"'], false);

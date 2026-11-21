@@ -67,7 +67,8 @@
                             <p class="fw-bold mb-1" data-testid="courseAsked">You're interested</p>
                             <p class="text-secondary" data-testid="courseAskedWhen">{{ $asked['when'] }}</p>
                             <x-confirm-action id="withdrawCourseRequest" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$course->name.'?'" confirm="Remove"
-                                              method="delete" :action="$asked['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowCourse::SIDE">
+                                              method="delete" :action="$asked['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowCourse::SIDE"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), WithdrawClassRequest::FORM, $asked['etag'])">
                                 <x-slot:fields>
                                     <input type="hidden" name="{{ WithdrawClassRequest::FROM_COURSE }}" value="{{ $course->id }}">
                                 </x-slot:fields>

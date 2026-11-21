@@ -33,14 +33,14 @@ use Illuminate\Http\Request;
  * them disabled, with the kit's sentence, for a person who may not set them: with the classes where they
  * may read the table, and empty where they may not. Each line whose class chosen is not the one the form
  * was drawn with is set, the seat first, with on whose advice and the version tag the form was drawn with,
- * before anything else is saved. The write answers nothing, so before the second line the event is read
- * again for its new tag; where the person may not read it, the empty tag is sent, which the server asks
- * none of.
+ * before anything else is saved ({@see toSetOnChange()}). The form's controller sends each line itself:
+ * each write answers the event with its new tag, which the next line, and the save after the lines, send
+ * back, so nothing is read again for a tag.
  *
  * The forms that make a general event, New and Duplicate, ask the same fields, each line at the class of its
  * type, or, on Duplicate, as the event started from has it. Once the event is made, each line chosen apart
- * from the class of its type is set the same way, with the tag the creation answered
- * ({@see setChosenOnNew()}); a refusal leaves the event made and is said on its page.
+ * from the class of its type is set the same way, the first with the tag the creation answered
+ * ({@see toSetOnNew()}); a refusal leaves the event made and is said on its page.
  */
 final readonly class EventTaxClasses
 {
@@ -59,7 +59,7 @@ final readonly class EventTaxClasses
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  RefusalsForPeople  $refusals  The tax table's refusal as a person reads it.
+     * @param  RefusalsForPeople  $refusals  The refusal of the tax table or of a line, as a person reads it.
      * @param  FormOutcome  $outcome  Where the browser goes after a refusal.
      */
     public function __construct(
@@ -157,56 +157,64 @@ final readonly class EventTaxClasses
     }
 
     /**
-     * Set each line whose class chosen is not the event's, where the form drew them and the person may set
-     * them, the seat first.
+     * The lines to set on the change form: each whose class chosen is not the one the form was drawn with,
+     * where the form drew them and the person may set them, the seat first ({@see toSet()}).
      *
-     * @param  string  $eventId  The event.
-     * @param  ?array<string, ?string>  $current  The class of each line as the form was drawn with it; null where nothing is to be set.
-     * @param  ?string  $etag  The event's version tag the form was drawn with; null where the form came without one.
-     * @param  Request  $request  The form.
-     * @param  string  $form  The form's name on the page a refusal goes back to.
-     * @param  string  $backTo  The page a refusal goes back to.
-     * @return array{set: bool, refused: ?RedirectResponse} Whether any line was set; and where one was refused, the way back to the form.
+     * @param  Request  $request  The form, with its drawn values.
+     * @return list<array{line: InvoiceLineType, body: SetEventTaxClassRequest}>
      */
-    public function setChosen(string $eventId, ?array $current, ?string $etag, Request $request, string $form, string $backTo): array
+    public function toSetOnChange(Request $request): array
     {
-        $sent = $this->setEventLines($eventId, $current, $etag, $request);
-        if ($sent['untagged']) {
-            return ['set' => $sent['set'], 'refused' => $this->outcome->untagged($request, 'setEventTaxClass', $form, $backTo)];
-        }
-        if ($sent['refusal'] !== null && $sent['line'] !== null) {
-            return ['set' => $sent['set'], 'refused' => $this->outcome->refused($request, self::onItsField($sent['refusal'], $sent['line']), 'setEventTaxClass', $form, $backTo,
-                ['eventId' => $eventId, 'lineType' => $sent['line']->value])];
-        }
-
-        return ['set' => $sent['set'], 'refused' => null];
+        return $this->toSet(self::drawn($request), $request);
     }
 
     /**
-     * Set each line of an event just made whose class chosen on the form that made it is not the one it is
-     * in, where the form drew them and the person may set them, the seat first, the first with the tag the
-     * creation answered. Where a line is chosen apart from the class of its type, the event is read first, so
-     * that a second press of the form, which the server answers with the event the first made, sends no line
-     * the first already set; where the read is refused, each line is compared with the class of its type.
-     * The first line sent never takes the read's tag, so a change made since the creation is refused and not
-     * written over. The event stands whatever is refused, so a refusal is not sent back to the form: it is
-     * said on the event's page ({@see notSavedWords()}).
+     * The lines to set on an event just made: each whose class chosen on the form that made it is not the one
+     * it is in, where the form drew them and the person may set them, the seat first. Where a line is chosen
+     * apart from the class of its type, the event is read first, so that a second press of the form, which
+     * the server answers with the event the first made, sends no line the first already set; where the read
+     * is refused, each line is compared with the class of its type. The read gives no tag: the first line is
+     * sent with the tag the creation answered, so a change made since is refused and not written over.
      *
      * @param  string  $eventId  The event just made.
-     * @param  string  $etag  Its version tag, as the creation answered it.
      * @param  Request  $request  The form that made it.
-     * @return ?ShownRefusal The refusal of a line as a person reads it; null where none was refused.
+     * @return list<array{line: InvoiceLineType, body: SetEventTaxClassRequest}>
      */
-    public function setChosenOnNew(string $eventId, string $etag, Request $request): ?ShownRefusal
+    public function toSetOnNew(string $eventId, Request $request): array
     {
         if (! $this->choseApart($request)) {
-            return null;
+            return [];
         }
         $read = $this->api->readEvent($eventId);
-        $current = $read instanceof Refusal ? null : self::current($read->taxClasses);
-        $sent = $this->setEventLines($eventId, $current ?? self::ofTheirTypes(), $etag, $request);
 
-        return $sent['refusal'] === null ? null : $this->refusals->forPerson($sent['refusal'], 'setEventTaxClass');
+        return $this->toSet(($read instanceof Refusal ? null : self::current($read->taxClasses)) ?? self::ofTheirTypes(), $request);
+    }
+
+    /**
+     * Where a line of the change form is refused, the way back to the form, with the server's words beside
+     * that line's select.
+     *
+     * @param  Request  $request  The form.
+     * @param  Refusal  $refusal  The refusal.
+     * @param  InvoiceLineType  $line  The line refused.
+     * @param  string  $eventId  The event.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The form's page.
+     */
+    public function refusedOnForm(Request $request, Refusal $refusal, InvoiceLineType $line, string $eventId, string $form, string $backTo): RedirectResponse
+    {
+        return $this->outcome->refused($request, self::onItsField($refusal, $line), 'setEventTaxClass', $form, $backTo, ['eventId' => $eventId, 'lineType' => $line->value]);
+    }
+
+    /**
+     * Where a line of an event just made is refused, the words its page says, in a notice that stays
+     * ({@see notSavedWords()}).
+     *
+     * @param  Refusal  $refusal  The refusal.
+     */
+    public function refusedOnNew(Refusal $refusal): string
+    {
+        return self::notSavedWords($this->refusals->forPerson($refusal, 'setEventTaxClass')->message);
     }
 
     /**
@@ -274,46 +282,34 @@ final readonly class EventTaxClasses
     }
 
     /**
-     * Send each line whose class chosen is not the one given, where the form drew them and the person may
-     * set them, the seat first, stopping at the first that is refused.
+     * Each line whose class chosen is not the one given, where the form drew them and the person may set
+     * them, the seat first, with what its write sends: the class, or none for the class of its type, and on
+     * whose advice. The caller sends each in turn, the first with the tag it holds and each after with the
+     * tag the one before answered, stopping at the first refused.
      *
-     * @param  string  $eventId  The event.
      * @param  ?array<string, ?string>  $current  The class of each line to compare with; null where nothing is to be set.
-     * @param  ?string  $etag  The event's version tag; null where the form came without one.
      * @param  Request  $request  The form.
-     * @return array{set: bool, refusal: ?Refusal, line: ?InvoiceLineType, untagged: bool} Whether any line was set; the refusal and its line; and whether a line was to be set with no tag to send.
+     * @return list<array{line: InvoiceLineType, body: SetEventTaxClassRequest}>
      */
-    private function setEventLines(string $eventId, ?array $current, ?string $etag, Request $request): array
+    private function toSet(?array $current, Request $request): array
     {
         $chosen = FormInput::named($request, self::FIELD);
         if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxTableManage)) {
-            return ['set' => false, 'refusal' => null, 'line' => null, 'untagged' => false];
+            return [];
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);
-        $set = false;
+        $lines = [];
         foreach (self::LINES as $line) {
             if (! array_key_exists($line->value, $chosen)) {
                 continue;
             }
             $key = $chosen[$line->value] === '' ? null : $chosen[$line->value];
-            if ($key === ($current[$line->value] ?? null)) {
-                continue;
+            if ($key !== ($current[$line->value] ?? null)) {
+                $lines[] = ['line' => $line, 'body' => new SetEventTaxClassRequest($key, $advisedBy ?? Omitted::Field)];
             }
-            if ($etag === null) {
-                return ['set' => $set, 'refusal' => null, 'line' => null, 'untagged' => true];
-            }
-            if ($set) {
-                $read = $this->api->readEvent($eventId);
-                $etag = $read instanceof Refusal ? '' : $read->etag;
-            }
-            $answer = $this->api->setEventTaxClass($eventId, $line, new SetEventTaxClassRequest($key, $advisedBy ?? Omitted::Field), $etag);
-            if ($answer instanceof Refusal) {
-                return ['set' => $set, 'refusal' => $answer, 'line' => $line, 'untagged' => false];
-            }
-            $set = true;
         }
 
-        return ['set' => $set, 'refusal' => null, 'line' => null, 'untagged' => false];
+        return $lines;
     }
 
     /**

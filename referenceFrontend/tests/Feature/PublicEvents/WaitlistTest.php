@@ -166,7 +166,7 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
 
-        $this->delete($this->path().'/waitlistEntries/'.$this->entryId)->assertRedirect('http://localhost'.$this->path());
+        $this->delete($this->path().'/waitlistEntries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));
     }
@@ -193,7 +193,7 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
 
-        $this->call('DELETE', $this->path().'/waitlistEntries/'.$this->entryId, [], [], [], InPlace::pressed(ShowEvent::WAITLIST, url($this->path())))
+        $this->call('DELETE', $this->path().'/waitlistEntries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowEvent::WAITLIST, url($this->path())))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), self::yours(false, 'eventFull', 'This event is full.'));
         $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::WAITLIST))->assertOk()->getContent();
@@ -292,9 +292,9 @@ final class WaitlistTest extends PortalTestCase
     private static function yours(bool $may, ?string $code = null, string $words = ''): array
     {
         return [
-            'registrationId' => null, 'registrationState' => null, 'mayRegister' => $may,
+            'registration' => null, 'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words], 'toSign' => [],
-            'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
         ];
     }
 

@@ -178,12 +178,12 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $checkIn = self::checkIn('amy', 'Amy Arrived');
         $marks = [
             ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.self::EVENT.'/checkIns', 201, $checkIn, ['meetingId' => self::MEETING, 'eventRegistrationId' => A::id('amy')]],
-            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
-            ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), [], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
+            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG, 'late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
+            ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
             ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
             ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
-            ['PUT', self::person('amy').'/completion', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
-            ['DELETE', self::person('amy').'/completion', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
+            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
+            ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
         foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
             $this->api->answer($apiMethod, $apiPath, $status, $answer);
@@ -243,7 +243,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission', 200, self::readable(true, self::at('-1 minute')));
 
-        $this->post(self::roster().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster())
+        $this->post(self::roster().'/attendanceSubmission', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster())
             ->assertSessionHas(AdminFeedback::DONE, RosterActions::SUBMITTED);
 
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission')[0]['headers']['Idempotency-Key'] ?? null);
@@ -279,11 +279,32 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventViewAll);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 409, A::refusal('attendanceSubmitted', 'This class\'s attendance is already submitted.'));
 
-        $this->from(self::roster())->put(self::person('amy').'/completion')->assertRedirect(self::roster());
+        $this->from(self::roster())->put(self::person('amy').'/completion', ['etag' => self::ROW_TAG])->assertRedirect(self::roster());
 
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
         $this->get(self::roster())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)
             ->assertSeeTextInOrder(['Amy Arrived', 'This class\'s attendance is already submitted.']);
+    }
+
+    public function test_late_sends_the_tag_of_the_check_ins_row_and_a_change_made_since_is_drawn_on_the_sheet_with_the_check_in_as_it_stands(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventViewAll);
+        $drawn = self::checkIn('amy', 'Amy Arrived');
+        $registrants = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])];
+        $this->scriptRoster(self::readable(), $registrants, [$drawn]);
+        $this->scriptRoster(self::readable(), $registrants, [[...self::checkIn('amy', 'Amy Arrived', ['late' => true]), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]);
+        $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+
+        $before = (string) $this->get(self::person('amy'))->assertOk()->getContent();
+        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => $drawn['etag'], 'late' => '1', 'fromSheet' => '1'])->assertRedirect(self::person('amy'));
+        $after = (string) $this->get(self::person('amy'))->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $after);
+        $this->assertStringContainsString($hidden, $after, 'The sheet keeps the tag it was sent with until the roster is opened again.');
+        $this->assertMatchesRegularExpression('#aria-pressed="true">.*?Late#s', $after, 'The sheet is drawn from the check-in as it stands.');
     }
 
     public function test_a_completion_refused_for_want_of_an_id_check_is_shown_in_its_row_in_the_servers_words(): void
@@ -292,7 +313,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $words = 'You can\'t mark this person completed until their ID check is on record. An admin records it.';
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 422, A::refusal('identityCheckNeeded', $words));
 
-        $this->from(self::roster())->put(self::person('amy').'/completion')->assertRedirect(self::roster());
+        $this->from(self::roster())->put(self::person('amy').'/completion', ['etag' => self::ROW_TAG])->assertRedirect(self::roster());
 
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])]);
         $this->get(self::roster())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)->assertSeeTextInOrder(['Amy Arrived', $words]);
@@ -417,6 +438,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'Router table', 'Table saw', 'Mark completed']);
         $form->assertSee('action="'.self::person('amy').'/completion"', false);
+        $form->assertSee('<input type="hidden" name="etag" value="'.e($amy['etag']).'">', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('amy')), 'The form carries the tag of the person\'s row of the roster, and no registration is read for it.');
     }
 
     public function test_a_person_who_arrived_and_waits_on_the_waiver_is_shown_so_on_the_admins_roster(): void

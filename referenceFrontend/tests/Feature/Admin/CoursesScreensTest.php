@@ -37,6 +37,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
     /** The header the modal's script sends. */
     private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
 
+    /** A course's version tag as {@see course()} answers it, which its forms carry. */
+    private const string COURSE_TAG = '"r69a781824cc8105f0dce0d8d8e1d2e2d"';
+
+    /** The version tag of an instructor's row of the course's list, which its form carries. */
+    private const string ROW_TAG = '"r0a0b0c0d0e0f00112233445566778899"';
+
     /**
      * A course as the API answers it, with three age bands: under 13, 13 to 17, and 18 and over.
      *
@@ -46,7 +52,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
      */
     private static function course(string $word, array $fields = []): array
     {
-        return ['etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', ...[
+        return ['etag' => self::COURSE_TAG, ...[
             'id' => A::id($word),
             'name' => 'Safety class one',
             'description' => "How to use the sample machine safely.\nBring closed shoes.\n",
@@ -107,7 +113,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $drawn = ['name' => 'Make and take class', 'description' => "How to use the sample machine safely.\nBring closed shoes.\n", 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'lengthMinutes' => '90', 'seats' => '12'];
 
-        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, ...$typed];
+        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => self::COURSE_TAG, ...$typed];
     }
 
     /**
@@ -295,7 +301,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         foreach (['0' => [false, 'Marked not active.'], '1' => [true, 'Marked active.']] as $sent => [$active, $words]) {
             $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => $active]);
 
-            $this->patch($address, ['active' => (string) $sent])
+            $this->patch($address, ['etag' => self::ROW_TAG, 'active' => (string) $sent])
                 ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, $words);
         }
 
@@ -311,14 +317,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
         $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
 
-        $sent = $this->from('/admin/courses/'.A::id('members'))->patch($address, ['active' => '0']);
+        $sent = $this->from('/admin/courses/'.A::id('members'))->patch($address, ['etag' => self::ROW_TAG, 'active' => '0']);
 
         $this->assertBackWithRefusal($sent, 'http://localhost/admin/courses/'.A::id('members'), 'There is no such instructor of this course.');
         foreach (['yes', '', 'true'] as $bad) {
-            $this->from('/admin/courses/'.A::id('members'))->patch($address, ['active' => $bad])
+            $this->from('/admin/courses/'.A::id('members'))->patch($address, ['etag' => self::ROW_TAG, 'active' => $bad])
                 ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::REFUSAL);
         }
-        $this->from('/admin/courses/'.A::id('members'))->patch($address)->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->from('/admin/courses/'.A::id('members'))->patch($address, ['etag' => self::ROW_TAG])->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 
@@ -333,7 +339,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => false]);
         $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
 
-        $this->call('PATCH', $address, ['active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
+        $this->call('PATCH', $address, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->assertOk()->getContent();
 
@@ -341,7 +347,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowCourse::INSTRUCTORS.'"', $parts['instructorsList']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Marked not active.</div>', $html);
 
-        $this->call('PATCH', $address, ['active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page.'?instructors=next'))->assertRedirect($page.'?instructors=next');
+        $this->call('PATCH', $address, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page.'?instructors=next'))->assertRedirect($page.'?instructors=next');
         $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->getContent(), 'instructorsList');
         $this->assertStringContainsString('data-testid="instructorsRefused"', $refused);
         $this->assertStringContainsString('There is no such instructor of this course.', $refused);
@@ -354,7 +360,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
-        $this->call('DELETE', $page, [], [], [], InPlace::pressed(ShowCourse::WHOLE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', $page, ['etag' => self::COURSE_TAG], [], [], InPlace::pressed(ShowCourse::WHOLE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowCourse::WHOLE);
@@ -806,7 +812,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
-        $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'))
+        $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'), ['etag' => self::COURSE_TAG])
             ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'The course was deleted.');
         $page = $this->get('/admin/courses/'.A::id('members'));
 
@@ -876,9 +882,29 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('DELETE', $this->coursePath('members'), 403, A::refusal('permissionMissing', 'You may not retire a course.', [], self::MANAGE));
 
-        $sent = $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'));
+        $sent = $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'), ['etag' => self::COURSE_TAG]);
 
         $this->assertBackWithRefusal($sent, 'http://localhost/admin/courses/'.A::id('members'), 'You may not retire a course.');
+    }
+
+    public function test_delete_sends_the_tag_the_page_was_drawn_with_and_a_change_made_since_is_drawn_with_the_course_as_it_stands(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('DELETE', $this->coursePath('members'), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'name' => 'Renamed since']));
+        $page = '/admin/courses/'.A::id('members');
+
+        $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'courseHead');
+        $this->from($page)->delete($page, ['etag' => self::COURSE_TAG])->assertRedirect('http://localhost'.$page);
+        $after = (string) $this->get($page)->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e(self::COURSE_TAG).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame(self::COURSE_TAG, $this->api->callsTo('DELETE', $this->coursePath('members'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $after);
+        $this->assertStringContainsString($hidden, InPlace::part($after, 'courseHead'), 'The box keeps the tag it was sent with until the course is opened again.');
+        $this->assertStringContainsString('Renamed since', InPlace::part($after, 'courseHead'), 'The page is drawn from the course as it stands.');
     }
 
     public function test_the_course_form_offers_the_declared_roster_types_and_a_new_course_starts_on_the_standard_roster_and_sends_it_only_when_changed(): void

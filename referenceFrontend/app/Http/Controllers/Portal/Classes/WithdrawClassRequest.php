@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,8 @@ use Illuminate\Http\Request;
  * page of classes or on a course's page (`withdrawClassRequest`, docs/design.md EVT-17). It comes back to
  * where it was pressed, which says "Interest removed" once; a refusal is drawn there in the server's
  * words. The box on a course's page names the course in its field `courseId`; with none, or one that is
- * not an id, the page of classes is where it was pressed.
+ * not an id, the page of classes is where it was pressed. It goes with the request's version tag as the page
+ * drew it ({@see RecordTags}).
  */
 final readonly class WithdrawClassRequest
 {
@@ -53,7 +55,11 @@ final readonly class WithdrawClassRequest
         $back = preg_match(self::ID, $courseId) === 1
             ? $this->urls->route('portal.classes.course', ['courseId' => $courseId])
             : $this->urls->route('portal.classes');
-        $withdrawn = $this->api->withdrawClassRequest($classRequestId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'withdrawClassRequest', self::FORM, $back);
+        }
+        $withdrawn = $this->api->withdrawClassRequest($classRequestId, $etag);
         if ($withdrawn instanceof Refusal) {
             return $this->outcome->refused($request, $withdrawn, 'withdrawClassRequest', self::FORM, $back);
         }

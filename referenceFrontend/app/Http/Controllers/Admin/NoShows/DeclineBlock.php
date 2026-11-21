@@ -10,13 +10,15 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * `POST /admin/noShows/{registrationBlockId}/decline`: Decline, from the box of a block that waits
  * (`declineRegistrationBlock`, docs/design.md EVT-21), with its reason and the key the page drew. The
- * block's page then says "Block declined" once; a refusal is shown at its top in the server's words.
+ * block's page then says "Block declined" once; a refusal is shown at its top in the server's words. It goes
+ * with the block's version tag as the page drew it ({@see RecordTags}).
  */
 final readonly class DeclineBlock
 {
@@ -40,10 +42,14 @@ final readonly class DeclineBlock
     public function __invoke(Request $request, string $registrationBlockId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, $registrationBlockId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'declineRegistrationBlock', NoShowForms::DECLINE, $backTo);
+        }
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
             ? NoShowForms::noReason()
-            : $this->api->declineRegistrationBlock($registrationBlockId, new DeclineRegistrationBlockRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
+            : $this->api->declineRegistrationBlock($registrationBlockId, new DeclineRegistrationBlockRequest($reason), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($declined instanceof Refusal) {
             return $this->outcome->refused($request, $declined, 'declineRegistrationBlock', NoShowForms::DECLINE, $backTo);
         }

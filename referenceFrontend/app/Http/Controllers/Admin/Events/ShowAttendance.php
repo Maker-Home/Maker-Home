@@ -22,6 +22,7 @@ use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
@@ -299,7 +300,7 @@ final readonly class ShowAttendance
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, as the Class time card's entries show, so submitting also ends it.
      * @param  bool  $permitted  Whether the server says the admin may take the attendance.
-     * @return array{action: string, key: string, label: string, words: string, paying: ?string}
+     * @return array{action: string, key: string, etag: string, label: string, words: string, paying: ?string} Submit, with the event's version tag as this page read it.
      */
     private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, bool $permitted): array
     {
@@ -307,6 +308,7 @@ final readonly class ShowAttendance
             'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('admin.events.attendance.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $permitted ? $this->keys->forForm($request, RosterActions::SUBMIT_FORM) : '',
+            'etag' => RecordTags::forForm($request, RosterActions::SUBMIT_FORM, $event->etag),
             'words' => RosterActions::counts($lines),
             'paying' => $permitted ? RosterActions::stillPaying($this->walkIns->payingAt($event->id)) : null,
         ];

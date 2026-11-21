@@ -81,14 +81,24 @@ final readonly class ShowEvent
     /** The parts Release of seats held redraws: the seats held, and the summary with its seats. */
     public const string HOLDS = 'eventHolds eventSummaryCard';
 
-    /** The part the save of Edit access redraws: what a registration lets its holder into. */
+    /** The part that says what a registration lets its holder into. */
     public const string ACCESS = 'eventAccess';
+
+    /**
+     * The parts the save of Edit access redraws: what a registration lets its holder into, with every other
+     * part whose form carries the event's version tag, which the save moves.
+     */
+    public const string ACCESS_SAVED = 'eventAccess eventHead eventSummaryCard eventInstructors';
 
     /** The part a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where the event is posted. */
     public const string LISTINGS = 'eventListings';
 
-    /** The parts the instructors' Add and Remove redraw: who teaches it, and how they are paid, which shares their pay among them. */
-    public const string INSTRUCTORS = 'eventInstructors instructorPay';
+    /**
+     * The parts the instructors' Add and Remove redraw: who teaches it, and how they are paid, which shares
+     * their pay among them, with every other part whose form carries the event's version tag, which the
+     * change moves.
+     */
+    public const string INSTRUCTORS = 'eventInstructors instructorPay eventHead eventSummaryCard';
 
     /**
      * @param  ApiClient  $api  The API.

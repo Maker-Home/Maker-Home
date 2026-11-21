@@ -23,6 +23,9 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 {
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
+    /** The event's version tag as the save of its fields answers it. */
+    private const string SAVED_TAG = '"r5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"';
+
     /** A picture's bytes, as a browser sends them. */
     private const string BYTES = "\x89PNG\r\n\x1a\nsample";
 
@@ -84,7 +87,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
             'private' => '0', 'registration' => 'none', 'waiverAsked' => '1', 'note' => ''];
 
-        return [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn];
+        return [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
     }
 
     public function test_the_edit_form_sends_a_file_and_offers_the_tick_only_where_the_event_has_a_picture(): void
@@ -105,23 +108,25 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $without->assertDontSee('name="removePicture"', false)->assertDontSee('data-testid="eventPictureNow"', false);
     }
 
-    public function test_a_save_sends_the_events_fields_first_and_then_the_picture(): void
+    public function test_a_save_sends_the_events_fields_first_and_then_the_picture_with_the_tag_the_fields_save_answered(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::withPicture()['picture']);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::SAVED_TAG]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general([], self::withPicture()));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The event was changed.');
 
         $this->assertSame(['PATCH /api/v1/events/'.self::EVENT, 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
         $this->assertSame(self::BYTES, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture')[0]['body']);
+        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['headers']['If-Match'] ?? null, 'The fields go with the tag the form was drawn with.');
+        $this->assertSame(self::SAVED_TAG, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture')[0]['headers']['If-Match'] ?? null, 'The picture goes with the tag the fields\' save answered, read nothing again.');
     }
 
     public function test_the_tick_removes_the_picture_and_nothing_else_is_sent_where_nothing_else_changed(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 204);
+        $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'removePicture' => '1'])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The picture was removed.');
@@ -187,7 +192,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     public function test_a_file_as_the_request_holds_it_is_read_and_sent(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::withPicture()['picture']);
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general([], self::withPicture()));
         $chosen = UploadedFile::fake()->createWithContent('picture.png', self::BYTES);
         $asTheRequestHoldsIt = new \Symfony\Component\HttpFoundation\File\UploadedFile($chosen->getPathname(), 'picture.png', 'image/png', UPLOAD_ERR_OK, true);
 
@@ -259,10 +264,10 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $canceled = ['cancellation' => ['reason' => 'The room flooded.', 'canceledAt' => self::at('-1 hour')], ...self::withPicture()];
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['state' => 'canceled'], $canceled));
-        $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 204);
+        $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->call('DELETE', self::PAGE.'/picture', [], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertNoContent();
+        $this->call('DELETE', self::PAGE.'/picture', ['etag' => self::EVENT_TAG], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertNoContent();
 
         $html = (string) $page->getContent();
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::WHOLE.'"', InPlace::part($html, 'eventSummaryCard'));

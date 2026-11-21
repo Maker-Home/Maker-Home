@@ -80,7 +80,8 @@
                                 <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
                                                   :confirm="$rowLater['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($rowLater['later'])" keep-label="Keep my registration" small
                                                   :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLater['refused']"
-                                                  :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::CANCELED">
+                                                  :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::CANCELED"
+                                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Registrations\CancelRegistration::form($row['registrationId']), $row['registrationTag'])">
                                     <x-slot:fields>
                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKeys[$row['registrationId']] ?? '' }}">
                                     </x-slot:fields>

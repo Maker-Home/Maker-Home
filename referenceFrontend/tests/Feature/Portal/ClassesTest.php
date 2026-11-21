@@ -364,7 +364,7 @@ final class ClassesTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
-        $this->delete('/portal/classes/requests/'.A::id('mine'))->assertStatus(303)->assertRedirect(url('/portal/classes'));
+        $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/classRequests/'.A::id('mine')));
         $this->scriptList([]);
@@ -377,7 +377,7 @@ final class ClassesTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
-        $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), [], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
+        $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/classes'));
         $this->scriptList([self::course('quiet', 'Welding basics')]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
@@ -393,7 +393,7 @@ final class ClassesTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
-        $this->delete('/portal/classes/requests/'.A::id('mine'), ['courseId' => A::id('asked')])->assertRedirect(url('/portal/classes/'.A::id('asked')));
+        $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'courseId' => A::id('asked')])->assertRedirect(url('/portal/classes/'.A::id('asked')));
 
         $this->scriptCourse(self::course('asked', 'Lathe basics'));
         $this->get('/portal/classes/'.A::id('asked'))->assertOk()->assertSeeText('Interest removed');

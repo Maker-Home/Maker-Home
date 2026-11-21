@@ -19,7 +19,8 @@
     where the page gives `completion` (the last meeting has started and the class grants a
     certification), Mark completed, a PUT there, or a link to the form that names the certifications
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
-    which a press undoes as a DELETE. For a person waiting on the waiver, where the page gives `signing`
+    which a press undoes as a DELETE; either carries the version tag of the person's row of the roster
+    that the page gives (`completionTag`), empty where it gives none. For a person waiting on the waiver, where the page gives `signing`
     (its `action` and `key`), Show code to sign, a POST there with `delivery` `code`, the key and, where
     the page names what is left (`signing['documents']`, each its `documentId`, `title` and `key`), the
     first's `documentId`; where more than one is left, one such form for each, "Show code to sign {title}",
@@ -62,7 +63,7 @@
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -200,9 +201,11 @@
                     @csrf
                     @if ($completed)
                         @method('DELETE')
+                        <x-record-tag :etag="$completionTag" />
                         <button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><x-icon name="circle-check" /> Completed<span class="visually-hidden">, for {{ $name }}. Press to undo</span></button>
                     @else
                         @method('PUT')
+                        <x-record-tag :etag="$completionTag" />
                         <button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
                     @endif
                 </form>

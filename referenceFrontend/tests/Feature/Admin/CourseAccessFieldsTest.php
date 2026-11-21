@@ -65,8 +65,8 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn), 'The form carries what it drew.');
         $asDrawn = ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'areaIds' => [A::id('shop')], 'tools' => [A::id('laser') => ['on' => '1', 'instructorFirst' => '1']], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '0'];
 
-        $this->patch('/admin/courses/'.self::COURSE, ['name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => $asDrawn])->assertRedirect();
-        $this->patch('/admin/courses/'.self::COURSE, ['currency' => 'USD', 'drawn' => [], 'access' => [...$asDrawn, 'areaIds' => [A::id('shop'), A::id('building')]]])->assertRedirect();
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => $asDrawn])->assertRedirect();
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'currency' => 'USD', 'drawn' => [], 'access' => [...$asDrawn, 'areaIds' => [A::id('shop'), A::id('building')]]])->assertRedirect();
 
         $calls = $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE);
         $this->assertIsArray($calls[0]['body']);
@@ -88,7 +88,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="eventAccessNote">'.e(EventAccessWords::COURSE_KEEPS).'</p>', $html);
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
         $this->assertStringContainsString('name="access[drawnSeconds][startsBeforeMinutes]" value="90"', $html);
-        $this->patch('/admin/courses/'.self::COURSE, ['name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => [
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => [
             'sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'startsBeforeMinutes' => '1', 'endsAfterMinutes' => '0', 'instructorFirstAtOutsideDoors' => '1',
             'drawnSeconds' => ['startsBeforeMinutes' => '90', 'endsAfterMinutes' => '45'],
         ]])->assertRedirect();

@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * another, and the tick that removes it. Then where it is posted ({@see ListingChoices}), as its listings say.
  * A general event's form also asks the tax class of its seat and of its materials fee
  * ({@see EventTaxClasses}), chosen as the event has them, and carries the event's version tag as this view
- * read it ({@see RecordTags}), which setting a class sends back.
+ * read it ({@see RecordTags}), which the save sends back.
  */
 final readonly class ShowChangeEvent
 {

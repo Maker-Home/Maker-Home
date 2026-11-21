@@ -11,6 +11,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * or not (docs/design.md CERT-11, changeCourseInstructor), from Mark active or Mark not active on their row
  * of the Instructors card. One press: it asks no reason and tells nobody. The form's `active` is `1` or `0`,
  * and anything else is refused with no call. A refusal is shown in the server's words, inside the card.
- * Back to the course's page.
+ * Back to the course's page. It goes with the version tag of the instructor's row as the list drew it ({@see
+ * RecordTags}).
  */
 final readonly class ChangeCourseInstructor
 {
@@ -58,9 +60,14 @@ final readonly class ChangeCourseInstructor
         if ($active === null) {
             return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose whether the instructor is active.', [self::ACTIVE => 'Choose one.']), $request);
         }
-        $changed = $this->api->changeCourseInstructor($courseId, $personId, new ChangeCourseInstructorRequest($active));
+        $backTo = CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId]));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeCourseInstructor', CourseInstructorCard::FORM, $backTo);
+        }
+        $changed = $this->api->changeCourseInstructor($courseId, $personId, new ChangeCourseInstructorRequest($active), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeCourseInstructor', CourseInstructorCard::FORM, CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId])), ['courseId' => $courseId, 'personId' => $personId]);
+            return $this->outcome->refused($request, $changed, 'changeCourseInstructor', CourseInstructorCard::FORM, $backTo, ['courseId' => $courseId, 'personId' => $personId]);
         }
 
         return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), $active ? 'Marked active.' : 'Marked not active.');

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\NoShows;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
  * `DELETE /admin/noShows/registrations/{eventRegistrationId}/excuse`: Clear excuse, from the confirm box
  * of a no-show's row on a block's page or a person's page (`clearNoShowExcuse`, docs/design.md EVT-21).
  * The page it was sent from then says "Excuse cleared" once; a refusal is shown at its top in the
- * server's words.
+ * server's words. It goes with the registration's version tag as the page drew it ({@see RecordTags}).
  */
 final readonly class ClearNoShowExcuse
 {
@@ -38,7 +39,11 @@ final readonly class ClearNoShowExcuse
     public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, null);
-        $cleared = $this->api->clearNoShowExcuse($eventRegistrationId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearNoShowExcuse', NoShowForms::clearExcuse($eventRegistrationId), $backTo);
+        }
+        $cleared = $this->api->clearNoShowExcuse($eventRegistrationId, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearNoShowExcuse', NoShowForms::clearExcuse($eventRegistrationId), $backTo);
         }

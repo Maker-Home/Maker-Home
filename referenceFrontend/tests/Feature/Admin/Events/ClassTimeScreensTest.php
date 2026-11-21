@@ -196,7 +196,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $input = [
             'startedAt' => '', 'startedAtShown' => (new \DateTimeImmutable(self::after('+4 minutes +30 seconds')))->format(DATE_ATOM),
             'stoppedAt' => self::typed($stopped), 'stoppedAtShown' => (new \DateTimeImmutable($stopped))->format(DATE_ATOM),
-            'reason' => 'Start was pressed by mistake.',
+            'reason' => 'Start was pressed by mistake.', 'etag' => self::ROW_TAG,
         ];
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
 
@@ -219,7 +219,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
         $this->api->answer('PUT', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));
 
-        $this->call('PUT', self::form('cara'), ['stoppedAt' => self::typed($stopped), 'reason' => 'Pressed late.'], [], [], InPlace::fromModal(self::roster()))
+        $this->call('PUT', self::form('cara'), ['etag' => self::ROW_TAG, 'stoppedAt' => self::typed($stopped), 'reason' => 'Pressed late.'], [], [], InPlace::fromModal(self::roster()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::roster());
         $this->scriptPage([self::corrected()]);
         $html = (string) $this->get(self::roster(), InPlace::read('classTime'))->assertOk()->getContent();
@@ -234,9 +234,31 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
         $this->api->answer('PUT', $path, 400, self::refused('malformed', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
 
-        $answer = $this->from(self::form('cara'))->put(self::form('cara'), ['startedAt' => self::typed(self::after('+1 hour')), 'stoppedAt' => self::typed(self::after('+0 minutes')), 'reason' => 'Swapped.']);
+        $answer = $this->from(self::form('cara'))->put(self::form('cara'), ['etag' => self::ROW_TAG, 'startedAt' => self::typed(self::after('+1 hour')), 'stoppedAt' => self::typed(self::after('+0 minutes')), 'reason' => 'Swapped.']);
 
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected()]));
         $this->assertBackWithRefusal($answer, self::form('cara'), 'Nothing was changed: the end is before the start.', 'correctTimeEnded');
+    }
+
+    public function test_a_correction_sends_the_tag_of_the_entrys_row_and_a_change_made_since_is_drawn_on_its_form_with_the_entry_as_it_stands(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $drawn = self::entry('cara', 'Cara Corrected');
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([$drawn]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([[...self::corrected(), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));
+        $this->api->answer('PUT', $path, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+
+        $before = (string) $this->get(self::form('cara'))->assertOk()->getContent();
+        $this->from(self::form('cara'))->put(self::form('cara'), ['etag' => $drawn['etag'], 'startedAt' => self::typed(self::after('+0 minutes')), 'stoppedAt' => self::typed(self::after('+2 hours')), 'reason' => 'Pressed late.'])
+            ->assertRedirect(self::form('cara'));
+        $after = (string) $this->get(self::form('cara'))->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('PUT', $path)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $after);
+        $this->assertStringContainsString($hidden, $after, 'The form keeps the tag it was sent with until the entry is opened again.');
+        $this->assertStringContainsString('Started on time; the button was pressed late.', $after, 'The form is drawn from the entry as it stands.');
     }
 }

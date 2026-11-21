@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Home\AcknowledgeNoShow;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Illuminate\Http\Request;
  * acknowledgeNoShow) from their page of the child's registrations ({@see ShowChildRegistrations}), and goes
  * back to it, which then says so. The server decides who may acknowledge it. Acknowledging twice changes
  * nothing, so the form carries no idempotency key. Each row's form is a form of its own
- * ({@see self::form()}), so a refusal is drawn under its row in the server's words.
+ * ({@see self::form()}), so a refusal is drawn under its row in the server's words. It goes with the
+ * registration's version tag as the list drew it ({@see RecordTags}).
  */
 final readonly class AcknowledgeChildNoShow
 {
@@ -56,7 +58,11 @@ final readonly class AcknowledgeChildNoShow
     public function __invoke(Request $request, string $personId, string $eventRegistrationId): RedirectResponse
     {
         $backTo = $this->urls->route('portal.profile.child.registrations', ['personId' => $personId]);
-        $acknowledged = $this->api->acknowledgeNoShow($eventRegistrationId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'acknowledgeNoShow', self::form($eventRegistrationId), $backTo);
+        }
+        $acknowledged = $this->api->acknowledgeNoShow($eventRegistrationId, $etag);
         if ($acknowledged instanceof Refusal) {
             return $this->outcome->refused($request, $acknowledged, 'acknowledgeNoShow', self::form($eventRegistrationId), $backTo);
         }

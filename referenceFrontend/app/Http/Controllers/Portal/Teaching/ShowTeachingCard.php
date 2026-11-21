@@ -23,6 +23,7 @@ use App\Services\Portal\TeachingTime;
 use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\GuestWords;
@@ -515,7 +516,7 @@ final readonly class ShowTeachingCard
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, so submitting also ends it.
      * @param  int  $paying  How many people are paying with an event walk-in code.
-     * @return array{action: string, key: string, label: string, words: string, paying: ?string}
+     * @return array{action: string, key: string, etag: string, label: string, words: string, paying: ?string} Submit, with the class's version tag as this card read it.
      */
     private function submit(Request $request, RosterScreen $screen, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, int $paying): array
     {
@@ -523,6 +524,7 @@ final readonly class ShowTeachingCard
             'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
+            'etag' => RecordTags::forForm($request, RosterActions::SUBMIT_FORM, $event->etag),
             'words' => $screen->counts($lines),
             'paying' => RosterActions::stillPaying($paying),
         ];
@@ -600,7 +602,7 @@ final readonly class ShowTeachingCard
      * and the day, where the class's requests can be read, and Withdraw.
      *
      * @param  CalendarEvent  $event  The class.
-     * @return ?array{words: string, reason: ?string, asked: ?string, withdraw: string} Null where none waits; the reason and the day are null where the requests cannot be read.
+     * @return ?array{words: string, reason: ?string, asked: ?string, withdraw: string, etag: ?string} Null where none waits; the reason, the day and the request's version tag are null where the requests cannot be read.
      */
     private function pending(CalendarEvent $event): ?array
     {
@@ -617,6 +619,7 @@ final readonly class ShowTeachingCard
             'reason' => $read?->reason,
             'asked' => $read?->createdAt->setTimezone($this->organization->zone())->format('l j F'),
             'withdraw' => $this->urls->route('portal.teaching.changeRequests.withdraw', ['eventId' => $event->id, 'eventChangeRequestId' => $pending->id]),
+            'etag' => $read?->etag,
         ];
     }
 

@@ -26,8 +26,11 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
     /** The course's tag as the change form reads it. */
     private const string READ_TAG = '"r2d6b0c1e9f8a7b6c5d4e3f2a1b0c9d8e"';
 
-    /** The course's tag as it is read again after its seat's class was set. */
+    /** The course's tag as the write of its seat's class answers it. */
     private const string CHANGED_TAG = '"r9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b"';
+
+    /** The course's tag as the write of its materials fee's class answers it. */
+    private const string READ_AGAIN_TAG = '"r9e8d7c6b5a49382716051f2e3d4c5b6a"';
 
     /** The course's tag as createCourse answers it. */
     private const string CREATED_TAG = '"r1a2b3c4d5e6f708192a3b4c5d6e7f809"';
@@ -174,7 +177,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
     public function test_a_save_that_changes_one_line_sets_that_one_first_with_the_tag_the_form_was_drawn_with_and_the_advice(): void
     {
         $this->managing();
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 204, null);
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
 
         $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['name' => 'Typed again', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
@@ -184,16 +187,16 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->assertCount(1, $calls);
         $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant'], $calls[0]['body']);
         $this->assertSame(self::READ_TAG, $calls[0]['headers']['If-Match']);
-        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE));
+        $this->assertSame(self::CHANGED_TAG, $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE)[0]['headers']['If-Match'] ?? null, 'The fields go with the tag the class\'s write answered.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses/'.self::COURSE), 'Nothing is read again for a tag.');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'));
     }
 
-    public function test_a_second_line_goes_with_the_tag_read_again(): void
+    public function test_a_second_line_goes_with_the_tag_the_first_answered(): void
     {
         $this->managing();
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 204, null);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 204, null);
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::READ_AGAIN_TAG]));
 
         $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => '']]))
             ->assertSessionHas('admin.done', 'The course was changed.');
@@ -203,6 +206,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->assertSame(self::READ_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass')[0]['headers']['If-Match']);
         $this->assertSame(['taxClassKey' => null], $fee[0]['body']);
         $this->assertSame(self::CHANGED_TAG, $fee[0]['headers']['If-Match']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses/'.self::COURSE), 'Nothing is read again for a tag.');
     }
 
     public function test_a_save_that_changes_no_class_sends_none(): void
@@ -312,10 +316,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('POST', '/api/v1/courses', 201, self::created());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::created());
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 204, null);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 204, null);
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/picture', 200, ['id' => 'PicturePicturePicture1', 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]);
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::READ_AGAIN_TAG]));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/picture', 200, self::taxedCourse(['etag' => self::READ_AGAIN_TAG]));
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods'], 'advisedBy' => 'The accountant',
             'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))
@@ -328,7 +331,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant'], $seat['body']);
         $this->assertSame(self::CREATED_TAG, $seat['headers']['If-Match'], 'The first line goes with the tag the creation answered.');
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $fee['body']);
-        $this->assertSame(self::CHANGED_TAG, $fee['headers']['If-Match'], 'The second goes with the tag read again.');
+        $this->assertSame(self::CHANGED_TAG, $fee['headers']['If-Match'], 'The second goes with the tag the first answered.');
+        $this->assertSame(self::READ_AGAIN_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/picture')[0]['headers']['If-Match'] ?? null, 'The picture goes with the tag the last line answered.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses/'.self::COURSE), 'The course is read once, to compare its lines, and never again for a tag.');
     }
 
     public function test_create_sets_no_line_left_at_the_class_of_its_type(): void
@@ -336,7 +341,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('POST', '/api/v1/courses', 201, self::created());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::created());
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 204, null);
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
             ->assertSessionHas('admin.done', 'The course was created.');
@@ -360,7 +365,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('POST', '/api/v1/courses', 201, self::created());
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400, self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/picture', 200, ['id' => 'PicturePicturePicture1', 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]);
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/picture', 200, self::created());
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::created());
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'],
@@ -369,6 +374,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
         $this->assertSame(['POST /api/v1/courses', 'PUT /api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/courses/'.self::COURSE.'/picture'], $this->changes(),
             'The course stands, no later line is set, and the picture is still sent.');
+        $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/picture')[0]['headers']['If-Match'] ?? null, 'No line was set, so the picture goes with the tag the creation answered.');
         $this->get('/admin/courses/'.self::COURSE)->assertOk()
             ->assertSee('data-testid="taxClassesNotSaved">The course was created. Its tax classes were not saved: Say who advised a taxed class. Set them on its Edit form.</div>', false);
     }
@@ -378,10 +384,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->fallback('POST', '/api/v1/courses', 201, self::created());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::created());
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 204, null);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['etag' => self::CHANGED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]));
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 204, null);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies'], ['lineType' => 'materialsFee', 'taxClassKey' => 'goods']]]));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::READ_AGAIN_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies'], ['lineType' => 'materialsFee', 'taxClassKey' => 'goods']]]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['etag' => self::READ_AGAIN_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies'], ['lineType' => 'materialsFee', 'taxClassKey' => 'goods']]]));
         $form = self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]);
 
         $this->post('/admin/courses', $form)->assertRedirect('http://localhost/admin/courses/'.self::COURSE);

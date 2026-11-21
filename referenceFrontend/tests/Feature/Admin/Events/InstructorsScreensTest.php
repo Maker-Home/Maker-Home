@@ -73,7 +73,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
 
-        $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame(['personIds' => [A::id('avery'), A::id('blake')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
         $this->get('/admin/events/'.self::EVENT)->assertSee(AddEventInstructor::DONE);
@@ -95,7 +95,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->assertSame('casey', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
 
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
-        $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('casey')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('casey')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $this->assertSame(['personIds' => [A::id('casey')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
     }
 
@@ -109,7 +109,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->scriptEvent([self::named('casey', 'Casey Example')], ['type' => 'generalEvent', 'course' => null]);
 
         $search = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=casey', InPlace::fromModal($page))->assertOk();
-        $this->call('POST', $page.'/instructors', [AddEventInstructor::PERSON => A::id('casey')], [], [], InPlace::fromModal($page))
+        $this->call('POST', $page.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('casey')], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowEvent::INSTRUCTORS))->assertOk()->getContent();
 
@@ -124,7 +124,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->scriptEvent([self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]);
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
 
-        $this->delete('/admin/events/'.self::EVENT.'/instructors/'.A::id('avery'))->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->delete('/admin/events/'.self::EVENT.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame(['personIds' => [A::id('blake')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
         $this->get('/admin/events/'.self::EVENT)->assertSee(RemoveEventInstructor::DONE);
@@ -136,7 +136,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->scriptEvent([]);
         $this->api->answer('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
 
-        $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->get('/admin/events/'.self::EVENT)->assertSeeInOrder(['Instructors', 'data-testid="instructorsRefused"', 'This person is not an instructor of the course.', 'No instructors yet'], false);
     }

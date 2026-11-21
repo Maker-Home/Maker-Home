@@ -90,6 +90,7 @@
                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
+                              :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Events\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"
                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                               :signing="$row['signing']" :sent="$row['sent']" :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
                               :waiting-line="$row['line']->waitingLine()" />
@@ -106,7 +107,7 @@
                 @endif
                 <x-permitted-action :when="$submitPermitted" :label="$submit['label']" testid="submitBox">
                     <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
-                                      :action="$submit['action']" testid="submitBox" :target="\App\Http\Controllers\Admin\Events\ShowAttendance::WHOLE">
+                                      :action="$submit['action']" testid="submitBox" :target="\App\Http\Controllers\Admin\Events\ShowAttendance::WHOLE" :etag="$submit['etag'] ?? ''">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
                         </x-slot:fields>

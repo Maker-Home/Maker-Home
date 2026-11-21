@@ -33,6 +33,7 @@
                 <form method="post" action="{{ route('admin.events.changeRequests.approve', $at) }}" class="d-inline" data-testid="approveForm" data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowChangeRequest::WHOLE }}">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $approveKey }}">
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ApproveChangeRequest::FORM, $asked->etag)" />
                     @if ($doubleBooked)
                         <x-permitted-action :when="$mayDecide" label="Approve anyway" testid="approveAnyway">
                             <button type="submit" class="btn btn-warning" name="{{ EventInput::DOUBLE_BOOKING }}" value="1" data-testid="approveAnyway">Approve anyway</button>

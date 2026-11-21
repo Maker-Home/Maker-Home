@@ -71,21 +71,23 @@ final readonly class CoursePictureInput
      * Send the picture, once the course's own fields are saved: set it where a file was chosen, remove it
      * where the tick was set, and nothing otherwise.
      *
+     * @param  string  $courseId  The course.
+     * @param  string  $etag  The course's version tag to send with it: the one the form was drawn with, or the
+     *                        one the save before it in the same press answered.
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  string  $courseId  The course.
      * @return ShownRefusal|string|null The refusal, in the server's words beside the picture field; what
      *                                  was done, for the person; null where nothing was sent.
      */
-    public function send(ApiClient $api, RefusalsForPeople $refusals, string $courseId): ShownRefusal|string|null
+    public function sendPicture(string $courseId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|string|null
     {
         if ($this->picture->bytes !== '') {
-            $set = $api->setCoursePicture($courseId, $this->picture->bytes);
+            $set = $api->setCoursePicture($courseId, $this->picture->bytes, $etag);
 
             return $set instanceof Refusal ? self::beside($refusals->forPerson($set, 'setCoursePicture')) : 'The picture was saved.';
         }
         if ($this->picture->remove) {
-            $removed = $api->removeCoursePicture($courseId);
+            $removed = $api->removeCoursePicture($courseId, $etag);
 
             // A tick sent again, from a second tab or after a lost answer, finds no picture: it was removed.
             return $removed instanceof Refusal && $removed->error->code !== RefusalCode::NotFound->value ? self::beside($refusals->forPerson($removed, 'removeCoursePicture')) : 'The picture was removed.';

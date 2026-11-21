@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * page (`approveEventChangeRequest`, docs/design.md EVT-11, EVT-25), with the form's idempotency key. The
  * move or the cancel is then made as any is. A double booking comes back as the event's own forms show
  * it, with Approve anyway, which sends the same with the double booking allowed. Either way the page is
- * drawn again: saying "Request approved" once, or with the refusal in the server's words.
+ * drawn again: saying "Request approved" once, or with the refusal in the server's words. It goes with the
+ * request's version tag as its page read it ({@see RecordTags}).
  */
 final readonly class ApproveChangeRequest
 {
@@ -49,7 +51,11 @@ final readonly class ApproveChangeRequest
     {
         $page = $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $eventChangeRequestId]);
         $body = new ApproveEventChangeRequestRequest(FormInput::text($request, EventInput::DOUBLE_BOOKING) === '1' ? true : Omitted::Field);
-        $approved = $this->api->approveEventChangeRequest($eventChangeRequestId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'approveEventChangeRequest', self::FORM, $page);
+        }
+        $approved = $this->api->approveEventChangeRequest($eventChangeRequestId, $body, $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($approved instanceof Refusal) {
             return $this->outcome->refused($request, $approved, 'approveEventChangeRequest', self::FORM, $page);
         }

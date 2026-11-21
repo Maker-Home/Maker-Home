@@ -45,7 +45,8 @@
                                 </x-permitted-action>
                                 <x-permitted-action :when="$mayManage" label="Delete" testid="retireCategory" small>
                                     <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete the category"
-                                                      :action="route('admin.eventCategories.retire', ['eventCategoryId' => $category->id])" method="delete" small target="categoriesList">
+                                                      :action="route('admin.eventCategories.retire', ['eventCategoryId' => $category->id])" method="delete" small target="categoriesList"
+                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\EventCategories\RetireEventCategory::FORM, $category->etag)">
                                         <p>It is kept in the history and can no longer be used. Events in it keep it, and the calendar no longer offers it as a choice.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

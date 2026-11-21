@@ -37,11 +37,11 @@ use App\Support\Portal\NoShowAppealWords;
  *   the refusal of the last press already says them at the top of the side.
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
- *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. The
+ *   more (`yours.registration.mayCancel`), one sentence says it is too late in place of the button. The
  *   registration says what it rests on and what depends on it (CERT-5), and where later registrations
  *   rest on it the box warns that it cancels them too, and its button says so. Straight after registering without having signed the waiver, the
  *   confirmation reminds them once, with the way to sign it. Where the class is over and they were marked
- *   a no-show (`yours.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while
+ *   a no-show (`yours.registration.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while
  *   it may be appealed and no appeal is on file, or the appeal's status once one is (EVT-22).
  * - {@see PAYING}: the payment of their registration is still going through: the head says the payment
  *   is in progress, the sentence that the registration is confirmed once it is, and no cancel.
@@ -220,6 +220,10 @@ final readonly class MemberSide
      *                                    where the side registers with something to pay, shown while
      *                                    "Another card" is chosen, and where a seat is offered, in "Take
      *                                    the seat"; none otherwise.
+     * @param  ?string  $waitlistEntryTag  The version tag of their place on the waiting list, as `yours`
+     *                                     answers it, which "Leave the waiting list" sends back; null for none.
+     * @param  ?string  $registrationTag  The version tag of their registration, as `yours` gives it with the
+     *                                    registration, which Cancel sends back; null where they hold none.
      */
     public function __construct(
         public string $state,
@@ -256,6 +260,8 @@ final readonly class MemberSide
         public ?PricingQuoteWithCredit $quote = null,
         public array $party = [],
         public PaymentChoice $payChoice = new PaymentChoice([]),
+        public ?string $waitlistEntryTag = null,
+        public ?string $registrationTag = null,
     ) {}
 
     /**

@@ -48,7 +48,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, self::managed());
-        $typed = ['meetings' => [['startsAt' => self::typed(self::at('+5 days'))]], 'place' => ['type' => 'area', 'areaId' => self::AREA]];
+        $typed = ['meetings' => [['startsAt' => self::typed(self::at('+5 days'))]], 'place' => ['type' => 'area', 'areaId' => self::AREA], 'etag' => self::EVENT_TAG];
 
         $this->put('/admin/events/'.self::EVENT.'/meetings', $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/meetings');
         $page = $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk();

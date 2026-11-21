@@ -71,7 +71,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
     {
         $drawn = ['name' => 'Safety class one', 'description' => "How to use the sample machine safely.\nBring closed shoes.", 'memberPrice' => '0.00', 'nonmemberPrice' => '', 'materialsFee' => '', 'lengthMinutes' => '120', 'seats' => '6'];
 
-        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, ...$typed];
+        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => C::ETAG, ...$typed];
     }
 
     public function test_the_forms_draw_the_picture_field_and_the_edit_form_the_picture_it_has_with_remove_the_picture(): void
@@ -98,7 +98,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('POST', '/api/v1/courses', 201, C::course('course'));
-        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::picture('picture'));
+        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['picture' => C::picture('picture')]));
 
         $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 20), 'picture' => self::chosen()])
             ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'The course was created.');
@@ -107,22 +107,24 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->assertSame(self::BYTES, $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['body']);
     }
 
-    public function test_an_edit_sends_the_fields_first_and_then_replaces_the_picture(): void
+    public function test_an_edit_sends_the_fields_first_and_then_replaces_the_picture_with_the_tag_the_fields_save_answered(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
-        $this->api->answer('PATCH', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
-        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::picture('newPicture'));
+        $this->api->answer('PATCH', self::AT_THE_API, 200, [...C::course('course', ['name' => 'Safety class two']), 'etag' => '"r5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"']);
+        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['name' => 'Safety class two', 'picture' => C::picture('newPicture')]));
 
         $this->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))
             ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'The course was changed.');
 
         $this->assertSame(['PATCH '.self::AT_THE_API, 'PUT '.self::AT_THE_API.'/picture'], $this->changes());
+        $this->assertSame(C::ETAG, $this->api->callsTo('PATCH', self::AT_THE_API)[0]['headers']['If-Match'] ?? null, 'The fields go with the tag the form was drawn with.');
+        $this->assertSame('"r5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"', $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['headers']['If-Match'] ?? null, 'The picture goes with the tag the fields\' save answered.');
     }
 
     public function test_the_tick_removes_the_picture_and_nothing_else_is_sent_where_nothing_else_changed(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
-        $this->api->answer('DELETE', self::AT_THE_API.'/picture', 204);
+        $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course'));
 
         $this->patch(self::PAGE, self::edited(['removePicture' => '1']))
             ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'The picture was removed.');

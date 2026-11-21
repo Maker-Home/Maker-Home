@@ -265,7 +265,7 @@ final class TeachingScanTest extends PortalTestCase
     {
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake, 'mayMoveOrCancel' => false, 'mayMessage' => false],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r9315c6a02b97ebfaf3bc3093325b4806"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ]);
     }

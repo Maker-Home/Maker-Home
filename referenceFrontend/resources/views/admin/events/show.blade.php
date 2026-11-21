@@ -50,6 +50,7 @@
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\Support\Admin\RecordTags')
 @use('App\Support\Events\ChangeRequestWords')
 @php
     $money = static fn ($price): string => $price === null ? 'None stated' : ($price->amount === 0 ? 'Free' : MoneyAmount::shown($price->amount, $price->currency));
@@ -70,7 +71,8 @@
         <x-slot:actions>
             @if ($actions->publish)
                 <x-permitted-action :when="$mayManage" label="Publish" testid="publishBox">
-                    <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE">
+                    <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
+                                      :etag="RecordTags::forForm(request(), ShowEvent::PUBLISH_FORM, $event->etag)">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $publishKey }}">
                         </x-slot:fields>
@@ -101,7 +103,8 @@
             @endif
             @if ($actions->cancel)
                 <x-permitted-action :when="$mayManage" label="Cancel the event" testid="cancelBox">
-                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE">
+                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
+                                      :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                         </x-slot:fields>
@@ -167,7 +170,8 @@
                                 @if ($event->picture !== null)
                                     <x-permitted-action :when="$mayManage" label="Remove the picture" testid="removeEventPicture" small>
                                         <x-confirm-action id="removeEventPicture" testid="removeEventPicture" label="Remove the picture" title="Remove the picture?" confirm="Remove it" method="delete" small
-                                                          :action="route('admin.events.removePicture', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE">
+                                                          :action="route('admin.events.removePicture', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
+                                                          :etag="RecordTags::forForm(request(), RemoveEventPicture::FORM, $event->etag)">
                                             <p>It is no longer shown on the event's page or the calendar.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

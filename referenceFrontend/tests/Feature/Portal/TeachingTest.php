@@ -82,7 +82,7 @@ final class TeachingTest extends PortalTestCase
     {
         $event = C::event($word, $title, $starts, [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => $mayTake, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => $mayTake],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], $meetings);
         if ($mayTake) {
@@ -246,13 +246,13 @@ final class TeachingTest extends PortalTestCase
         $checkIn = self::checkIn('amy', 'Amy Arrived', $meeting);
         $marks = [
             ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $checkIn, ['meetingId' => $meeting, 'eventRegistrationId' => A::id('amy')]],
-            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
-            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['leftEarly' => '0'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['leftEarly' => false]],
-            ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), [], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
+            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
+            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'leftEarly' => '0'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['leftEarly' => false]],
+            ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
             ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.$meeting, 200, $registrant, null],
             ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.$meeting, 200, $registrant, null],
-            ['PUT', self::person('amy').'/completion', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
-            ['DELETE', self::person('amy').'/completion', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
+            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
+            ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
         foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
             $this->api->answer($apiMethod, $apiPath, $status, $answer);
@@ -527,9 +527,9 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn);
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn);
 
-        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1', 'fromSheet' => '1'])->assertRedirect(self::card())
+        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'late' => '1', 'fromSheet' => '1'])->assertRedirect(self::card())
             ->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is marked late.');
-        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::person('amy'))
+        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::person('amy'))
             ->assertSessionMissing(AdminFeedback::DONE);
 
         $calls = $this->api->callsTo('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'));
@@ -559,7 +559,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $html = (string) $this->get(self::card())->assertOk()->assertSeeTextInOrder(['1 completed', 'Here (2)', 'Amy Arrived', 'Mark completed', 'Cat Completed', 'Completed', 'Submit attendance'])->getContent();
         $this->assertStringContainsString('<form method="post" action="'.self::person('amy').'/completion"', $html);
-        $this->assertMatchesRegularExpression('#action="'.preg_quote(self::person('cat'), '#').'/completion"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">\s*<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true">#', $html, 'Completed is pressed, and a press undoes it.');
+        $this->assertMatchesRegularExpression('#action="'.preg_quote(self::person('cat'), '#').'/completion"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">\s*<input type="hidden" name="etag" value="'.preg_quote(e(self::registrant('cat', 'Cat Completed')['etag']), '#').'">\s*<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true">#', $html, 'Completed is pressed, a press undoes it, and it carries the tag of the person\'s row of the roster.');
         $this->assertStringNotContainsString('Mark completed', self::groupOf($html, 'notHereYet'));
 
         $this->get(self::card())->assertOk()->assertDontSeeText('Mark completed')->assertSeeText('Submit attendance');
@@ -590,7 +590,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(2, substr_count((string) $form->getContent(), ' checked>'));
 
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $amy);
-        $this->from(self::person('amy').'/completion')->put(self::person('amy').'/completion', ['certificationIds' => ['', A::id('saw')]])->assertRedirect(self::card());
+        $this->from(self::person('amy').'/completion')->put(self::person('amy').'/completion', ['etag' => '', 'certificationIds' => ['', A::id('saw')]])->assertRedirect(self::card());
 
         $this->assertSame(['certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
     }
@@ -601,7 +601,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived')]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 409, A::refusal('attendanceSubmitted', 'This class\'s attendance is already submitted.'));
 
-        $this->from(self::card())->put(self::person('amy').'/completion')->assertRedirect(self::card());
+        $this->from(self::card())->put(self::person('amy').'/completion', ['etag' => ''])->assertRedirect(self::card());
 
         $this->get(self::card())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)
             ->assertSeeTextInOrder(['Not here yet (1)', 'Amy Arrived', 'This class\'s attendance is already submitted.']);
@@ -630,7 +630,7 @@ final class TeachingTest extends PortalTestCase
             ->assertSee('action="'.self::card().'/attendanceSubmission"', false);
 
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 200, $this->tonight());
-        $this->post(self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
+        $this->post(self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission')[0]['headers']['Idempotency-Key'] ?? null);
 
         $page = $this->get(self::card())->assertOk();
@@ -650,7 +650,7 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('identityCheckNeeded', 'Amy Arrived is marked completed and has no ID check on record.'));
 
-        $this->from(self::card())->post(self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
+        $this->from(self::card())->post(self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
 
         $this->scriptGuests($this->tonightWithGuests());
         $this->get(self::card())->assertOk()->assertSee('data-testid="submitRefused"', false)
@@ -825,7 +825,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $late);
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [$late]);
 
-        $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
+        $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
@@ -841,7 +841,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $two);
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3])], [$two]);
 
-        $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['guestsPresent' => '2', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
+        $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'guestsPresent' => '2', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::person('amy'));
         $sheet = (string) $this->get(self::person('amy'), ['MH-Modal' => '1'])->assertOk()->getContent();
 
@@ -861,7 +861,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $done);
         $this->scriptRoster($event, [$done], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
-        $this->call('PUT', self::person('amy').'/completion', [], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+        $this->call('PUT', self::person('amy').'/completion', ['etag' => ''], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
@@ -880,7 +880,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 200, $submitted);
         $this->scriptRoster($submitted, $people, [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
-        $this->call('POST', self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::WHOLE, self::card()))
+        $this->call('POST', self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::WHOLE, self::card()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::WHOLE))->assertOk()->getContent();
 

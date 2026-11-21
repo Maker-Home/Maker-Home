@@ -15,7 +15,8 @@
     <x-modal-page title="Access" id="eventAccessForm" testid="eventAccessForm" save="Save the access" method="put"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setAccess', ['eventId' => $event->id])"
-                  :refusal="$faults->refusalFor(SetEventAccess::FORM)">
+                  :refusal="$faults->refusalFor(SetEventAccess::FORM)"
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), SetEventAccess::FORM, $event->etag)">
         <x-slot:line>{{ $event->title }}. The doors and tools a registration opens, and when.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @include('admin.shared.eventAccessFields', ['accessForm' => SetEventAccess::FORM, 'accessPrefix' => '', 'access' => $event->access, 'accessChoices' => $choices, 'accessDrawn' => false, 'accessNote' => null])

@@ -31,7 +31,8 @@
                     <x-permitted-action :when="$mayDecide" :label="$approve" testid="approveBlock" :words="ShowAppeal::NO_PERMISSION">
                         <x-confirm-action id="approveBlock" testid="approveBlock" :label="$approve" tone="primary" title="Approve this block?" :confirm="$approve"
                                           :action="route('admin.noShows.approval', ['registrationBlockId' => $block->id])"
-                                          :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE">
+                                          :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), NoShowForms::APPROVE, $block->etag)">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $approveKey }}"></x-slot:fields>
                             <p class="mb-0" data-testid="approveWords">{{ $block->person->name }} can't register for classes until {{ $until }}.</p>
                         </x-confirm-action>
@@ -39,7 +40,8 @@
                     <x-permitted-action :when="$mayDecide" label="Decline" testid="declineBlock" :words="ShowAppeal::NO_PERMISSION">
                         <x-confirm-action id="declineBlock" testid="declineBlock" label="Decline" title="Decline this block?" confirm="Decline"
                                           :action="route('admin.noShows.decline', ['registrationBlockId' => $block->id])"
-                                          :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE">
+                                          :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), NoShowForms::DECLINE, $block->etag)">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $declineKey }}"></x-slot:fields>
                             <div class="mb-0">
                                 <label class="form-label required" for="declineBlock-reason">Reason</label>

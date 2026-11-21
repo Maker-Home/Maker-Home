@@ -13,8 +13,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class CourseAnswers
 {
-    /** The etag every course answer here carries. */
-    private const string ETAG = '"r69a781824cc8105f0dce0d8d8e1d2e2d"';
+    /** The etag every course answer here carries, which a form drawn from it sends back. */
+    public const string ETAG = '"r69a781824cc8105f0dce0d8d8e1d2e2d"';
 
     /**
      * A course: by default for everyone, free for members, with no picture, read by a caller who is not
@@ -60,14 +60,14 @@ final class CourseAnswers
     }
 
     /**
-     * A course's picture, as the course's answer carries it and setCoursePicture answers it.
+     * A course's picture, as the course's answer carries it: a file, with no version tag of its own.
      *
      * @param  string  $word  The word its id is made from.
      * @return array<string, int|string>
      */
     public static function picture(string $word): array
     {
-        return ['id' => A::id($word), 'etag' => '"r8e6919cb45aaf2bd9167c2523d23bd0f"', 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360];
+        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360];
     }
 
     /**

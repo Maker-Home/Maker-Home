@@ -285,7 +285,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->api->forgetAnswers();
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
 
-        $this->call('DELETE', '/waitlist/'.$this->entryId, [], [], [], InPlace::pressed(ShowWaitlistPlace::PART, url('/waitlist/'.$this->entryId)))
+        $this->call('DELETE', '/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowWaitlistPlace::PART, url('/waitlist/'.$this->entryId)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/waitlist/'.$this->entryId));
         $this->scriptEntry('left', null, null);
         $part = InPlace::parts((string) $this->get('/waitlist/'.$this->entryId, InPlace::read(ShowWaitlistPlace::PART))->assertOk()->getContent(), ShowWaitlistPlace::PART)[ShowWaitlistPlace::PART];
@@ -301,11 +301,32 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->holdToken();
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
 
-        $this->delete('/waitlist/'.$this->entryId)->assertStatus(303)->assertRedirect('http://localhost/waitlist/'.$this->entryId);
+        $this->delete('/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect('http://localhost/waitlist/'.$this->entryId);
         $this->scriptEntry('left', null, null);
 
         $this->get('/waitlist/'.$this->entryId)->assertOk()->assertSeeInOrder([WaitlistWords::LEFT, ShowWaitlistPlace::LEFT]);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));
+    }
+
+    public function test_leave_sends_the_tag_of_the_place_as_its_page_read_it_and_a_change_made_since_is_drawn_with_the_place_as_it_stands(): void
+    {
+        $this->holdToken();
+        $changed = 'Someone changed this since you opened it. Open it again and make your change there.';
+        $drawn = $this->entry('waiting', 3, null);
+        $this->scriptEntry('waiting', 3, null);
+        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [...$this->entry('waiting', 1, null), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']);
+        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 412, A::refusal('changedSinceRead', $changed));
+
+        $before = (string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent();
+        $this->delete('/waitlist/'.$this->entryId, ['etag' => $drawn['etag']])->assertRedirect('http://localhost/waitlist/'.$this->entryId);
+        $after = (string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString($changed, $after);
+        $this->assertStringContainsString($hidden, $after, 'The box keeps the tag it was sent with until the place is opened again.');
+        $this->assertStringContainsString(e('You\'re number 1 on the waiting list.'), $after, 'The page is drawn from the place as it stands.');
     }
 
     /**

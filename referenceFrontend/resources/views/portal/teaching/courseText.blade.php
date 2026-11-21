@@ -28,7 +28,8 @@
         <a class="btn btn-outline-secondary" href="{{ $back }}">Back</a>
     @else
         <x-modal-page :title="ShowCourseText::TITLE" id="courseText" testid="courseTextForm" save="Save" method="patch" files
-                      :back="$back" :action="$action" :refusal="$pictureOnly ? null : $refusal">
+                      :back="$back" :action="$action" :refusal="$pictureOnly ? null : $refusal"
+                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\ChangeCourseText::FORM, $course->etag)">
             <x-slot:line>{{ $course->name }}. Every class of it shows this description and picture.</x-slot:line>
             @if ($othersSaved && $pictureOnly)
                 <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>

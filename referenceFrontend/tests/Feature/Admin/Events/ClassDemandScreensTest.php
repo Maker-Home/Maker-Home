@@ -516,7 +516,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('DELETE', '/api/v1/classRequests/'.self::SUGGESTION, 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
 
-        $this->from('/admin/classDemand/suggestions')->delete('/admin/classDemand/requests/'.self::SUGGESTION, ['reason' => 'We have no loom.', 'from' => 'suggestions'])
+        $this->from('/admin/classDemand/suggestions')->delete('/admin/classDemand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'We have no loom.', 'from' => 'suggestions'])
             ->assertRedirect('http://localhost/admin/classDemand/suggestions');
 
         $this->assertSame(['reason' => 'We have no loom.'], $this->api->callsTo('DELETE', '/api/v1/classRequests/'.self::SUGGESTION)[0]['query']);
@@ -529,7 +529,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('DELETE', '/api/v1/classRequests/'.self::REQUEST, 404, self::refused('notFound', 'That request is not on record.'));
 
-        $this->from('/admin/classDemand/requests')->delete('/admin/classDemand/requests/'.self::REQUEST, ['reason' => 'Done.', 'from' => 'requests'])->assertRedirect('http://localhost/admin/classDemand/requests');
+        $this->from('/admin/classDemand/requests')->delete('/admin/classDemand/requests/'.self::REQUEST, ['etag' => self::ROW_TAG, 'reason' => 'Done.', 'from' => 'requests'])->assertRedirect('http://localhost/admin/classDemand/requests');
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked()]));
 
         $this->get('/admin/classDemand/requests')->assertOk()->assertSee('data-testid="rowRefused"', false)->assertSeeText('That request is not on record.');
@@ -546,7 +546,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeTextInOrder(['Set course', 'Chair caning', 'Course', 'Sample course', 'Set course']);
 
-        $this->from('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course')->patch('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course', ['courseId' => self::COURSE])
+        $this->from('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course')->patch('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course', ['etag' => self::ROW_TAG, 'courseId' => self::COURSE])
             ->assertRedirect('http://localhost/admin/classDemand/suggestions');
         $this->assertSame(['courseId' => self::COURSE], $this->api->callsTo('PATCH', '/api/v1/classRequests/'.self::SUGGESTION)[0]['body']);
     }
@@ -557,13 +557,35 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/classRequests/'.self::SUGGESTION, 422, self::refused('unknownReference', 'That course is deleted. Choose another.', ['courseId' => 'Choose another course.']));
         $form = '/admin/classDemand/suggestions/'.self::SUGGESTION.'/course';
 
-        $this->from($form)->patch($form, ['courseId' => self::COURSE])->assertRedirect('http://localhost'.$form);
+        $this->from($form)->patch($form, ['etag' => self::ROW_TAG, 'courseId' => self::COURSE])->assertRedirect('http://localhost'.$form);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestion()]));
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
 
         $page = $this->get($form)->assertOk();
         $page->assertSeeText('That course is deleted. Choose another.')->assertSeeText('Choose another course.');
         $page->assertSee('<option value="'.self::COURSE.'" selected>', false);
+    }
+
+    public function test_set_course_sends_the_tag_of_the_suggestions_row_and_a_change_made_since_is_drawn_on_its_form_with_the_suggestion_as_it_stands(): void
+    {
+        $this->holding(...self::EVERY);
+        $drawn = self::suggestion();
+        $form = '/admin/classDemand/suggestions/'.self::SUGGESTION.'/course';
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([$drawn]));
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([[...$drawn, 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'suggestion' => ['name' => 'Chair caning and rushing', 'description' => 'Weaving a seat.']]]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
+        $this->api->answer('PATCH', '/api/v1/classRequests/'.self::SUGGESTION, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+
+        $before = (string) $this->get($form)->assertOk()->getContent();
+        $this->from($form)->patch($form, ['etag' => $drawn['etag'], 'courseId' => self::COURSE])->assertRedirect('http://localhost'.$form);
+        $after = (string) $this->get($form)->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('PATCH', '/api/v1/classRequests/'.self::SUGGESTION)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $after);
+        $this->assertStringContainsString($hidden, $after, 'The form keeps the tag it was sent with until the suggestion is opened again.');
+        $this->assertStringContainsString('Chair caning and rushing', $after, 'The form is drawn from the suggestion as it stands.');
     }
 
     public function test_accept_for_a_class_sends_nothing_but_its_key_and_the_tab_says_so(): void
@@ -652,7 +674,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $suggestions = 'http://localhost/admin/classDemand/suggestions';
         $this->api->answer('DELETE', '/api/v1/classRequests/'.self::SUGGESTION, 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
-        $this->call('DELETE', 'http://localhost/admin/classDemand/requests/'.self::SUGGESTION, ['reason' => 'No loom.', 'from' => 'suggestions'], [], [], InPlace::pressed('classRequests', $suggestions))
+        $this->call('DELETE', 'http://localhost/admin/classDemand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'No loom.', 'from' => 'suggestions'], [], [], InPlace::pressed('classRequests', $suggestions))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $suggestions);
 
         $applications = 'http://localhost/admin/classDemand/applications';

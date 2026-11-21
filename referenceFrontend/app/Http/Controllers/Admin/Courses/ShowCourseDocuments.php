@@ -9,6 +9,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ use Illuminate\Http\Response;
  * those the course carries first in its order and the rest by title ({@see CarriedDocuments}). A person
  * finds them on each class of it and on their registration, and each that must be signed is asked of them,
  * in this order. A form's own page, which the course's page opens in a modal. It opens only for a person
- * whose role reads every course ({@see AdminAnswers::unlessRoleGives()}), as the course's other forms do.
+ * whose role reads every course ({@see AdminAnswers::unlessRoleGives()}), as the course's other forms do. The
+ * form carries the course's version tag as this page read it ({@see RecordTags}).
  */
 final readonly class ShowCourseDocuments
 {
@@ -65,6 +67,7 @@ final readonly class ShowCourseDocuments
             'action' => $this->urls->route('admin.courses.documents.change', ['courseId' => $courseId]),
             'signedInOrder' => true,
             'rows' => $this->documents->rows($course->documents, $request),
+            'etag' => RecordTags::forForm($request, CarriedDocuments::FORM, $course->etag),
         ])->render());
     }
 }

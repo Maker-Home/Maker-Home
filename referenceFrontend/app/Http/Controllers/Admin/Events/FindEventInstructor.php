@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\PersonList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,7 +21,8 @@ use Illuminate\Http\Response;
  * (docs/design.md EVT-11), from its Instructors card: a search of the roll by the words of a name or an
  * email address (listPeople), ten at a time by its own cursor, only once something is typed. Each person
  * found has Add, a form that names them as an instructor ({@see AddEventInstructor}). Each search is a
- * page of its own: its box is a GET form, which works with script off.
+ * page of its own: its box is a GET form, which works with script off. Where people are found, the event is
+ * read (readEvent), so each Add carries its version tag ({@see RecordTags}).
  */
 final readonly class FindEventInstructor
 {
@@ -56,12 +60,14 @@ final readonly class FindEventInstructor
         $find = FormInput::query($request, self::FIND);
         $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
+        $event = $found instanceof PersonList && $found->items !== [] ? $this->api->readEvent($eventId) : null;
 
         return new Response($this->views->make('admin.events.findInstructor', [
             'eventId' => $eventId,
             'find' => $find,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
+            'etag' => $event instanceof CalendarEvent ? $event->etag : null,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

@@ -78,6 +78,7 @@ final readonly class ShowClasses
                 'name' => $request->course !== null ? $request->course->name : ($request->suggestion !== null ? $request->suggestion->name : ''),
                 'when' => ClassRequestWords::when($request->weekdays, $request->timesOfDay),
                 'withdraw' => $this->urls->route('portal.classes.withdraw', ['classRequestId' => $request->id]),
+                'etag' => $request->etag,
             ], $requests) : [],
             'requestsRefused' => $requests instanceof Refusal ? $this->refusals->forPerson($requests, $token instanceof CurrentToken ? 'listPersonClassRequests' : 'readCurrentToken') : null,
             'suggest' => $this->urls->route('portal.classes.suggest'),

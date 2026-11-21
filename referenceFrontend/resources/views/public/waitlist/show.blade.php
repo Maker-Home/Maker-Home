@@ -62,7 +62,8 @@
             @if ($leave !== null)
                 <x-confirm-action id="waitlistLeave" testid="waitlistLeave" :label="$leave" :title="ShowWaitlistPlace::LEAVE_TITLE"
                                   :confirm="$leave" :keep-label="ShowWaitlistPlace::KEEP" tone="secondary" method="delete" level="3" :target="\App\Http\Controllers\Public\Waitlist\ShowWaitlistPlace::PART"
-                                  :action="route('waitlistLinks.leave', ['eventWaitlistEntryId' => $entry->id])">
+                                  :action="route('waitlistLinks.leave', ['eventWaitlistEntryId' => $entry->id])"
+                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowWaitlistPlace::FORM, $entry->etag)">
                     @if ($offered)
                         <p class="mb-0" data-testid="waitlistPassesOn">{{ ShowWaitlistPlace::PASSES_ON }}</p>
                     @endif

@@ -174,7 +174,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['courseId' => self::COURSE, 'registration' => 'here', 'note' => ''];
 
-        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'courseId' => 'none', 'type' => 'class', 'prices' => ['member' => '5'], 'seats' => '8', 'drawn' => $drawn])->assertRedirect();
+        $this->patch('/admin/events/'.self::EVENT, ['etag' => self::EVENT_TAG, ...$drawn, 'courseId' => 'none', 'type' => 'class', 'prices' => ['member' => '5'], 'seats' => '8', 'drawn' => $drawn])->assertRedirect();
 
         $body = $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body'];
         $this->assertIsArray($body);

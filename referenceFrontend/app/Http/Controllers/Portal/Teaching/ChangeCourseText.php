@@ -13,6 +13,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,7 +29,9 @@ use Illuminate\Http\Request;
  * with what was typed kept and the picture asked for again beside its field; a picture refused once the
  * description was saved draws the page again from the course as it now stands, with the server's words
  * beside the field. Saved, it lands where the page was opened from: the class's card, named by the form's
- * `eventId`, or Teaching.
+ * `eventId`, or Teaching. The description goes with the course's version tag the form was drawn with ({@see
+ * RecordTags}), and the picture with the tag the description's save answered, or the form's where the
+ * description was not sent.
  */
 final readonly class ChangeCourseText
 {
@@ -71,19 +74,24 @@ final readonly class ChangeCourseText
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'changeCourseText', self::FORM, $page);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeCourseText', self::FORM, $page);
+        }
         $description = self::oneEnding(FormInput::text($request, 'description'));
         $drawn = FormInput::group($request, self::DRAWN)['description'] ?? null;
         $changed = ! is_string($drawn) || self::oneEnding($drawn) !== $description;
         if ($changed) {
-            $saved = $this->api->changeCourseText($courseId, new ChangeCourseTextRequest($description));
+            $saved = $this->api->changeCourseText($courseId, new ChangeCourseTextRequest($description), $etag);
             if ($saved instanceof Refusal) {
                 $back = $this->outcome->refused($request, $saved, 'changeCourseText', self::FORM, $page);
                 $picture->chooseAgain($this->feedback, self::FORM);
 
                 return $back;
             }
+            $etag = $saved->etag;
         }
-        $sent = $picture->send($this->api, $this->refusals, $courseId);
+        $sent = $picture->sendPicture($courseId, $etag, $this->api, $this->refusals);
         if ($sent instanceof ShownRefusal) {
             $this->feedback->refused($sent, self::FORM);
             if ($changed) {

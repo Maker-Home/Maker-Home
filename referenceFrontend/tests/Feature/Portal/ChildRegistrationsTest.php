@@ -154,10 +154,14 @@ final class ChildRegistrationsTest extends PortalTestCase
         $acknowledged = self::registration('missed', 'A missed class', self::noShow(['acknowledgedAt' => A::MOMENT]));
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 200, $acknowledged);
 
-        $this->call('PUT', $action, [], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
+        $rowTag = self::registration('missed', 'A missed class', self::noShow())['etag'];
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($rowTag).'">', $part, 'Acknowledge carries the tag of the registration\'s row of the list.');
+        $this->call('PUT', $action, ['etag' => $rowTag], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
 
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment'));
+        $this->assertSame($rowTag, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('missed')), 'No registration is read for its tag.');
         $this->drawAfresh();
         $this->signInAsGuardian();
         $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$acknowledged]));

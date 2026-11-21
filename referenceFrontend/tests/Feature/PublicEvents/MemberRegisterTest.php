@@ -485,9 +485,9 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
-        $this->scriptEvent(['yours' => [...self::yours(false, registered: 'confirmed'),
-            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r0877ef60acc003bde9ba468885d471ef"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"rdd6ab0988ab034cb41f3ac3b9732d062"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            'heldUp' => [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]]]]);
+        $this->scriptEvent(['yours' => [...self::yours(false, registered: 'confirmed'), 'registration' => C::yoursRegistration(A::id('registration'),
+            restsOn: [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r0877ef60acc003bde9ba468885d471ef"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"rdd6ab0988ab034cb41f3ac3b9732d062"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            heldUp: [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]])]]);
 
         $side = $this->side();
 
@@ -773,12 +773,30 @@ final class MemberRegisterTest extends PortalTestCase
             'registration' => self::registration('canceled'), 'givenBack' => C::money(16000), 'refundOrderId' => A::id('refund'),
         ]);
 
-        $this->post($this->path().'/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('67', 16)])
+        $this->post($this->path().'/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('67', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
         $this->assertStringContainsString(Cancellations::DONE.' $160.00 is being refunded to the payment method you used.', $this->side());
+    }
+
+    public function test_cancel_on_the_panel_carries_the_tag_of_the_registration_as_yours_gives_it_and_reads_none(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed'),
+            'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
+        $tag = C::yoursRegistration(A::id('registration'))['etag'];
+
+        $side = $this->side();
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, [
+            'registration' => self::registration('canceled'), 'givenBack' => C::money(16000), 'refundOrderId' => A::id('refund'),
+        ]);
+        $this->post($this->path().'/registrations/'.$this->registrationId.'/cancellation', ['etag' => $tag, 'idempotencyKey' => str_repeat('68', 16)])->assertStatus(303);
+
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tag).'">', $side, 'Cancel carries the tag `yours` gives with the registration.');
+        $this->assertSame($tag, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId), 'No registration is read for its tag.');
     }
 
     public function test_a_visitor_cannot_send_either_form(): void
@@ -839,12 +857,11 @@ final class MemberRegisterTest extends PortalTestCase
     private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $toSign = null, ?bool $mayCancel = null, ?string $fullRefundUntil = null): array
     {
         return [
-            'registrationId' => $registered === null ? null : A::id('registration'),
-            'registrationState' => $registered,
+            'registration' => $registered === null ? null : C::yoursRegistration(A::id('registration'), state: $registered, mayCancel: $mayCancel ?? true, fullRefundUntil: $fullRefundUntil),
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
             'toSign' => $toSign === null ? [] : [['documentId' => $toSign[0], 'versionNumber' => $toSign[1], 'title' => 'Liability waiver']],
-            'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
         ];
     }
 

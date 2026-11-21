@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * registrations where the request's Referer from this frontend names it, and otherwise the event's page,
  * which then offers to join again. So a press made in place (public/assets/parts.js) is answered with the
  * page it was made on. What was done is said ("You left the waiting list."), and a refusal is drawn on the
- * panel, or at the top of the part "Waiting lists", in the server's words.
+ * panel, or at the top of the part "Waiting lists", in the server's words. It goes with the place's version
+ * tag as the page drew it ({@see RecordTags}).
  */
 final readonly class LeaveEventWaitlist
 {
@@ -45,7 +47,11 @@ final readonly class LeaveEventWaitlist
     public function __invoke(Request $request, string $eventId, string $eventWaitlistEntryId): RedirectResponse
     {
         $backTo = $this->backTo($request, $eventId);
-        $left = $this->api->leaveEventWaitlist($eventWaitlistEntryId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'leaveEventWaitlist', MemberSide::WAITLIST_FORM, $backTo);
+        }
+        $left = $this->api->leaveEventWaitlist($eventWaitlistEntryId, $etag);
 
         return $left instanceof Refusal
             ? $this->outcome->refused($request, $left, 'leaveEventWaitlist', MemberSide::WAITLIST_FORM, $backTo)

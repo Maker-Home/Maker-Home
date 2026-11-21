@@ -64,7 +64,7 @@ final readonly class WaitlistsReader
     /**
      * The places the person stands in.
      *
-     * @return list<array{entryId: string, eventId: string, title: string, href: string, when: string, words: string, offered: bool, payChoice: PaymentChoice}>|ShownRefusal
+     * @return list<array{entryId: string, entryTag: string, eventId: string, title: string, href: string, when: string, words: string, offered: bool, payChoice: PaymentChoice}>|ShownRefusal
      */
     public function standing(): array|ShownRefusal
     {
@@ -85,6 +85,7 @@ final readonly class WaitlistsReader
             $offered = WaitlistWords::offered($entry);
             $rows[] = [
                 'entryId' => $entry->id,
+                'entryTag' => $entry->etag,
                 'eventId' => $entry->eventId,
                 'title' => $entry->eventTitle,
                 'href' => $this->urls->route('events.event', ['eventId' => $entry->eventId]),

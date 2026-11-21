@@ -9,13 +9,15 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * `POST /admin/noShows/{registrationBlockId}/approval`: Approve, from the confirm box of a block that
  * waits (`approveRegistrationBlock`, docs/design.md EVT-21), with the key the page drew. The block's page
- * then says "Block approved" once; a refusal is shown at its top in the server's words.
+ * then says "Block approved" once; a refusal is shown at its top in the server's words. It goes with the
+ * block's version tag as the page drew it ({@see RecordTags}).
  */
 final readonly class ApproveBlock
 {
@@ -39,7 +41,11 @@ final readonly class ApproveBlock
     public function __invoke(Request $request, string $registrationBlockId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, $registrationBlockId);
-        $approved = $this->api->approveRegistrationBlock($registrationBlockId, FormInput::text($request, IdempotencyKeys::FIELD));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'approveRegistrationBlock', NoShowForms::APPROVE, $backTo);
+        }
+        $approved = $this->api->approveRegistrationBlock($registrationBlockId, $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($approved instanceof Refusal) {
             return $this->outcome->refused($request, $approved, 'approveRegistrationBlock', NoShowForms::APPROVE, $backTo);
         }

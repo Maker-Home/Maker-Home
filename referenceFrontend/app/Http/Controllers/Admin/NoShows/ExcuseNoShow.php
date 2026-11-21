@@ -9,6 +9,7 @@ use App\ApiClient\ExcuseNoShowRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +17,8 @@ use Illuminate\Http\Request;
  * `PUT /admin/noShows/registrations/{eventRegistrationId}/excuse`: Excuse, from the box of a no-show's
  * row on a block's page or a person's page, or from an appeal's page (`excuseNoShow`, docs/design.md
  * EVT-21, EVT-22), with its reason. The page it was sent from then says "No-show excused" once, or on an
- * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words.
+ * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words. It
+ * goes with the registration's version tag as the page drew it ({@see RecordTags}).
  */
 final readonly class ExcuseNoShow
 {
@@ -40,10 +42,14 @@ final readonly class ExcuseNoShow
     public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, null);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
+        }
         $reason = FormInput::text($request, 'reason');
         $excused = $reason === ''
             ? NoShowForms::noReason()
-            : $this->api->excuseNoShow($eventRegistrationId, new ExcuseNoShowRequest($reason));
+            : $this->api->excuseNoShow($eventRegistrationId, new ExcuseNoShowRequest($reason), $etag);
         if ($excused instanceof Refusal) {
             return $this->outcome->refused($request, $excused, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
         }

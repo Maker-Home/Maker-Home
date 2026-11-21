@@ -507,9 +507,9 @@ final class EventPayWithTest extends CheckoutTestCase
     private static function yours(bool $may, ?string $code = null, string $words = ''): array
     {
         return [
-            'registrationId' => null, 'registrationState' => null, 'mayRegister' => $may,
+            'registration' => null, 'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words], 'toSign' => [],
-            'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
         ];
     }
 

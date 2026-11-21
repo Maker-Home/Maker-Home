@@ -35,6 +35,7 @@
                         @elseif ($course->markActive !== null)
                             <form method="post" action="{{ $course->markActive }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}">
                                 @csrf
+                                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ChangeActive::FORM, null)" />
                                 @method('PATCH')
                                 <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="1">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="needMarkActive">Mark active</button>

@@ -27,7 +27,7 @@
                                 <p class="mb-2 text-secondary">{{ $row['when'] }}</p>
                             @endif
                             <p class="mb-2" data-testid="waitlistPlace">{{ $row['words'] }}</p>
-                            @include('public.events.waitlistButtons', ['eventId' => $row['eventId'], 'entryId' => $row['entryId'], 'offered' => $row['offered'], 'key' => $waitlistKeys[$row['entryId']] ?? '', 'join' => false, 'small' => true, 'registrations' => true, 'payChoice' => $row['payChoice']])
+                            @include('public.events.waitlistButtons', ['eventId' => $row['eventId'], 'entryId' => $row['entryId'], 'entryTag' => $row['entryTag'], 'offered' => $row['offered'], 'key' => $waitlistKeys[$row['entryId']] ?? '', 'join' => false, 'small' => true, 'registrations' => true, 'payChoice' => $row['payChoice']])
                         </li>
                     @endforeach
                 </ul>

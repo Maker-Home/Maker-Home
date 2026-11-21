@@ -70,7 +70,7 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'signing' => false], ['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'signing' => true]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'waiverAsked' => true, 'started' => false,
-            'yours' => ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('waiver'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
+            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('waiver'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['documents' => [$documents[0]]] + self::registration('old', 'An old class', 'confirmed'),
@@ -97,7 +97,7 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'signing' => true]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'started' => true,
-            'yours' => ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
+            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
@@ -172,8 +172,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+5 hours');
-        $yours = ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false,
-            'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []];
+        $yours = ['registration' => C::yoursRegistration(A::id('coming'), fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
@@ -245,7 +244,7 @@ final class RegistrationsTest extends PortalTestCase
         $id = A::id('coming');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
-        $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations')
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations')
             ->assertSessionHas('admin.done', Cancellations::DONE);
 
         $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['headers']['Idempotency-Key']);
@@ -257,7 +256,7 @@ final class RegistrationsTest extends PortalTestCase
         $id = A::id('coming');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
-        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
+        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'canceled')]));
@@ -280,7 +279,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertNotSame($coming, $third, 'Two boxes, two keys.');
 
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('coming').'/cancellation', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
-        $this->post('/portal/registrations/'.A::id('coming').'/cancellation', ['idempotencyKey' => $coming])->assertStatus(303);
+        $this->post('/portal/registrations/'.A::id('coming').'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => $coming])->assertStatus(303);
         $this->scriptComing(third: true);
         $again = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -293,11 +292,35 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $id = A::id('coming');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, A::refusal('paymentUnderWay', 'Your payment is still going through. Cancel once it has.'));
-        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
+        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="cancelRefused">.*?Your payment is still going through\. Cancel once it has\.#s', InPlace::part($html, 'comingList'));
+    }
+
+    public function test_cancel_sends_the_tag_of_the_registration_as_the_list_of_events_gives_it_with_no_read_and_a_change_made_since_is_drawn_in_place_with_the_registration_as_it_stands(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('coming');
+        $changed = 'Someone changed this since you opened it. Open it again and make your change there.';
+        $drawn = C::yoursRegistration(A::id('coming'));
+        $this->scriptComing();
+        $this->scriptComing(third: true);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $before = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 412, A::refusal('changedSinceRead', $changed));
+        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
+
+        $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$id), 'No registration is read for its tag.');
+        $coming = InPlace::part($html, 'comingList');
+        $this->assertStringContainsString($changed, $coming, 'The refusal is drawn in place in the server\'s words.');
+        $this->assertStringContainsString($hidden, $coming, 'The box keeps the tag it was sent with until the page is opened again.');
+        $this->assertStringContainsString('A third class', $coming, 'The list is drawn as it now stands.');
     }
 
     public function test_a_registration_says_what_it_rests_on_and_what_depends_on_it_and_its_cancel_warns_and_cancels_both(): void
@@ -346,7 +369,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10)]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
-        $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
             ->assertSessionHas('admin.done', Cancellations::DONE.' Your registration for Router Table on '.self::shownDay(10).' is canceled too.');
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0];
@@ -362,7 +385,7 @@ final class RegistrationsTest extends PortalTestCase
         // A refusal names a later registration as a summary, without the tag the registration's read gives it.
         $refusal['error']['heldUp'] = [array_diff_key(self::later('router', 'Router Table', 10), ['etag' => true])];
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, $refusal);
-        $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
         $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
         $this->scriptComing();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
@@ -407,7 +430,8 @@ final class RegistrationsTest extends PortalTestCase
     }
 
     /**
-     * Script what listEvents answers with `mine`: a class registered for and a class still being paid.
+     * Script what listEvents answers with `mine`: a class registered for and a class still being paid, each
+     * with its registration as `yours` carries it, whose version tag a cancel box carries.
      *
      * @param  bool  $third  Whether a third class follows them.
      * @param  bool  $mayCancel  Whether the server says the class registered for may be canceled now.
@@ -417,7 +441,7 @@ final class RegistrationsTest extends PortalTestCase
     private function scriptComing(bool $third = false, bool $mayCancel = true, array $restsOn = [], array $heldUp = []): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => $rests, 'heldUp' => $held], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), state: $state, mayCancel: $may, restsOn: $rests, heldUp: $held), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $heldUp)),

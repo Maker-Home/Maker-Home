@@ -247,12 +247,33 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('POST', self::API_BLOCK.'/approval', 200, self::block('active'));
 
-        $this->from(self::PAGE)->post(self::PAGE.'/approval', ['idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK])
+        $this->from(self::PAGE)->post(self::PAGE.'/approval', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK])
             ->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', self::API_BLOCK.'/approval')[0]['headers']['Idempotency-Key'] ?? null);
         $this->scriptBlock(self::block('active'));
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Block approved');
+    }
+
+    public function test_approve_sends_the_tag_of_the_block_as_its_page_read_it_and_a_change_made_since_is_drawn_with_the_block_as_it_stands(): void
+    {
+        $this->holding(...self::EVERY);
+        $drawn = self::block();
+        $this->scriptBlock($drawn);
+        $this->scriptBlock(self::block('pending', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'days' => 60]));
+        $this->api->answer('POST', self::API_BLOCK.'/approval', 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+
+        $before = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->from(self::PAGE)->post(self::PAGE.'/approval', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK])
+            ->assertRedirect('http://localhost'.self::PAGE);
+        $after = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', self::API_BLOCK.'/approval')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $after);
+        $this->assertStringContainsString($hidden, $after, 'The box keeps the tag it was sent with until the block is opened again.');
+        $this->assertStringContainsString('Approve 60-day block', $after, 'The page is drawn from the block as it stands.');
     }
 
     public function test_decline_sends_the_reason_with_its_key_and_a_refusal_is_kept_on_the_page(): void
@@ -261,7 +282,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
         $this->api->answer('POST', self::API_BLOCK.'/decline', 409, self::refused('registrationBlockDecided', 'This block was already decided.'));
 
-        $this->post(self::PAGE.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class was moved.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class was moved.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
 
         $call = $this->api->callsTo('POST', self::API_BLOCK.'/decline')[0];
         $this->assertSame(['reason' => 'The class was moved.'], $call['body']);
@@ -269,7 +290,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->scriptBlock(self::block('declined'));
         $this->get(self::PAGE)->assertOk()->assertSeeText('Block declined');
 
-        $this->post(self::PAGE.'/decline', ['idempotencyKey' => str_repeat('e', 32), 'reason' => 'Again.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Again.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
         $this->scriptBlock(self::block('declined'));
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block was already decided.');
     }
@@ -282,13 +303,13 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', self::API_BLOCK.'/end', 409, self::refused('registrationBlockDecided', 'This block has already ended.'));
         $this->scriptPerson([self::block('ended')]);
 
-        $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
+        $this->put(self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put(self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Talked it over.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
 
         $this->assertSame(['reason' => 'Talked it over.'], $this->api->callsTo('PUT', self::API_BLOCK.'/end')[0]['body']);
         $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSeeText('Block ended');
 
-        $this->put(self::PAGE.'/end', ['reason' => 'Again.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
+        $this->put(self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Again.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
         $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block has already ended.');
     }
 
@@ -296,7 +317,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     {
         $this->holding(...self::EVERY);
 
-        $this->put(self::PAGE.'/end', ['reason' => '', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put(self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => '', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame([], $this->api->callsTo('PUT', self::API_BLOCK.'/end'));
         $this->scriptBlock(self::block('active'));
@@ -309,12 +330,28 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
         $this->api->answer('PUT', $path, 200, self::registration());
 
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
 
         $this->assertSame(['reason' => 'Their car broke down.'], $this->api->callsTo('PUT', $path)[0]['body']);
         $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]), null, [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null])]);
         $this->get(self::PAGE)->assertOk()->assertSeeText('No-show excused')->assertSee('data-testid="clearExcuse"', false)->assertDontSee('data-testid="excuseNoShow"', false);
+    }
+
+    public function test_excuse_and_clear_excuse_carry_the_tag_of_the_no_shows_row_and_read_no_registration(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block('active'), null, [self::noShow(), self::excusedNoShow()]);
+        $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
+        $this->api->answer('PUT', $path, 200, self::registration());
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => self::noShow()['etag'], 'reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+
+        $this->assertMatchesRegularExpression('#id="excuse-[^"]*-'.self::NO_SHOW.'".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::noShow()['etag']), '#').'">#s', $html, 'Excuse carries the row\'s own tag, not the registration\'s.');
+        $this->assertMatchesRegularExpression('#id="clearExcuse-[^"]*-'.self::OLDER_NO_SHOW.'".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::excusedNoShow()['etag']), '#').'">#s', $html, 'Clear excuse carries the row\'s own tag.');
+        $this->assertSame(self::noShow()['etag'], $this->api->callsTo('PUT', $path)[0]['headers']['If-Match'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW), 'No registration is read for its tag.');
     }
 
     public function test_clear_excuse_asks_first_and_comes_back_to_the_block_or_the_person(): void
@@ -325,8 +362,8 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->scriptBlock(self::block());
 
         $this->get(self::PAGE)->assertOk()->assertSee('Clear the excuse?');
-        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
+        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
 
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
         $this->api->forgetAnswers();
@@ -516,11 +553,11 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $from = 'http://localhost'.self::PAGE;
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blockHead');
-        $this->call('POST', self::PAGE.'/approval', ['idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
+        $this->call('POST', self::PAGE.'/approval', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowBlock::WHOLE);
-        $this->call('POST', self::PAGE.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
+        $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
             ->assertRedirect($from);
         $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent(), 'blockHead');
 
@@ -541,7 +578,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->scriptBlock(self::block('ended'), [self::block('ended'), self::older()]);
         $from = 'http://localhost'.self::PAGE;
 
-        $this->call('PUT', self::PAGE.'/end', ['reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
+        $this->call('PUT', self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowBlock::WHOLE);
@@ -564,13 +601,13 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', self::API_BLOCK.'/end', 409, self::refused('registrationBlockDecided', 'This block has already ended.'));
         $this->scriptPerson([self::block('active')], [self::noShow(block: null)]);
 
-        $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
+        $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person);
         $excused = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
-        $this->call('DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
+        $this->call('DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person);
         $cleared = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
-        $this->call('PUT', self::PAGE.'/end', ['reason' => 'Again.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))->assertRedirect($person);
+        $this->call('PUT', self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Again.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))->assertRedirect($person);
         $refused = InPlace::part((string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent(), NoShowHistory::PART);
 
         $this->assertStringContainsString('data-testid="clearExcuse"', InPlace::part($excused, NoShowHistory::PART));

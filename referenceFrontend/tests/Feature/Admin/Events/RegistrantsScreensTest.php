@@ -52,6 +52,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'/registrations/people" data-mh-modal data-mh-target="'.ShowEvent::REGISTRATIONS.'" data-testid="addRegistrant">Add a person</a>', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="cancelRegistrant"'), 'A canceled registration offers no cancel.');
         $this->assertStringContainsString('action="http://localhost/admin/events/'.self::EVENT.'/registrations/'.A::id('first').'/cancellation"', $html);
+        $this->assertMatchesRegularExpression('#id="cancelRegistrant'.A::id('first').'".*?<input type="hidden" name="etag" value="'.preg_quote(e('"r202a155f97e2597f80e930ad7854a596"'), '#').'">#s', $html, 'Cancel carries the tag of the registration\'s row of the list.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('first')), 'No registration is read for its tag.');
     }
 
     public function test_a_row_says_what_its_registration_rests_on_and_what_depends_on_it_and_a_row_without_says_nothing(): void
@@ -207,7 +209,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
 
-        $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
             ->assertSessionHas('admin.done', 'The registration is canceled. $20.00 is refunded to the card it was paid with.');
 

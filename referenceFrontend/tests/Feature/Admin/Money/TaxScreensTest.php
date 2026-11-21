@@ -154,7 +154,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $this->api->fallback('GET', '/api/v1/items/'.A::id('item'), 200, B::item());
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 204, null);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, B::item('goods'));
 
         $form = $this->get('/admin/taxes/items/'.A::id('item').'/edit');
         self::assertAdminPage($form);

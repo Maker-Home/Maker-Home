@@ -126,6 +126,8 @@ final readonly class RosterReader
             $registrant->waiverStillToSign,
             $registrant->waiverSigners,
             $registrant->toSign,
+            $checkIn?->etag,
+            $registrant->etag,
         );
     }
 }

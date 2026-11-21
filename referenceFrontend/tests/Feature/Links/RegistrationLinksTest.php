@@ -137,7 +137,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
 
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => C::money(3500), 'refundOrderId' => null]);
-        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
@@ -170,7 +170,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'canceled' => [['registrationId' => $this->registrationId, 'eventTitle' => 'Sample class', 'givenBack' => $back, 'refundOrderId' => null, 'heldAsCredit' => $held]],
         ]);
 
-        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect('/registrations/'.$this->registrationId)
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('f', 32)])->assertRedirect('/registrations/'.$this->registrationId)
             ->assertSessionHas('admin.done', $words);
     }
 
@@ -225,7 +225,7 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         $this->holdToken('manageRegistration');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Try again in a minute.'));
-        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
         $this->scriptEvent();
 
@@ -250,7 +250,7 @@ final class RegistrationLinksTest extends PortalTestCase
 
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
-        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
             ->assertSessionHas('admin.done', 'Your registration is canceled. Your registration for Router Table on '.$laterStarts->format('l, F j').' is canceled too.');
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
@@ -281,7 +281,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_with_no_token_the_registrations_page_says_to_open_the_link_again_and_calls_nothing(): void
     {
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Open that link again');
-        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation'));

@@ -42,7 +42,7 @@ final class AttendanceWords
 
     /**
      * What a no-show of the person's own says: "No-show", or "Excused" where an admin excused it. The
-     * panel of the missed class says the same of the event's `yours.noShow`.
+     * panel of the missed class says the same of the event's `yours.registration.noShow`.
      *
      * @param  RegistrationNoShow  $noShow  The no-show.
      */

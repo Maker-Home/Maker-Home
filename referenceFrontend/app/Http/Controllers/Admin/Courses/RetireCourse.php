@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,8 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/courses/{courseId}`: retire a course (docs/design.md EVT-1, retireCourse), from behind
  * the box on its page that asks first. It leaves the list and is offered to no new class; the classes
- * made from it keep its name and what they took from it. A course retired already is answered as it is.
+ * made from it keep its name and what they took from it. A course retired already is answered as it is. It
+ * goes with the course's version tag the box was drawn with ({@see RecordTags}).
  */
 final readonly class RetireCourse
 {
@@ -41,7 +43,11 @@ final readonly class RetireCourse
     public function __invoke(Request $request, string $courseId): RedirectResponse
     {
         $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
-        $retired = $this->api->retireCourse($courseId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'retireCourse', self::FORM, $page);
+        }
+        $retired = $this->api->retireCourse($courseId, $etag);
         if ($retired instanceof Refusal) {
             return $this->outcome->refused($request, $retired, 'retireCourse', self::FORM, $page);
         }

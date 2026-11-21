@@ -14,7 +14,7 @@
 <x-layouts.admin :title="ShowDeclineChangeRequest::TITLE" width="reading">
     <x-modal-page :title="ShowDeclineChangeRequest::TITLE" id="declineChangeRequest" testid="declineForm" save="Decline"
                   :back="route('admin.events.changeRequests.show', $at)" :action="route('admin.events.changeRequests.decline.send', $at)"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $asked->etag)">
         <x-slot:line>{{ $asked->event->title }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true])

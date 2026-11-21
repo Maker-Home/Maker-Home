@@ -2,7 +2,7 @@
     Add an instructor to an event with no course (App\Http\Controllers\Admin\Events\FindEventInstructor):
     the search, then each person found by name, with the email address under it where the API answers
     it, so two people of one name are told apart, and Add, a form that names them as an instructor and
-    goes back to the event's page. The event's page opens it in a modal that stays open while a search, or
+    goes back to the event's page, carrying the event's version tag ($etag) as the page read it. The event's page opens it in a modal that stays open while a search, or
     a page of the people found, is drawn in it (data-mh-modal-stays); Add closes it and redraws the
     instructors on the page under it. With script off each search is a page of its own, Cancel leads back
     to the event, and every part works.
@@ -43,6 +43,7 @@
                                 <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId]) }}" class="m-0" data-mh-page>
                                     @csrf
                                     <input type="hidden" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}">
+                                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
                                     <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>
                                 </form>
                             </li>

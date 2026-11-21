@@ -49,7 +49,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
-     * @return array{id: string, name: string}
+     * @return array{id: string, etag: string, name: string}
      */
     private static function heading(string $word, string $name): array
     {
@@ -244,9 +244,9 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_rename_sends_the_new_name_and_the_list_says_so(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 200, self::category('first', 'Sample category nine'));
+        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 200, self::heading('first', 'Sample category nine'));
 
-        $this->patch('/admin/eventCategories/'.A::id('first'), ['name' => 'Sample category nine'])
+        $this->patch('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category nine'])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was renamed.');
 
         $this->assertSame(['name' => 'Sample category nine'], $this->api->callsTo('PATCH', self::CATEGORIES.'/'.A::id('first'))[0]['body']);
@@ -258,7 +258,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the category a name.']));
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
 
-        $this->from('/admin/eventCategories')->patch('/admin/eventCategories/'.A::id('first'), ['name' => 'Sample category typed'], self::FROM_MODAL)
+        $this->from('/admin/eventCategories')->patch('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category typed'], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories/'.A::id('first').'/rename');
         $again = $this->get('/admin/eventCategories/'.A::id('first').'/rename', self::FROM_MODAL);
 
@@ -267,13 +267,34 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $again->assertSee('value="Sample category typed"', false)->assertDontSee('value="Sample category one"', false);
     }
 
+    public function test_rename_sends_the_tag_of_the_categorys_row_and_a_change_made_since_is_drawn_on_its_form_with_the_category_as_it_stands(): void
+    {
+        $this->signInKeepingCategories();
+        $drawn = self::heading('first', 'Sample category one');
+        $this->api->answer('GET', self::CATEGORIES, 200, A::list([$drawn]));
+        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->answer('GET', self::CATEGORIES, 200, A::list([[...self::heading('first', 'Renamed since'), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));
+        $form = '/admin/eventCategories/'.A::id('first').'/rename';
+
+        $before = (string) $this->get($form, self::FROM_MODAL)->assertOk()->getContent();
+        $this->from($form)->patch('/admin/eventCategories/'.A::id('first'), ['etag' => $drawn['etag'], 'name' => 'Sample category typed'], self::FROM_MODAL)->assertRedirect('http://localhost'.$form);
+        $after = (string) $this->get($form, self::FROM_MODAL)->assertOk()->getContent();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('PATCH', self::CATEGORIES.'/'.A::id('first'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $after);
+        $this->assertStringContainsString($hidden, $after, 'The form keeps the tag it was sent with until the category is opened again.');
+        $this->assertStringContainsString('Now called Renamed since.', $after, 'The form is drawn from the category as it stands.');
+    }
+
     public function test_retiring_sends_the_retire_and_the_list_says_events_keep_the_name(): void
     {
         $this->signInKeepingCategories();
         $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
 
-        $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'))
+        $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])
             ->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was deleted. Events in it keep it.');
         $this->assertCount(1, $this->api->callsTo('DELETE', self::CATEGORIES.'/'.A::id('first')));
         $this->get('/admin/eventCategories')->assertSee('The category was deleted. Events in it keep it.');
@@ -285,7 +306,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 404, A::refusal('notFound', 'That category was not found.'));
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category two')]));
 
-        $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'))->assertRedirect('http://localhost/admin/eventCategories');
+        $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect('http://localhost/admin/eventCategories');
         $page = $this->get('/admin/eventCategories');
 
         $page->assertSee('data-testid="refusal"', false)->assertSee('That category was not found.')->assertDontSee('A developer\'s message the page never shows.');
@@ -297,15 +318,15 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->signInKeepingCategories();
         $list = 'http://localhost/admin/eventCategories';
         $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('second'), 200, self::category('second', 'Sample category renamed'));
+        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('second'), 200, self::heading('second', 'Sample category renamed'));
         $this->api->fallback('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category renamed')]));
 
-        $this->call('DELETE', $list.'/'.A::id('first'), [], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('DELETE', $list.'/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('categoriesList'))->assertOk()->getContent();
         $this->assertStringNotContainsString('Sample category one', InPlace::part($html, 'categoriesList'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The category was deleted. Events in it keep it.</div>', $html);
 
-        $this->call('PATCH', $list.'/'.A::id('second'), ['name' => 'Sample category renamed'], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('PATCH', $list.'/'.A::id('second'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category renamed'], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $this->assertStringContainsString('Sample category renamed', InPlace::part((string) $this->get($list, InPlace::read('categoriesList'))->getContent(), 'categoriesList'));
     }
 }

@@ -478,7 +478,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
         $this->api->answer('POST', '/api/v1/taxClasses/goods/taxes', 201, ['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01']);
         $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, B::taxTable());
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 204, null);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, B::item('goods'));
 
         $html = $this->savedInModal($page.'/classes', ['etag' => '"rTestTag"', 'name' => 'Goods'], $page, ShowTaxTable::TABLE);
         $this->assertStringContainsString('data-testid="taxedNow"', InPlace::part($html, 'taxTable'));

@@ -101,7 +101,7 @@ final class CalendarLines
             self::otherPrice($event, $member),
             $mayRegister ? self::REGISTER : self::ACTION,
             $mayRegister,
-            $event->yours?->registrationId !== null,
+            $event->yours?->registration !== null,
             asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->type === EventAskType::Age))),
             marks: self::marks($event, $usedCategory),
             days: $days,

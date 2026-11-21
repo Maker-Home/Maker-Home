@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Illuminate\Http\Request;
  * `POST /admin/noShows/appeals/{noShowAppealId}/decline`: Decline, from the box on an appeal's page
  * (`declineNoShowAppeal`, docs/design.md EVT-22), with its reason and the form's idempotency key, so a
  * second press declines once. The page then says "The appeal was declined." once; a reason left empty is
- * refused there and never sent, and a refusal of the server is shown under the page's head in its words.
+ * refused there and never sent, and a refusal of the server is shown under the page's head in its words. It
+ * goes with the appeal's version tag as its page read it ({@see RecordTags}).
  */
 final readonly class DeclineAppeal
 {
@@ -45,10 +47,14 @@ final readonly class DeclineAppeal
     public function __invoke(Request $request, string $noShowAppealId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $noShowAppealId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'declineNoShowAppeal', NoShowForms::DECLINE_APPEAL, $backTo);
+        }
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
             ? NoShowForms::noReason()
-            : $this->api->declineNoShowAppeal($noShowAppealId, new DeclineNoShowAppealRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
+            : $this->api->declineNoShowAppeal($noShowAppealId, new DeclineNoShowAppealRequest($reason), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($declined instanceof Refusal) {
             return $this->outcome->refused($request, $declined, 'declineNoShowAppeal', NoShowForms::DECLINE_APPEAL, $backTo);
         }

@@ -15,6 +15,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\OnItsWayWords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,7 +52,7 @@ final readonly class Cancellations
     /**
      * Cancel, and go back to a page.
      *
-     * @param  Request  $request  The form, with its idempotency key.
+     * @param  Request  $request  The form, with its idempotency key and the registration's version tag it was drawn with ({@see RecordTags}).
      * @param  string  $eventRegistrationId  The registration.
      * @param  string  $form  The form's name on that page, as its refusal names it.
      * @param  string  $backTo  The page's address.
@@ -60,13 +61,17 @@ final readonly class Cancellations
     public function cancel(Request $request, string $eventRegistrationId, string $form, string $backTo, ?ApiClient $api = null): RedirectResponse
     {
         $api ??= $this->api;
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelEventRegistration', $form, $backTo);
+        }
         $withLater = FormInput::ticked($request, LaterCancels::FIELD);
         $named = [];
         if ($withLater) {
             $read = $api->readEventRegistration($eventRegistrationId);
             $named = $read instanceof Registration ? OnItsWayWords::named($read->heldUp) : [];
         }
-        $canceled = $api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest(cancelLater: $withLater ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $canceled = $api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest(cancelLater: $withLater ? true : Omitted::Field), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($canceled instanceof Refusal) {
             $later = $canceled->error->heldUp ?? [];
             if ($canceled->error->code === RefusalCode::RegistrationsRestOnThis->value && $later !== []) {

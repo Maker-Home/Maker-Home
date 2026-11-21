@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Events\RosterCompletion;
 use App\Services\Portal\PortalAnswers;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -37,13 +38,14 @@ final readonly class ShowMarkCompleted
     /**
      * The page.
      *
+     * @param  Request  $request  The page's request, with what the last sending of its form left.
      * @param  string  $eventId  The class.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class.
      */
-    public function __invoke(string $eventId, string $meetingId, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
         $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
@@ -52,6 +54,7 @@ final readonly class ShowMarkCompleted
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
 
         return $this->completion->page(
+            $request,
             $event,
             $eventRegistrationId,
             $this->urls->route('portal.teaching.completion', $at),

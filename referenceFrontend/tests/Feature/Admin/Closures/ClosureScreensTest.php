@@ -490,7 +490,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $path = self::CLOSURES.'/'.A::id('closure').'/reopening';
         $this->api->answer('POST', $path, 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncement' => 'Open again.']));
 
-        $this->post('/admin/closures/'.A::id('closure').'/reopening', ['announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY])
+        $this->post('/admin/closures/'.A::id('closure').'/reopening', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/closures/'.A::id('closure'))->assertSessionHas(AdminFeedback::DONE, 'Closure lifted');
 
         $sent = $this->api->callsTo('POST', $path);
@@ -507,7 +507,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'liftedBy' => A::personSummary('chair', 'Sample Chair'), 'reopeningAnnouncement' => 'Open again.']));
         $this->api->answer('GET', self::EVENTS, 200, A::list([]));
 
-        $this->call('POST', $page.'/reopening', ['announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::pressed('closureBody', $page))
+        $this->call('POST', $page.'/reopening', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::pressed('closureBody', $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read('closureBody'))->assertOk()->getContent();
 
@@ -515,6 +515,29 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('Sample Chair', $body);
         $this->assertStringNotContainsString('data-testid="liftForm"', $body, 'A lifted closure offers nothing more.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">Closure lifted</div>', $html);
+    }
+
+    public function test_lifting_sends_the_tag_the_page_was_drawn_with_and_a_change_made_since_is_drawn_in_place_with_the_closure_as_it_stands(): void
+    {
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $page = 'http://localhost/admin/closures/'.A::id('closure');
+        $drawn = self::closure();
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, $drawn);
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('declared', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'reason' => 'The storm turned.']));
+        $this->api->fallback('GET', self::EVENTS, 200, A::list([]));
+        $this->api->answer('POST', self::CLOSURES.'/'.A::id('closure').'/reopening', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+
+        $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'closureBody');
+        $this->call('POST', $page.'/reopening', ['etag' => $drawn['etag'], 'announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::pressed('closureBody', $page))
+            ->assertRedirect($page);
+        $body = InPlace::part((string) $this->get($page, InPlace::read('closureBody'))->assertOk()->getContent(), 'closureBody');
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
+        $this->assertStringContainsString($hidden, $before);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', self::CLOSURES.'/'.A::id('closure').'/reopening')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $body, 'The refusal is drawn above the form that was sent.');
+        $this->assertStringContainsString($hidden, $body, 'The form keeps the tag it was sent with until the closure is opened again.');
+        $this->assertStringContainsString('The storm turned.', $body, 'The page is drawn from the closure as it stands.');
     }
 
     public function test_lifting_leads_to_the_reauthentication_for_that_closure(): void
@@ -525,7 +548,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->scriptReauthentication();
         $page = 'http://localhost/admin/closures/'.A::id('closure');
 
-        $this->from($page)->post('/admin/closures/'.A::id('closure').'/reopening', ['announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY])->assertRedirect($page);
+        $this->from($page)->post('/admin/closures/'.A::id('closure').'/reopening', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY])->assertRedirect($page);
 
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($reauthentication);

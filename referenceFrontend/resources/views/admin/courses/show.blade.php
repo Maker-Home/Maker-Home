@@ -55,6 +55,7 @@
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
 @use('App\Support\Admin\ChannelWords')
+@use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -81,7 +82,8 @@
             @if ($course->retiredAt === null)
                 <x-permitted-action :when="$mayManage" label="Delete" testid="retireCourse">
                     <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete it" method="delete"
-                                      :action="route('admin.courses.retire', ['courseId' => $course->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE">
+                                      :action="route('admin.courses.retire', ['courseId' => $course->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE"
+                                      :etag="RecordTags::forForm(request(), \App\Http\Controllers\Admin\Courses\RetireCourse::FORM, $course->etag)">
                         <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already created from it keep its name and everything they took from it.</p>
                     </x-confirm-action>
                 </x-permitted-action>
@@ -199,6 +201,7 @@
                                             <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}">
                                                 @csrf
                                                 @method('patch')
+                                                <x-record-tag :etag="RecordTags::forForm(request(), CourseInstructorCard::FORM, $row->etag)" />
                                                 <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
                                                 <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $mark[1] }}">{{ $mark[0] }}<span class="visually-hidden"> {{ $instructor->name }}</span></button>
                                             </form>
@@ -221,7 +224,7 @@
                     @if ($course->retiredAt === null)
                         <div class="card-actions">
                             <x-permitted-action :when="$mayManage" label="Choose documents" testid="chooseCourseDocuments">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.documents', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ChangeCourseDocuments::PART }}" data-testid="chooseCourseDocuments">Choose documents</a>
+                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.documents', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ChangeCourseDocuments::REDRAWN }}" data-testid="chooseCourseDocuments">Choose documents</a>
                             </x-permitted-action>
                         </div>
                     @endif

@@ -37,6 +37,9 @@ abstract class AdminScreenTestCase extends TestCase
     /** The version tag the contract's samples give a record (Tests\Support\Admin\ContractAnswers), which a form drawn from one sends back. */
     protected const string SAMPLE_TAG = '"rbe701ba0d5e06b83a2dac5f435fad6dd"';
 
+    /** The server's words for a save over a version changed since it was opened (`changedSinceRead`). */
+    protected const string CHANGED_SINCE = 'Someone changed this since you opened it. Open it again and make your change there.';
+
     /** The sign-in address the account menu shows for the signed-in person. */
     public const string ACCOUNT_ADDRESS = 'account.holder@example.org';
 

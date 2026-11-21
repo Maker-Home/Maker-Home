@@ -72,7 +72,8 @@
             @if ($cancel === 'cancel')
                 <x-confirm-action id="manageCancel" testid="manageCancel" label="Cancel my registration" title="Cancel your registration?"
                                   :confirm="$later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($later['later'])" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
-                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $later['refused']" level="3" page>
+                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $later['refused']" level="3" page
+                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowManagedRegistration::FORM, $registration->etag)">
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     </x-slot:fields>

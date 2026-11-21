@@ -22,7 +22,7 @@
     <x-modal-page :title="ShowCorrectTimeEntry::TITLE" id="correctTime" testid="correctTimeForm" save="Save" method="put"
                   :back="route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $entry->meetingId])"
                   :action="route('admin.events.attendance.timeEntry.correct', ['eventId' => $eventId, 'meetingId' => $entry->meetingId, 'personId' => $entry->instructor->id])"
-                  :refusal="$refused">
+                  :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), CorrectTimeEntry::FORM, $entry->etag)">
         <x-facts class="mb-3" testid="correctTimeFacts">
             <x-facts.fact label="Meeting" :value="$shown['day']" />
             <x-facts.fact label="Instructor" :value="$shown['instructor']" />

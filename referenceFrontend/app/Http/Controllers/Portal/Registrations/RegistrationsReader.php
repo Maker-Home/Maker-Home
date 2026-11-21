@@ -84,7 +84,10 @@ final readonly class RegistrationsReader
      * server gives the person (CNT-7), what of them is still theirs to sign (`yours.toSign`), and
      * whether the class has started, as the event's `started` says it.
      *
-     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, toSign: list<array{documentId: string, title: string, href: string, waiver: bool}>, started: bool}>|ShownRefusal
+     * Each carries its registration's version tag as `yours` gives it, which Cancel sends back, with no
+     * read of its own.
+     *
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, toSign: list<array{documentId: string, title: string, href: string, waiver: bool}>, started: bool}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -97,22 +100,23 @@ final readonly class RegistrationsReader
         }
         $rows = [];
         foreach ($answer->items as $event) {
-            $yours = $event->yours;
-            if ($yours === null || $yours->registrationId === null) {
+            $registration = $event->yours?->registration;
+            if ($registration === null) {
                 continue;
             }
             $rows[] = [
-                'registrationId' => $yours->registrationId,
+                'registrationId' => $registration->id,
+                'registrationTag' => $registration->etag,
                 'eventId' => $event->id,
                 'title' => $event->title,
                 'href' => $this->urls->route('events.event', ['eventId' => $event->id]),
                 'when' => self::when($event, $zone, $now),
                 'where' => self::where($event),
-                'paying' => $yours->registrationState === RegistrationState::AwaitingPayment,
-                'cancelable' => $yours->mayCancel,
-                'givenBack' => $event->terms === null || ! $yours->mayCancel ? '' : TermsWords::givenBack(TermsWords::forRegistration($event->terms, $yours->fullRefundUntil), $now, MemberSides::paid($event)),
-                'restsOn' => $yours->restsOn,
-                'heldUp' => $yours->heldUp,
+                'paying' => $registration->state === RegistrationState::AwaitingPayment,
+                'cancelable' => $registration->mayCancel,
+                'givenBack' => $event->terms === null || ! $registration->mayCancel ? '' : TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event)),
+                'restsOn' => $registration->restsOn,
+                'heldUp' => $registration->heldUp,
                 'documents' => $event->documents ?? [],
                 'toSign' => $this->toSign->yours($event),
                 'started' => $event->started === true,

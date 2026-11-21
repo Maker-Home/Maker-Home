@@ -157,4 +157,41 @@ final class CalendarAnswers
     {
         return ['amount' => $amount, 'currency' => 'USD'];
     }
+
+    /**
+     * The person's confirmed registration for the event, as readEventRegistration answers it, which an
+     * event's `yours` carries as its `registration`.
+     *
+     * @return array<string, mixed>
+     */
+    public static function registrationRead(): array
+    {
+        return [
+            'id' => A::id('registration'),
+            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => self::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
+            'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+        ];
+    }
+
+    /**
+     * The person's registration as an event's `yours` carries it: the registration's read
+     * ({@see registrationRead()}) with what the test says of it, and a version tag of its own id.
+     *
+     * @param  string  $registrationId  Its id.
+     * @param  ?string  $state  Where it stands; null for confirmed.
+     * @param  bool  $mayCancel  Whether the server says they may cancel it now.
+     * @param  ?string  $fullRefundUntil  Until when a cancel of it gives back everything; null for none.
+     * @param  array<array-key, mixed>  $restsOn  What it rests on.
+     * @param  array<array-key, mixed>  $heldUp  Their later registrations that rest on it.
+     * @param  ?array<string, mixed>  $noShow  It as a no-show; null for none.
+     * @return array<string, mixed>
+     */
+    public static function yoursRegistration(string $registrationId, ?string $state = null, bool $mayCancel = true, ?string $fullRefundUntil = null, array $restsOn = [], array $heldUp = [], ?array $noShow = null): array
+    {
+        return [...self::registrationRead(), 'id' => $registrationId, 'etag' => '"r'.md5($registrationId).'"', 'state' => $state ?? 'confirmed', 'mayCancel' => $mayCancel, 'fullRefundUntil' => $fullRefundUntil,
+            'restsOn' => $restsOn, 'heldUp' => $heldUp, 'noShow' => $noShow];
+    }
 }

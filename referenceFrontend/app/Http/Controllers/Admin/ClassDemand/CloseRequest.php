@@ -10,6 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Illuminate\Http\Request;
  * `DELETE /admin/classDemand/requests/{classRequestId}`: Close, from the confirm box of a row of the
  * Requests or the Suggestions tab (`withdrawClassRequest`, docs/design.md EVT-17), with the reason its
  * person is told. The tab it was sent from (`from`) then says "Request closed" once; a refusal is shown
- * at the top of that tab in the server's words.
+ * at the top of that tab in the server's words. It goes with the version tag of the request's row as the list
+ * drew it ({@see RecordTags}).
  */
 final readonly class CloseRequest
 {
@@ -52,10 +54,14 @@ final readonly class CloseRequest
     public function __invoke(Request $request, string $classRequestId): RedirectResponse
     {
         $backTo = ClassDemandTabs::asPressedOn($request, $this->urls->route(FormInput::text($request, 'from') === 'suggestions' ? ShowClassRequests::SUGGESTIONS : 'admin.classDemand.requests'));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'withdrawClassRequest', self::form($classRequestId), $backTo);
+        }
         $reason = FormInput::text($request, 'reason');
         $closed = $reason === ''
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null))
-            : $this->api->withdrawClassRequest($classRequestId, $reason);
+            : $this->api->withdrawClassRequest($classRequestId, $etag, $reason);
         if ($closed instanceof Refusal) {
             return $this->outcome->refused($request, $closed, 'withdrawClassRequest', self::form($classRequestId), $backTo);
         }

@@ -9,11 +9,12 @@
     offer, a link to the course's page; for an event with no course, the page that finds a person, opened
     in a modal whose Add redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
     sentence, for an admin who may not manage the event. A refusal of a change is drawn at the card in the
-    server's words. Every form works with script off. The card is the part #eventInstructors, and Add
+    server's words. Every form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
     and Remove redraw it with how the instructors are paid (ShowEvent::INSTRUCTORS).
 --}}
 @use('App\Http\Controllers\Admin\Events\AddEventInstructor')
 @use('App\Http\Controllers\Admin\Events\EventInstructorCard')
+@use('App\Support\Admin\RecordTags')
 @php
     $instructorsRefused = $faults->refusalFor(EventInstructorCard::FORM);
 @endphp
@@ -51,7 +52,8 @@
                         <td>
                             <x-permitted-action :when="$instructors['mayManage']" label="Remove" testid="removeInstructor" small>
                                 <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS" />
+                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS"
+                                                  :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" />
                             </x-permitted-action>
                         </td>
                     @endif
@@ -67,6 +69,7 @@
                 @else
                     <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $event->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS }}">
                         @csrf
+                        <x-record-tag :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" />
                         <label class="form-label" for="addInstructorChoice">Add an instructor</label>
                         <div class="input-group">
                             <select class="form-select" id="addInstructorChoice" name="{{ AddEventInstructor::PERSON }}">

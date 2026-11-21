@@ -10,6 +10,7 @@ use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Services\Admin\FormOutcome;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ use Psr\Clock\ClockInterface;
  * passes the seat on at once. The browser goes back to the place's page, which draws it ended; a press
  * made in place (public/assets/parts.js) is answered with that page, whose place is drawn again. What was
  * done is said, and a refusal goes back there in the server's words. Where the browser holds no token for
- * the place, the page says the link no longer works.
+ * the place, the page says the link no longer works. It goes with the place's version tag as the link's page
+ * read it ({@see RecordTags}).
  */
 final readonly class LeaveWaitlistPlace
 {
@@ -54,7 +56,11 @@ final readonly class LeaveWaitlistPlace
         if ($token === null) {
             return new RedirectResponse($place, 303);
         }
-        $left = $this->links->client($token)->leaveEventWaitlist($eventWaitlistEntryId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'leaveEventWaitlist', ShowWaitlistPlace::FORM, $place);
+        }
+        $left = $this->links->client($token)->leaveEventWaitlist($eventWaitlistEntryId, $etag);
 
         return $left instanceof Refusal
             ? $this->outcome->refused($request, $left, 'leaveEventWaitlist', ShowWaitlistPlace::FORM, $place)

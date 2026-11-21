@@ -54,7 +54,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('From 30 minutes before each meeting to 1 minute after it ends', $card);
         $this->assertStringContainsString('data-testid="accessOutsideDoors">Open on the pass alone</dd>', $card);
         $this->assertStringContainsString(EventAccessWords::NOTHING_OPENS, $card);
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(self::FORM, '#').'" data-mh-modal(="")? data-mh-target="'.ShowEvent::ACCESS.'" data-testid="editAccess"#', $card);
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(self::FORM, '#').'" data-mh-modal(="")? data-mh-target="'.ShowEvent::ACCESS_SAVED.'" data-testid="editAccess"#', $card);
     }
 
     public function test_an_event_with_nothing_set_says_none_and_the_default_window_and_one_not_registered_here_has_no_card(): void
@@ -134,7 +134,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptPage(['access' => self::access()]);
         $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::access()]));
 
-        $this->call('PUT', self::FORM, [
+        $this->call('PUT', self::FORM, ['etag' => self::EVENT_TAG,
             'idempotencyKey' => self::KEY,
             'access' => [
                 'sent' => '1',
@@ -166,7 +166,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->scriptPlaces();
 
-        $response = $this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'areaIds' => [A::id('classroom')], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '20', 'instructorFirstAtOutsideDoors' => '1']]);
+        $response = $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'areaIds' => [A::id('classroom')], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '20', 'instructorFirstAtOutsideDoors' => '1']]);
 
         $response->assertRedirect(self::FORM);
         $html = (string) $this->get(self::FORM)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee($words)->getContent();
@@ -180,7 +180,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
-        $response = $this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => 'soon', 'endsAfterMinutes' => '121']]);
+        $response = $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => 'soon', 'endsAfterMinutes' => '121']]);
 
         $response->assertRedirect(self::FORM);
         $html = (string) $this->get(self::FORM)->assertOk()->assertSee('Some of what was entered needs another look.')->getContent();
@@ -197,7 +197,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', self::API, 409, self::refused('eventCanceled', $words));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
-        $this->assertBackWithRefusal($this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]), self::FORM, $words);
+        $this->assertBackWithRefusal($this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]), self::FORM, $words);
     }
 
     public function test_a_list_the_admin_may_not_see_is_disabled_with_the_kits_sentence_and_its_places_are_kept(): void
@@ -219,7 +219,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('<input type="hidden" name="access[tools]['.A::id('saw').'][instructorFirst]"', $html, 'A kept tool on the pass alone is kept so.');
 
         $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::access()]));
-        $this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => [
+        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => [
             'sent' => '1',
             'areaIds' => [A::id('building'), A::id('shop')],
             'tools' => [A::id('laser') => ['on' => '1', 'instructorFirst' => '1'], A::id('saw') => ['on' => '1']],
@@ -262,7 +262,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
         $this->assertStringContainsString('From 1 minute 30 seconds before each meeting to 45 seconds after it ends', $card);
 
-        $this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '2', 'endsAfterMinutes' => '0', 'drawnSeconds' => ['startsBeforeMinutes' => '90', 'endsAfterMinutes' => '45']]])->assertRedirect(self::PAGE);
+        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '2', 'endsAfterMinutes' => '0', 'drawnSeconds' => ['startsBeforeMinutes' => '90', 'endsAfterMinutes' => '45']]])->assertRedirect(self::PAGE);
         $body = $this->api->callsTo('PUT', self::API)[0]['body'];
         $this->assertIsArray($body);
         $this->assertSame([120, 45], [$body['startsBeforeSeconds'], $body['endsAfterSeconds']], 'A field changed sends the minutes typed; one left as drawn its seconds.');

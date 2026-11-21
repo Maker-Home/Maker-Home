@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * fields stands its picture ({@see CoursePictureInput}): the one it has, the field that sets another, and
  * the tick that removes it. After its prices it asks the tax class of the seat and of the materials fee
  * of every class of it ({@see CourseTaxClasses}), chosen as the course has them, and it carries the
- * course's version tag as this view read it ({@see RecordTags}), which setting a class sends back.
+ * course's version tag as this view read it ({@see RecordTags}), which the save sends back.
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowEditCourse

@@ -301,7 +301,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         return C::event(self::CLASS_WORD, 'Laser basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member', 'waiverAsked' => true,
             'documents' => [['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Laser handout', 'signing' => false], ['id' => A::id('laserRules'), 'etag' => '"r1cc1cc3c4d100541c74d890c2dd99ac1"', 'title' => 'Laser safety rules', 'signing' => true]],
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             ...$fields,
         ]);

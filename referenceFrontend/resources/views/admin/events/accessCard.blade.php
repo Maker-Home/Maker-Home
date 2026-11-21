@@ -4,8 +4,8 @@
     waits for an instructor, the window around each meeting, and whether outside doors wait, every word
     from $event->access as readEvent answered it (App\Support\Admin\EventAccessWords), and under
     them that a registration with no door or tool named opens nothing. Edit access, in the card's head,
-    opens its form in a modal (admin/events/access.blade.php), whose save redraws this card in place
-    (ShowEvent::ACCESS). It is drawn disabled with the kit's sentence for an admin who may not manage
+    opens its form in a modal (admin/events/access.blade.php), whose save redraws this card in place,
+    with every part whose form carries the event's version tag (ShowEvent::ACCESS_SAVED). It is drawn disabled with the kit's sentence for an admin who may not manage
     events ($mayManage), and with its own sentence on a canceled event. The card is the part #eventAccess.
 --}}
 @use('App\Support\Admin\EventAccessWords')
@@ -18,7 +18,7 @@
         <h2 class="card-title" id="eventAccessTitle">Access</h2>
         <div class="card-actions">
             <x-permitted-action :when="$mayManage && ! $accessCanceled" label="Edit access" testid="editAccess" small :words="$mayManage ? EventAccessWords::CANCELED : \App\Support\Kit\NoPermission::WORDS">
-                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.access', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::ACCESS }}" data-testid="editAccess">Edit access</a>
+                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.access', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::ACCESS_SAVED }}" data-testid="editAccess">Edit access</a>
             </x-permitted-action>
         </div>
     </div>

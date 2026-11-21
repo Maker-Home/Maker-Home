@@ -47,7 +47,8 @@
     <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" :save="$isMove ? 'Move it' : 'Save the times and location'" method="put"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setMeetings', ['eventId' => $event->id])"
-                  :refusal="$doubleBooked ? null : $refusal">
+                  :refusal="$doubleBooked ? null : $refusal"
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), SetEventMeetings::FORM, $event->etag)">
         <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal])</x-slot:actions>
         <x-slot:line>{{ $event->title }}.{{ $isMove ? ' The calendar shows that it moved, and why.' : '' }}</x-slot:line>
         <fieldset class="mb-3" data-testid="meetingRows">

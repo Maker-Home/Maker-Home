@@ -22,6 +22,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,8 @@ use Illuminate\Http\Request;
  * taken, the meeting is remembered as confirmed by that person, and every check-in and scan at it after
  * is sent with `allowEarly`. A scan is never sent again, since its code is kept nowhere: it is answered
  * in the scan panel's line, whose Check in confirms the meeting alone, and the panel asks for the code
- * again.
+ * again. Each change of a check-in, of a completion and the submission sends the version tag its form was
+ * drawn with ({@see RecordTags}).
  */
 final readonly class RosterActions
 {
@@ -311,7 +313,11 @@ final readonly class RosterActions
         $late = self::mark($request, self::LATE);
         $leftEarly = self::mark($request, self::LEFT_EARLY);
         $guests = self::count($request, self::GUESTS_PRESENT);
-        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest($late, $leftEarly, $guests));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
+        }
+        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest($late, $leftEarly, $guests), $etag);
         if (! $answer instanceof EventCheckIn) {
             return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
         }
@@ -338,7 +344,12 @@ final readonly class RosterActions
      */
     public function removeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->removeEventCheckIn($checkInId), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt, static fn (): string => self::UNDONE);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
+        }
+
+        return $this->after($request, $this->api->removeEventCheckIn($checkInId, $etag), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt, static fn (): string => self::UNDONE);
     }
 
     /**
@@ -385,7 +396,11 @@ final readonly class RosterActions
     public function complete(Request $request, string $registrationId, string $backTo, ?string $formAt = null): RedirectResponse
     {
         $chosen = self::chosen($request);
-        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest($chosen ?? Omitted::Field));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'setRegistrationCompletion', self::form('completion', $registrationId), $chosen !== null && $formAt !== null ? $formAt : $backTo);
+        }
+        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest($chosen ?? Omitted::Field), $etag);
 
         if ($answer instanceof Refusal && $chosen !== null && $formAt !== null) {
             return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
@@ -404,7 +419,12 @@ final readonly class RosterActions
      */
     public function clearCompletion(Request $request, string $registrationId, string $backTo): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationCompletion($registrationId), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo);
+        }
+
+        return $this->after($request, $this->api->clearRegistrationCompletion($registrationId, $etag), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
             static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, self::MARK_COMPLETED, false));
     }
 
@@ -420,12 +440,34 @@ final readonly class RosterActions
      */
     public function submit(Request $request, string $eventId, string $backTo, string $doneTo, ?string $done = self::SUBMITTED): RedirectResponse
     {
-        $answer = $this->api->submitEventAttendance($eventId, FormInput::filled($request, IdempotencyKeys::FIELD));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
+        }
+        $answer = $this->api->submitEventAttendance($eventId, $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
         }
 
         return $done === null ? new RedirectResponse($doneTo, 303) : $this->outcome->done($request, $doneTo, $done);
+    }
+
+    /**
+     * Back to the page where a form arrived without the version tag it was drawn with
+     * ({@see RecordTags::sent()} null), a fault of the page: nothing was sent, and the refusal goes back to
+     * the person's sheet where the form was sent from it, as a refusal of the server's does.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $operation  The operation that was not called, for the log.
+     * @param  string  $form  The form's name.
+     * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet; null for none.
+     */
+    private function untagged(Request $request, string $operation, string $form, string $backTo, ?string $sheetAt = null): RedirectResponse
+    {
+        $fromSheet = $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1';
+
+        return $this->outcome->untagged($request, $operation, $form, $fromSheet ? $sheetAt : $backTo);
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * registrations cancels one, with a reason where they give one (docs/design.md ADM-1, EVT-7,
  * `cancelEventRegistration`). The server lets the seat go and gives back the share the event's terms give
  * now; the page then says what was given back. A second press is answered as the first. A refusal comes
- * back to the event's page in the server's words, beside the list.
+ * back to the event's page in the server's words, beside the list. It goes with the version tag of the
+ * registration's row as the list drew it ({@see RecordTags}).
  */
 final readonly class CancelRegistrant
 {
@@ -60,8 +62,12 @@ final readonly class CancelRegistrant
     public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelEventRegistration', self::form($eventRegistrationId), $backTo);
+        }
         $reason = trim(FormInput::text($request, 'reason'));
-        $canceled = $this->api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest($reason === '' ? Omitted::Field : $reason), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $canceled = $this->api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest($reason === '' ? Omitted::Field : $reason), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', self::form($eventRegistrationId), $backTo);
         }

@@ -130,6 +130,7 @@
                                     <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['eventRegistrationId' => $noShowWarning->registrationId]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
                                         @csrf
                                         @method('PUT')
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Home\ShowHome::NO_SHOW_FORM, $noShowTag)" />
                                         <button type="submit" class="btn btn-sm btn-outline-primary">Acknowledge</button>
                                     </form>
                                     @if ($noShowAppealOffered)

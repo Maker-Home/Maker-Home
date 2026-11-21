@@ -109,7 +109,8 @@
                                 <x-permitted-action :when="$registrants['mayManage']" label="Cancel" testid="cancelRegistrant" small>
                                     <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel" :title="'Cancel the registration of '.$registrant->person->name.'?'"
                                                       confirm="Cancel it" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
-                                                      :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS">
+                                                      :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS"
+                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelRegistrant::form($registrant->id), $registrant->etag)">
                                         <x-slot:fields>
                                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $registrantKeys[$registrant->id] }}">
                                         </x-slot:fields>

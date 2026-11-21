@@ -12,6 +12,7 @@ use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * `POST /admin/events/{eventId}/changeRequests/{eventChangeRequestId}/decline`: Decline, from its form
  * ({@see ShowDeclineChangeRequest}) (`declineEventChangeRequest`, docs/design.md EVT-11), with the reason
  * the instructor is told and the form's idempotency key. The request's page then says "Request declined"
- * once; a refusal goes back to the form in the server's words, what was typed kept.
+ * once; a refusal goes back to the form in the server's words, what was typed kept. It goes with the
+ * request's version tag as its form read it ({@see RecordTags}).
  */
 final readonly class DeclineChangeRequest
 {
@@ -49,10 +51,14 @@ final readonly class DeclineChangeRequest
     {
         $at = ['eventId' => $eventId, 'eventChangeRequestId' => $eventChangeRequestId];
         $form = $this->urls->route('admin.events.changeRequests.decline', $at);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'declineEventChangeRequest', self::FORM, $form);
+        }
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null))
-            : $this->api->declineEventChangeRequest($eventChangeRequestId, new DeclineEventChangeRequestRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
+            : $this->api->declineEventChangeRequest($eventChangeRequestId, new DeclineEventChangeRequestRequest($reason), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($declined instanceof Refusal) {
             return $this->outcome->refused($request, $declined, 'declineEventChangeRequest', self::FORM, $form);
         }

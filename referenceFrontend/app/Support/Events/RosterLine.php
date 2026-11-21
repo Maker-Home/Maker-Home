@@ -46,6 +46,12 @@ final readonly class RosterLine
      *                                       current in now, as the server answers it, the waiver first
      *                                       where it is among them, then each agreement its course asks,
      *                                       with who still signs it; empty where nothing is left.
+     * @param  ?string  $checkInTag  The version tag of their check-in at the meeting, as the list of the
+     *                               event's check-ins gives it, which Late, Left early, the guests and Undo
+     *                               send back; null for no check-in.
+     * @param  ?string  $registrationTag  The version tag of their row of the roster, as the list of the event's
+     *                                    registrations gives it, which Mark completed and its undoing send
+     *                                    back; null where none is given.
      */
     public function __construct(
         public string $registrationId,
@@ -70,6 +76,8 @@ final readonly class RosterLine
         public ?array $waiverStillToSign = null,
         public ?array $waiverSigners = null,
         public array $toSign = [],
+        public ?string $checkInTag = null,
+        public ?string $registrationTag = null,
     ) {}
 
     /**

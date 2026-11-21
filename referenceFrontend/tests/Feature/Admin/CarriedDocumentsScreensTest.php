@@ -56,7 +56,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/admin/documents/'.A::id('handout')), '#').'">Sample handout</a>\s*</li>.*href="'.preg_quote(url('/admin/documents/'.A::id('rules')), '#').'">Sample rules</a>\s*<span[^>]*data-testid="mustBeSigned">Must be signed</span>#s', $carrying);
         $this->assertSame(1, substr_count($carrying, 'Must be signed'));
-        $this->assertStringContainsString('href="'.url($this->coursePage().'/documents').'" data-mh-modal="" data-mh-target="'.ChangeCourseDocuments::PART.'" data-testid="chooseCourseDocuments">Choose documents</a>', $carrying);
+        $this->assertStringContainsString('href="'.url($this->coursePage().'/documents').'" data-mh-modal="" data-mh-target="'.ChangeCourseDocuments::REDRAWN.'" data-testid="chooseCourseDocuments">Choose documents</a>', $carrying);
         $this->assertStringContainsString('No document.', $none);
     }
 
@@ -92,20 +92,21 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);
     }
 
-    public function test_the_courses_save_sends_the_documents_alone_with_no_tag_and_redraws_the_card_in_place(): void
+    public function test_the_courses_save_sends_the_documents_alone_with_the_courses_tag_and_redraws_the_card_and_the_head_in_place(): void
     {
         $this->signInHolding(self::COURSES);
         $page = url($this->coursePage());
         $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
         $this->scriptCourse([self::summary('beta', 'Beta notes', false), self::summary('alpha', 'Alpha notes', false)]);
 
-        $this->call('PUT', $this->coursePage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('beta'), A::id('alpha')]], [], [], InPlace::fromModal($page))
+        $this->call('PUT', $this->coursePage().'/documents', ['etag' => CourseAnswers::ETAG, 'documentIdsDrawn' => '1', 'documentIds' => [A::id('beta'), A::id('alpha')]], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ChangeCourseDocuments::PART))->assertOk()->getContent();
+        $html = (string) $this->get($page, InPlace::read(ChangeCourseDocuments::REDRAWN))->assertOk()->getContent();
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course'));
         $this->assertSame([['documentIds' => [A::id('beta'), A::id('alpha')]]], array_column($sent, 'body'));
-        $this->assertArrayNotHasKey('If-Match', $sent[0]['headers']);
+        $this->assertSame(CourseAnswers::ETAG, $sent[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('data-testid="retireCourse"', InPlace::part($html, 'courseHead'), 'The head, whose Delete carries the course\'s tag, is drawn again with it.');
         $this->assertStringContainsString('Beta notes', InPlace::part($html, ChangeCourseDocuments::PART));
         $this->assertStringContainsString('data-testid="done">The documents were saved.</div>', $html);
     }
@@ -117,7 +118,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('beta', 'Beta notes')]));
 
-        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('beta'), A::id('alpha')]], [AnswerModal::HEADER => '1'])
+        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'documentIdsDrawn' => '1', 'documentIds' => [A::id('beta'), A::id('alpha')]], [AnswerModal::HEADER => '1'])
             ->assertRedirect($this->coursePage().'/documents');
         $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
 
@@ -145,7 +146,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $page = url($this->coursePage());
         $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
 
-        $this->call('PUT', $this->coursePage().'/documents', [
+        $this->call('PUT', $this->coursePage().'/documents', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"',
             'documentIdsDrawn' => '1',
             'documentIds' => [A::id('alpha'), A::id('beta'), A::id('gamma'), A::id('delta'), A::id('omega')],
             'documentPositions' => [A::id('alpha') => '', A::id('beta') => '3', A::id('gamma') => 'two', A::id('delta') => '1', A::id('omega') => '3', A::id('unticked') => '1'],
@@ -161,7 +162,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('beta', 'Beta notes'), self::heading('gamma', 'Gamma notes')]));
 
-        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', [
+        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"',
             'documentIdsDrawn' => '1', 'documentIds' => [A::id('alpha'), A::id('beta')], 'documentPositions' => [A::id('alpha') => '7', A::id('beta') => '2', A::id('gamma') => ''],
         ], [AnswerModal::HEADER => '1'])->assertRedirect($this->coursePage().'/documents');
         $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();

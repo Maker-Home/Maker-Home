@@ -95,7 +95,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
         $from = 'http://localhost'.self::PAGE;
 
-        $this->call('POST', self::PAGE.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class went ahead as planned.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
+        $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class went ahead as planned.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
 
         $call = $this->api->callsTo('POST', self::API_APPEAL.'/decline')[0];
@@ -115,7 +115,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', self::API_APPEAL.'/decline', 409, self::refused('appealClosed', 'You can\'t decline this appeal, because it was already decided or withdrawn.'));
         $from = 'http://localhost'.self::PAGE;
 
-        $this->call('POST', self::PAGE.'/decline', ['idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))->assertRedirect($from);
+        $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))->assertRedirect($from);
 
         $this->scriptAppeal(self::appeal());
         $head = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent(), 'appealHead');
@@ -129,7 +129,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse', 200, self::excusedRegistration());
         $this->api->answer('PUT', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
         $from = 'http://localhost'.self::PAGE;
-        $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1'];
+        $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
 
         $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
@@ -143,9 +143,36 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'ended']]));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The block was ended, so the appeal is granted.', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
 
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
         $this->scriptAppeal(self::appeal(['status' => 'granted']));
         $this->assertStringContainsString('data-mh-notice data-testid="done">No-show excused', (string) $this->get(self::PAGE)->assertOk()->getContent(), 'A row\'s Excuse on the page says no more than it did.');
+    }
+
+    public function test_excuse_and_end_block_carry_the_tags_of_the_registration_and_the_block_as_the_page_reads_them(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptAppeal(self::appeal());
+
+        $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
+
+        $this->assertMatchesRegularExpression('#id="appealExcuse".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::excusedRegistration()['etag']), '#').'">#s', $head, 'Excuse carries the registration\'s tag as its read gives it.');
+        $this->assertMatchesRegularExpression('#id="appealEndBlock".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::block()['etag']), '#').'">#s', $head, 'End block carries the block\'s tag as its read gives it.');
+        $this->assertMatchesRegularExpression('#id="appealDecline".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::appeal()['etag']), '#').'">#s', $head);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/registrationBlocks/'.self::BLOCK));
+    }
+
+    public function test_the_facts_say_the_no_show_decided_on_as_the_registrations_read_gives_it(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, ['etag' => '"r64dac586aa967636953f982501f842e0"', ...self::excusedRegistration(), 'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null]]);
+        $this->scriptAppeal(self::appeal());
+
+        $facts = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealFacts');
+
+        $this->assertStringContainsString('data-testid="appealNoShowCounts">', $facts);
+        $this->assertMatchesRegularExpression('#data-testid="appealNoShowCounts">\s*No-show 2\s*</dd>#', $facts, 'Whether it counts, with its step, is drawn from the one read the page makes.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW));
     }
 
     public function test_without_the_permission_to_decide_each_act_is_drawn_disabled_with_the_pages_words(): void
@@ -202,7 +229,8 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * Script the page's reads: the appeal, and the person's no-shows and blocks.
+     * Script the page's reads: the appeal, the person's no-shows and blocks, and the registration and the
+     * block Excuse and End block carry the version tags of.
      *
      * @param  array<string, mixed>  $appeal  The appeal as the API answers it.
      */
@@ -211,6 +239,8 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', self::API_APPEAL, 200, $appeal);
         $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => $appeal['status']]])]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
+        $this->api->fallback('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, self::excusedRegistration());
+        $this->api->fallback('GET', '/api/v1/registrationBlocks/'.self::BLOCK, 200, self::block());
     }
 
     /**

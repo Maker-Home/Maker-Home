@@ -284,6 +284,7 @@
                                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
+                                              :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Events\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"
                                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                                               :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" :permitted="$permitted"
                                               :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
@@ -302,7 +303,7 @@
                         @endif
                         <x-permitted-action :when="$permitted" :label="$submit['label']" testid="submitBox">
                             <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
-                                              :action="$submit['action']" testid="submitBox" :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::WHOLE">
+                                              :action="$submit['action']" testid="submitBox" :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::WHOLE" :etag="$submit['etag'] ?? ''">
                                 <x-slot:fields>
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
                                 </x-slot:fields>
@@ -333,7 +334,8 @@
                                     <p class="mb-2 text-secondary" data-testid="changeRequestAsked">Asked {{ $pending['asked'] }}</p>
                                 @endif
                                 <x-confirm-action id="withdrawChangeRequest" testid="withdrawBox" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
-                                                  :action="$pending['withdraw']" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" />
+                                                  :action="$pending['withdraw']" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT"
+                                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest::FORM, $pending['etag'] ?? null)" />
                             </div>
                         @endif
                         @if ($ask !== null)

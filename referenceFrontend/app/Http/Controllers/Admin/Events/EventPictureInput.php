@@ -100,21 +100,23 @@ final readonly class EventPictureInput
      * Send the picture, once the event's own fields are saved: set it where a file was chosen, remove it
      * where the tick was set, and nothing otherwise.
      *
+     * @param  string  $eventId  The event.
+     * @param  string  $etag  The event's version tag to send with it: the one the form was drawn with, or the
+     *                        one the save before it in the same press answered.
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  string  $eventId  The event.
      * @return ShownRefusal|string|null The refusal, in the server's words beside the picture field; what
      *                                  was done, for the person; null where nothing was sent.
      */
-    public function send(ApiClient $api, RefusalsForPeople $refusals, string $eventId): ShownRefusal|string|null
+    public function sendPicture(string $eventId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|string|null
     {
         if ($this->bytes !== '') {
-            $set = $api->setEventPicture($eventId, $this->bytes);
+            $set = $api->setEventPicture($eventId, $this->bytes, $etag);
 
             return $set instanceof Refusal ? self::beside($refusals->forPerson($set, 'setEventPicture')) : 'The picture was saved.';
         }
         if ($this->remove) {
-            $removed = $api->removeEventPicture($eventId);
+            $removed = $api->removeEventPicture($eventId, $etag);
 
             // A tick sent again, from a second tab or after a lost answer, finds no picture: it was removed.
             return $removed instanceof Refusal && $removed->error->code !== RefusalCode::NotFound->value ? self::beside($refusals->forPerson($removed, 'removeEventPicture')) : 'The picture was removed.';

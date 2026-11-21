@@ -11,6 +11,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,8 @@ use Illuminate\Http\Request;
  * moment it showed, so a time sent back unchanged keeps its seconds and, in the hour the clocks repeat,
  * its moment ({@see OrganizationTime::fromFieldKeeping()}). The correction asks a recent reauthentication:
  * where the API asks for one, the person confirms it is them and the form is sent again. A refusal goes
- * back to the form, in the server's words, by its field.
+ * back to the form, in the server's words, by its field. It goes with the version tag of the entry's row as
+ * the form drew it ({@see RecordTags}).
  */
 final readonly class CorrectTimeEntry
 {
@@ -69,7 +71,11 @@ final readonly class CorrectTimeEntry
 
             return new RedirectResponse($backTo, 303);
         }
-        $corrected = $this->api->correctTimeEntry($meetingId, $personId, new CorrectTimeEntryRequest($started, $stopped, FormInput::text($request, 'reason')));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'correctTimeEntry', self::FORM, $backTo);
+        }
+        $corrected = $this->api->correctTimeEntry($meetingId, $personId, new CorrectTimeEntryRequest($started, $stopped, FormInput::text($request, 'reason')), $etag);
         if ($corrected instanceof Refusal) {
             return $this->outcome->refused($request, $corrected, 'correctTimeEntry', self::FORM, $backTo, ['meetingId' => $meetingId, 'personId' => $personId]);
         }

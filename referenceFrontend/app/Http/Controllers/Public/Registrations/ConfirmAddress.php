@@ -22,7 +22,8 @@ use Psr\Clock\ClockInterface;
  * what it did with the account: gave the address as a sign-in address, moved the registrations to the
  * account already on file, or neither. It signs nobody in. It goes back to the page with that answer
  * kept for the next draw, and the page says it; a refusal goes back there in the server's words. Where
- * the browser holds no token for the registration, the page says to open the button in the email again.
+ * the browser holds no token for the registration, the page says to open the button in the email again. It
+ * sends no version tag: a second press changes nothing and is answered as the first.
  */
 final readonly class ConfirmAddress
 {

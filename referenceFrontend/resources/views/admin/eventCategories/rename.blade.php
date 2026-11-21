@@ -8,7 +8,8 @@
 <x-layouts.admin title="Rename the category" width="reading">
     <x-modal-page title="Rename the category" id="rename" testid="renameCategoryForm" save="Save the name" method="patch"
                   :back="route('admin.eventCategories.index')" :action="route('admin.eventCategories.change', ['eventCategoryId' => $category->id])"
-                  :refusal="$faults->refusalFor(RenameEventCategory::FORM)">
+                  :refusal="$faults->refusalFor(RenameEventCategory::FORM)"
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), RenameEventCategory::FORM, $category->etag)">
         <x-slot:line>Now called {{ $category->name }}. Events in it show the new name.</x-slot:line>
         @include('admin.shared.field', ['form' => RenameEventCategory::FORM, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $category->name])
     </x-modal-page>

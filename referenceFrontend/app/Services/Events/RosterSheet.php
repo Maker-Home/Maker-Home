@@ -7,6 +7,7 @@ namespace App\Services\Events;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Session\Session;
@@ -106,26 +107,27 @@ final readonly class RosterSheet
      * @param  string  $back  The roster.
      * @param  ?ShownRefusal  $refusal  A refusal of one of its acts, in the server's words.
      * @param  bool  $permitted  Whether the person may take the attendance; where not, each act and each step of the guests is drawn disabled.
-     * @return array{name: string, line: string, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, permitted: bool, pressed?: bool}>, guests: ?array{present: int, of: int, action: string, permitted: bool}, back: string, refusal: ?ShownRefusal}
+     * @return array{name: string, line: string, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, permitted: bool, pressed?: bool, etag?: ?string, tagForm?: string}>, guests: ?array{present: int, of: int, action: string, permitted: bool, etag: ?string, tagForm: string}, back: string, refusal: ?ShownRefusal} Each act on the check-in, and the guests, with its version tag and the name its refusal gives the form ({@see RecordTags::forForm()}).
      */
     public function of(RosterLine $line, ?string $checkIn, string $noShow, bool $editable, bool $guestsChange, string $back, ?ShownRefusal $refusal = null, bool $permitted = true): array
     {
         $here = $line->checkedInAt !== null;
         $waiting = ! $here && $line->arrived;
         $acts = [];
+        $checkInForm = RosterActions::form('checkIn', $line->registrationId);
         if ($editable && $here && $checkIn !== null) {
-            $acts[] = ['words' => 'Late', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LATE => $line->late ? '0' : '1'], 'testid' => 'Late', 'pressed' => $line->late, 'permitted' => $permitted];
-            $acts[] = ['words' => 'Left early', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LEFT_EARLY => $line->leftEarly ? '0' : '1'], 'testid' => 'LeftEarly', 'pressed' => $line->leftEarly, 'permitted' => $permitted];
-            $acts[] = ['words' => 'Undo check-in', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn', 'permitted' => $permitted];
+            $acts[] = ['words' => 'Late', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LATE => $line->late ? '0' : '1'], 'testid' => 'Late', 'pressed' => $line->late, 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm];
+            $acts[] = ['words' => 'Left early', 'action' => $checkIn, 'method' => 'PATCH', 'fields' => [RosterActions::LEFT_EARLY => $line->leftEarly ? '0' : '1'], 'testid' => 'LeftEarly', 'pressed' => $line->leftEarly, 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm];
+            $acts[] = ['words' => 'Undo check-in', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn', 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm];
         } elseif ($editable && $waiting && $checkIn !== null) {
-            $acts[] = ['words' => 'Undo', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo', 'permitted' => $permitted];
+            $acts[] = ['words' => 'Undo', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo', 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm];
         } elseif ($editable && ! $here && ! $waiting) {
             $acts[] = $line->noShow
                 ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow', 'permitted' => $permitted]
                 : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow', 'permitted' => $permitted];
         }
         $guests = $editable && $here && $checkIn !== null && $guestsChange && $line->guests > 0
-            ? ['present' => max(0, min($line->guests, $line->guestsPresent ?? $line->guests)), 'of' => $line->guests, 'action' => $checkIn, 'permitted' => $permitted]
+            ? ['present' => max(0, min($line->guests, $line->guestsPresent ?? $line->guests)), 'of' => $line->guests, 'action' => $checkIn, 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm]
             : null;
 
         return ['name' => $line->name, 'line' => $this->line($line), 'acts' => $acts, 'guests' => $guests, 'back' => $back, 'refusal' => $refusal];

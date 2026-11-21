@@ -29,6 +29,7 @@
             <form method="post" action="{{ $acknowledge[$registration->id] }}" class="mt-1" data-mh-target="{{ \App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST }}">
                 @csrf
                 @method('PUT')
+                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), AcknowledgeChildNoShow::form($registration->id), $registration->etag)" />
                 <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="earlierAcknowledge">Acknowledge</button>
             </form>
         @endif

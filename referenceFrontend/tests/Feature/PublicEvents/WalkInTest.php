@@ -773,12 +773,11 @@ final class WalkInTest extends PortalTestCase
     private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null): array
     {
         return [
-            'registrationId' => $registered === null ? null : A::id('registration'),
-            'registrationState' => $registered,
+            'registration' => $registered === null ? null : C::yoursRegistration(A::id('registration'), state: $registered),
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
-            'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $registered !== null, 'waitlistEntry' => null,
-            'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null,
+            'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
         ];
     }
 

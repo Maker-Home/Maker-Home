@@ -118,7 +118,7 @@ final class PanelInModalTest extends PortalTestCase
             'registration' => $this->made('ordered')['registrations'][0], 'givenBack' => C::money(2000), 'refundOrderId' => A::id('refund'),
         ]);
 
-        $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation'), $modal);
+        $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"']), $modal);
 
         $this->scriptEvent(null);
         $this->assertStringContainsString(Cancellations::DONE.' $20.00 is being refunded to the payment method you used.', $this->panel($modal));
@@ -249,8 +249,8 @@ final class PanelInModalTest extends PortalTestCase
             'priceFor' => 'member',
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'yours' => [
-                'registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+                'registration' => $state === null ? null : C::yoursRegistration(A::id('registration'), state: $state), 'mayRegister' => $state === null,
+                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
             ],
         ]));
         if ($state === null) {

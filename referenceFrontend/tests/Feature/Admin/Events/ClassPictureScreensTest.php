@@ -64,7 +64,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventManage);
         $drawn = ['courseId' => self::COURSE, 'private' => '0', 'registration' => 'here', 'note' => ''];
 
-        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'type' => 'class', 'drawn' => $drawn, 'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")])
+        $this->patch('/admin/events/'.self::EVENT, ['etag' => self::EVENT_TAG, ...$drawn, 'type' => 'class', 'drawn' => $drawn, 'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture'));

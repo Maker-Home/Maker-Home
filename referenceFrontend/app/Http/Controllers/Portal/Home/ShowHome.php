@@ -203,20 +203,21 @@ final readonly class ShowHome
 
     /**
      * Where an appeal of the missed class stands, from its registration: whether Appeal is offered, and
-     * the appeal's status in words once one is on file. A registration that cannot be read offers nothing.
+     * the appeal's status in words once one is on file; and its version tag, which Acknowledge sends back. A
+     * registration that cannot be read offers nothing and gives no tag.
      *
      * @param  ?NoShowWarning  $warning  The warning for a missed class; null for none.
-     * @return array{noShowAppealOffered: bool, noShowAppealStatus: ?string}
+     * @return array{noShowAppealOffered: bool, noShowAppealStatus: ?string, noShowTag: ?string}
      */
     private function appeal(?NoShowWarning $warning): array
     {
         $registration = $warning === null ? null : $this->api->readEventRegistration($warning->registrationId);
         if ($registration === null || $registration instanceof Refusal) {
-            return ['noShowAppealOffered' => false, 'noShowAppealStatus' => null];
+            return ['noShowAppealOffered' => false, 'noShowAppealStatus' => null, 'noShowTag' => null];
         }
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
-        return ['noShowAppealOffered' => NoShowAppealWords::offered($registration->noShow, $now), 'noShowAppealStatus' => NoShowAppealWords::status($registration->noShow)];
+        return ['noShowAppealOffered' => NoShowAppealWords::offered($registration->noShow, $now), 'noShowAppealStatus' => NoShowAppealWords::status($registration->noShow), 'noShowTag' => $registration->etag];
     }
 
     /**

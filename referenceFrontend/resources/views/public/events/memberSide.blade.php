@@ -146,13 +146,13 @@
             </div>
         </form>
         @if ($side->waitlistEntryId !== null)
-            @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'offered' => false, 'key' => $side->key, 'join' => false])
+            @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => false, 'key' => $side->key, 'join' => false])
         @endif
     @elseif (in_array($side->state, [MemberSide::JOIN, MemberSide::WAITLISTED], true))
         @if ($side->waitlistWords !== null)
             <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
         @endif
-        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'payChoice' => $side->payChoice])
+        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'payChoice' => $side->payChoice])
     @elseif ($side->registered())
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>
@@ -174,7 +174,8 @@
         @else
             <x-confirm-action id="eventCancel" testid="eventCancel" label="Cancel my registration" title="Cancel your registration?"
                               :confirm="$side->later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->later['later'])" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
-                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->later['refused']" level="3" page>
+                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->later['refused']" level="3" page
+                              :etag="\App\Support\Admin\RecordTags::forForm(request(), MemberSide::CANCEL_FORM, $side->registrationTag)">
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                 </x-slot:fields>
