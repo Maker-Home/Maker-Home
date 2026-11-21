@@ -42,6 +42,7 @@ trait PersonListFields
     private const array FILTER_PERMISSIONS = [
         'savedMethod' => Permission::MoneyPaymentMethodView,
         'holdsCertificationsToEnter' => Permission::CertificationsHoldingView,
+        'hasComingRegistration' => Permission::EventsRegistrationViewAll,
     ];
 
     /**
@@ -63,6 +64,7 @@ trait PersonListFields
             'sort' => ['sometimes', Rule::enum(PersonSort::class)],
             'course' => ['sometimes', 'string', CourseFields::ID_PATTERN],
             'courseCompleted' => ['sometimes', new QueryBoolean],
+            'hasComingRegistration' => ['sometimes', new QueryBoolean],
         ];
     }
 
@@ -166,6 +168,7 @@ trait PersonListFields
             sort: $this->sort() ?? PersonSort::DisplayName,
             savedMethod: is_string($savedMethod) ? SavedMethodFilter::from($savedMethod) : null,
             holdsCertificationsToEnter: $this->has('holdsCertificationsToEnter') ? $this->boolean('holdsCertificationsToEnter') : null,
+            hasComingRegistration: $this->has('hasComingRegistration') ? $this->boolean('hasComingRegistration') : null,
         );
     }
 

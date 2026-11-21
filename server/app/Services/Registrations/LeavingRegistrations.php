@@ -6,23 +6,21 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Queues\LeavingSource;
 use App\Enums\Queues\HeldType;
-use App\Models\Registrations\Registration;
 use App\Support\Queues\HeldCount;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder as QueryBuilder;
-use Psr\Clock\ClockInterface;
 
 /**
  * The coming registrations a person still holds, for the Leaving queue (docs/design.md MEM-19): each of
- * their registrations that is not canceled, for an event that is not canceled and has a meeting that has
- * not ended, as a list of coming events counts one.
+ * their registrations that {@see ComingRegistrations}, the one place that says what a coming registration
+ * is, counts as coming: not canceled, for an event that is not canceled and has a meeting that has not
+ * ended. The list of people keeps to those who have one by the same rule.
  */
 final readonly class LeavingRegistrations implements LeavingSource
 {
     /**
-     * @param  ClockInterface  $clock  The time now.
+     * @param  ComingRegistrations  $coming  The coming registrations.
      */
-    public function __construct(private ClockInterface $clock) {}
+    public function __construct(private ComingRegistrations $coming) {}
 
     /**
      * Registrations.
@@ -45,15 +43,7 @@ final readonly class LeavingRegistrations implements LeavingSource
         if ($personKeys === []) {
             return [];
         }
-        $now = CarbonImmutable::instance($this->clock->now())->utc()->format('Y-m-d H:i:s.uP');
-        $query = Registration::query()
-            ->whereNull('canceled_at')
-            ->whereExists(static function (QueryBuilder $event): void {
-                $event->selectRaw('1')->from('events')->whereColumn('events.id', 'event_registrations.event_id')->whereNull('events.canceled_at');
-            })
-            ->whereExists(static function (QueryBuilder $meeting) use ($now): void {
-                $meeting->selectRaw('1')->from('event_meetings')->whereColumn('event_meetings.event_id', 'event_registrations.event_id')->where('event_meetings.ends_at', '>', $now);
-            });
+        $query = $this->coming->query();
         if ($personKeys !== null) {
             $query->whereIn('person_id', $personKeys);
         }

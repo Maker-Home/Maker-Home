@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Services\Billing\ChargeableMethods;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Registrations\ComingRegistrations;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -36,7 +37,8 @@ use Psr\Clock\ClockInterface;
  * who stand, filtered and ordered as asked, paged by a sealed cursor. A person merged into another is on
  * no list.
  *
- * Every filter but standing, and the set of a course's people, is a condition of the query. Standing is
+ * Every filter but standing, and the set of a course's people, is a condition of the query: whether a
+ * person has a coming registration is one, as {@see ComingRegistrations} says what one is. Standing is
  * derived when asked (MEM-6), and so is who is in such a set, which reads standing, so a
  * list kept to one standing or one such set reads people in chunks and keeps those who stand so, until it has a page or
  * has read {@see SCAN_LIMIT} people; it then gives the page it has, perhaps short, with a cursor to read
@@ -61,6 +63,7 @@ final readonly class PersonListing
      * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a plugin not offered at checkout.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today.
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter.
+     * @param  ComingRegistrations  $coming  Who holds a coming registration.
      */
     public function __construct(
         private CursorPager $pager,
@@ -73,6 +76,7 @@ final readonly class PersonListing
         private ChargeableMethods $chargeable,
         private MembershipPlans $plans,
         private CertificationHoldings $holdings,
+        private ComingRegistrations $coming,
     ) {}
 
     /**
@@ -190,6 +194,9 @@ final readonly class PersonListing
         }
         if ($filter->holdsCertificationsToEnter !== null) {
             $query->whereIn('id', $this->holdings->holdersOfEveryRequiredToEnter(), 'and', ! $filter->holdsCertificationsToEnter);
+        }
+        if ($filter->hasComingRegistration !== null) {
+            $query->whereIn('id', $this->coming->holders(), 'and', ! $filter->hasComingRegistration);
         }
         if ($filter->among !== null) {
             $query->whereIn('id', $filter->among->candidates);

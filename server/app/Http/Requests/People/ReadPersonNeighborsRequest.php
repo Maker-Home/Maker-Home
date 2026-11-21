@@ -24,6 +24,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.', field: 'holdsCertificationsToEnter')]
 #[Describes('Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference. A course whose roster scope is `notCompleted` tells who is in good standing, so it is named only by a caller who may see standing (the permission a person\'s membership asks for every person), or it is refused with permissionMissing naming it.', field: 'course')]
 #[Describes('Only people who have, or have not, completed the course `course` names: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. Sent without `course` it is refused with malformed. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.', field: 'courseCompleted', checkedBeyondRules: true)]
+#[Describes('Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.registration.viewAll for every person, or it is refused with permissionMissing naming it.', field: 'hasComingRegistration')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 #[Filter('search', reads: 'displayName')]
 #[Filter('standing')]
@@ -35,6 +36,7 @@ use App\Support\Contract\ShownWith;
 #[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
 #[Filter('course', reads: 'id')]
 #[Filter('courseCompleted', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
+#[Filter('hasComingRegistration', shownWith: new ShownWith(Permission::EventsRegistrationViewAll))]
 final class ReadPersonNeighborsRequest extends ApiRequest
 {
     use PersonListFields;

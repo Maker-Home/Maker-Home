@@ -22,7 +22,8 @@ use App\Support\Refusal;
  * the caller may not see is refused as the list refuses it. A person who is no longer in the list keeps
  * their place by their own name or moment made. A list kept to one standing answers the people on either
  * side and no place and no total. A caller who may not name the person the path names is answered not
- * found, as for an id that names nobody (R129).
+ * found, as for an id that names nobody (R129). `hasComingRegistration` asks, as the list asks it, the
+ * permission to view every event's registrations.
  */
 final readonly class ReadPersonNeighbors
 {

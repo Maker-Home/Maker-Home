@@ -181,7 +181,8 @@ abstract class StudentsTestCase extends AttendanceTestCase
     }
 
     /**
-     * The ids the list of people answers a caller, kept to the test's own people.
+     * The ids the list of people answers a caller, kept to the test's own people. Every page is read: the
+     * tests of one run share one database, so the test's people need not be on the first page.
      *
      * @param  array<string, string>  $as  The caller's headers.
      * @param  list<Person>  $among  The test's people.
@@ -191,9 +192,19 @@ abstract class StudentsTestCase extends AttendanceTestCase
     protected function listedIds(array $as, array $among, string $query = ''): array
     {
         $ids = array_map(static fn (Person $person): string => $person->public_id, $among);
-        $items = (array) $this->callOperation('GET', '/api/v1/people?limit=100'.($query === '' ? '' : '&'.$query), headers: $as)->assertStatus(200)->json('items');
+        $found = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/people?limit=100'.($query === '' ? '' : '&'.$query).($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            foreach ((array) $page->json('items') as $item) {
+                if (is_array($item) && in_array((string) $item['id'], $ids, true)) {
+                    $found[] = (string) $item['id'];
+                }
+            }
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
 
-        return array_values(array_filter(array_map(static fn (mixed $item): string => is_array($item) ? (string) $item['id'] : '', $items), static fn (string $id): bool => in_array($id, $ids, true)));
+        return $found;
     }
 
     /**

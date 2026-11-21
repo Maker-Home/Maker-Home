@@ -34,7 +34,10 @@ use App\Support\Refusal;
  * any other filter is refused as for a caller who reaches nobody. Where the course is named, a caller who
  * lists every person is answered the people its instructors would see. `courseCompleted` keeps to those
  * who have, or have not, completed it, for a caller who may view the holdings of every certification it
- * grants, a holding limited to the course counting.
+ * grants, a holding limited to the course counting. `hasComingRegistration` keeps to those who have, or
+ * have not, a coming registration, as the registrations part says what one is, for a caller who may view
+ * every event's registrations; an instructor reaching only their students is refused it as any other
+ * filter beyond the name.
  */
 final readonly class ListPeople
 {

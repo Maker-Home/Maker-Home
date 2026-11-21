@@ -28,6 +28,7 @@ final readonly class PersonFilter
      * @param  PersonSort  $sort  The order.
      * @param  ?SavedMethodFilter  $savedMethod  Only people whose saved payment method is so now.
      * @param  ?bool  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each counting now.
+     * @param  ?bool  $hasComingRegistration  Only people who have, or have not, a coming registration now.
      * @param  ?StudentSet  $among  Only the people of this set, as the courses part answers it: an instructor's students, or the people a course's instructors would see.
      * @param  ?QueryBuilder  $completers  The people who completed the course asked about (`people.id`), for the next filter; null where none was asked.
      * @param  ?bool  $courseCompleted  Only people who are, or are not, among those completers.
@@ -43,6 +44,7 @@ final readonly class PersonFilter
         public PersonSort $sort = PersonSort::DisplayName,
         public ?SavedMethodFilter $savedMethod = null,
         public ?bool $holdsCertificationsToEnter = null,
+        public ?bool $hasComingRegistration = null,
         public ?StudentSet $among = null,
         public ?QueryBuilder $completers = null,
         public ?bool $courseCompleted = null,

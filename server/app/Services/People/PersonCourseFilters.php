@@ -101,6 +101,21 @@ final readonly class PersonCourseFilters
             }
         }
 
+        return $this->forCourse($filter, $course, $completed, $among);
+    }
+
+    /**
+     * A filter kept to the people of a course and to who completed it: the one place the filter for a
+     * course is built, for the list, a person's place in it and the people's report. Whether the caller may
+     * ask it is the caller's to check first.
+     *
+     * @param  PersonFilter  $filter  The filter as asked.
+     * @param  ?Course  $course  The course named; null for none.
+     * @param  ?bool  $completed  Whether they completed it; null where it was not asked, and not read without a course.
+     * @param  ?StudentSet  $among  The set to keep to in place of the people its instructors would see, as an instructor's students; null for none.
+     */
+    public function forCourse(PersonFilter $filter, ?Course $course, ?bool $completed, ?StudentSet $among = null): PersonFilter
+    {
         return new PersonFilter(
             words: $filter->words,
             searchesProfile: $filter->searchesProfile,
@@ -112,6 +127,7 @@ final readonly class PersonCourseFilters
             sort: $filter->sort,
             savedMethod: $filter->savedMethod,
             holdsCertificationsToEnter: $filter->holdsCertificationsToEnter,
+            hasComingRegistration: $filter->hasComingRegistration,
             among: $among ?? ($course === null ? null : $this->students->seenByInstructorsOf($course->id)),
             completers: $course === null || $completed === null ? null : $this->students->completed($course->id),
             courseCompleted: $completed,
