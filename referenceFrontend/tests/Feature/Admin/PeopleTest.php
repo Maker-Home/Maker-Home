@@ -312,6 +312,8 @@ final class PeopleTest extends AdminTestCase
             'includeWaiting' => [],
         ]));
 
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Sample front desk role', ['members' => 'view'])]));
+
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSee('Left the door propped open.')->assertSee('The Payer')->assertSee('Sample front desk role');
@@ -321,7 +323,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/givenRoles'), 'So do the roles they hold.');
-        $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages are the Messages tab\'s.');
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages are the Messages tab\'s.');
         $page->assertDontSee('data-testid="messages"', false)->assertDontSee('Contact details')->assertDontSee('Summary');
         self::assertNothingInline($page);
     }

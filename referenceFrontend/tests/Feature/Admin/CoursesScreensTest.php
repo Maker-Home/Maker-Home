@@ -391,6 +391,19 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->get('/admin/courses/'.A::id('members').'/instructors/new')->assertSee('This certification is not granted by hand.');
     }
 
+    public function test_the_guards_refusal_of_adding_an_instructor_is_drawn_beside_the_search_in_the_servers_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.grant', 'members.person.list']);
+        $words = 'You can\'t grant Orientation instructor: it carries permissions you don\'t hold by a role. A person who holds them by a role, or a system admin, can grant it.';
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 422, A::refusal('permissionNotHeld', $words));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $this->from('/admin/courses/'.A::id('members').'/instructors/new')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))
+            ->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new');
+
+        $this->get('/admin/courses/'.A::id('members').'/instructors/new')->assertOk()->assertSee($words);
+    }
+
     public function test_add_an_instructor_opens_its_search_in_a_modal_whose_add_redraws_the_instructors_and_the_head(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE, self::MARK, 'certifications.holding.grant', 'certifications.certification.manage', 'members.person.list', 'members.person.view']);

@@ -5,12 +5,14 @@
     their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
     are given, the keys that read personal data ($readingKeys), the keys that have outlived their maker
     ($outlivingKeys) and the subscriptions that carry personal data ($carryingSubscriptions), each a page
-    of the API's list or the refusal of its read. Save the list redraws its card in place
+    of the API's list or the refusal of its read; where $certificationHoldings is given, every holding of a
+    certification that carries permissions, with until when it counts and its last use, ten at a time.
+    Save the list redraws its card in place
     (ListGivenRoles::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
-@php($pagedParts = 'holdingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
+@php($pagedParts = 'holdingsList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
 <x-layouts.admin title="Who has which role">
     <x-page-header part="tabHead" title="Who has which role">
         When each role ends and when it was last used, so a role nobody uses can be taken back.
@@ -37,6 +39,29 @@
             @endif
             <x-admin.pager :target="$pagedParts" :cursor="$holdings->nextCursor" label="Pages of the people and their roles" :footer="true" />
         </x-card>
+        @if ($certificationHoldings !== null)
+            <x-card title="Certifications that carry permissions" id="certificationHoldingsTitle" part="certificationHoldingsList" testid="certificationHoldingsCarrying" class="mb-3" flush>
+                @if ($certificationHoldings instanceof \App\Support\Api\ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$certificationHoldings" /></div>
+                @elseif ($certificationHoldings->items === [])
+                    <x-empty>Nobody holds a certification that carries permissions.</x-empty>
+                @else
+                    <x-table label="The people and the certifications that carry permissions" :headings="['Person', 'Certification', 'Counts until', 'Last used']">
+                        @foreach ($certificationHoldings->items as $holding)
+                            <tr data-testid="certificationHoldingCarrying">
+                                <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                                <td><a href="{{ route('admin.certifications.show', ['certificationId' => $holding->certification->id]) }}">{{ $holding->certification->name }}</a></td>
+                                <td>{{ \App\Support\Admin\MembershipWords::day($holding->validUntil, 'Does not expire') }}</td>
+                                <td>{{ $moments->show($holding->lastUsedAt, 'Not used yet') }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                @unless ($certificationHoldings instanceof \App\Support\Api\ShownRefusal)
+                    <x-admin.pager :target="$pagedParts" :cursor="$certificationHoldings->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR" label="Pages of the certifications that carry permissions" :footer="true" />
+                @endunless
+            </x-card>
+        @endif
         @if ($readingKeys !== null)
             @include('admin.roles.keysCard', ['keys' => $readingKeys, 'cardId' => 'keysReadingPersonalData', 'title' => 'Keys that can see personal data', 'empty' => 'No key can see personal data.', 'hint' => 'Every key, revoked ones left out, with a permission that lets it see personal data.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::READING_KEYS_CURSOR])
         @endif

@@ -16,6 +16,9 @@
     deleted. Each is drawn disabled, with the kit's sentence, where the caller lacks its permission:
     $mayRevoke, $mayGrant and $mayManage. $zone is the organization's time zone.
 
+    After the facts, what it gives (admin.certifications.givesCard), with Edit permissions, whose save
+    redraws that card.
+
     Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts and
     the holders; Revoke's save redraws the holders, and so does a grant made from Grant, which opens the
     search for the person in a modal; Delete's refusal is drawn in the title's part, beside
@@ -90,6 +93,7 @@
             <dt class="col-5">Status</dt><dd class="col-7" data-testid="certificationStatus">{{ $deleted ? 'Deleted '.$moments->show($certification->retiredAt) : 'Active' }}</dd>
         </dl>
     </x-card>
+    @include('admin.certifications.givesCard')
     <x-card title="Required by" id="certificationRequiredBy" testid="certificationRequiredBy">
         @php
             $requiringTools = $certification->requiredBy === null ? [] : $certification->requiredBy->tools;

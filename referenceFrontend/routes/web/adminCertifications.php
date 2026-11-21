@@ -2,7 +2,8 @@
 
 /*
  * The admin screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-9): the list, the
- * form that defines or edits one, one certification's page and deleting it; Grant from its page, which
+ * form that defines or edits one, one certification's page and deleting it; the form of what it carries,
+ * the step that shows what a change of it would do, and its save (PRM-3, PRM-7); Grant from its page, which
  * searches the roll; the form on a person's page that grants one by hand, and revoking a holding with the
  * reason; and Add and Remove on the Requires card of a tool's and an area's page, each route of those
  * saying which by its default `type`, as the pages of tools and areas do. Every route passes the sign-in
@@ -17,11 +18,14 @@ use App\Http\Controllers\Admin\Certifications\FindCertificationHolder;
 use App\Http\Controllers\Admin\Certifications\GrantCertification;
 use App\Http\Controllers\Admin\Certifications\ListCertifications;
 use App\Http\Controllers\Admin\Certifications\RemoveRequirement;
+use App\Http\Controllers\Admin\Certifications\ReviewCertificationPermissions;
 use App\Http\Controllers\Admin\Certifications\RevokeCertification;
 use App\Http\Controllers\Admin\Certifications\SaveCertification;
+use App\Http\Controllers\Admin\Certifications\SaveCertificationPermissions;
 use App\Http\Controllers\Admin\Certifications\ShowAddRequirement;
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
 use App\Http\Controllers\Admin\Certifications\ShowCertificationForm;
+use App\Http\Controllers\Admin\Certifications\ShowCertificationPermissions;
 use App\Http\Controllers\Admin\Certifications\ShowGrantCertification;
 use App\Http\Controllers\Admin\Certifications\ShowRevokeCertification;
 use App\Http\Middleware\RequireSignIn;
@@ -38,6 +42,9 @@ Route::prefix('admin/certifications')->middleware(RequireSignIn::ALIAS)->name('a
     Route::patch('/{certificationId}', SaveCertification::class)->where('certificationId', $id)->name('change');
     Route::delete('/{certificationId}', DeleteCertification::class)->where('certificationId', $id)->name('delete');
     Route::get('/{certificationId}/holders/new', FindCertificationHolder::class)->where('certificationId', $id)->name('holders.find');
+    Route::get('/{certificationId}/permissions', ShowCertificationPermissions::class)->where('certificationId', $id)->name('permissions');
+    Route::post('/{certificationId}/permissions/review', ReviewCertificationPermissions::class)->where('certificationId', $id)->name('permissions.review');
+    Route::put('/{certificationId}/permissions', SaveCertificationPermissions::class)->where('certificationId', $id)->name('permissions.save');
 });
 
 Route::prefix('admin/people/{personId}/certifications')->middleware(RequireSignIn::ALIAS)->where(['personId' => $id])->name('admin.people.certifications.')->group(function (): void {

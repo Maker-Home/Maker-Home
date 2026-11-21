@@ -1,5 +1,6 @@
 {{--
-    Who has one permission, and from which roles (App\Http\Controllers\Admin\Roles\ListPermissionHolders):
+    Who has one permission, and from which roles and certifications (App\Http\Controllers\Admin\Roles\
+    ListPermissionHolders, admin.roles.sources):
     the permission by its $meaning where the catalogue gives one. On a phone each person is a block.
 --}}
 <x-layouts.admin title="Who has this permission">
@@ -10,15 +11,11 @@
         @if ($holders->items === [])
             <x-empty icon="user">Nobody has this permission.</x-empty>
         @else
-            <x-table label="The people" :headings="['Person', 'From the role']">
+            <x-table label="The people" :headings="['Person', 'From']">
                 @foreach ($holders->items as $holder)
                     <tr>
                         <td><a href="{{ route('admin.roles.person', ['personId' => $holder->person->id]) }}">{{ $holder->person->name }}</a></td>
-                        <td>
-                            @foreach ($holder->roles as $role)
-                                <a href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">{{ $role->name }}</a>@if (! $loop->last), @endif
-                            @endforeach
-                        </td>
+                        <td>@include('admin.roles.sources', ['roles' => $holder->roles, 'certifications' => $holder->certifications])</td>
                     </tr>
                 @endforeach
             </x-table>

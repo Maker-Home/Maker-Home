@@ -3,7 +3,7 @@
     child's their guardian reads, a card to read with no press: one line for each certification held that
     counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
     "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher course's
-    page. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
+    page, and under one that carries permissions what the person also loses when it runs out. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
     whether they are the reader's own; $name, whose they are otherwise; $part, the card's part; and
     $certificationsRefused, the server's refusal, which the card says in its words.
 --}}
@@ -20,6 +20,9 @@
             @foreach ($certifications as $certification)
                 <div @class(['list-group-item', 'text-secondary' => ! $certification['counts']]) data-testid="{{ $certification['counts'] ? 'certificationLine' : 'certificationStopped' }}">
                     <span class="fw-bold">{{ $certification['name'] }}</span>@if ($certification['when'] !== ''): {{ $certification['when'] }}@endif
+                    @if (($certification['loses'] ?? null) !== null)
+                        <div class="small" data-testid="certificationLoses">{{ $certification['loses'] }}</div>
+                    @endif
                     @if ($certification['renew'] !== null)
                         <div><a href="{{ $certification['renew']['href'] }}" data-testid="renewCertification">Renew: {{ $certification['renew']['course'] }}</a></div>
                     @endif

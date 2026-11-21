@@ -17,7 +17,8 @@ use Tests\Support\InPlace;
  * a link where the admin may see people, with Remove; for a class, Add from its course's instructors not
  * named yet, or a link to the course's page where none is left; for an event with no course, the page that
  * finds a person; no Add with eight named; the controls only for an admin who may manage the event, and
- * never on a canceled one; and a refusal shown at the card in the server's words.
+ * never on a canceled one; an instructor no longer certified to teach the course said so; and a refusal
+ * shown at the card in the server's words.
  */
 final class InstructorsScreensTest extends EventsScreenTestCase
 {
@@ -40,6 +41,19 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/instructors/'.A::id('avery').'"', false)->assertSee('data-testid="removeInstructor"', false);
         $page->assertSee('<option value="'.A::id('blake').'">', false)->assertDontSee('<option value="'.A::id('avery').'">', false);
         $page->assertDontSee('data-testid="noInstructors"', false)->assertDontSee('data-testid="findInstructor"', false);
+    }
+
+    public function test_an_instructor_no_longer_certified_to_teach_the_course_is_said_so_and_kept_with_nothing_disabled(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['instructorsNotCertified' => [A::id('blake')]], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
+        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([]));
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSeeInOrder(['Avery Example', 'Blake Example', 'Not certified to teach this course now.']);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="instructorNotCertified"'), 'Only the one not certified now is said so.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="removeInstructor"'), 'Both keep Remove, and nothing is disabled for it.');
     }
 
     public function test_a_class_with_nobody_named_says_so_and_with_no_course_instructor_left_links_to_the_course(): void

@@ -51,7 +51,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/organization',
         ], $asked, 'No certifications, registrations, no-shows, messages, chat services, people or history are read for the Overview.');
-        $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $page->assertDontSee('data-testid="messages"', false)->assertDontSee('U0SAMPLE01')->assertDontSee('data-testid="certifications"', false)->assertDontSee('data-testid="personNoShows"', false);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }

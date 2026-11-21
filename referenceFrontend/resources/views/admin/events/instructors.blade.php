@@ -2,7 +2,9 @@
     Who teaches an event, on the admins' page of it (admin/events/show.blade.php, EVT-11), as $instructors
     says (App\Http\Controllers\Admin\Events\EventInstructorCard): each instructor by name, in the order the
     server answers them, a link to their page where the card gives one, with Remove behind a box that
-    asks first; "No instructors yet" for none. While fewer than eight are named, Add an instructor: for a
+    asks first; "No instructors yet" for none. Beside each instructor the event names among those not
+    certified to teach its course now ($managed->instructorsNotCertified, CERT-11), it says so; the class
+    keeps them, and nothing is disabled for it. While fewer than eight are named, Add an instructor: for a
     class, a choice among its course's instructors not named on it yet and Add, or, where none is left to
     offer, a link to the course's page; for an event with no course, the page that finds a person, opened
     in a modal whose Add redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
@@ -40,6 +42,9 @@
                             <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
                         @else
                             {{ $instructor->name }}
+                        @endif
+                        @if (in_array($instructor->id, $managed->instructorsNotCertified, true))
+                            <div class="form-hint" data-testid="instructorNotCertified">Not certified to teach this course now.</div>
                         @endif
                     </td>
                     @if ($instructors['open'])

@@ -26,7 +26,11 @@ use Illuminate\Http\Request;
  * empty is one that never expires. An edit sends the validity only where it changed, since a new figure
  * takes effect that day for every holder. The area and the courses are sent only where the form drew their
  * choice. A figure that is not a whole number is refused on its field, and nothing is sent. A new one is
- * sent with the idempotency key its form drew, so a second press defines one.
+ * sent with the idempotency key its form drew, so a second press defines one. An edit asks for a recent
+ * reauthentication, so its first answer may draw the dialog that confirms it is you. Of a certification
+ * that carries permissions, only a holder of the global admin permission changes how long it lasts or how
+ * it is earned (PRM-7): the server refuses another's change, and the form draws that refusal in its words;
+ * nothing on the form is disabled ahead.
  */
 final readonly class SaveCertification
 {
@@ -113,7 +117,7 @@ final readonly class SaveCertification
             ));
         }
         if ($saved instanceof Refusal) {
-            return $this->outcome->refused($request, $saved, $operation, self::FORM, $backTo);
+            return $this->outcome->refused($request, $saved, $operation, self::FORM, $backTo, $certificationId === null ? null : ['certificationId' => $certificationId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.certifications.show', ['certificationId' => $saved->id]),

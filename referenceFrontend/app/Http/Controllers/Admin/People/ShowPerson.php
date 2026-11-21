@@ -15,6 +15,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Admin\PersonPowers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -31,8 +32,9 @@ use Illuminate\Http\Response;
  * `GET /admin/people/{personId}`: the Overview tab of one person's page (docs/design.md ADM-2, API-25,
  * readPerson), with only the fields the API answers for this caller, among them the household, the
  * memberships not ended and the roles the person holds now, which the record carries. The record is read
- * with one include beside it, where the person stands in each agreement with each signature (AGR-2,
- * AGR-7), and their ID checks (MEM-18), each of which the answer says whether this caller may be given. Every membership ever held
+ * with its includes beside it, where the person stands in each agreement with each signature (AGR-2,
+ * AGR-7), their ID checks (MEM-18), and their certification holdings, for the card What they can do, each
+ * of which the answer says whether this caller may be given. Every membership ever held
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's private photo
@@ -48,7 +50,11 @@ use Illuminate\Http\Response;
  * is read ({@see PersonSignIns}); the card is drawn disabled where the record does not show the
  * person's sign-in, or the API answers that the caller is not shown it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the activity and the ways to the history the Activity tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
- * guardian and that merge. A part the API refuses
+ * guardian and that merge. The card What they can do, drawn where the record carries the person's roles,
+ * says what each role and each certification that carries permissions gives them ({@see PersonPowers}): the
+ * record is read with its include of the person's certification holdings too, which the API gives where
+ * the caller may see them, and the roles, each certification that carries permissions and, where a source
+ * carries an extra permission, the catalogue are read. A part the API refuses
  * shows its refusal in its place.
  *
  * Each card reads, and its one button opens a form of its own; an act the caller lacks the permission
@@ -129,6 +135,7 @@ final readonly class ShowPerson
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  PersonSignIns  $signIns  The person's sign-in sessions and personal tokens, for the Sign-ins and tokens card.
      * @param  Factory  $views  Blade.
+     * @param  PersonPowers  $powers  What they can do, for the card of it.
      */
     public function __construct(
         private ApiClient $api,
@@ -140,6 +147,7 @@ final readonly class ShowPerson
         private Stepping $stepping,
         private PersonSignIns $signIns,
         private Factory $views,
+        private PersonPowers $powers,
     ) {}
 
     /**
@@ -155,7 +163,7 @@ final readonly class ShowPerson
             $value = $request->query($name);
             $cursors[$part] = is_string($value) && $value !== '' ? $value : null;
         }
-        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value.','.PersonInclude::IdentityChecks->value);
+        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value.','.PersonInclude::IdentityChecks->value.','.PersonInclude::CertificationHoldings->value);
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
@@ -190,6 +198,7 @@ final readonly class ShowPerson
             'personPhoto' => $person->contactPoints !== null ? $this->personPhoto($person) : null,
             'privatePhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->privatePhoto($person) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
+            'powers' => $person->roles === null ? null : $this->powers->of($person->roles, $person->included?->certificationHoldings),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
             'steps' => $this->stepping->steps($request, PeopleList::ROUTE, $personId, PersonTabs::OVERVIEW, 'personId'),

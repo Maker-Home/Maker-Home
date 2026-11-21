@@ -14,7 +14,8 @@ use Tests\Support\InPlace;
  * The card Certifications on the portal's profile and on a guardian's page of their child (docs/design.md
  * POR-9, CERT-7): each certification held that counts now with when it ends, those that have stopped
  * counting below them, muted, the refresher course's page where one may be renewed now, and a sentence with
- * the Classes page where none is held, every state as `listPersonCertificationHoldings` answers it.
+ * the Classes page where none is held, every state as `listPersonCertificationHoldings` answers it; under
+ * one that counts and carries permissions, what else the person loses when it runs out (CERT-8).
  */
 final class ProfileCertificationsTest extends PortalTestCase
 {
@@ -87,6 +88,22 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->assertStringContainsString('Orientation', $card);
         $this->assertStringContainsString('Does not expire', $card);
         $refused->assertDontSee('data-testid="childCertifications"', false)->assertDontSee('There is no such person.');
+    }
+
+    public function test_under_one_that_counts_and_carries_permissions_the_card_says_what_else_stops_when_it_runs_out(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+            ['carries' => ['members.person.list', 'system.role.view'], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
+            ['carries' => ['members.person.list'], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
+            ['carries' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser cutter', 'current', null),
+        ]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
+
+        $this->assertSame(1, substr_count($card, 'data-testid="certificationLoses"'), 'Only the one that counts and carries permissions says it.');
+        $this->assertStringContainsString('When it runs out you also lose: list people, see the roles.', $card);
     }
 
     /**

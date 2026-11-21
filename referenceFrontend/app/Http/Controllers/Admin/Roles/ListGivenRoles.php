@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\IntegrationKeyList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
@@ -40,7 +41,10 @@ use Illuminate\Http\Response;
  * (`listIntegrationKeys` with `readsPersonalData` and with `outlivesMaker`); and for one who may read the
  * outgoing webhooks, the subscriptions that carry personal data (`listWebhookSubscriptions` with
  * `carriesPersonalData`). Each list is the API's answer as it gives it, a page at a time under a cursor
- * of its own, and a refusal of one is shown in its card alone.
+ * of its own, and a refusal of one is shown in its card alone. For a person the API says may see
+ * certification holdings, every holding of a certification that carries permissions
+ * (`listCertificationHoldings` with `carriesPermissions`, PRM-8), with the person, the certification, until
+ * when it counts and its last use, ten at a time.
  */
 final readonly class ListGivenRoles
 {
@@ -61,6 +65,12 @@ final readonly class ListGivenRoles
 
     /** The query field of the cursor of the subscriptions that carry personal data. */
     public const string CARRYING_SUBSCRIPTIONS_CURSOR = 'carryingSubscriptionsCursor';
+
+    /** The query field of the cursor of the holdings of certifications that carry permissions. */
+    public const string CERTIFICATION_HOLDINGS_CURSOR = 'certificationHoldingsCursor';
+
+    /** How many holdings of certifications that carry permissions one page shows. */
+    private const int CERTIFICATION_HOLDINGS_PAGE = 10;
 
     /** The part Save the list redraws in place (public/assets/parts.js): the card of who has a shell on the server. */
     public const string SHELL = 'shellAccess';
@@ -107,6 +117,8 @@ final readonly class ListGivenRoles
             'carryingSubscriptions' => $this->person->holds(PermissionKey::SystemWebhookSubscriptionView)
                 ? $this->subscriptions(FormInput::query($request, self::CARRYING_SUBSCRIPTIONS_CURSOR)) : null,
             'mayChangeShell' => $this->person->holds(PermissionKey::SystemSettingManage),
+            'certificationHoldings' => $this->person->holds(PermissionKey::CertificationsHoldingView)
+                ? $this->certificationHoldings(FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR)) : null,
         ])->render());
     }
 
@@ -216,5 +228,21 @@ final readonly class ListGivenRoles
         }
 
         return $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'listWebhookSubscriptions') : $subscriptions;
+    }
+
+    /**
+     * One page of the holdings of certifications that carry permissions, or the refusal of the read.
+     *
+     * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     */
+    private function certificationHoldings(?string $cursor): CertificationHoldingList|ShownRefusal
+    {
+        try {
+            $holdings = $this->api->listCertificationHoldings(carriesPermissions: true, cursor: $cursor, limit: self::CERTIFICATION_HOLDINGS_PAGE);
+        } catch (UnexpectedAnswer $failure) {
+            $holdings = UnreadableAnswer::of($failure);
+        }
+
+        return $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listCertificationHoldings') : $holdings;
     }
 }

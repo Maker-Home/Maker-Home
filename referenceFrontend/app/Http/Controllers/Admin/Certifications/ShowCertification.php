@@ -12,12 +12,14 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Roles\PermissionMeanings;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +39,11 @@ use Illuminate\Http\Response;
  * Where the course that grants it has a channel the caller may see (listAutomaticChannels), the Facts name
  * it, and say that people are removed from it when the certification expires or is revoked, where it does.
  * Edit's save, Delete's refusal and Revoke's save each redraw the page's parts in place ({@see EDITED},
- * {@see HEAD}, {@see HOLDERS}); Delete done goes on to the list.
+ * {@see HEAD}, {@see HOLDERS}); Delete done goes on to the list. What it gives (CERT-2, PRM-3) is a card of
+ * its own ({@see GIVES}): what it opens, and what it carries, its extra permissions named by the catalogue
+ * (listPermissions), read only where it carries some and the caller may read the catalogue. Edit
+ * permissions there is drawn for a holder of the global admin permission alone, and its save redraws
+ * that card.
  *
  * Required by is not drawn from the API: no operation lists the tools and areas that require one
  * certification, and a list of tools or areas carries no requirements, so the card says where to see them.
@@ -56,6 +62,9 @@ final readonly class ShowCertification
      */
     public const string EDITED = 'certificationHead certificationFactsCard certificationHoldersList';
 
+    /** The part that holds what it gives, which a save of what it carries redraws. */
+    public const string GIVES = 'certificationGivesCard';
+
     /** The most channels of the course that grants it that are named. */
     private const int MOST_COURSE_CHANNELS = 10;
 
@@ -69,6 +78,7 @@ final readonly class ShowCertification
      * @param  CertificationHoldingList  $holdings  The list of its holders.
      * @param  ListRegistry  $lists  The registered lists, that one among them.
      * @param  ListBars  $bars  The list's bar.
+     * @param  PermissionCatalogue  $catalogue  The meanings of the extra permissions it carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -80,6 +90,7 @@ final readonly class ShowCertification
         private CertificationHoldingList $holdings,
         private ListRegistry $lists,
         private ListBars $bars,
+        private PermissionCatalogue $catalogue,
     ) {}
 
     /**
@@ -132,6 +143,9 @@ final readonly class ShowCertification
             'mayManage' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
             'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
+            'mayEditPermissions' => $this->access->holds(PermissionKey::SystemGlobalAdmin),
+            'meanings' => $certification->permissionsApart !== [] && $this->access->holds(PermissionKey::SystemRoleView)
+                ? PermissionMeanings::of($this->catalogue->all()) : [],
             'zone' => $this->time->zone(),
         ])->render());
     }

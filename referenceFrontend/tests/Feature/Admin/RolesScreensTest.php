@@ -727,6 +727,7 @@ final class RolesScreensTest extends AdminScreenTestCase
             $script();
             $this->api->fallback('GET', '/api/v1/integrationKeys', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/webhookSubscriptions', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
         });
     }
 

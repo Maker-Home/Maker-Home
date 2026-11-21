@@ -8,6 +8,7 @@ use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationState;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\Roles\PowerWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -17,7 +18,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * and day is the answer's own: where a holding stands is its `state`, the day it ends its `validUntil`,
  * the day it was revoked its revocation's. Where the state says it may be renewed now, due for renewal or
  * expired and still within the time it can be renewed, and the certification has a refresher course, the
- * line links that course's page.
+ * line links that course's page. Under one that counts and carries permissions, as its `carries` says, the
+ * line says what stops with it (CERT-8): "When it runs out you also lose: {permissions}.", each by the
+ * catalogue's meaning where the page could read the catalogue, and their count where it could not; a page
+ * that gives no meanings draws no such line.
  */
 final readonly class CertificationLines
 {
@@ -27,9 +31,10 @@ final readonly class CertificationLines
      * @param  CertificationHoldingList  $holdings  The person's holdings, as the server lists them.
      * @param  \DateTimeZone  $zone  The organization's time zone, for the day a holding was revoked.
      * @param  UrlGenerator  $urls  The course's page in the portal.
-     * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, course: string}}>
+     * @param  ?array<string, string>  $meanings  The catalogue's meaning of each permission, by key, for what a holding carries; null to say nothing of it.
+     * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, course: string}, loses: ?string}>
      */
-    public static function of(CertificationHoldingList $holdings, \DateTimeZone $zone, UrlGenerator $urls): array
+    public static function of(CertificationHoldingList $holdings, \DateTimeZone $zone, UrlGenerator $urls, ?array $meanings = null): array
     {
         $counting = [];
         $stopped = [];
@@ -46,6 +51,8 @@ final readonly class CertificationLines
                     'href' => $urls->route('portal.classes.course', ['courseId' => $refresher->course->id], false),
                     'course' => $refresher->course->name,
                 ] : null,
+                'loses' => $counts && $meanings !== null && ($holding->carries ?? []) !== []
+                    ? 'When it runs out you also lose: '.PowerWords::permissions($holding->carries ?? [], $meanings).'.' : null,
             ];
             if ($counts) {
                 $counting[] = $line;
@@ -74,5 +81,22 @@ final readonly class CertificationLines
             CertificationState::Revoked => $holding->revocation === null ? '' : 'Revoked '.MembershipWords::day($holding->revocation->revokedAt->setTimezone($zone)->format('Y-m-d')),
             null => '',
         };
+    }
+
+    /**
+     * Whether a holding that counts carries permissions, so that the page reads the catalogue to name them.
+     *
+     * @param  CertificationHoldingList  $holdings  The person's holdings, as the server lists them.
+     */
+    public static function carryAny(CertificationHoldingList $holdings): bool
+    {
+        foreach ($holdings->items as $holding) {
+            $state = $holding->state instanceof CertificationState ? $holding->state : CertificationState::tryFrom($holding->state);
+            if (($state === CertificationState::Current || $state === CertificationState::DueForRenewal) && ($holding->carries ?? []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

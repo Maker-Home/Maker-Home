@@ -1,7 +1,7 @@
 {{--
     One person's roles (App\Http\Controllers\Admin\Roles\ShowPersonRoles): each holding with its end,
-    changed on its own form or ended behind an "are you sure" box; what the person may do and which role
-    gives it; and Give a role, which leads the page and opens its form in a modal (admin.roles.give).
+    changed on its own form or ended behind an "are you sure" box; what the person may do and which roles
+    and certifications give it (admin.roles.sources); and Give a role, which leads the page and opens its form in a modal (admin.roles.give).
     Giving, changing and ending are drawn disabled where the person may not change roles ($mayChange):
     each holding's end is then drawn in a disabled fieldset. Each permission is
     named by $meanings, the catalogue's words by key, or by its key where the catalogue gave none. A refused change of one
@@ -93,10 +93,7 @@
                             <div class="list-group-item">
                                 {{ $meanings[$permission->permission] ?? $permission->permission }}
                                 <div class="text-secondary">
-                                    From
-                                    @foreach ($permission->roles as $role)
-                                        {{ $role->name }}@if (! $loop->last), @endif
-                                    @endforeach
+                                    From @include('admin.roles.sources', ['roles' => $permission->roles, 'certifications' => $permission->certifications])
                                 </div>
                             </div>
                         @endforeach

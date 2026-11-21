@@ -1,0 +1,43 @@
+{{--
+    The card "What this certification gives" on a certification's page (App\Http\Controllers\Admin\
+    Certifications\ShowCertification, docs/design.md CERT-2, PRM-3, PRM-5, PRM-7): what it opens, the tools
+    and the areas that require it as the read names them, where there are any; then what it carries, its
+    levels and extra permissions and where they reach (App\Support\Admin\Roles\PowerWords), or "Permissions:
+    none."; and, where it carries something, who may grant it. $meanings names each extra permission by the
+    catalogue, empty where it was not read. Edit permissions opens the form of what it carries in a modal
+    over the page, whose save redraws this card (ShowCertification::GIVES); it is drawn disabled, with the
+    kit's sentence, for anyone who does not hold the global admin permission ($mayEditPermissions), and not
+    drawn for a deleted certification.
+--}}
+@use('App\Support\Admin\Roles\PowerWords')
+@php
+    $levelsHeld = PowerWords::levelsOf($certification->levels);
+    $opens = [];
+    foreach ($certification->requiredBy?->tools ?? [] as $tool) {
+        $opens[] = $tool->name;
+    }
+    foreach ($certification->requiredBy?->areas ?? [] as $area) {
+        $opens[] = $area->name;
+    }
+@endphp
+<section id="certificationGivesCard" data-mh-part class="card" aria-labelledby="certificationGivesTitle" data-testid="certificationGives">
+    <div class="card-header">
+        <h2 class="card-title" id="certificationGivesTitle">What this certification gives</h2>
+        @if ($certification->retiredAt === null)
+            <div class="card-actions">
+                <x-permitted-action :when="$mayEditPermissions" label="Edit permissions" testid="editCertificationPermissions">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.certifications.permissions', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::GIVES }}" data-testid="editCertificationPermissions">Edit permissions</a>
+                </x-permitted-action>
+            </div>
+        @endif
+    </div>
+    <div class="card-body">
+        @if ($opens !== [])
+            <p data-testid="certificationOpens">Opens: {{ implode(', ', $opens) }}.</p>
+        @endif
+        <p @class(['mb-0' => ! PowerWords::carries($levelsHeld, $certification->permissionsApart)]) data-testid="certificationPermissions">{{ PowerWords::certification($levelsHeld, $certification->permissionsApart, $certification->permissionsWithin, $meanings) }}</p>
+        @if (PowerWords::carries($levelsHeld, $certification->permissionsApart))
+            <p class="text-secondary mb-0" data-testid="certificationGrantedBy">Who may grant it: people who hold these permissions by a role.</p>
+        @endif
+    </div>
+</section>

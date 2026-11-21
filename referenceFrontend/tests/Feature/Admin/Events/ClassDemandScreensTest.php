@@ -433,6 +433,20 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/classDemand/applications')->assertOk()->assertSee('data-testid="rowRefused"', false)->assertSeeText('This application was already answered.');
     }
 
+    public function test_the_guards_refusal_of_an_accept_is_drawn_beside_the_applications_row_in_the_servers_words(): void
+    {
+        $this->holding(...self::EVERY);
+        $words = 'You can\'t accept your own application: the course\'s instructor certification carries permissions. Another person who may grant it can.';
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 422, self::refused('ownRecord', $words));
+
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('h', 32)])
+            ->assertRedirect('http://localhost/admin/classDemand/applications');
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+
+        $this->get('/admin/classDemand/applications')->assertOk()->assertSee('data-testid="rowRefused"', false)->assertSee($words)
+            ->assertDontSee('<button type="button" class="btn btn-outline-secondary btn-sm" disabled', false);
+    }
+
     public function test_decline_of_an_application_sends_the_reason_with_its_key_and_an_empty_reason_sends_nothing(): void
     {
         $this->holding(...self::EVERY);
