@@ -10,8 +10,10 @@ use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Settings\SettingsStore;
+use App\Services\Settings\StoredSettings;
 use App\Support\Payments\PaymentsSettings;
 use Database\Fixtures\MemberPaymentsScreensFixture;
+use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Recovery\RecoveryTestCase;
 
@@ -59,28 +61,50 @@ final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
     {
         $this->readDevelopmentPlugins();
 
-        $made = $this->app->make(MemberPaymentsScreensFixture::class)->member(self::PASSWORD, secondPlugin: true);
+        $this->undone(function (): void {
+            $made = $this->app->make(MemberPaymentsScreensFixture::class)->member(self::PASSWORD, secondPlugin: true);
 
-        $this->assertSame([true, true], [$made['plugin'], $made['secondPlugin']]);
-        [$first, $second] = [$this->developmentPluginId('SamplePayments'), $this->developmentPluginId('SamplePaymentsTwo')];
-        foreach ($this->offered($first, $second) as $use => $ours) {
-            $this->assertSame(PaymentPluginUse::from($use)->isCustomers() ? [$first, $second] : [$first], $ours, $use);
-        }
+            $this->assertSame([true, true], [$made['plugin'], $made['secondPlugin']]);
+            [$first, $second] = [$this->developmentPluginId('SamplePayments'), $this->developmentPluginId('SamplePaymentsTwo')];
+            foreach ($this->offered($first, $second) as $use => $ours) {
+                $this->assertSame(PaymentPluginUse::from($use)->isCustomers() ? [$first, $second] : [$first], $ours, $use);
+            }
+        });
     }
 
     public function test_without_a_second_plugin_only_the_first_is_offered_even_after_a_call_with_it(): void
     {
         $this->readDevelopmentPlugins();
-        $fixture = $this->app->make(MemberPaymentsScreensFixture::class);
-        $fixture->member(self::PASSWORD, secondPlugin: true);
 
-        $made = $fixture->member(self::PASSWORD);
+        $this->undone(function (): void {
+            $fixture = $this->app->make(MemberPaymentsScreensFixture::class);
+            $fixture->member(self::PASSWORD, secondPlugin: true);
 
-        $this->assertSame([true, false], [$made['plugin'], $made['secondPlugin']]);
-        [$first, $second] = [$this->developmentPluginId('SamplePayments'), $this->developmentPluginId('SamplePaymentsTwo')];
-        $this->assertSame(PluginState::InUse, $this->app->make(PluginRegistry::class)->find($second)?->state, 'It is left on.');
-        foreach ($this->offered($first, $second) as $use => $ours) {
-            $this->assertSame([$first], $ours, $use);
+            $made = $fixture->member(self::PASSWORD);
+
+            $this->assertSame([true, false], [$made['plugin'], $made['secondPlugin']]);
+            [$first, $second] = [$this->developmentPluginId('SamplePayments'), $this->developmentPluginId('SamplePaymentsTwo')];
+            $this->assertSame(PluginState::InUse, $this->app->make(PluginRegistry::class)->find($second)?->state, 'It is left on.');
+            foreach ($this->offered($first, $second) as $use => $ours) {
+                $this->assertSame([$first], $ours, $use);
+            }
+        });
+    }
+
+    /**
+     * Run a test's body in a transaction that is rolled back, so the payment settings and the plugins the
+     * fixture stores are not left in the database the run's other tests share.
+     *
+     * @param  \Closure(): void  $body  The test's body.
+     */
+    private function undone(\Closure $body): void
+    {
+        DB::beginTransaction();
+        try {
+            $body();
+        } finally {
+            DB::rollBack();
+            $this->app->make(StoredSettings::class)->refresh();
         }
     }
 
