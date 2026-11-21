@@ -211,7 +211,7 @@ final readonly class EventAnswers
         if ($taught === []) {
             return [];
         }
-        $facts = $this->registrations->forPerson($caller, $taught);
+        $facts = $this->registrations->forPerson($caller, $taught, $asking);
         [$takers, , , $askers, $messagers] = $this->rosterRights($asking, $taught, true);
         $movable = $this->movable($taught, $meetings, $askers);
         $answers = [];
@@ -295,7 +295,7 @@ final readonly class EventAnswers
         $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->area_id, $events), static fn (?int $key): bool => $key !== null))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
-        $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
+        $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events, $presentedTo ?? Caller::nobody());
         $courseKeys = array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null));
         $required = $this->certifications->requiredOf($courseKeys);
         $granted = $this->certifications->grantedOf($courseKeys);
@@ -687,23 +687,15 @@ final readonly class EventAnswers
      */
     private static function yoursAnswer(RegistrationFact $fact, bool $mayTakeAttendance, bool $mayMoveOrCancel, bool $mayMessage): CalendarYours
     {
-        $id = $fact->registrationId === null ? null : PublicId::fromText($fact->registrationId);
-
         return new CalendarYours(
-            $id instanceof PublicId ? $id : null,
-            $fact->state,
+            $fact->registration,
             $fact->mayRegister,
             $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
             array_map(CalendarToSign::of(...), $fact->toSign),
-            $fact->mayCancel,
-            $fact->fullRefundUntil,
             $fact->paymentUnderWay,
             $fact->waitlistEntry,
             $mayTakeAttendance,
-            $fact->restsOn,
-            $fact->heldUp,
             $mayMoveOrCancel,
-            $fact->noShow,
             $mayMessage,
         );
     }

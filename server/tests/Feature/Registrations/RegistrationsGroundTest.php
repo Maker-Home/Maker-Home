@@ -6,13 +6,17 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\People\PersonMerger;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Services\Registrations\RegistrationNotices;
+use App\Support\Api\Caller;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -58,12 +62,12 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
         $this->registrations->registered($registered, $member);
         $this->registrations->registered($full, $this->member());
 
-        $facts = $this->app->make(RegistrationFacts::class)->forPerson($member, [$registered, $open, $full]);
+        $facts = $this->app->make(RegistrationFacts::class)->forPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]));
 
-        $this->assertSame(RegistrationState::Confirmed, $facts[$registered->id]->state);
+        $this->assertSame(RegistrationState::Confirmed, $facts[$registered->id]->registration?->state);
         $this->assertFalse($facts[$registered->id]->mayRegister);
         $this->assertTrue($facts[$open->id]->mayRegister);
-        $this->assertNull($facts[$open->id]->registrationId);
+        $this->assertNull($facts[$open->id]->registration);
         $this->assertFalse($facts[$full->id]->mayRegister);
         $this->assertInstanceOf(Refusal::class, $facts[$full->id]->whyNot);
         $this->assertSame('This event is full.', $facts[$full->id]->whyNot->message);

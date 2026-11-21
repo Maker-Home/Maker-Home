@@ -52,7 +52,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
-        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null, 'mayMessage' => false], ApiTestCase::withoutTags($free['yours']));
+        $this->assertSame(['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false], ApiTestCase::withoutTags($free['yours']));
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
@@ -103,6 +103,6 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertSame([$made['agreement']->public_id, $made['handout']->public_id], array_column((array) $before->json('documents'), 'id'));
         $this->assertSame(['Fixturekiln safety rules', 'Fixturekiln handout'], array_column((array) $before->json('documents'), 'title'));
         $this->assertSame([['documentId' => $made['agreement']->public_id, 'versionNumber' => 1, 'title' => 'Fixturekiln safety rules']], ApiTestCase::withoutTags($after->json('yours.toSign')));
-        $this->assertNotNull($after->json('yours.registrationId'));
+        $this->assertNotNull($after->json('yours.registration.id'));
     }
 }

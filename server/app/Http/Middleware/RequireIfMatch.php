@@ -46,6 +46,9 @@ final readonly class RequireIfMatch
     /** The form that takes none, with its reason. */
     public const string NONE = 'none';
 
+    /** Where the contract lists the shapes of a record given in several, any of whose tags the write takes. */
+    public const string SHAPES = 'shapes';
+
     /**
      * The declaration of a write that takes the tag of the record one name stands for.
      *

@@ -264,10 +264,10 @@ final class CalendarTest extends EventsTestCase
         $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($contract);
         $names = [];
-        // What an event is to the caller signed in holds their own place on its waitlist, their record
-        // alone and never given to anyone else; who teaches an event is named to everyone who reads it
-        // whole (EVT-11), by their id and name alone; the public fields are the rest.
-        $seen = ['waitlistEntry' => true, 'calendarInstructor' => true];
+        // What an event is to the caller signed in holds their own place on its waitlist and their own
+        // registration, their records alone and never given to anyone else; who teaches an event is named to
+        // everyone who reads it whole (EVT-11), by their id and name alone; the public fields are the rest.
+        $seen = ['waitlistEntry' => true, 'calendarInstructor' => true, 'registration' => true];
         $walk = static function (array $schema) use (&$walk, &$names, &$seen, $contract): void {
             foreach ($schema as $key => $value) {
                 if ($key === '$ref' && is_string($value) && str_starts_with($value, '#/components/schemas/')) {

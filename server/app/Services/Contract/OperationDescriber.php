@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Contracts\Capabilities\CallAnswer;
+use App\Contracts\ShapedPathRecordAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -14,6 +15,7 @@ use App\Support\Api\CountedTarget;
 use App\Support\Api\FormBodyRequest;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\TokenChoice;
@@ -63,8 +65,10 @@ use Illuminate\Routing\Route;
  *   of the media type its class names.
  * - Idempotency. An operation refused without an `Idempotency-Key` takes it as a required parameter.
  * - Version tag. A write that takes its record's version tag ({@see RequireIfMatch::of()}) takes `If-Match`
- *   as a required parameter, and is `x-ifMatch` with the name it is of; one that takes none is `x-ifMatch`
- *   with its reason (API-26). Its refusals of a missing and a stale tag are among its refusals.
+ *   as a required parameter, and is `x-ifMatch` with the name it is of, and, for a record given in several
+ *   shapes, the schemas of those shapes, any of whose tags it takes, in the order they are tried; one that
+ *   takes none is `x-ifMatch` with its reason (API-26). Its refusals of a missing and a stale tag are among its
+ *   refusals.
  *
  * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
  * list whose request has no page fields, and an answer that may not be given, so is not found, where the
@@ -97,6 +101,7 @@ final readonly class OperationDescriber
      * @param  RuleSchemas  $rules  Writes the input's schema.
      * @param  DeclaredTypes  $docs  Reads the summary.
      * @param  PathParameterSchemas  $pathParameters  What path parameters that are not ids hold.
+     * @param  PathRecords  $paths  The answer of each record a write's version tag is of, which says its shapes.
      */
     public function __construct(
         private OperationDeclarations $declarations,
@@ -104,6 +109,7 @@ final readonly class OperationDescriber
         private RuleSchemas $rules,
         private DeclaredTypes $docs,
         private PathParameterSchemas $pathParameters,
+        private PathRecords $paths,
     ) {}
 
     /**
@@ -233,7 +239,7 @@ final readonly class OperationDescriber
             // Its limit also counts as a failure an ordinary answer its code marks as one (SEC-7).
             ...($declared->countsMarkedAnswers ? ['x-countsMarkedAnswers' => true] : []),
             // Whether it takes its record's version tag, and of which record, or why not (API-26).
-            ...($declared->ifMatchOf !== null ? ['x-ifMatch' => [RequireIfMatch::OF => $declared->ifMatchOf]] : []),
+            ...($declared->ifMatchOf !== null ? ['x-ifMatch' => [RequireIfMatch::OF => $declared->ifMatchOf, ...$this->shapesOf($declared->ifMatchOf)]] : []),
             ...($declared->noIfMatch !== null ? ['x-ifMatch' => [RequireIfMatch::NONE => $declared->noIfMatch->value]] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
@@ -543,5 +549,22 @@ final readonly class OperationDescriber
         }
 
         return ContractFrame::refusalResponse($status, $codes);
+    }
+
+    /**
+     * The shapes of a record given in several, as `x-ifMatch` lists them: each shape's schema, in the order the
+     * check tries them, each once; none for a record of one shape.
+     *
+     * @param  string  $name  The name the write's tag is of.
+     * @return array<string, list<string>>
+     */
+    private function shapesOf(string $name): array
+    {
+        $answer = $this->paths->hasAnswer($name) ? $this->paths->answerFor($name) : null;
+        if (! $answer instanceof ShapedPathRecordAnswer) {
+            return [];
+        }
+
+        return [RequireIfMatch::SHAPES => array_values(array_unique(array_map(static fn (string $class): string => lcfirst((new \ReflectionClass($class))->getShortName()), $answer->shapes())))];
     }
 }

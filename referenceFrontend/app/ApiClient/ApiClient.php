@@ -4972,7 +4972,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setCourseTaxClass(string $courseId, InvoiceLineType $lineType, SetCourseTaxClassRequest $body, string $ifMatch): true|Refusal
+    public function setCourseTaxClass(string $courseId, InvoiceLineType $lineType, SetCourseTaxClassRequest $body, string $ifMatch): Course|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -4981,7 +4981,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return true;
+        return Course::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5135,7 +5135,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventTaxClass(string $eventId, InvoiceLineType $lineType, SetEventTaxClassRequest $body, string $ifMatch): true|Refusal
+    public function setEventTaxClass(string $eventId, InvoiceLineType $lineType, SetEventTaxClassRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5144,7 +5144,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return true;
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5158,7 +5158,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setItemTaxClass(string $itemId, SetItemTaxClassRequest $body, string $ifMatch): true|Refusal
+    public function setItemTaxClass(string $itemId, SetItemTaxClassRequest $body, string $ifMatch): Item|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5167,7 +5167,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return true;
+        return Item::fromArray(Decode::asObject($response->object()));
     }
 
     /**

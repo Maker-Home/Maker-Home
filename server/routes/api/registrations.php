@@ -306,15 +306,15 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-// A mark of completion, and its clearing, take the tag of the person's row of the roster, which an instructor of
-// the class is given as an admin is, and answer that row.
+// A mark of completion, and its clearing, take the tag of any shape of the registration the caller is given, the
+// person's row of the roster among them, which an instructor of the class is given as an admin is, and answer that row.
 Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::IdentityCheckNeeded, RefusalCode::Unavailable),
-    RequireIfMatch::of('registrant'),
+    RequireIfMatch::of('eventRegistrationId'),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsAttendanceTake),
@@ -322,7 +322,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted),
-    RequireIfMatch::of('registrant'),
+    RequireIfMatch::of('eventRegistrationId'),
 ]);
 // A repeat is answered as it stands and changes nothing.
 Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([

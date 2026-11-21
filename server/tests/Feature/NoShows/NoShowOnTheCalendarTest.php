@@ -34,12 +34,12 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
 
         $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200);
 
-        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], ApiTestCase::withoutTags(array_diff_key((array) $read->json('yours.noShow'), ['appealUntil' => true])));
-        $this->assertSame($this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $own)->assertStatus(200)->json('noShow.appealUntil'), $read->json('yours.noShow.appealUntil'), 'It is the registration\'s own no-show.');
-        $this->assertIsString($read->json('yours.noShow.appealUntil'));
+        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], ApiTestCase::withoutTags(array_diff_key((array) $read->json('yours.registration.noShow'), ['appealUntil' => true])));
+        $this->assertSame($this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $own)->assertStatus(200)->json('noShow.appealUntil'), $read->json('yours.registration.noShow.appealUntil'), 'It is the registration\'s own no-show.');
+        $this->assertIsString($read->json('yours.registration.noShow.appealUntil'));
         $appealId = $this->appeal($missed, $own)->assertStatus(201)->json('id');
 
-        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('yours.noShow.appeal', ['id' => $appealId, 'status' => 'pending']);
+        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration.noShow.appeal', ['id' => $appealId, 'status' => 'pending']);
     }
 
     public function test_an_events_yours_answers_no_no_show_for_an_event_attended_one_not_registered_for_or_another_persons_no_show(): void
@@ -54,9 +54,9 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         [, $missed] = $this->missedOne();
         [, $own] = $this->signedIn(person: $person);
 
-        $this->callOperation('GET', '/api/v1/events/'.$came->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.registrationId', $attended->public_id)->assertJsonPath('yours.noShow', null);
-        $this->callOperation('GET', '/api/v1/events/'.$this->eventOf($missed)->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.registrationId', null)->assertJsonPath('yours.noShow', null);
-        $this->callOperation('GET', '/api/v1/events/'.$this->aClass(9)->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.noShow', null);
+        $this->callOperation('GET', '/api/v1/events/'.$came->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration.id', $attended->public_id)->assertJsonPath('yours.registration.noShow', null);
+        $this->callOperation('GET', '/api/v1/events/'.$this->eventOf($missed)->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration', null);
+        $this->callOperation('GET', '/api/v1/events/'.$this->aClass(9)->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration', null);
     }
 
     #[Group('slow')]
@@ -122,7 +122,7 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
             DB::disableQueryLog();
             DB::flushQueryLog();
         }
-        $this->assertCount($noShows, array_filter((array) $read->json('items'), static fn (mixed $item): bool => is_array($item) && is_array($item['yours']['noShow'] ?? null)), 'The read answers each no-show.');
+        $this->assertCount($noShows, array_filter((array) $read->json('items'), static fn (mixed $item): bool => is_array($item) && is_array($item['yours']['registration']['noShow'] ?? null)), 'The read answers each no-show.');
 
         return $count;
     }

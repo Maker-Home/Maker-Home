@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Pricing;
 
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
+use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Models\Items\Item;
+use App\Services\Items\ItemAnswers;
 use App\Services\Items\ItemRecordAnswer;
 use App\Services\Items\Items;
+use App\Support\Api\Caller;
+use App\Support\Api\ResolvedPath;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -20,29 +25,42 @@ use App\Support\Refusal;
  * Whether an item's lines are taxed is a decision of the tax table, so it is made under the tax table's
  * permission, `money.taxTable.manage`, with a standing reauthentication,
  * and never by the operations that make or change an item. It is made from the item as the caller read it
- * (API-26): the tag is asked of a caller the item's read gives it to, and covers the class for a caller it is
- * shown to ({@see ItemRecordAnswer}). It answers 204 with nothing of the item, to every caller alike, since
- * the tax table's permission does not give the item: a caller reads it again for its new tag.
+ * (API-26), with the tag of that read, which covers the class for a caller it is shown to
+ * ({@see ItemRecordAnswer}), and answers the item as reading it now gives it to the caller, with its new tag, so
+ * a client saves again without reading. A keeper of the tax table the item's read does not give it to is refused
+ * as for an item that does not exist (SEC-10), since a write takes only what its caller is given.
  */
 final readonly class SetItemTaxClass
 {
     /**
      * @param  Items  $items  The items, which set an item apart through the tax table.
+     * @param  ItemRecordAnswer  $reads  Whether reading the item gives it to the caller.
+     * @param  ItemAnswers  $answers  The item as reading it gives it to the caller.
      */
-    public function __construct(private Items $items) {}
+    public function __construct(
+        private Items $items,
+        private ItemRecordAnswer $reads,
+        private ItemAnswers $answers,
+    ) {}
 
     /**
      * Set it apart.
      *
      * @param  SetItemTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  Item  $itemId  The item the path names.
-     * @return ?Refusal Null where it is set. A refusal: `unknownReference` naming `taxClassKey` for a key no
-     *                  class has; `malformed` naming `advisedBy` for a taxed class with nobody's advice.
+     * @return ItemAnswer|Refusal The item as reading it gives it to the caller now. A refusal: `notFound` for an
+     *                            item the caller does not read; `unknownReference` naming `taxClassKey` for a key
+     *                            no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                            advice.
      */
-    public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ?Refusal
+    public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ItemAnswer|Refusal
     {
+        $caller = Caller::of($request);
+        if ($this->reads->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
+            return StandardRefusals::notFound();
+        }
         $item = $this->items->setTaxClass($itemId, $request->taxClassKey(), $request->advisedBy());
 
-        return $item instanceof Refusal ? $item : null;
+        return $item instanceof Refusal ? $item : $this->answers->item($itemId->refresh(), $this->answers->wholeFor($caller));
     }
 }

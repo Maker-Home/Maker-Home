@@ -17,7 +17,8 @@ use App\Support\Api\ResolvedPath;
  * under the path parameter that names it, or, for a record named by nothing of its own, under the record's
  * type in lowerCamelCase. It calls what the record's read already calls, or its list's row where the record has
  * no read of one, never a copy of it, and asks whether the caller may read it as the read asks it, the read's
- * own permission included.
+ * own permission included. A record given to clients in several shapes registers a
+ * {@see ShapedPathRecordAnswer} instead, whose answer is the ordered, lazy list of its shapes.
  */
 interface PathRecordAnswer
 {

@@ -56,11 +56,15 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null, 'mayMessage' => false]);
-        $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'mayCancel' => true, 'fullRefundUntil' => CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null, 'mayMessage' => false]);
+            ->assertJsonPath('yours', ['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false]);
+        $yours = $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame(['mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false], ApiTestCase::withoutTags(array_diff_key((array) $yours->json('yours'), ['registration' => true])));
+        $this->assertSame([$registration->public_id, 'awaitingPayment', true, CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), [], [], null], [
+            $yours->json('yours.registration.id'), $yours->json('yours.registration.state'), $yours->json('yours.registration.mayCancel'), $yours->json('yours.registration.fullRefundUntil'),
+            $yours->json('yours.registration.restsOn'), $yours->json('yours.registration.heldUp'), $yours->json('yours.registration.noShow'),
+        ]);
         $this->work();
-        $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registrationState', 'confirmed');
+        $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registration.state', 'confirmed');
     }
 
     public function test_a_registered_caller_is_told_they_may_cancel_until_the_event_starts_as_canceling_keeps_to(): void
@@ -72,7 +76,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $read = function () use ($member, $event): mixed {
             [, $as] = $this->signedIn(person: $member);
 
-            return $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.mayCancel');
+            return $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.registration.mayCancel');
         };
 
         $this->assertTrue($read(), 'Before the full refund ends.');
@@ -93,7 +97,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->work();
         $read = function () use ($member, $event, $registration): array {
             [, $as] = $this->signedIn(person: $member);
-            $yours = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.mayCancel');
+            $yours = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.registration.mayCancel');
             $own = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200);
 
             return [$own->json('mayCancel'), $yours, $own->json('mayCancelUntil')];
@@ -173,7 +177,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->register($unsigned, $event, $as)->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();
         $after = $read($event);
-        $this->assertSame(['confirmed', [$this->waiverNamed(1)]], ApiTestCase::withoutTags([$after['registrationState'], $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
+        $this->assertSame(['confirmed', [$this->waiverNamed(1)]], ApiTestCase::withoutTags([$after['registration']['state'] ?? null, $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
         $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.');
         $this->assertSame(2, $read($event)['toSign'][0]['versionNumber'], 'The version named is the one in effect now.');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $other->public_id));

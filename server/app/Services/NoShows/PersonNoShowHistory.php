@@ -91,6 +91,24 @@ final readonly class PersonNoShowHistory
     }
 
     /**
+     * One registration as a row of its person's history of no-shows, built as the history builds its rows; null
+     * where it is not among them, as a registration that is no no-show.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public function rowOf(Registration $registration): ?PersonNoShow
+    {
+        $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
+        foreach ($this->noShows->of([$person])[$person->id] ?? [] as $noShow) {
+            if ($noShow->registration->id === $registration->id) {
+                return $this->answers($person, [$noShow])[0];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The answers for some of a person's no-shows, in the order given.
      *
      * @param  Person  $person  The person.

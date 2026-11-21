@@ -213,7 +213,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
         [, $as] = $this->signedIn(person: $own);
 
-        $this->read($class, $own)->assertJsonPath('yours.mayCancel', true)->assertJsonPath('yours.fullRefundUntil', self::moment($start));
+        $this->read($class, $own)->assertJsonPath('yours.registration.mayCancel', true)->assertJsonPath('yours.registration.fullRefundUntil', self::moment($start));
         $this->cancel($this->registrationOf($class, $own), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE);
         $this->cancel($this->registrationOf($class, $byAdmin), $admin)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
         $this->workerCancels($class);
@@ -669,7 +669,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     private function assertCancel(Event $class, Person $member, string $until, int $amount, string $why): void
     {
         $registration = $this->registrationOf($class, $member);
-        $this->read($class, $member)->assertJsonPath('yours.fullRefundUntil', $until)->assertJsonPath('yours.mayCancel', true);
+        $this->read($class, $member)->assertJsonPath('yours.registration.fullRefundUntil', $until)->assertJsonPath('yours.registration.mayCancel', true);
         $this->registrationAnswer($registration, $member)->assertJsonPath('fullRefundUntil', $until);
         $full = CarbonImmutable::now() <= CarbonImmutable::parse($until);
         $this->assertSame($full, $amount === self::PRICE, $why.' What they are told is what the cancel gives back.');

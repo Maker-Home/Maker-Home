@@ -63,7 +63,6 @@ use App\Services\Registrations\LeavingRegistrations;
 use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\Registrations\RefundsNotMadeQueue;
-use App\Services\Registrations\RegistrantRecordAnswer;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationActivitySource;
 use App\Services\Registrations\RegistrationChecks;
@@ -207,7 +206,6 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->registerAnswer(RegistrationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RegistrationRecordAnswer::class));
         $this->app->make(PathRecords::class)->registerAnswer(WaitlistEntryRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(WaitlistEntryRecordAnswer::class));
         $this->app->make(PathRecords::class)->registerAnswer(CheckInRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(CheckInRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerAnswer(RegistrantRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(RegistrantRecordAnswer::class));
         $this->app->make(PathRecords::class)->register('eventWalkInCodeId', fn (): PathRecordResolver => $this->app->make(EventWalkInCodePathResolver::class));
         $this->app->make(PathRecords::class)->register('signatureRequestId', fn (): PathRecordResolver => $this->app->make(SignatureRequestPathResolver::class));
         foreach (['eventCheckInId', 'meetingId'] as $parameter) {

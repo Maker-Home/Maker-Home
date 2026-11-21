@@ -118,9 +118,22 @@ final readonly class RegistrationAnswers
      */
     public function read(Registration $registration, Caller $caller): RegistrationAnswer
     {
+        return $this->reads([$registration], $caller)[0];
+    }
+
+    /**
+     * Registrations each as its read gives it to the caller ({@see self::read()}), built together in a fixed
+     * number of statements however many they are, as an event's `yours` carries the caller's own.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @param  Caller  $caller  Who reads them.
+     * @return list<RegistrationAnswer> In the order given.
+     */
+    public function reads(array $registrations, Caller $caller): array
+    {
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true) || in_array(TokenScope::NoShowAppealLink, $caller->scopes, true);
 
-        return $this->registrations([$registration], $byLink)[0];
+        return $this->registrations($registrations, $byLink);
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Contracts\EventGround;
 
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Support\Api\Caller;
 use App\Support\EventGround\RegistrationFact;
 
 /**
@@ -21,9 +22,10 @@ interface RegistrationFacts
      *
      * @param  Person  $person  The person, the caller of the calendar.
      * @param  list<Event>  $events  The events.
+     * @param  Caller  $caller  The call, for which each registration held is built as its read builds it.
      * @return array<int, RegistrationFact> By the events' row keys, every event given among them.
      */
-    public function forPerson(Person $person, array $events): array;
+    public function forPerson(Person $person, array $events, Caller $caller): array;
 
     /**
      * The events a person holds a registration for that is not canceled, for the calendar's filter of the
