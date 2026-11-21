@@ -76,17 +76,17 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
     {
         [, $as] = $this->admin();
         $plan = $this->fixture->plan();
-        $wood = $this->area('Wood shop');
-        $metal = $this->area('Metal shop');
+        $wood = $this->area('Glass room');
+        $metal = $this->area('Clay room');
         $path = '/api/v1/plans/'.$plan->public_id;
 
         $set = $this->callOperationFromRead('PUT', $path.'/areas', ['areaIds' => [$wood->public_id, $metal->public_id]], $as)->assertStatus(200);
-        $this->assertSame([['id' => $metal->public_id, 'name' => 'Metal shop'], ['id' => $wood->public_id, 'name' => 'Wood shop']], self::withoutTags($set->json('areas')), 'The areas are named, by name.');
-        $this->assertSame([['id' => $wood->public_id, 'name' => 'Wood shop']], self::withoutTags($this->callOperationFromRead('PUT', $path.'/areas', ['areaIds' => [$wood->public_id]], $as)->assertStatus(200)->json('areas')));
+        $this->assertSame([['id' => $metal->public_id, 'name' => 'Clay room'], ['id' => $wood->public_id, 'name' => 'Glass room']], self::withoutTags($set->json('areas')), 'The areas are named, by name.');
+        $this->assertSame([['id' => $wood->public_id, 'name' => 'Glass room']], self::withoutTags($this->callOperationFromRead('PUT', $path.'/areas', ['areaIds' => [$wood->public_id]], $as)->assertStatus(200)->json('areas')));
         $hours = [['dayOfWeek' => 'tuesday', 'opens' => '09:00', 'closes' => '12:00'], ['dayOfWeek' => 'monday', 'opens' => '18:00', 'closes' => '24:00'], ['dayOfWeek' => 'tuesday', 'opens' => '12:00', 'closes' => '17:00']];
         $this->callOperationFromRead('PUT', $path.'/hours', ['hours' => $hours], $as)->assertStatus(200);
         $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        $this->assertSame([['id' => $wood->public_id, 'name' => 'Wood shop']], self::withoutTags($read->json('areas')));
+        $this->assertSame([['id' => $wood->public_id, 'name' => 'Glass room']], self::withoutTags($read->json('areas')));
         $this->assertSame([$hours[1], $hours[0], $hours[2]], $read->json('hours'), 'The week from Monday, then by the time each opens; two periods may touch.');
 
         $areaPath = '/api/v1/areas/'.$wood->public_id;
@@ -151,13 +151,13 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
     {
         [, $as] = $this->admin();
         $plan = $this->fixture->plan();
-        $area = $this->area('Wood shop');
+        $area = $this->area('Glass room');
         $path = '/api/v1/plans/'.$plan->public_id;
         $this->callOperationFromRead('PUT', $path.'/areas', ['areaIds' => [$area->public_id]], $as)->assertStatus(200);
         $this->callOperationFromRead('PUT', $path.'/hours', ['hours' => self::WEEKDAYS], $as)->assertStatus(200);
 
         $public = $this->callOperation('GET', $path)->assertStatus(200);
-        $this->assertSame([[['id' => $area->public_id, 'name' => 'Wood shop']], self::WEEKDAYS], [self::withoutTags($public->json('areas')), $public->json('hours')]);
+        $this->assertSame([[['id' => $area->public_id, 'name' => 'Glass room']], self::WEEKDAYS], [self::withoutTags($public->json('areas')), $public->json('hours')]);
         $row = null;
         $cursor = null;
         do {
