@@ -137,6 +137,8 @@ final class WaiverReportsTest extends WaiverReportsTestCase
         $day = $days->today();
         $this->travelBack();
         $query = static fn (): ReportQuery => new ReportQuery($day, $day, $days->momentOf($day), ['documentId' => $agreement->public_id]);
+        // One run first, uncounted: whatever the process looks up once is looked up before the count.
+        $definition->rows($query(), 10_000);
         $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
         $this->travel(-4000)->days();
         foreach (range(1, self::MORE_PEOPLE) as $index) {
