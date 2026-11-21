@@ -63,6 +63,7 @@ final readonly class ShowCourseDocuments
             'name' => $course->name,
             'back' => $this->urls->route('admin.courses.show', ['courseId' => $courseId]),
             'action' => $this->urls->route('admin.courses.documents.change', ['courseId' => $courseId]),
+            'signedInOrder' => true,
             'rows' => $this->documents->rows($course->documents, $request),
         ])->render());
     }

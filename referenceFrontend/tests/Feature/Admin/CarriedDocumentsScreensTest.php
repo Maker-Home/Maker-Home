@@ -22,7 +22,8 @@ use Tests\Support\InPlace;
  * The documents a course and a certification carry, on the admin's screens (docs/design.md CNT-7, CNT-1,
  * PRM-5), with the client faked: the card Documents of a course's and of a certification's page, in their
  * order with "Must be signed", and with none; Choose documents, its ticks in order, its save of
- * `documentIds` alone redrawing the card, and a refusal drawn in the modal with the ticks put back; a
+ * `documentIds` alone redrawing the card, ordered by the positions sent, and a refusal drawn in the modal
+ * with the ticks and positions put back; a
  * certification's New document, starting at its holders, sent with its key; a steward's document page,
  * opened where the document says they may change it and refused where it does not, its Edit sending the
  * tag, its Delete and menu's button disabled; "Carried by" on Where it is shown; and the audience of the
@@ -121,6 +122,80 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('One of those documents is not there.', $html);
         $this->assertMatchesRegularExpression('#value="'.A::id('beta').'" checked>.*value="'.A::id('alpha').'" checked>\s*<span class="form-check-label">Alpha notes</span>\s*<span class="invalid-feedback d-block">There is no such document\.</span>#s', $html);
+    }
+
+    public function test_the_courses_choice_numbers_the_ticked_ones_in_order_and_says_a_check_in_asks_them_in_this_order(): void
+    {
+        $this->signInHolding(self::COURSES);
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout'), self::heading('rules', 'Zebra rules')]));
+
+        $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Tick the documents and put them in order. They are shown in this order, up to 20. A check-in asks them to be signed in this order.', $html);
+        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $html);
+        $this->assertSame(3, substr_count($html, 'data-testid="documentPosition"'));
+        $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
+    }
+
+    public function test_the_courses_save_sends_the_documents_in_the_order_of_their_positions_a_missing_or_bad_one_last_and_equal_ones_as_drawn(): void
+    {
+        $this->signInHolding(self::COURSES);
+        $page = url($this->coursePage());
+        $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+
+        $this->call('PUT', $this->coursePage().'/documents', [
+            'documentIdsDrawn' => '1',
+            'documentIds' => [A::id('alpha'), A::id('beta'), A::id('gamma'), A::id('delta'), A::id('omega')],
+            'documentPositions' => [A::id('alpha') => '', A::id('beta') => '3', A::id('gamma') => 'two', A::id('delta') => '1', A::id('omega') => '3', A::id('unticked') => '1'],
+        ], [], [], InPlace::fromModal($page))->assertNoContent();
+
+        $this->assertSame([['documentIds' => [A::id('delta'), A::id('beta'), A::id('omega'), A::id('alpha'), A::id('gamma')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+    }
+
+    public function test_a_refused_choice_draws_back_the_ticks_and_positions_sent_in_the_order_they_set(): void
+    {
+        $this->signInHolding(self::COURSES);
+        $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 422, A::refusal('unknownReference', 'One of those documents is not there.', ['documentIds.0' => 'There is no such document.']));
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('beta', 'Beta notes'), self::heading('gamma', 'Gamma notes')]));
+
+        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', [
+            'documentIdsDrawn' => '1', 'documentIds' => [A::id('alpha'), A::id('beta')], 'documentPositions' => [A::id('alpha') => '7', A::id('beta') => '2', A::id('gamma') => ''],
+        ], [AnswerModal::HEADER => '1'])->assertRedirect($this->coursePage().'/documents');
+        $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
+
+        $this->assertSame([['documentIds' => [A::id('beta'), A::id('alpha')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+        $this->assertMatchesRegularExpression('#value="'.A::id('beta').'" checked>\s*<span class="form-check-label">Beta notes</span>\s*<span class="invalid-feedback d-block">There is no such document\.</span>'
+            .'.*name="documentPositions\['.A::id('beta').'\]" value="2".*value="'.A::id('alpha').'" checked>.*name="documentPositions\['.A::id('alpha').'\]" value="7"'
+            .'.*value="'.A::id('gamma').'"\s*>.*name="documentPositions\['.A::id('gamma').'\]" value=""#s', $html);
+    }
+
+    public function test_a_certifications_choice_numbers_the_ticked_ones_and_its_save_sends_them_in_the_order_of_their_positions(): void
+    {
+        $this->signInHolding(self::STEWARD);
+        $page = url($this->certificationPage());
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false), self::summary('handbook', 'Handbook', false)]]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
+        $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
+
+        $form = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();
+        $this->call('PUT', $this->certificationPage().'/documents', [
+            'documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1'],
+        ], [], [], InPlace::fromModal($page))->assertNoContent();
+
+        $this->assertStringContainsString('Tick the documents and put them in order. They are shown in this order, up to 20.', $form);
+        $this->assertStringNotContainsString('A check-in asks them', $form);
+        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('procedure').'\]" value="1".*name="documentPositions\['.A::id('handbook').'\]" value="2"#s', $form);
+        $this->assertSame([['documentIds' => [A::id('handbook'), A::id('procedure')]]], array_column($this->api->callsTo('PATCH', '/api/v1/certifications/'.A::id('saw')), 'body'));
+    }
+
+    public function test_a_certifications_page_loads_the_script_that_orders_the_documents_in_its_modal(): void
+    {
+        $this->signInHolding(self::STEWARD);
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
+
+        $this->assertStringContainsString('src="/assets/orderRows.js?v=', (string) $this->get($this->certificationPage())->assertOk()->getContent());
     }
 
     public function test_a_certifications_card_lists_its_documents_and_offers_new_document_and_choose_documents(): void

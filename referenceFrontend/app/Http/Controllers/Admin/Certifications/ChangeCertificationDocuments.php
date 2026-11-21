@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/certifications/{certificationId}/documents`: Choose documents' save, the documents a
- * certification carries set whole, in the order they were ticked (docs/design.md CNT-7, PRM-5,
+ * certification carries set whole, in the order of the positions sent (docs/design.md CNT-7, PRM-5,
  * changeCertification), with `documentIds` alone, and back to its page, whose card Documents is redrawn.
  * changeCertification takes no version tag yet. It asks a recent reauthentication, as every change of a
  * certification does, so its first answer may draw the dialog that confirms it is you. A steward of its

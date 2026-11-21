@@ -4400,3 +4400,34 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     object-fit: cover;
     border-radius: 50%;
 }
+
+/* ---------- A list ticked and put in order (public/assets/orderRows.js) ---------- */
+
+/* A row: its tick and title, then its position, or with script its Move up and Move down. */
+.mh-order-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.25rem 0;
+}
+
+.mh-order-row__choice {
+    flex: 1 1 12rem;
+    margin-bottom: 0;
+}
+
+.mh-order-row__position {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mh-order-row__position .form-control {
+    width: 5rem;
+}
+
+.mh-order-row__moves {
+    display: inline-flex;
+    gap: 0.25rem;
+}

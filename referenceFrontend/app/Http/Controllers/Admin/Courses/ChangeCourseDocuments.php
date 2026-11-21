@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/courses/{courseId}/documents`: Choose documents' save, the documents a course carries set
- * whole, in the order they were ticked (docs/design.md CNT-7, changeCourse), with `documentIds` alone, and
+ * whole, in the order of the positions sent (docs/design.md CNT-7, changeCourse), with `documentIds` alone, and
  * back to the course's page, whose card Documents is redrawn. It is the course's own form, apart from Edit:
  * changeCourse takes no version tag yet. A refusal goes back to the form in the API's words, with the ticks
  * sent put back.

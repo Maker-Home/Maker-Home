@@ -22,7 +22,8 @@
     its documents (#courseDocuments, admin/documents/carriedList.blade.php), in their order, each a link to
     the document's page with "Must be signed" beside each that must be, or "No document."; Choose documents,
     on a course not retired, opens the form that ticks them in a modal and redraws the card on its save
-    (ChangeCourseDocuments::PART), drawn disabled where the admin may not manage courses. Then
+    (ChangeCourseDocuments::PART), drawn disabled where the admin may not manage courses; the page loads
+    public/assets/orderRows.js, which orders the documents ticked in that modal. Then
     its chat channel ($channel, App\Http\Controllers\Admin\Courses\CourseChannelCard): each automatic
     channel of the people who completed it, with Private where it is, Last synced and Status, and Delete,
     the Channels page's confirm, which redraws the card; with none, "No channel." and Add a channel, on a course not
@@ -61,6 +62,7 @@
 <x-layouts.admin :title="$course->name">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$course->name" :back="route('admin.courses.index')" back-label="Courses" id="courseHead" data-mh-part>
         @if ($course->retiredAt !== null)

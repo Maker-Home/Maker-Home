@@ -16,8 +16,9 @@ use Illuminate\Http\Request;
  * The documents a course or a certification carries, as its page's card and its Choose documents form
  * draw them (docs/design.md CNT-7, changeCourse, changeCertification): the form ticks every document not
  * deleted that the caller may read (listDocuments), those the record carries first, in its order, and the
- * rest by title, and sends the ticked ones whole, in the order they are drawn. After a refusal the ticks
- * sent are drawn first, in the order they were sent, so a refusal the server gives for one of them, by its
+ * rest by title, each ticked one with its position (1, 2, …), and sends the ticked ones whole, ordered by
+ * the positions sent ({@see sent()}). After a refusal the ticks and positions sent are drawn back, the
+ * ticked ones first in the order they were sent, so a refusal the server gives for one of them, by its
  * place in the list, stands beside it. Who may choose which, and how many, is the server's to answer.
  */
 final readonly class CarriedDocuments
@@ -27,6 +28,9 @@ final readonly class CarriedDocuments
 
     /** The field of the documents ticked, as the operations name it. */
     public const string FIELD = 'documentIds';
+
+    /** The group of fields of each document's position, by the document's id. */
+    public const string POSITIONS = 'documentPositions';
 
     /** The hidden field that says the form was drawn, so that a form sent with nothing ticked is told from one never sent. */
     public const string DRAWN = 'documentIdsDrawn';
@@ -50,11 +54,13 @@ final readonly class CarriedDocuments
     ) {}
 
     /**
-     * The form's rows, each a document with whether it is ticked, or the list's refusal.
+     * The form's rows, each a document with whether it is ticked and its position, or the list's refusal.
+     * The position of a ticked one is its place among the ticked ones (1, 2, …), and an unticked one has
+     * none; after a refusal each is the position that was sent.
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
      * @param  Request  $request  The request, with what the form's last sending left.
-     * @return list<array{id: string, title: string, signing: bool, chosen: bool}>|ShownRefusal
+     * @return list<array{id: string, title: string, signing: bool, chosen: bool, position: string}>|ShownRefusal
      */
     public function rows(array $carried, Request $request): array|ShownRefusal
     {
@@ -79,29 +85,56 @@ final readonly class CarriedDocuments
         foreach ($carried as $document) {
             $known[$document->id] ??= ['id' => $document->id, 'title' => $document->title, 'signing' => $document->signing];
         }
-        $chosen = self::sentBefore($request) ?? array_map(static fn (DocumentSummary $document): string => $document->id, $carried);
+        $positionsBefore = self::positionsBefore($request);
+        $chosen = self::sentBefore($request, $positionsBefore) ?? array_map(static fn (DocumentSummary $document): string => $document->id, $carried);
         $rows = [];
         foreach ($chosen as $id) {
             if (isset($known[$id])) {
-                $rows[$id] = $known[$id] + ['chosen' => true];
+                $rows[$id] = $known[$id] + ['chosen' => true, 'position' => $positionsBefore[$id] ?? (string) (count($rows) + 1)];
             }
         }
         foreach ($listed as $id => $document) {
-            $rows[$id] ??= $document + ['chosen' => false];
+            $rows[$id] ??= $document + ['chosen' => false, 'position' => $positionsBefore[$id] ?? ''];
         }
 
         return array_values($rows);
     }
 
     /**
-     * The documents ticked, each once, in the order they were drawn.
+     * The documents ticked, each once, ordered by the positions sent, the lowest first. A ticked one with no
+     * position, or one that is not a whole number, goes after those numbered, in the order drawn, and equal
+     * positions keep the order drawn.
      *
      * @param  Request  $request  The form.
      * @return list<string>
      */
     public static function sent(Request $request): array
     {
-        return array_values(array_unique(FormInput::values($request, self::FIELD)));
+        return self::ordered(FormInput::values($request, self::FIELD), FormInput::named($request, self::POSITIONS));
+    }
+
+    /**
+     * Documents ticked, each once, ordered by their positions as {@see sent()} says.
+     *
+     * @param  list<string>  $ticked  The documents ticked, in the order drawn.
+     * @param  array<string, string>  $positions  The position typed for each document, by its id.
+     * @return list<string>
+     */
+    private static function ordered(array $ticked, array $positions): array
+    {
+        $rows = [];
+        foreach (array_values(array_unique($ticked)) as $id) {
+            $position = filter_var($positions[$id] ?? '', FILTER_VALIDATE_INT);
+            $rows[] = ['id' => $id, 'position' => is_int($position) ? $position : null];
+        }
+        usort($rows, static fn (array $one, array $other): int => match (true) {
+            $one['position'] === null && $other['position'] === null => 0,
+            $one['position'] === null => 1,
+            $other['position'] === null => -1,
+            default => $one['position'] <=> $other['position'],
+        });
+
+        return array_column($rows, 'id');
     }
 
     /**
@@ -109,15 +142,39 @@ final readonly class CarriedDocuments
      * it was not.
      *
      * @param  Request  $request  The request, with what the form's last sending left.
+     * @param  array<string, string>  $positions  The positions sent then, by the document's id.
      * @return ?list<string>
      */
-    private static function sentBefore(Request $request): ?array
+    private static function sentBefore(Request $request, array $positions): ?array
     {
         if (! $request->hasSession() || $request->old(self::DRAWN) === null) {
             return null;
         }
         $old = $request->old(self::FIELD);
 
-        return is_array($old) ? array_values(array_filter($old, is_string(...))) : [];
+        return self::ordered(is_array($old) ? array_values(array_filter($old, is_string(...))) : [], $positions);
+    }
+
+    /**
+     * The positions sent when the form was last sent and refused, by the document's id; empty where it was
+     * not.
+     *
+     * @param  Request  $request  The request, with what the form's last sending left.
+     * @return array<string, string>
+     */
+    private static function positionsBefore(Request $request): array
+    {
+        if (! $request->hasSession() || $request->old(self::DRAWN) === null) {
+            return [];
+        }
+        $old = $request->old(self::POSITIONS);
+        $positions = [];
+        foreach (is_array($old) ? $old : [] as $id => $position) {
+            if (is_string($position)) {
+                $positions[(string) $id] = $position;
+            }
+        }
+
+        return $positions;
     }
 }

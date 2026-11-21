@@ -22,7 +22,8 @@
     "No document."; on one not deleted, New document, which opens the document form for it in a modal and
     goes on to the new document's page, and Choose documents, which opens the form that ticks them in a
     modal and redraws the card on its save (ChangeCertificationDocuments::PART), each drawn disabled where
-    the caller may not manage certifications ($mayManage), as an area's steward does for its own.
+    the caller may not manage certifications ($mayManage), as an area's steward does for its own. The page
+    loads public/assets/orderRows.js, which orders the documents ticked in that modal.
 
     Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts and
     the holders; Revoke's save redraws the holders, and so does a grant made from Grant, which opens the
@@ -42,6 +43,9 @@
     $description = MembershipWords::lines($certification->description);
 @endphp
 <x-layouts.admin :title="$certification->name">
+    <x-slot:scripts>
+        <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+    </x-slot:scripts>
     <div id="certificationHead" data-mh-part>
         <x-page-header :title="$certification->name" :back="route('admin.certifications.index')" back-label="Certifications">
             Certification{{ $deleted ? ', deleted' : '' }}.
