@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\AccessCards;
 
 use App\Contracts\ActorContext;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
@@ -111,6 +112,8 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $this->entry($person, AccessCredentialType::AccessCard, $refusedOnly, allowed: false);
         $this->entry($person, AccessCredentialType::AccessCard, $before, CarbonImmutable::now()->subDays(3));
         $this->entry($person, AccessCredentialType::AccessCard, ['tool_id' => null, 'area_id' => null]);
+        $this->entry($person, AccessCredentialType::AccessCard, $lathe, action: AccessAction::Ask);
+        $this->entry($person, AccessCredentialType::AccessCard, $refusedOnly, action: AccessAction::Ask);
 
         $response = $this->runReport('accessCardUse', ['from' => $this->day(-2), 'to' => $this->day(0)], $admin)->assertStatus(202);
 
@@ -119,7 +122,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $names = [$lathe['name'], $shop['name']];
         sort($names);
         $this->assertSame($names, array_keys($rows), 'A place with only a refused entry, or none in the period, is not a row.');
-        $this->assertSame(['cardEntries' => 2, 'entries' => 4, 'cardShare' => 50], ApiTestCase::withoutTags($rows[$lathe['name']]), 'Two badges are entries; a refused check is not.');
+        $this->assertSame(['cardEntries' => 2, 'entries' => 4, 'cardShare' => 50], ApiTestCase::withoutTags($rows[$lathe['name']]), 'Two badges are entries; a refused check and an ask are not.');
         $this->assertSame(['cardEntries' => 1, 'entries' => 1, 'cardShare' => 100], ApiTestCase::withoutTags($rows[$shop['name']]), 'The period\'s first day is counted whole.');
         $this->assertSame([['column' => 'cardEntries', 'value' => 3, 'currency' => null], ['column' => 'entries', 'value' => 5, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')), 'The totals head it, an entry at no place left out.');
     }
@@ -133,6 +136,8 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $this->entry($cardOnly, AccessCredentialType::AccessCard, $place, CarbonImmutable::now()->subDays(2));
         $this->entry($cardOnly, AccessCredentialType::AccessCard, $place, CarbonImmutable::now()->subDay(), allowed: false);
         $this->entry($cardOnly, AccessCredentialType::Badge, $place, allowed: false);
+        $this->entry($cardOnly, AccessCredentialType::Badge, $place, action: AccessAction::Ask);
+        $this->entry($cardOnly, AccessCredentialType::AccessCard, $place, CarbonImmutable::now()->subHour(), action: AccessAction::Ask);
         $badgeOnce = $this->member();
         $this->entry($badgeOnce, AccessCredentialType::AccessCard, $place);
         $this->entry($badgeOnce, AccessCredentialType::Badge, $place, CarbonImmutable::now()->subDays(30));
@@ -147,7 +152,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
 
         $this->assertAnswersAsDeclared($response);
         $rows = $this->rowsByPerson($response);
-        $this->assertSame(['displayName' => $cardOnly->display_name, 'lastCardEntry' => $this->day(-2)], ApiTestCase::withoutTags($rows[$cardOnly->public_id] ?? null), 'A refused check is no entry, by card or by badge.');
+        $this->assertSame(['displayName' => $cardOnly->display_name, 'lastCardEntry' => $this->day(-2)], ApiTestCase::withoutTags($rows[$cardOnly->public_id] ?? null), 'A refused check is no entry, by card or by badge, and an ask is none either.');
         $this->assertSame(['displayName' => $neverCame->display_name, 'lastCardEntry' => null], ApiTestCase::withoutTags($rows[$neverCame->public_id] ?? null), 'A member with no entry at all is listed, with none.');
         $this->assertArrayHasKey($this->publicIdOf($inGrace), $rows, 'A member in grace is listed.');
         $this->assertArrayNotHasKey($badgeOnce->public_id, $rows, 'One entry by badge is enough.');
@@ -343,11 +348,13 @@ final class AccessCardUseReportsTest extends AreasTestCase
      * @param  array{tool_id: ?int, area_id: ?int}  $place  Where the reader was.
      * @param  ?CarbonImmutable  $at  When; now when null.
      * @param  bool  $allowed  Whether it allowed.
+     * @param  AccessAction  $action  What the caller was doing: an ask is no entry.
      */
-    private function entry(Person $person, AccessCredentialType $type, array $place, ?CarbonImmutable $at = null, bool $allowed = true): void
+    private function entry(Person $person, AccessCredentialType $type, array $place, ?CarbonImmutable $at = null, bool $allowed = true, AccessAction $action = AccessAction::Start): void
     {
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         DB::transaction(static fn (): bool => (new AccessRecord([
+            'action' => $action,
             'person_id' => $person->id,
             'credential_type' => $type,
             'allowed' => $allowed,

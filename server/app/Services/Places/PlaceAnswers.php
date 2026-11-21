@@ -92,7 +92,7 @@ final readonly class PlaceAnswers
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $holder = $this->sessions->holders([$tool->id], $now)[$tool->id] ?? null;
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
-        $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, $now, $chain->markAt($tool) === null, place: $tool, chain: $chain, inUse: $holder !== null && $holder !== $person->id)));
+        $yours = $person === null ? null : ToolYours::of($this->decision->decide(AccessQuestion::atPlace($person, $now, $tool, $chain, $holder)));
 
         return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
     }

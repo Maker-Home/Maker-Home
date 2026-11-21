@@ -177,6 +177,9 @@ final readonly class AccessRecords
             $hardwareId = $filters->hardware->id;
             $query->whereIn('integration_key_id', static fn (QueryBuilder $keys): QueryBuilder => $keys->select('id')->from('integration_keys')->where('hardware_id', $hardwareId));
         }
+        if ($filters->action !== null) {
+            $query->where('action', $filters->action->value);
+        }
         if ($filters->allowed !== null) {
             $query->where('allowed', $filters->allowed);
         }
@@ -233,6 +236,7 @@ final readonly class AccessRecords
             $answers[] = new AccessRecordAnswer(
                 $record->publicId(),
                 $record->checked_at,
+                $record->action,
                 $record->allowed,
                 $record->reason,
                 $record->credential_type,

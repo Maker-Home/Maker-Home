@@ -9,8 +9,8 @@ use Tests\TestCase;
 
 /**
  * The access check as the contract and the generated client carry it (docs/design.md ACC-8, LOG-3,
- * R269): the scanned credential is marked a secret, on an operation any key may call, and the client
- * takes it as a sensitive parameter; the answer is the six fields, each always there. The committed
+ * ACC-14, R269): the scanned credential is marked a secret, on an operation any key may call, and the
+ * client takes it as a sensitive parameter, left out where a person is asked about; the answer is the six fields, each always there. The committed
  * files are read, which other tests hold to what the code generates.
  */
 final class AccessCheckContractTest extends TestCase
@@ -29,13 +29,13 @@ final class AccessCheckContractTest extends TestCase
         $this->assertTrue($request['properties']['credential']['x-secret'] ?? false);
         $this->assertSame([1, 512], [$request['properties']['credential']['minLength'], $request['properties']['credential']['maxLength']]);
         $this->assertArrayNotHasKey('x-secret', $request['properties']['action']);
-        $this->assertSame(['credential', 'action'], $request['required']);
+        $this->assertSame(['action'], $request['required'], 'A credential, or a person asked about, is sent.');
         $answer = $contract['components']['schemas']['accessCheckAnswer'] ?? null;
         $this->assertIsArray($answer);
         $this->assertSame(['allowed', 'reason', 'line1', 'line2', 'sessionId', 'seconds'], $answer['required']);
 
         $client = (string) file_get_contents($root.'/referenceFrontend/app/ApiClient/CheckAccessRequest.php');
-        $this->assertStringContainsString('#[\SensitiveParameter] public string $credential,', $client);
+        $this->assertStringContainsString('#[\SensitiveParameter] public string|Omitted $credential = Omitted::Field,', $client);
         $this->assertStringContainsString('public function checkAccess(#[\SensitiveParameter] CheckAccessRequest $body)', (string) file_get_contents($root.'/referenceFrontend/app/ApiClient/ApiClient.php'));
     }
 }

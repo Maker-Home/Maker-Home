@@ -6,19 +6,26 @@ namespace App\Http\Requests\Access;
 
 use App\Enums\Access\AccessAction;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\PresentedCredentialInput;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
- * The input of the access check (docs/design.md ACC-8, API-11, LOG-3): the credential as it was scanned,
- * and what the caller is doing. The credential is a secret, taken exactly as sent: any text of the right
- * length is a credential to decide on, and never a fault of the input, but for one of spaces alone, which
- * the API refuses as blank in every field.
+ * The input of the access check (docs/design.md ACC-8, ACC-14, API-11, LOG-3), in one of two forms: the
+ * credential as it was scanned, with what the caller is doing; or a person asked about at a tool or an
+ * area, with `ask`. The credential is a secret, taken exactly as sent: any text of the right length is a
+ * credential to decide on, and never a fault of the input, but for one of spaces alone, which the API
+ * refuses as blank in every field. Exactly one of the credential and the person is sent, and at most one
+ * of the tool and the area.
  */
-#[Describes('Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused.', field: 'credential')]
-#[Describes('What the caller is doing: start, a credential was scanned and the caller acts on the answer. Every start is recorded.', field: 'action')]
+#[Describes('Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent where no person is.', field: 'credential')]
+#[Describes('The person asked about, by their id, with `ask` and a tool or an area; sent where no credential is, and never with one. A person the caller may not see is answered as an id that names nobody.', field: 'personId', checkedBeyondRules: true)]
+#[Describes('What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action.', field: 'action')]
+#[Describes('The tool asked about, with `ask`; needed, or an area, where a person is asked about. Hardware asks where it is located and names no place.', field: 'toolId', checkedBeyondRules: true)]
+#[Describes('The area asked about, with `ask`; never sent with a tool. Hardware asks where it is located and names no place.', field: 'areaId', checkedBeyondRules: true)]
 #[Example(['credential' => 'sample-scanned-code', 'action' => 'start'])]
 #[PresentedCredentialInput('credential')]
 final class CheckAccessRequest extends ApiRequest
@@ -27,7 +34,7 @@ final class CheckAccessRequest extends ApiRequest
     public const int LONGEST_CREDENTIAL = 512;
 
     /**
-     * The credential and the action.
+     * The credential or the person, the action, and the place.
      *
      * @return array<string, list<mixed>>
      */
@@ -35,16 +42,88 @@ final class CheckAccessRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'credential' => ['required', 'string', 'min:1', 'max:'.self::LONGEST_CREDENTIAL],
+            'credential' => ['required_without:personId', 'string', 'min:1', 'max:'.self::LONGEST_CREDENTIAL],
+            'personId' => ['required_without:credential', 'string', PlaceFields::ID_PATTERN],
             'action' => ['required', Rule::enum(AccessAction::class)],
+            'toolId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
+            'areaId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
         ];
     }
 
     /**
-     * The credential as it was scanned, a secret.
+     * The checks the rules cannot state: a credential and a person are not both sent, a tool and an area
+     * are not both sent, and a person is asked about at a tool or an area.
+     *
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
-    public function credential(): string
+    public function after(): array
     {
-        return (string) $this->validated('credential');
+        return [
+            'personId' => function (Validator $validator): void {
+                if ($this->has('personId') && $this->has('credential')) {
+                    $validator->errors()->add('personId', 'Send a credential or a person, not both.');
+                }
+            },
+            'areaId' => function (Validator $validator): void {
+                if ($this->has('toolId') && $this->has('areaId')) {
+                    $validator->errors()->add('areaId', 'Send a tool or an area, not both.');
+                }
+            },
+            'toolId' => function (Validator $validator): void {
+                if ($this->has('personId') && ! $this->has('toolId') && ! $this->has('areaId')) {
+                    $validator->errors()->add('toolId', 'A person is asked about at a tool or an area.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * The credential as it was scanned, a secret; null where a person is asked about.
+     */
+    public function credential(): ?string
+    {
+        $value = $this->validated('credential');
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * The person asked about, by public id; null where a credential was sent.
+     */
+    public function personId(): ?string
+    {
+        $value = $this->validated('personId');
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * What the caller is doing.
+     */
+    public function action(): AccessAction
+    {
+        $value = $this->validated('action');
+
+        return AccessAction::from(is_string($value) ? $value : '');
+    }
+
+    /**
+     * The tool named, by public id; null for none.
+     */
+    public function toolId(): ?string
+    {
+        $value = $this->validated('toolId');
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * The area named, by public id; null for none.
+     */
+    public function areaId(): ?string
+    {
+        $value = $this->validated('areaId');
+
+        return is_string($value) ? $value : null;
     }
 }

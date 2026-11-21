@@ -48,7 +48,7 @@ final readonly class AccessCardUseReport implements WholeReport
                 count(*) FILTER (WHERE credential_type = ?) AS card_entries,
                 count(*) AS entries
             FROM access_records
-            WHERE allowed AND checked_at >= ? AND checked_at <= ? AND (tool_id IS NOT NULL OR area_id IS NOT NULL)
+            WHERE allowed AND action = 'start' AND checked_at >= ? AND checked_at <= ? AND (tool_id IS NOT NULL OR area_id IS NOT NULL)
             GROUP BY tool_id, area_id
         ) counted
         LEFT JOIN tools ON tools.id = counted.tool_id

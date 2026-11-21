@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
@@ -27,6 +28,7 @@ final readonly class AccessRecordFilters
      * @param  ?\DateTimeImmutable  $checkedAtFrom  Only entries answered at or after this moment; null for no bound.
      * @param  ?\DateTimeImmutable  $checkedAtBefore  Only entries answered before this moment; null for no bound.
      * @param  ?list<int>  $classPasses  Only entries of these class passes, by row key; null for any.
+     * @param  ?AccessAction  $action  Only entries made with this action; null for both.
      */
     public function __construct(
         public ?array $within,
@@ -39,5 +41,6 @@ final readonly class AccessRecordFilters
         public ?\DateTimeImmutable $checkedAtFrom = null,
         public ?\DateTimeImmutable $checkedAtBefore = null,
         public ?array $classPasses = null,
+        public ?AccessAction $action = null,
     ) {}
 }

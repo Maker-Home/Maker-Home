@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the access tag (docs/design.md ACC-8, ACC-9, ACC-13, SEC-8, EVT-37): the access check a
- * reader makes for a credential it scanned, a reader's end of a tool session it opened, the reading of the
+ * The operations of the access tag (docs/design.md ACC-8, ACC-9, ACC-13, ACC-14, SEC-8, EVT-37): the access
+ * check a reader makes for a credential it scanned, or another system's ask, a reader's end of a tool session it opened, the reading of the
  * access record, and of an event's, of the tool sessions, and of who is in the building. The check and the
  * end are counted by the key that asks and by nothing else: a credential is never counted by its value. Loaded under /api/v1 in the api
  * group.
@@ -37,6 +37,7 @@ Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 // A reader ends a tool session it opened: a session it did not open, or any caller but its key, is not
 // found, a failure the key's failure limit counts, as the check's guesses are.

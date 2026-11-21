@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area as CatalogueArea;
@@ -74,6 +75,7 @@ final class AccessReportsTest extends ReportsTestCase
         $this->check($two, ['area_id' => $inside->id], $this->moment(0, 10, 5));
         $this->check($two, ['area_id' => $top->id], $this->moment(-2, 10, 20), AccessReason::MembershipLapsed);
         $this->check($one, ['area_id' => $top->id], $this->moment(-4, 9, 0));
+        $this->check($two, ['area_id' => $top->id], $this->moment(-2, 14, 45), action: AccessAction::Ask);
         $admin = $this->recordReader();
 
         $all = $this->runReport('accessEntriesByHour', ['from' => $this->day(-2), 'to' => $this->day(0), 'comparePrevious' => true], $admin);
@@ -83,7 +85,7 @@ final class AccessReportsTest extends ReportsTestCase
             ['day' => 'Monday', 'hour' => 10, 'entries' => 3, 'people' => 2],
             ['day' => 'Monday', 'hour' => 14, 'entries' => 1, 'people' => 1],
             ['day' => 'Wednesday', 'hour' => 10, 'entries' => 1, 'people' => 1],
-        ], $this->rows($all), 'A refused check is no entry; Monday comes first.');
+        ], $this->rows($all), 'A refused check is no entry, nor is an ask; Monday comes first.');
         $this->assertSame([['column' => 'entries', 'value' => 5, 'currency' => null]], self::withoutTags($all->json('result.totals')), 'Entries are totaled, people are not.');
         $this->assertSame([['column' => 'entries', 'value' => 1, 'currency' => null]], self::withoutTags($all->json('result.previousTotals')), 'The period before is set beside it.');
         $this->assertSame([
@@ -104,6 +106,7 @@ final class AccessReportsTest extends ReportsTestCase
         $this->check(null, [], $this->moment(-1, 9, 6), AccessReason::CredentialUnknown);
         $this->check($person, ['area_id' => $place->id], $this->moment(-1, 9, 7));
         $this->check($person, ['area_id' => $place->id], $this->moment(-1, 9, 8), AccessReason::SessionEnded);
+        $this->check($person, ['area_id' => $place->id], $this->moment(-1, 9, 9), AccessReason::MembershipLapsed, AccessAction::Ask);
         $admin = $this->recordReader();
 
         $all = $this->runReport('accessRefusals', ['from' => $this->day(-1), 'to' => $this->day(0)], $admin);
@@ -113,7 +116,7 @@ final class AccessReportsTest extends ReportsTestCase
             ['reason' => 'Dues not paid', 'refusals' => 3],
             ['reason' => 'Waiver not signed or Waiver not set up', 'refusals' => 1],
             ['reason' => 'Code not known', 'refusals' => 1],
-        ], $this->rows($all), 'An allowed check and a scan that ended a session are not counted; a check at no place is.');
+        ], $this->rows($all), 'An allowed check, a scan that ended a session and an ask are not counted; a check at no place is.');
         $this->assertSame([['column' => 'refusals', 'value' => 5, 'currency' => null]], self::withoutTags($all->json('result.totals')));
         $this->assertSame(['Dues not paid', 'Waiver not signed or Waiver not set up'], array_column($this->rows($kept), 'reason'), 'Kept to an area, a check at no place is left out.');
     }
@@ -261,10 +264,12 @@ final class AccessReportsTest extends ReportsTestCase
      * @param  array{tool_id?: int, area_id?: int}  $place  Where the reader was; empty for nowhere.
      * @param  CarbonImmutable  $at  When.
      * @param  ?AccessReason  $refused  Why it was refused; null for a check that allowed.
+     * @param  AccessAction  $action  What the caller was doing.
      */
-    private function check(?Person $person, array $place, CarbonImmutable $at, ?AccessReason $refused = null): void
+    private function check(?Person $person, array $place, CarbonImmutable $at, ?AccessReason $refused = null, AccessAction $action = AccessAction::Start): void
     {
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => (new AccessRecord([
+            'action' => $action,
             'person_id' => $person?->id,
             'credential_type' => $person === null ? null : AccessCredentialType::Badge,
             'allowed' => $refused === null,

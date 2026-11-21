@@ -50,7 +50,7 @@ final readonly class AccessEntriesByHourReport implements WholeReport
             count(*) AS entries, count(DISTINCT access_records.person_id) AS people
         FROM access_records
         LEFT JOIN tools ON tools.id = access_records.tool_id
-        WHERE access_records.allowed AND access_records.checked_at >= ? AND access_records.checked_at <= ?
+        WHERE access_records.allowed AND access_records.action = 'start' AND access_records.checked_at >= ? AND access_records.checked_at <= ?
             AND (access_records.tool_id IS NOT NULL OR access_records.area_id IS NOT NULL)
         SQL;
 

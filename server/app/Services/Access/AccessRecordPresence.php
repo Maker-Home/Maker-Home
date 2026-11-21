@@ -97,8 +97,9 @@ final readonly class AccessRecordPresence implements AccessPresence
     }
 
     /**
-     * The one query of presence: each person with an allowed check at the place within the window, with
-     * the moment of their last such check, as the columns `person` and `last_check_at`.
+     * The one query of presence: each person with an allowed check made with start at the place within the
+     * window, with the moment of their last such check, as the columns `person` and `last_check_at`. An ask
+     * acted on nothing, so it is never presence (ACC-14).
      *
      * Every record is of a check the server answered as it was made. When a reader reports an entry from a
      * time it was offline (ACC-11), that entry must be left out here: it never counts as presence.
@@ -129,7 +130,7 @@ final readonly class AccessRecordPresence implements AccessPresence
 
         return [
             $with,
-            "SELECT r.person_id AS person, MAX(r.checked_at) AS last_check_at FROM access_records r WHERE r.allowed AND r.person_id IS NOT NULL{$people} AND r.checked_at >= ? AND r.checked_at <= ? AND {$where} GROUP BY r.person_id",
+            "SELECT r.person_id AS person, MAX(r.checked_at) AS last_check_at FROM access_records r WHERE r.allowed AND r.action = 'start' AND r.person_id IS NOT NULL{$people} AND r.checked_at >= ? AND r.checked_at <= ? AND {$where} GROUP BY r.person_id",
             [...$withBindings, ...($personKeys ?? []), ...$window, ...$placeBindings],
         ];
     }

@@ -55,7 +55,7 @@ final readonly class MembersNotSeenReport implements WholeReport
     private const string LAST_ENTRIES = <<<'SQL'
         SELECT access_records.person_id, max(access_records.checked_at) AS last_entry
         FROM access_records
-        WHERE access_records.person_id = ANY(?::bigint[]) AND access_records.allowed AND access_records.checked_at <= ?
+        WHERE access_records.person_id = ANY(?::bigint[]) AND access_records.allowed AND access_records.action = 'start' AND access_records.checked_at <= ?
             AND (access_records.tool_id IS NOT NULL OR access_records.area_id IS NOT NULL)
         GROUP BY access_records.person_id
         SQL;

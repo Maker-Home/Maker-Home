@@ -9575,7 +9575,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Check a scanned credential, and record the check.
+     * Check a scanned credential, or ask about one or about a person, and record the check.
      *
      * `POST /api/v1/access/check`, permission access.check.start.
      *
@@ -9602,6 +9602,7 @@ final readonly class ApiClient
      * @param  string|null  $toolId  Only the checks made at this tool, by its id. It asks the permission to view that tool.
      * @param  string|null  $areaId  Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.
      * @param  string|null  $hardwareId  Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.
+     * @param  AccessAction|null  $action  Only the checks made with this action: start, acted on, or ask, acted on nothing.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
      * @param  ListAccessRecordsReason|null  $reason  Only the checks refused for this reason.
      * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
@@ -9612,7 +9613,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?DatePreset $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?DatePreset $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -9626,6 +9627,9 @@ final readonly class ApiClient
         }
         if ($hardwareId !== null) {
             $query['hardwareId'] = $hardwareId;
+        }
+        if ($action !== null) {
+            $query['action'] = $action->value;
         }
         if ($allowed !== null) {
             $query['allowed'] = $allowed ? 'true' : 'false';

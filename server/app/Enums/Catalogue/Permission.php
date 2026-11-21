@@ -1389,11 +1389,13 @@ enum Permission: string
     // The access part.
 
     /**
-     * Ask the access check whether the person who showed a code may go in now. It is the one permission a
-     * reader's API key needs, and one an API key may have. It is not marked as reading personal data, since an
-     * answer names only the holder of the code shown, by a short name, and every check is recorded.
+     * Make the access check: whether the person who showed a code, or a person named at a tool or an area,
+     * may go in now, acted on or only asked. It is the one permission a reader's API key needs, and one an
+     * API key may have, and asking has no permission of its own. It is not marked as reading personal data,
+     * since an answer names only the holder of the code shown or a person the caller may see, by a short
+     * name, and every check is recorded.
      *
-     * @summary Check whether a person may go in now
+     * @summary Make the access check
      *
      * @see docs/design.md ACC-8, ACC-14, PRM-14
      */

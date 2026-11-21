@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -51,6 +52,8 @@ final class MembersNotSeenReportTest extends ReportsTestCase
         $nonmember = $this->people->person();
         $this->entered($seen, $area, 5);
         $this->entered($gone, $area, 100);
+        $this->entered($gone, $area, 2, AccessAction::Ask);
+        $this->entered($never, $area, 2, AccessAction::Ask);
         [, $reader] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessRecordView, Permission::MembersMembershipList]);
         $plan = $this->planOf($gone);
 
@@ -136,10 +139,12 @@ final class MembersNotSeenReportTest extends ReportsTestCase
      * @param  Person  $person  Whose credential it was.
      * @param  Area  $area  Where.
      * @param  int  $daysAgo  How many days before now.
+     * @param  AccessAction  $action  What the caller was doing: an ask is no entry.
      */
-    private function entered(Person $person, Area $area, int $daysAgo): void
+    private function entered(Person $person, Area $area, int $daysAgo, AccessAction $action = AccessAction::Start): void
     {
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => (new AccessRecord([
+            'action' => $action,
             'person_id' => $person->id,
             'credential_type' => AccessCredentialType::Badge,
             'allowed' => true,

@@ -6,6 +6,7 @@ namespace App\Services\AccessCards\Reports;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Reports\WholeReport;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -239,7 +240,8 @@ final readonly class MembersWithoutBadgeReport implements WholeReport
     }
 
     /**
-     * The allowed entries of the row's person by one type of credential, up to a moment.
+     * The allowed entries of the row's person by one type of credential, up to a moment, made with start:
+     * an ask entered nothing.
      *
      * @param  AccessCredentialType  $type  The type.
      * @param  string  $at  The moment, as a database compares it.
@@ -250,6 +252,7 @@ final readonly class MembersWithoutBadgeReport implements WholeReport
         return AccessRecord::query()
             ->whereColumn('access_records.person_id', 'people.id')
             ->where('access_records.allowed', true)
+            ->where('access_records.action', AccessAction::Start->value)
             ->where('access_records.credential_type', $type->value)
             ->where('access_records.checked_at', '<=', $at);
     }

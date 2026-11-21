@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
@@ -82,8 +83,8 @@ use Tests\Support\TableText;
  * its seat stays; an outside door is the way
  * into the outermost area with a reader; a door waits for a proven address, which no admin's act gives;
  * the event's record shows no more than its registrations and asks a recent reauthentication; a member
- * registered for the class comes in by their own badge; the pass's text is in no record, log or answer; and any text costs
- * the same work.
+ * registered for the class comes in by their own badge; the pass's text is in no record, log or answer; an ask by
+ * the pass answers what a start answers and stays off the event's record; and any text costs the same work.
  */
 final class ClassPassCheckTest extends AreasTestCase
 {
@@ -165,6 +166,33 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertSame(1, $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->count(), 'Using a pass writes nothing but the record.');
     }
 
+    public function test_an_ask_by_a_pass_answers_what_a_start_answers_and_stays_off_the_events_record(): void
+    {
+        $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
+        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        [, $inner] = $this->chain($admin['headers'], 2);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $inner);
+        $atOther = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [$event, $registration, $text] = $this->classWithPass(new EventAccess([$this->areaKey($inner)], [], 900, 900, false), $start);
+
+        $reasons = [];
+        foreach ([[$start->subMinutes(20), $atDoor], [$start->subMinutes(15), $atDoor], [$start->subMinutes(15), $atOther]] as [$at, $reader]) {
+            $this->travelTo($at);
+            $asked = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'ask'], $this->withKey($reader['key']))->assertStatus(200);
+            $started = $this->scan($text, $reader['key']);
+            $this->assertSame(ApiTestCase::withoutTags($started->json()), ApiTestCase::withoutTags($asked->json()));
+            $reasons[] = $asked->json('reason');
+        }
+
+        $this->assertSame(['passNotValidNow', '', 'passNotValidHere'], $reasons);
+        $this->travelBack();
+        $asks = $this->stored(AccessRecord::class)->where('person_id', $this->personOf($registration)->id)->where('action', AccessAction::Ask->value)->get()->all();
+        $this->assertCount(3, $asks);
+        $this->assertSame(['classPass'], array_values(array_unique(array_map(static fn (AccessRecord $record): ?string => $record->credential_type?->value, $asks))), 'An ask names the pass as a start does.');
+        $this->assertCount(3, (array) $this->eventRecords($event, '', $admin['headers'])->assertStatus(200)->json('items'), 'The event\'s record lists the starts alone.');
+    }
+
     public function test_a_nonmember_who_came_in_on_a_pass_is_on_the_roster_of_who_is_in_the_building_like_anyone(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
@@ -240,7 +268,7 @@ final class ClassPassCheckTest extends AreasTestCase
         foreach ($rows as $name => $row) {
             try {
                 DB::transaction(static function () use ($row): void {
-                    (new AccessRecord([...$row, 'allowed' => false, 'reason' => AccessReason::CredentialUnknown, 'checked_at' => CarbonImmutable::now()->utc(), 'waiver_not_asked' => false]))->save();
+                    (new AccessRecord([...$row, 'action' => AccessAction::Start, 'allowed' => false, 'reason' => AccessReason::CredentialUnknown, 'checked_at' => CarbonImmutable::now()->utc(), 'waiver_not_asked' => false]))->save();
                 });
                 $this->fail("The database kept {$name}.");
             } catch (QueryException $refused) {

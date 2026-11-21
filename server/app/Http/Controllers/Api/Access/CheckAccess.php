@@ -4,18 +4,39 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Access;
 
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Resources\Access\AccessCheckAnswer;
+use App\Models\Areas\Area;
+use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
+use App\Services\Areas\Areas;
+use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
 use App\Support\Api\FailedAnswer;
+use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * Check a scanned credential, and record the check (docs/design.md ACC-8, ACC-13, API-11, SEC-7): one request
- * with one credential, answered with one flat answer whose `allowed` a door's or a machine's latch
- * follows.
+ * Check a scanned credential, or ask about one or about a person, and record the check (docs/design.md
+ * ACC-8, ACC-13, ACC-14, API-11, SEC-7): one request with one credential or one person, answered with one
+ * flat answer whose `allowed` a door's or a machine's latch follows.
+ *
+ * With `start` a credential was scanned and the caller acts on the answer, as below. With `ask` the same
+ * decision is made and recorded and nothing else happens ({@see AccessCheck::ask()}): no session, no
+ * claim of a code, no hook. An ask names a person or a credential, and a tool or an area, or for a
+ * credential none; hardware names none, and asks where it is located. An ask has no permission of its
+ * own: whoever may make the check may ask. A person named is answered only to a caller who may see the
+ * person's account fields and their age fields (SEC-10), the classes of what an answer can tell, and is
+ * otherwise answered as an id that names nobody; a place named
+ * only where the caller's holding of the check reaches it. The answer names the person only as the
+ * check does, by the display name on an allowed answer.
  *
  * Every decision is answered 200, allowed or refused, so a caller branches on one field; any other status
  * means the caller itself has a problem, and is answered before anything is decided. A credential that
@@ -40,21 +61,60 @@ use App\Support\Refusal;
  */
 final readonly class CheckAccess
 {
+    /** The classes of a person's fields an answer about them can tell. */
+    private const array CLASSES_AN_ANSWER_TELLS = [VisibilityClass::Account, VisibilityClass::Age];
+
     /**
      * @param  AccessCheck  $check  The check.
+     * @param  Tools  $tools  The tool an ask names.
+     * @param  Areas  $areas  The area an ask names.
+     * @param  PersonRecords  $people  The person an ask names.
+     * @param  PermissionAnswer  $permissions  Whether the caller reaches the place, and sees the person.
      */
-    public function __construct(private AccessCheck $check) {}
+    public function __construct(
+        private AccessCheck $check,
+        private Tools $tools,
+        private Areas $areas,
+        private PersonRecords $people,
+        private PermissionAnswer $permissions,
+    ) {}
 
     /**
      * Check it.
      *
-     * @param  CheckAccessRequest  $request  The credential and the action.
-     * @return AccessCheckAnswer|Refusal The answer, or a refusal with code `noCredential` for a key revoked
-     *                                   while the check was deciding, as its next call is answered.
+     * @param  CheckAccessRequest  $request  The credential or the person, the action and the place.
+     * @return AccessCheckAnswer|Refusal The answer; a refusal with code `noCredential` for a key revoked
+     *                                   while a start was deciding, as its next call is answered; or one
+     *                                   with code `unknownReference` for a person or a place a start names,
+     *                                   a place hardware names, a place not there, retired or out of the
+     *                                   caller's reach, or a person not there or not seen by the caller.
      */
     public function __invoke(CheckAccessRequest $request): AccessCheckAnswer|Refusal
     {
-        $outcome = $this->check->start($request->credential(), Caller::of($request)->integrationKeyId);
+        $caller = Caller::of($request);
+        $credential = $request->credential();
+        if ($request->action() === AccessAction::Start) {
+            if ($credential === null) {
+                return new Refusal(RefusalCode::UnknownReference, 'Only a scanned code can open a door or start a machine.', 'A start is made with a credential; personId is sent with ask alone.', ['personId' => 'A start names no person.']);
+            }
+            if ($request->toolId() !== null || $request->areaId() !== null) {
+                return new Refusal(RefusalCode::UnknownReference, 'A scanned code opens where it is scanned.', 'A start asks where its hardware is located; toolId and areaId are sent with ask alone.', [$request->toolId() !== null ? 'toolId' : 'areaId' => 'A start names no place.']);
+            }
+            $outcome = $this->check->start($credential, $caller->integrationKeyId);
+        } else {
+            $place = $this->place($request, $caller);
+            if ($place instanceof Refusal) {
+                return $place;
+            }
+            $person = null;
+            if ($request->personId() !== null) {
+                $person = $this->people->find($request->personId());
+                if ($person === null || ! $this->seesWhatAnAnswerTells($caller, $person->publicId())) {
+                    return new Refusal(RefusalCode::UnknownReference, 'That person could not be found.', 'personId names no person the caller may see.', ['personId' => 'No person with this id could be found.']);
+                }
+            }
+            $outcome = $this->check->ask($credential, $person, $place, $caller->integrationKeyId);
+        }
         if ($outcome instanceof Refusal) {
             return $outcome;
         }
@@ -63,5 +123,50 @@ final readonly class CheckAccess
         }
 
         return AccessCheckAnswer::of($outcome);
+    }
+
+    /**
+     * Whether the caller sees every class of a person's fields that an answer about them can tell: the
+     * account, for the standing and the plan, and the age, for "Not old enough" and "Birth date needed"
+     * (SEC-10). The one permission function decides it, as for every field given.
+     *
+     * @param  Caller  $caller  Who is asking.
+     * @param  PublicId  $personId  The person asked about.
+     */
+    private function seesWhatAnAnswerTells(Caller $caller, PublicId $personId): bool
+    {
+        $visible = $this->permissions->visibleClasses($caller, $personId);
+        foreach (self::CLASSES_AN_ANSWER_TELLS as $class) {
+            if (! in_array($class, $visible, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The tool or the area an ask names, not retired and within the caller's reach of the check; null
+     * for none.
+     *
+     * @param  CheckAccessRequest  $request  The input.
+     * @param  Caller  $caller  Who is asking.
+     * @return Tool|Area|Refusal|null A refusal with code `unknownReference` for a place not there, retired or out of reach.
+     */
+    private function place(CheckAccessRequest $request, Caller $caller): Tool|Area|Refusal|null
+    {
+        $toolId = $request->toolId();
+        $areaId = $request->areaId();
+        if ($toolId === null && $areaId === null) {
+            return null;
+        }
+        $place = $toolId !== null ? $this->tools->record($toolId) : $this->areas->record((string) $areaId);
+        if ($place === null || $place->retired_at !== null || $this->permissions->forRecord($caller, Permission::AccessCheckStart, $place) !== true) {
+            return $toolId !== null
+                ? new Refusal(RefusalCode::UnknownReference, 'That tool could not be found.', 'toolId names no tool in use that the caller reaches.', ['toolId' => 'No tool with this id could be found.'])
+                : new Refusal(RefusalCode::UnknownReference, 'That area could not be found.', 'areaId names no area in use that the caller reaches.', ['areaId' => 'No area with this id could be found.']);
+        }
+
+        return $place;
     }
 }

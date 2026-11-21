@@ -7,6 +7,7 @@ namespace App\Services\Reports\Lists;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\WholeReport;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -37,6 +38,9 @@ use App\Support\Reports\ReportRowValues;
  * filters of the list `listAccessRecords` by the same names. It reads its rows through the list's own
  * query ({@see AccessRecords::listQuery()}), each value checked by the list's own rules. It needs the
  * permission that reads the access record, and holds personal data.
+ *
+ * It lists the checks made with start alone, since an ask acted on nothing (ACC-14), unless the filter
+ * `action` asks for the asks, where the list without that filter gives both.
  *
  * A row with a person is that person's, of the class `name`, and is given only to a caller who may see
  * their name; a row with no person names nobody. The tool, the area and the hardware are each given only
@@ -125,6 +129,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             new ReportParameter('toolId', 'Only the checks made at this tool, by its id.', asks: Permission::AccessToolView),
             new ReportParameter('areaId', 'Only the checks made at this area, at an area inside it, or at a tool of either, by its id.', asks: Permission::AccessAreaView),
             new ReportParameter('hardwareId', 'Only the checks this piece of hardware asked for, by its id.', asks: Permission::AccessHardwareView),
+            new ReportParameter('action', 'Only the checks made with this action: start, acted on, or ask, acted on nothing. Left out for start.', ['start', 'ask']),
             new ReportParameter('allowed', 'Only the checks that allowed, with true; only those that refused, with false.', ['true', 'false']),
             new ReportParameter('reason', 'Only the checks refused for this reason.', array_values(array_map(static fn (AccessReason $reason): string => $reason->value, array_filter(AccessReason::cases(), static fn (AccessReason $reason): bool => $reason !== AccessReason::None)))),
             new ReportParameter('checkedAtFrom', 'Only the checks answered at or after this moment, written as ISO 8601 with its offset.'),
@@ -329,6 +334,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
         }
         $allowed = $query->parameter('allowed');
         $reason = $query->parameter('reason');
+        $action = $query->parameter('action');
 
         return new AccessRecordFilters(
             null,
@@ -340,6 +346,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             $reason === null ? null : AccessReason::from($reason),
             ListFilters::moment($query->parameter('checkedAtFrom')),
             ListFilters::moment($query->parameter('checkedAtBefore')),
+            action: $action === null ? AccessAction::Start : AccessAction::from($action),
         );
     }
 }

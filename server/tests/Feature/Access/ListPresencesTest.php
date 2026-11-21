@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
@@ -189,7 +190,7 @@ final class ListPresencesTest extends AreasTestCase
         $person = $this->app->make(PersonRecords::class)->create(new NewPerson($name, CarbonImmutable::now()->subYears(30)->toDateTimeImmutable(), "person-{$id}@example.org"));
         $area = $this->stored(AreaRecord::class)->where('public_id', $areaId)->firstOrFail();
         DB::transaction(static function () use ($person, $area): void {
-            (new AccessRecord(['person_id' => $person->id, 'credential_type' => AccessCredentialType::Badge, 'allowed' => true, 'reason' => null, 'checked_at' => CarbonImmutable::now()->subMinute(), 'area_id' => $area->id, 'waiver_not_asked' => false]))->save();
+            (new AccessRecord(['action' => AccessAction::Start, 'person_id' => $person->id, 'credential_type' => AccessCredentialType::Badge, 'allowed' => true, 'reason' => null, 'checked_at' => CarbonImmutable::now()->subMinute(), 'area_id' => $area->id, 'waiver_not_asked' => false]))->save();
         });
 
         return $person;

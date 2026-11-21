@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Access;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
@@ -22,7 +23,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of listing the access record (docs/design.md ACC-13, SEC-8): only the checks of one person, of
- * one tool, of one area and every area inside it, or from one piece of hardware; only those allowed or
+ * one tool, of one area and every area inside it, or from one piece of hardware; only those made with one
+ * action; only those allowed or
  * refused, or refused for one reason; only those answered in a range of moments, or in the days of a
  * preset; each if wanted, and the page.
  */
@@ -30,6 +32,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the checks made at this tool, by its id. It asks the permission to view that tool.', field: 'toolId')]
 #[Describes('Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.', field: 'areaId')]
 #[Describes('Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.', field: 'hardwareId')]
+#[Describes('Only the checks made with this action: start, acted on, or ask, acted on nothing.', field: 'action')]
 #[Describes('Only the checks that allowed, or only those that refused.', field: 'allowed')]
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
 #[Describes('Only the checks answered at or after this moment.', field: 'checkedAtFrom')]
@@ -39,6 +42,7 @@ use Illuminate\Validation\Validator;
 #[Filter('toolId', shownWith: new ShownWith(Permission::AccessToolView))]
 #[Filter('areaId', shownWith: new ShownWith(Permission::AccessAreaView))]
 #[Filter('hardwareId', shownWith: new ShownWith(Permission::AccessHardwareView))]
+#[Filter('action')]
 #[Filter('allowed')]
 #[Filter('reason')]
 #[Filter('checkedAtFrom', reads: 'checkedAt')]
@@ -63,6 +67,7 @@ final class ListAccessRecordsRequest extends ApiRequest
             'toolId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'areaId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'hardwareId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
+            'action' => ['sometimes', Rule::enum(AccessAction::class)],
             'allowed' => ['sometimes', new QueryBoolean],
             'reason' => ['sometimes', Rule::enum(AccessReason::class)->except([AccessReason::None])],
             'checkedAtFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
@@ -112,6 +117,16 @@ final class ListAccessRecordsRequest extends ApiRequest
     public function hardwareId(): ?string
     {
         return $this->text('hardwareId');
+    }
+
+    /**
+     * The action asked for; null for both.
+     */
+    public function action(): ?AccessAction
+    {
+        $action = $this->validated('action');
+
+        return is_string($action) ? AccessAction::from($action) : null;
     }
 
     /**

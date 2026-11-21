@@ -8,8 +8,12 @@ use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Contracts\Capabilities\PluginStore;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Integrations\PluginState;
@@ -59,8 +63,9 @@ use Tests\Support\Integrations\TestPluginFolders;
  * a transaction left open, an answer of failed, a rule whose plugin does not fit and rules past the time
  * they share each refuse as failed, logged; two rules come in the order of their plugins' names; a plugin
  * that is off is not asked; no rule is asked for an unknown credential, a suspension or a pass whose
- * registration is not found; a rule is handed public ids alone, never what was scanned; a tool's read
- * gives the rule's reason; and a check costs a fixed number of statements more for each rule.
+ * registration is not found; a rule is handed public ids alone, never what was scanned; an ask about a
+ * person hands it no type of credential and its denial answers as at a start; a tool's read gives the rule's
+ * reason; and a check costs a fixed number of statements more for each rule.
  */
 final class AccessRuleCheckTest extends ToolSessionsTestCase
 {
@@ -134,6 +139,38 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $this->assertInstanceOf(AccessRuleRequest::class, $request);
         $this->assertSame([$person->public_id, HardwareLocationType::Tool, $toolId, [$room], AccessCredentialType::Badge, 0], [$request->personId, $request->placeType, $request->placeId, $request->areaIds, $request->credentialType, $request->at->getOffset()]);
         $this->assertStringNotContainsString($code, (string) json_encode([(array) $request, $this->log->entries()]), 'What was scanned reaches no rule and no line.');
+    }
+
+    public function test_an_ask_about_a_person_hands_a_rule_no_credential_type_and_a_denial_answers_as_at_a_start(): void
+    {
+        $room = $this->area();
+        $toolId = $this->tool(['areaId' => $room]);
+        $reader = $this->readerAt($toolId);
+        $strict = $this->rule();
+        $this->script->answerAccess($strict, static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
+        $person = $this->states->inGoodStanding();
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $asker = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Sample booking tool '.$this->ids->next()->value,
+            'permissions' => [Permission::AccessCheckStart->value, Permission::MembersMembershipView->value, Permission::MembersPersonViewAge->value],
+            'expiresAt' => CarbonImmutable::now('UTC')->addDays(30)->format('Y-m-d\\TH:i:s\\Z'),
+        ], $maker['headers'])->assertStatus(201)->json('key')];
+        $before = $this->lastRecord();
+
+        $asked = $this->callOperation('POST', '/api/v1/access/check', ['personId' => $person->public_id, 'action' => 'ask', 'toolId' => $toolId], $asker)->assertStatus(200);
+        $started = $this->scan($person, $reader);
+
+        $this->assertSame(self::withoutTags($started->json()), self::withoutTags($asked->json()));
+        $this->assertSame('ruleDenied', $asked->json('reason'));
+        $requests = $this->script->accessRequests[$strict] ?? [];
+        $this->assertCount(2, $requests, 'The rule is asked at the ask as at the start.');
+        $this->assertInstanceOf(AccessRuleRequest::class, $requests[0]);
+        $this->assertSame([$person->public_id, HardwareLocationType::Tool, $toolId, [$room], null], [$requests[0]->personId, $requests[0]->placeType, $requests[0]->placeId, $requests[0]->areaIds, $requests[0]->credentialType]);
+        $records = $this->recordsAfter($before);
+        $this->assertSame([[AccessAction::Ask, null, $strict, 'tooManyToday'], [AccessAction::Start, AccessCredentialType::Badge, $strict, 'tooManyToday']], array_map(
+            static fn (AccessRecord $record): array => [$record->action, $record->credential_type, $record->rule_plugin, $record->rule_code],
+            $records,
+        ));
     }
 
     public function test_the_record_answers_the_rule_that_refused_it_first_and_none_where_no_rule_did(): void

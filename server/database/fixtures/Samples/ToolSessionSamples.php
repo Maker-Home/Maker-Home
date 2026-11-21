@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Access\ToolSessionEndReason;
@@ -238,6 +239,7 @@ final readonly class ToolSessionSamples implements SampleChapter
     {
         $record = new AccessRecord([
             'integration_key_id' => $key->id,
+            'action' => AccessAction::Start,
             'person_id' => $person->id,
             'credential_type' => AccessCredentialType::Badge,
             'allowed' => $reason === null,

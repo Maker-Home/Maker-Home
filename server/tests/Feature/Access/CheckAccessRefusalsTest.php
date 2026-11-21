@@ -105,7 +105,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
         $before = $this->lastRecord();
 
         foreach ([
-            ['action', ['credential' => $this->newCode(), 'action' => 'ask']],
+            ['action', ['credential' => $this->newCode(), 'action' => 'stop']],
             ['action', ['credential' => $this->newCode()]],
             ['credential', ['action' => 'start']],
             ['credential', ['credential' => '', 'action' => 'start']],

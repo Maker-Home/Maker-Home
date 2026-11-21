@@ -6,6 +6,7 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\People\PersonRecords;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
@@ -313,6 +314,7 @@ final class BuildingRosterTest extends CertificationsTestCase
     {
         DB::transaction(static function () use ($person, $place, $at, $allowed): void {
             (new AccessRecord([
+                'action' => AccessAction::Start,
                 'person_id' => $person->id,
                 'credential_type' => AccessCredentialType::Badge,
                 'allowed' => $allowed,

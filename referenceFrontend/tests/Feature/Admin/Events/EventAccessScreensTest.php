@@ -484,6 +484,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'id' => A::id($word),
             'etag' => '"r514a3527f3e29466d1631dde9e0c07cd"',
             'checkedAt' => self::at($ago),
+            'action' => 'start',
             'allowed' => $allowed,
             'reason' => $reason,
             'credentialType' => 'classPass',

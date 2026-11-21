@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
@@ -53,6 +54,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
         $this->signed($waiver, $whole);
         $this->signed($waiver, $household);
         $this->entered($whole, $area);
+        $this->entered($household, $area, AccessAction::Ask);
         $this->grant($keeper, $this->people->person(), $orientation);
         $reader = $this->reader();
         $period = ['from' => $this->day(), 'to' => $this->day()];
@@ -66,7 +68,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
             'Payment' => [2, 67],
             'Orientation' => [0, 0],
             'First visit' => [1, 33],
-        ], $named, 'Paid by their own membership or their household\'s; nobody given the tour was granted the orientation.');
+        ], $named, 'Paid by their own membership or their household\'s; nobody given the tour was granted the orientation; an ask is no first visit.');
         $this->assertSame([null, null], $unnamed['Orientation'], 'With no orientation named, its row is empty.');
     }
 
@@ -157,10 +159,12 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
      *
      * @param  Person  $person  Whose credential it was.
      * @param  Area  $area  Where.
+     * @param  AccessAction  $action  What the caller was doing: an ask is no visit.
      */
-    private function entered(Person $person, Area $area): void
+    private function entered(Person $person, Area $area, AccessAction $action = AccessAction::Start): void
     {
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => (new AccessRecord([
+            'action' => $action,
             'person_id' => $person->id,
             'credential_type' => AccessCredentialType::Badge,
             'allowed' => true,

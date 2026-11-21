@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Access;
 
 use App\Contracts\AuditedRecord;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\AuditClass;
@@ -25,9 +26,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The record of one access check made with start (docs/design.md ACC-13, SEC-8, LOG-3): who asked, the
- * person the credential belongs to if known, its type if known, whether it was allowed, the reason and
- * the moment. It says what the server answered, never what a latch did. It never holds what was scanned,
+ * The record of one access check (docs/design.md ACC-13, ACC-14, SEC-8, LOG-3): who asked, what they
+ * were doing, the person the credential belongs to or the person asked about if known, the credential's
+ * type if one was shown, whether it was allowed, the reason and the moment. A check made with `ask` acted
+ * on nothing, so what counts visits reads the checks made with `start` alone. It says what the server answered, never what a latch did. It never holds what was scanned,
  * nor anything worked out from it. A row is only ever added, and never changed or removed, but for a
  * merge moving the person it names (MEM-14). It is personal data, read by listAccessRecords alone.
  * Written only through {@see AccessCheck}.
@@ -35,13 +37,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property ?int $integration_key_id The key that asked; null where a signed-in admin asked.
- * @property ?int $person_id The person the credential belongs to; null where it belongs to nobody on record.
- * @property ?AccessCredentialType $credential_type The type of credential; null where it belongs to nobody on record.
+ * @property AccessAction $action What the caller was doing: `start`, acting on the answer, or `ask`, acting on nothing.
+ * @property ?int $person_id The person the credential belongs to, or the person asked about; null where the credential belongs to nobody on record.
+ * @property ?AccessCredentialType $credential_type The type of credential; null where it belongs to nobody on record, and where a person was asked about.
  * @property bool $allowed Whether the check allowed.
  * @property ?AccessReason $reason Why it refused, the reason a reader shows; null when it allowed.
  * @property CarbonImmutable $checked_at The moment the check was answered for.
- * @property ?int $tool_id The tool the hardware that asked was located at then; null where it was not, or nothing located asked.
- * @property ?int $area_id The area the hardware that asked was located at then; null where it was not, or nothing located asked.
+ * @property ?int $tool_id The tool the hardware that asked was located at then, or the tool an ask named; null where it was not, or nothing located asked.
+ * @property ?int $area_id The area the hardware that asked was located at then, or the area an ask named; null where it was not, or nothing located asked.
  * @property ?int $class_pass_id The class pass shown, which names its registration (EVT-37); null for every other credential.
  * @property bool $waiver_not_asked Whether the waiver was not asked, of a member who came from the import before the day they are asked for it (MIG-24); false for every other check.
  * @property ?string $rule_plugin The name of the plugin whose rule refused the check first, denying or failing (ACC-2 step 8); null where no rule refused it.
@@ -50,7 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'waiver_not_asked', 'rule_plugin', 'rule_code'])]
+#[Fillable(['integration_key_id', 'action', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'waiver_not_asked', 'rule_plugin', 'rule_code'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -76,6 +79,7 @@ final class AccessRecord extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'integration_key_id' => AuditClass::Ordinary,
+            'action' => AuditClass::Ordinary,
             'person_id' => AuditClass::Sensitive,
             'credential_type' => AuditClass::Ordinary,
             'allowed' => AuditClass::Ordinary,
@@ -134,6 +138,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'tool_id' => 'integer',
             'area_id' => 'integer',
             'class_pass_id' => 'integer',
+            'action' => AccessAction::class,
             'credential_type' => AccessCredentialType::class,
             'allowed' => 'boolean',
             'waiver_not_asked' => 'boolean',

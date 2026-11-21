@@ -276,6 +276,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             'id' => $id,
             'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c60"',
             'checkedAt' => self::at($ago),
+            'action' => 'start',
             'allowed' => $allowed,
             'reason' => $reason,
             'credentialType' => $credentialType,

@@ -6,6 +6,7 @@ namespace App\Services\Access;
 
 use App\Contracts\Activity\SensitiveActivitySource;
 use App\Contracts\PermissionAnswer;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Access\ScanActivity;
 use App\Enums\Activity\ActivityType;
@@ -25,7 +26,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The scan lines of a person's activity (docs/design.md ADM-2, R525, ACC-13, SEC-8, SEC-59): each check of
- * a credential of theirs at a door or a machine, allowed or refused, read from the access record. A
+ * a credential of theirs at a door or a machine, allowed or refused, read from the access record, made with
+ * start: an ask acted on nothing, and is no scan (ACC-14). A
  * holder's scan off at a tool, recorded not allowed with the reason `sessionEnded`, is no refusal: its line
  * says the session ended, with the tool and how long the session ran, in seconds, and no reason. Lines
  * at one moment come by their record's id, the greater first, compared byte by byte.
@@ -91,7 +93,7 @@ final readonly class ScanActivitySource implements SensitiveActivitySource
     public function lines(Person $person, ActivityBound $bound, int $limit): array
     {
         $caller = ($this->caller)();
-        $query = AccessRecord::query()->where('person_id', $person->id);
+        $query = AccessRecord::query()->where('person_id', $person->id)->where('action', AccessAction::Start->value);
         AccessRecords::keepToAreas($query, $this->records->reach($caller, Permission::AccessRecordView));
         self::bounded($query, $bound);
         /** @var list<AccessRecord> $records */

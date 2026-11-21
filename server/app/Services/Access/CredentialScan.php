@@ -6,6 +6,7 @@ namespace App\Services\Access;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessCredentialType;
+use App\Support\Access\ResolvedCredential;
 use App\Support\Access\ScannedCredential;
 use App\Support\PublicIdGenerator;
 
@@ -14,7 +15,7 @@ use App\Support\PublicIdGenerator;
  * credentials whose the text is, reads that person if they still stand and, for a person's credential
  * that works, has the registry use it once. It answers a {@see ScannedCredential}: nobody's; a person's
  * credential that does not work now, with its reason; or a person's credential, used once, with what
- * using it also tells.
+ * using it also tells. {@see resolve()} finds the same and uses nothing, for an ask (ACC-14).
  *
  * The work is the same whatever the text is. Every resolver is asked every time, and the people part is
  * asked for a person by an id each time: for a text that is nobody's, a fresh random id that names
@@ -66,18 +67,58 @@ final readonly class CredentialScan
      */
     public function scan(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at, bool $tellsNotice = true, ?array $types = null): ScannedCredential
     {
-        $resolved = $this->resolvers->resolve($presented, $at, $types);
-        $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
-        if ($person === null || $resolved === null) {
-            return ScannedCredential::nobody();
-        }
-        if ($resolved->refusal !== null) {
-            return ScannedCredential::refused($person, $resolved->type, $resolved->refusal, $resolved->credentialKey);
+        [$resolved, $found] = $this->find($presented, $at, $types);
+        if ($resolved === null || $found->person === null || $found->refusal !== null) {
+            return $found;
         }
         $use = $this->resolvers->useOnce($resolved, $at, $tellsNotice);
+        $person = $found->person;
 
         return $use->refusal === null
             ? ScannedCredential::used($person, $resolved->type, $use->notice, $resolved->credentialKey)
             : ScannedCredential::refused($person, $resolved->type, $use->refusal, $resolved->credentialKey);
+    }
+
+    /**
+     * Find whose the text is and read that person, as {@see scan()} does, and use nothing: what an ask
+     * finds (ACC-14). A credential that works is answered found and stays as it was, so a badge's code
+     * asked about still opens at a reader afterwards, and a notice it carries stays owed. The work is the
+     * same whatever the text is, as for a scan.
+     *
+     * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
+     * @param  \DateTimeImmutable  $at  The moment asked about, in UTC.
+     * @param  ?list<AccessCredentialType>  $types  The types the caller reads, a credential of any other
+     *                                              type answered as nobody's; null for every type.
+     *
+     * @throws \InvalidArgumentException When no text is given.
+     */
+    public function resolve(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at, ?array $types = null): ScannedCredential
+    {
+        return $this->find($presented, $at, $types)[1];
+    }
+
+    /**
+     * Whose the text is, with its person read: what the registry resolved, null for nobody's, beside the
+     * answer for a credential that is nobody's, refused, or found and not yet used.
+     *
+     * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
+     * @param  \DateTimeImmutable  $at  The moment, in UTC.
+     * @param  ?list<AccessCredentialType>  $types  The types the caller reads; null for every type.
+     * @return array{0: ?ResolvedCredential, 1: ScannedCredential}
+     *
+     * @throws \InvalidArgumentException When no text is given.
+     */
+    private function find(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at, ?array $types): array
+    {
+        $resolved = $this->resolvers->resolve($presented, $at, $types);
+        $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
+        if ($person === null || $resolved === null) {
+            return [null, ScannedCredential::nobody()];
+        }
+        if ($resolved->refusal !== null) {
+            return [$resolved, ScannedCredential::refused($person, $resolved->type, $resolved->refusal, $resolved->credentialKey)];
+        }
+
+        return [$resolved, ScannedCredential::found($person, $resolved->type, $resolved->credentialKey)];
     }
 }

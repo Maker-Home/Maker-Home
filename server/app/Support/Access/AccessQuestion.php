@@ -60,4 +60,27 @@ final readonly class AccessQuestion
             throw new \InvalidArgumentException('A class pass is asked about by its record.');
         }
     }
+
+    /**
+     * The question of a person at a place as a read sees it, acting on nothing: in service where no mark is
+     * in force there, and a tool in use where its open session is another person's, the person's own
+     * session asked about as free (ACC-9). A tool's `yours` and an ask of the access check build it here
+     * alike (ACC-14), so both answer what the decider answers there.
+     *
+     * @param  ?Person  $person  The person; null where a credential asked about belongs to nobody on record.
+     * @param  \DateTimeImmutable  $at  The moment asked about.
+     * @param  Tool|Area|null  $place  The tool or the area; null for nowhere, in service.
+     * @param  AreaChain  $chain  The place's areas: a tool's area and every area above it, empty for a tool
+     *                            in no area or for nowhere, or the area and every area above it.
+     * @param  ?int  $holder  The row key of the person whose session is open at the tool; null where none is, and at an area.
+     * @param  ?AccessReason  $credentialRefusal  Why a credential shown does not work now; null where it works or none was shown.
+     * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where none was.
+     * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
+     *
+     * @throws \InvalidArgumentException As the constructor does.
+     */
+    public static function atPlace(?Person $person, \DateTimeImmutable $at, Tool|Area|null $place, AreaChain $chain, ?int $holder, ?AccessReason $credentialRefusal = null, ?AccessCredentialType $credentialType = null, ?int $credentialKey = null): self
+    {
+        return new self($person, $at, $place === null || $chain->markAt($place) === null, $credentialRefusal, $credentialType, $credentialKey, $place, $chain, $holder !== null && $holder !== $person?->id);
+    }
 }

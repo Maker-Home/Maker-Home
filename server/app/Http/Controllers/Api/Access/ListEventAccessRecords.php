@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Access;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Access\AccessAction;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Access\ListEventAccessRecordsRequest;
 use App\Http\Resources\Access\AccessRecord;
@@ -19,8 +20,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List an event's access record (docs/design.md EVT-37, ACC-13, AUD-2): every check of a class pass of a
- * registration for the event, allowed or refused, newest first, each the access record's entry as
+ * List an event's access record (docs/design.md EVT-37, ACC-13, AUD-2): every check made with start of a
+ * class pass of a registration for the event, allowed or refused, an ask left out since it acted on nothing, newest first, each the access record's entry as
  * listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept.
  * Whoever sees every registration of events reads it, with a recent reauthentication, as the access
  * record is read (SEC-8, SEC-59). It shows no more than the class's registrations show the same caller:
@@ -76,6 +77,7 @@ final readonly class ListEventAccessRecords
             within: null,
             allowed: $request->allowed(),
             classPasses: $this->registrations->classPassKeysOfEvent($eventId->id),
+            action: AccessAction::Start,
         ));
         if ($page instanceof Refusal) {
             return $page;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Contracts\PermissionAnswer;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
@@ -122,6 +123,25 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame(['credentialUnknown', null, null, 'suspended'], array_column($rows, 'reason'));
         $this->assertSame([null, 'badge', 'accessCard', 'badge'], array_column($rows, 'credentialType'));
         $this->assertCount(3, $this->rows($this->runReport(['areaId' => $top['id'], 'checkedAtPreset' => 'today'], $admin)), 'A preset is resolved on the run\'s day.');
+    }
+
+    public function test_the_report_leaves_the_asks_out_unless_its_filter_asks_for_them_as_the_list_gives_them(): void
+    {
+        $manager = $this->manager();
+        $room = $this->area($manager);
+        $person = $this->people->person();
+        $this->entry($person, ['tool_id' => null, 'area_id' => $room['key']], CarbonImmutable::now()->subMinutes(20));
+        $this->entry($person, ['tool_id' => null, 'area_id' => $room['key']], CarbonImmutable::now()->subMinutes(10), action: AccessAction::Ask);
+        [, $admin] = $this->signedIn(self::READS);
+
+        $this->assertCount(1, $this->rows($this->runReport(['areaId' => $room['id']], $admin)), 'The asks are left out.');
+        foreach (['start', 'ask'] as $action) {
+            $filter = ['areaId' => $room['id'], 'action' => $action];
+            $listed = (array) $this->callOperation('GET', '/api/v1/accessRecords?'.http_build_query([...$filter, 'limit' => 100]), null, $admin)->assertStatus(200)->json('items');
+            $this->assertCount(1, $listed);
+            $this->assertSame(array_map(self::listed(...), array_values(array_filter($listed, is_array(...)))), array_map(self::reported(...), $this->rows($this->runReport($filter, $admin))), 'The report keeps to the list under '.json_encode($filter));
+        }
+        $this->assertCount(2, (array) $this->callOperation('GET', '/api/v1/accessRecords?areaId='.$room['id'], null, $admin)->assertStatus(200)->json('items'), 'The list without the filter gives both.');
     }
 
     public function test_a_run_for_a_past_day_holds_only_the_checks_made_by_its_end(): void
@@ -519,11 +539,13 @@ final class AccessRecordListReportTest extends ReportsTestCase
      * @param  ?AccessReason  $reason  Why it refused; null when it allowed.
      * @param  ?AccessCredentialType  $type  The credential's type; a badge for a person when null.
      * @param  ?int  $keyRow  The key that asked, by its row; null for none.
+     * @param  AccessAction  $action  What the caller was doing.
      */
-    private function entry(?Person $person, array $place, CarbonImmutable $at, bool $allowed = true, ?AccessReason $reason = null, ?AccessCredentialType $type = null, ?int $keyRow = null): void
+    private function entry(?Person $person, array $place, CarbonImmutable $at, bool $allowed = true, ?AccessReason $reason = null, ?AccessCredentialType $type = null, ?int $keyRow = null, AccessAction $action = AccessAction::Start): void
     {
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => (new AccessRecord([
             'integration_key_id' => $keyRow,
+            'action' => $action,
             'person_id' => $person?->id,
             'credential_type' => $type ?? ($person === null ? null : AccessCredentialType::Badge),
             'allowed' => $allowed,

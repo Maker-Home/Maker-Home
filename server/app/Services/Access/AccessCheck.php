@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Access\ToolSessionMode;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Events\EventDays;
 use App\Services\Hardware\HardwareService;
@@ -28,9 +31,11 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The access check made with start (docs/design.md ACC-8, ACC-13, SEC-10, LOG-3): a credential was
- * scanned, and the caller acts on the answer. It has {@see CredentialScan} find whose the credential is,
- * read that person if they still stand and, for a credential that works, use it once, then asks the one
+ * The access check (docs/design.md ACC-8, ACC-13, ACC-14, SEC-10, LOG-3). Made with start, a credential
+ * was scanned, and the caller acts on the answer; made with ask ({@see ask()}), the same decision is made
+ * and recorded and nothing else happens. What follows is the start. It has {@see CredentialScan} find
+ * whose the credential is, read that person if they still stand and, for a credential that works, use it
+ * once, then asks the one
  * decider, writes the record, logs the answer and words it. It decides
  * nothing itself: a credential that is a person's and does not work now (a badge's code too old, used
  * already, or from a revoked phone) is a reason the decider answers at the first step of ACC-2.
@@ -186,29 +191,7 @@ final readonly class AccessCheck
             }
         }
 
-        $record = new AccessRecord([
-            'integration_key_id' => $key instanceof IntegrationKey ? $key->id : null,
-            'person_id' => $person?->id,
-            'credential_type' => $type,
-            'allowed' => $answer->allowed,
-            'reason' => $answer->allowed ? null : $answer->reason(),
-            'checked_at' => $at,
-            'tool_id' => $place instanceof Tool ? $place->id : null,
-            'area_id' => $place instanceof Area ? $place->id : null,
-            'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
-            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => $answer->waiverNotAsked] : []),
-            'rule_plugin' => $answer->firstRuleRefusal()?->plugin,
-            'rule_code' => $answer->firstRuleRefusal()?->code(),
-        ]);
-        $record->save();
-
-        $this->log->info('Access checked', [
-            'integrationKeyId' => $integrationKeyId?->value,
-            'allowed' => $answer->allowed,
-            'reason' => $answer->reason()->value,
-            ...($person === null ? [] : ['personId' => $person->public_id]),
-            ...($answer->ruleRefusals === [] ? [] : ['ruleRefusals' => array_map(static fn (RuleVerdict $refusal): array => ['plugin' => $refusal->plugin, 'code' => $refusal->code(), 'words' => $refusal->words()], $answer->ruleRefusals)]),
-        ]);
+        $record = $this->record(AccessAction::Start, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
 
         if ($scanOff && $lockedTool !== null) {
             $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
@@ -227,5 +210,107 @@ final readonly class AccessCheck
         $this->sessions->extend($session, $lockedTool, $key, $person, $at);
 
         return new AccessCheckOutcome($answer, $lines, $session->public_id, $lockedTool->sessionSeconds());
+    }
+
+    /**
+     * Ask the check now, acting on nothing (ACC-14): decide, record the check as an ask and answer it. It
+     * is asked by a credential, which is resolved and never used, or by a person. Hardware asks at its own
+     * location, and any other caller at the place it names, or at no place. A key whose hardware is in a
+     * demonstration is refused as at a start. No session at a tool is opened, extended or ended, no tool
+     * is locked and nothing is announced: a tool whose open session is another person's is asked about in
+     * use, and one whose session is the person's own as free, as a tool's `yours` is. The answer is what a
+     * start at the same place answers, but for the session: it never carries one.
+     *
+     * @param  ?string  $presented  The text as it was scanned, from 1 character, a secret; null where a person is asked about.
+     * @param  ?Person  $asked  The person asked about, who stands and whom the caller may see; null where a credential is asked about.
+     * @param  Tool|Area|null  $named  The tool or the area the caller named, not retired; null for none.
+     * @param  ?PublicId  $integrationKeyId  The key that asked; null where a signed-in person asked.
+     * @return AccessCheckOutcome|Refusal The outcome, or a refusal with code `unknownReference` where the
+     *                                    key that asked is hardware's and a place was named.
+     *
+     * @throws \InvalidArgumentException When both a credential and a person are given, or neither, or the
+     *                                   demonstration holds what no setting of it writes.
+     * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
+     */
+    public function ask(#[\SensitiveParameter] ?string $presented, ?Person $asked, Tool|Area|null $named, ?PublicId $integrationKeyId): AccessCheckOutcome|Refusal
+    {
+        if (($presented === null) === ($asked === null)) {
+            throw new \InvalidArgumentException('An ask is made by a credential or by a person, one of the two.');
+        }
+        $at = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $key = null;
+        if ($integrationKeyId !== null) {
+            $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
+        }
+        $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
+        if ($hardware !== null && $named !== null) {
+            return new Refusal(RefusalCode::UnknownReference, 'This reader asks where it is located. Send no tool or area.', 'Hardware asks at its own location; toolId and areaId are sent by other callers alone.', [$named instanceof Tool ? 'toolId' : 'areaId' => 'Hardware names no place.']);
+        }
+        $place = $hardware === null ? $named : $this->hardware->locationOf($hardware);
+        $person = null;
+        $type = null;
+        $credentialKey = null;
+        $mark = null;
+        if ($hardware?->demonstrationAt($at) !== null) {
+            $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
+        } else {
+            $found = $presented === null ? null : $this->scan->resolve($presented, $at, $hardware === null ? AccessCredentialType::codes() : $hardware->credentialTypes());
+            $person = $found === null ? $asked : $found->person;
+            $type = $found?->type;
+            $credentialKey = $found?->credentialKey;
+            $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+            $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+            $mark = $place === null ? null : $chain->markAt($place);
+            $holder = $place instanceof Tool ? $this->sessions->holders([$place->id], $at)[$place->id] ?? null : null;
+            $answer = $this->decision->decide(AccessQuestion::atPlace($person, $at, $place, $chain, $holder, $found?->refusal, $type, $credentialKey));
+        }
+        $this->record(AccessAction::Ask, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
+
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)));
+    }
+
+    /**
+     * Write the record of a check and its line in the log, in the caller's transaction, holding nothing
+     * of what was scanned.
+     *
+     * @param  AccessAction  $action  What the caller was doing.
+     * @param  ?IntegrationKey  $key  The key that asked; null where a signed-in person asked.
+     * @param  ?Person  $person  The person the credential belongs to, or the person asked about; null for nobody.
+     * @param  ?AccessCredentialType  $type  The type of credential shown; null where none is known.
+     * @param  AccessAnswer  $answer  The answer.
+     * @param  \DateTimeImmutable  $at  The moment of the check.
+     * @param  Tool|Area|null  $place  Where it was asked; null for nowhere.
+     * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
+     * @param  ?PublicId  $integrationKeyId  The key that asked, by its id, for the log.
+     */
+    private function record(AccessAction $action, ?IntegrationKey $key, ?Person $person, ?AccessCredentialType $type, AccessAnswer $answer, \DateTimeImmutable $at, Tool|Area|null $place, ?int $credentialKey, ?PublicId $integrationKeyId): AccessRecord
+    {
+        $record = new AccessRecord([
+            'integration_key_id' => $key?->id,
+            'action' => $action,
+            'person_id' => $person?->id,
+            'credential_type' => $type,
+            'allowed' => $answer->allowed,
+            'reason' => $answer->allowed ? null : $answer->reason(),
+            'checked_at' => $at,
+            'tool_id' => $place instanceof Tool ? $place->id : null,
+            'area_id' => $place instanceof Area ? $place->id : null,
+            'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
+            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => $answer->waiverNotAsked] : []),
+            'rule_plugin' => $answer->firstRuleRefusal()?->plugin,
+            'rule_code' => $answer->firstRuleRefusal()?->code(),
+        ]);
+        $record->save();
+
+        $this->log->info('Access checked', [
+            'integrationKeyId' => $integrationKeyId?->value,
+            'action' => $action->value,
+            'allowed' => $answer->allowed,
+            'reason' => $answer->reason()->value,
+            ...($person === null ? [] : ['personId' => $person->public_id]),
+            ...($answer->ruleRefusals === [] ? [] : ['ruleRefusals' => array_map(static fn (RuleVerdict $refusal): array => ['plugin' => $refusal->plugin, 'code' => $refusal->code(), 'words' => $refusal->words()], $answer->ruleRefusals)]),
+        ]);
+
+        return $record;
     }
 }

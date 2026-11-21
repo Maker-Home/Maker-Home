@@ -105,6 +105,7 @@ final readonly class ListAccessRecords
             $request->reason(),
             $request->checkedAtFrom($this->ranges),
             $request->checkedAtBefore($this->ranges),
+            action: $request->action(),
         ));
         if ($page instanceof Refusal) {
             return $page;

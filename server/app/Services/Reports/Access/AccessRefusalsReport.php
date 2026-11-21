@@ -47,13 +47,14 @@ final readonly class AccessRefusalsReport implements WholeReport
     /**
      * The statement of the rows, after the areas inside the one asked where one is. Its bindings, in
      * order: the period's first moment and its last, then the most rows. A scan off, recorded not allowed
-     * with reason `sessionEnded` ({@see AccessReason::SessionEnded}), refuses nobody and is left out.
+     * with reason `sessionEnded` ({@see AccessReason::SessionEnded}), refuses nobody and is left out, and so
+     * is an ask, which acted on nothing.
      */
     private const string ROWS = <<<'SQL'
         SELECT access_records.reason, count(*) AS refusals
         FROM access_records
         LEFT JOIN tools ON tools.id = access_records.tool_id
-        WHERE NOT access_records.allowed AND access_records.reason <> 'sessionEnded'
+        WHERE NOT access_records.allowed AND access_records.action = 'start' AND access_records.reason <> 'sessionEnded'
             AND access_records.checked_at >= ? AND access_records.checked_at <= ?
         SQL;
 
