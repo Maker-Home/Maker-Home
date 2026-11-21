@@ -16,31 +16,55 @@ use App\Services\Contract\DeclaredTypes;
  */
 enum Permission: string
 {
-    /** List and search the people on record. */
+    /**
+     * List and search the people on record.
+     *
+     * @summary List and search people
+     */
     case MembersPersonList = 'members.person.list';
 
-    /** Read one person's record, showing only the fields this caller may see. */
+    /**
+     * Read one person's record, showing only the fields this caller may see.
+     *
+     * @summary View a person's record
+     */
     case MembersPersonView = 'members.person.view';
 
     /**
      * See a person's date of birth. No action asks for it alone: it decides whether the date of birth is shown
      * on a person's record.
      *
+     * @summary See a person's date of birth
+     *
      * @see docs/design.md SEC-6
      */
     case MembersPersonViewAge = 'members.person.viewAge';
 
-    /** Start a new person's record. */
+    /**
+     * Start a new person's record.
+     *
+     * @summary Create a person's record
+     */
     case MembersPersonCreate = 'members.person.create';
 
-    /** Change a person's contact details and emergency contact. */
+    /**
+     * Change a person's contact details and emergency contact.
+     *
+     * @summary Edit a person's contact details and emergency contact
+     */
     case MembersPersonUpdate = 'members.person.update';
 
-    /** Change a person's name or date of birth. */
+    /**
+     * Change a person's name or date of birth.
+     *
+     * @summary Correct a person's name or date of birth
+     */
     case MembersPersonCorrect = 'members.person.correct';
 
     /**
      * Merge two records where neither has a sign-in.
+     *
+     * @summary Merge two records that have no sign-in
      *
      * @see docs/design.md MEM-14
      */
@@ -49,12 +73,16 @@ enum Permission: string
     /**
      * Merge two records where either has a sign-in.
      *
+     * @summary Merge two records where either has a sign-in
+     *
      * @see docs/design.md MEM-14, PRM-2
      */
     case MembersPersonMergeWithSignIn = 'members.person.mergeWithSignIn';
 
     /**
      * Suspend or reinstate a person.
+     *
+     * @summary Suspend or reinstate a person
      *
      * @see docs/design.md MEM-10, PRM-2
      */
@@ -63,6 +91,8 @@ enum Permission: string
     /**
      * Bring one person's record up to date from the import source on the spot.
      *
+     * @summary Refresh a person's record from the import source
+     *
      * @see docs/design.md MIG-29
      */
     case MembersPersonRefresh = 'members.person.refresh';
@@ -70,29 +100,47 @@ enum Permission: string
     /**
      * Add or remove a guardian on a person's record.
      *
+     * @summary Add or remove a person's guardian
+     *
      * @see docs/design.md AGE-8
      */
     case MembersGuardianManage = 'members.guardian.manage';
 
-    /** List and search memberships. */
+    /**
+     * List and search memberships.
+     *
+     * @summary List and search memberships
+     */
     case MembersMembershipList = 'members.membership.list';
 
-    /** Read a person's memberships, their standing and their household. */
+    /**
+     * Read a person's memberships, their standing and their household.
+     *
+     * @summary View a person's memberships and household
+     */
     case MembersMembershipView = 'members.membership.view';
 
     /**
      * Assign a membership, sponsored without charge or to be paid, and end one early.
      *
+     * @summary Assign a membership or end one early
+     *
      * @see docs/design.md MEM-11
      */
     case MembersMembershipAssign = 'members.membership.assign';
 
-    /** Read the plans. */
+    /**
+     * Read the plans.
+     *
+     * @summary View the membership plans
+     */
     case MembersPlanView = 'members.plan.view';
 
     /**
      * Make one's own personal access tokens, read and end the token and the session in use, and ask for a
      * reauthentication.
+     *
+     * @summary Make personal tokens and manage your own sign-in
      *
      * @see docs/design.md SEC-21, API-18, SEC-59
      */
@@ -101,12 +149,16 @@ enum Permission: string
     /**
      * Change another person's sign-in address, after checking a photo ID.
      *
+     * @summary Change another person's sign-in address
+     *
      * @see docs/design.md MEM-21, PRM-2
      */
     case MembersSignInAddressChangeForAnother = 'members.signInAddress.changeForAnother';
 
     /**
      * Reset a person's second factor.
+     *
+     * @summary Reset a person's second factor
      *
      * @see docs/design.md SEC-61, PRM-2
      */
@@ -116,12 +168,16 @@ enum Permission: string
      * Read a person's sign-in sessions and personal tokens, never a token itself, end any of them and revoke
      * any token: a person their own, and a role that carries it, apart from the levels, for anyone.
      *
+     * @summary End any person's sign-in sessions and personal tokens
+     *
      * @see docs/design.md API-18, SEC-21, PRM-15
      */
     case MembersSignInRevoke = 'members.signIn.revoke';
 
     /**
      * Create a plan, and change a plan and its price.
+     *
+     * @summary Create and edit plans and their prices
      *
      * @see docs/design.md MEM-3, PRM-2
      */
@@ -130,12 +186,16 @@ enum Permission: string
     /**
      * Read the catalogue of notifications.
      *
+     * @summary View the list of notifications
+     *
      * @see docs/design.md NTF-1
      */
     case MessagesNotificationView = 'messages.notification.view';
 
     /**
      * Edit a notification's wording and the shared places it is sent to, preview it and send oneself a test.
+     *
+     * @summary Edit the wording of notifications and test them
      *
      * @see docs/design.md NTF-1, SLK-5
      */
@@ -144,12 +204,16 @@ enum Permission: string
     /**
      * Read the record of the messages sent to a person.
      *
+     * @summary View the messages sent to a person
+     *
      * @see docs/design.md MSG-8
      */
     case MessagesRecordView = 'messages.record.view';
 
     /**
      * Link a person to their account at a chat service manually, or unlink it.
+     *
+     * @summary Link or unlink a person's chat account
      *
      * @see docs/design.md SLK-2
      */
@@ -159,6 +223,8 @@ enum Permission: string
      * Export personal data, by any path. No action asks for it alone. It is needed to mark a webhook as
      * carrying personal data, and to create an API key that reads personal data.
      *
+     * @summary Export personal data
+     *
      * @see docs/design.md REP-7, PRM-2, INT-8, PRM-12
      */
     case ReportsPersonalDataExport = 'reports.personalData.export';
@@ -167,12 +233,16 @@ enum Permission: string
      * The global admin permission. Give, change or end a person's role, and create, change or delete a role and
      * what it may do.
      *
+     * @summary Manage roles and who holds them
+     *
      * @see docs/design.md PRM-7, D141
      */
     case SystemGlobalAdmin = 'system.globalAdmin';
 
     /**
      * Read the roles, who has each, and what a person may do and which role gives it.
+     *
+     * @summary View the roles and who holds each
      *
      * @see docs/design.md PRM-8
      */
@@ -181,12 +251,16 @@ enum Permission: string
     /**
      * Read the registered clients.
      *
+     * @summary View the registered apps
+     *
      * @see docs/design.md API-14
      */
     case SystemClientView = 'system.client.view';
 
     /**
      * Register, change or remove a client.
+     *
+     * @summary Register, edit or remove an app
      *
      * @see docs/design.md API-14
      */
@@ -195,6 +269,8 @@ enum Permission: string
     /**
      * Read the API keys and the health of each.
      *
+     * @summary View the API keys and their health
+     *
      * @see docs/design.md INT-14
      */
     case SystemIntegrationKeyView = 'system.integrationKey.view';
@@ -202,12 +278,16 @@ enum Permission: string
     /**
      * Create, change, replace or revoke an API key.
      *
+     * @summary Create, edit, replace or revoke an API key
+     *
      * @see docs/design.md API-22, PRM-12
      */
     case SystemIntegrationKeyManage = 'system.integrationKey.manage';
 
     /**
      * Read the installed plugins and their recent errors.
+     *
+     * @summary View the installed plugins and their errors
      *
      * @see docs/design.md ADM-4
      */
@@ -217,12 +297,16 @@ enum Permission: string
      * Open the list of plugins and a plugin's page. It shows nothing by itself: each section of the page needs
      * its own permission as well, and a plugin of which the person may see no section is not found.
      *
+     * @summary Open the list of plugins and a plugin's page
+     *
      * @see docs/design.md INT-6, R575
      */
     case SystemPluginPageView = 'system.pluginPage.view';
 
     /**
      * Change a plugin's state and run its test.
+     *
+     * @summary Turn a plugin on or off and test it
      *
      * @see docs/design.md INT-15, SEC-25
      */
@@ -231,12 +315,16 @@ enum Permission: string
     /**
      * Change a plugin's keys and settings.
      *
+     * @summary Edit a plugin's keys and settings
+     *
      * @see docs/design.md INT-6, PRM-2
      */
     case SystemPluginChangeKeys = 'system.plugin.changeKeys';
 
     /**
      * Read the outgoing webhook subscriptions.
+     *
+     * @summary View the outgoing webhook subscriptions
      *
      * @see docs/design.md INT-8
      */
@@ -245,12 +333,16 @@ enum Permission: string
     /**
      * Add, change or remove an outgoing webhook subscription.
      *
+     * @summary Add, edit or remove an outgoing webhook subscription
+     *
      * @see docs/design.md INT-8
      */
     case SystemWebhookSubscriptionManage = 'system.webhookSubscription.manage';
 
     /**
      * Read the delivery log of outgoing webhooks.
+     *
+     * @summary View the delivery log of outgoing webhooks
      *
      * @see docs/design.md INT-8
      */
@@ -259,12 +351,16 @@ enum Permission: string
     /**
      * Resend an outgoing webhook delivery.
      *
+     * @summary Resend an outgoing webhook
+     *
      * @see docs/design.md INT-8
      */
     case SystemWebhookDeliveryReplay = 'system.webhookDelivery.replay';
 
     /**
      * Read the log of incoming webhooks, stored messages included.
+     *
+     * @summary View the log of incoming webhooks
      *
      * @see docs/design.md INT-9
      */
@@ -273,12 +369,16 @@ enum Permission: string
     /**
      * Retry a stored incoming webhook, or give up one that failed.
      *
+     * @summary Retry or give up a failed incoming webhook
+     *
      * @see docs/design.md OPS-13, R213
      */
     case SystemIncomingWebhookReplay = 'system.incomingWebhook.replay';
 
     /**
      * Read the scheduled jobs, their runs and the job queue.
+     *
+     * @summary View the scheduled jobs and the job queue
      *
      * @see docs/design.md OPS-4, OPS-12
      */
@@ -287,15 +387,23 @@ enum Permission: string
     /**
      * Schedule a job, or remove one a person scheduled.
      *
+     * @summary Schedule a job or remove one
+     *
      * @see docs/design.md OPS-12
      */
     case SystemJobSchedule = 'system.job.schedule';
 
-    /** Try a failed item of the job queue again. */
+    /**
+     * Try a failed item of the job queue again.
+     *
+     * @summary Retry a failed job
+     */
     case SystemJobRetry = 'system.job.retry';
 
     /**
      * Read the audit trail.
+     *
+     * @summary View the audit trail
      *
      * @see docs/design.md AUD-7
      */
@@ -304,12 +412,16 @@ enum Permission: string
     /**
      * Search the logs.
      *
+     * @summary Search the system logs
+     *
      * @see docs/design.md LOG-4
      */
     case SystemLogView = 'system.log.view';
 
     /**
      * See the last successful backup and the last tested restore, and whether the backup is out of date.
+     *
+     * @summary See the status of the backups
      *
      * @see docs/design.md OPS-36
      */
@@ -318,12 +430,16 @@ enum Permission: string
     /**
      * See what is being limited, and the blocked addresses.
      *
+     * @summary See the rate limits and blocked addresses
+     *
      * @see docs/design.md SEC-7
      */
     case SystemRateLimitView = 'system.rateLimit.view';
 
     /**
      * Block an address or a range, or unblock it.
+     *
+     * @summary Block or unblock a network address
      *
      * @see docs/design.md SEC-7, SEC-29
      */
@@ -332,12 +448,16 @@ enum Permission: string
     /**
      * Read the system settings. A secret shows only whether it is set.
      *
+     * @summary View the system settings
+     *
      * @see docs/design.md SEC-4
      */
     case SystemSettingView = 'system.setting.view';
 
     /**
      * Change a system setting.
+     *
+     * @summary Edit the system settings
      *
      * @see docs/design.md OPS-16, PRM-14
      */
@@ -346,12 +466,16 @@ enum Permission: string
     /**
      * Read the import runs and their comparisons.
      *
+     * @summary View the import runs and their comparisons
+     *
      * @see docs/design.md MIG-3
      */
     case SystemImportView = 'system.import.view';
 
     /**
      * Start an import run.
+     *
+     * @summary Start an import run
      *
      * @see docs/design.md MIG-2, MIG-3
      */
@@ -360,12 +484,16 @@ enum Permission: string
     /**
      * See the queues given to a role the person has, take an item and add a note.
      *
+     * @summary Work the queues of your roles
+     *
      * @see docs/design.md QUE-1, QUE-2
      */
     case SystemQueueWork = 'system.queue.work';
 
     /**
      * Set which roles a queue is given to and where it posts.
+     *
+     * @summary Set who works each queue and where it posts
      *
      * @see docs/design.md QUE-3, QUE-4
      */
@@ -374,6 +502,8 @@ enum Permission: string
     /**
      * State the address of the person a call is made for. It is the one permission a frontend's API key has. No
      * action asks for it: the server checks it on each call that states an address.
+     *
+     * @summary Pass on the network address of a signed-in person
      *
      * @see docs/design.md API-17, SEC-54
      */
@@ -384,12 +514,16 @@ enum Permission: string
     /**
      * Read the agreements a person has signed and which of them are current.
      *
+     * @summary View a person's signed agreements
+     *
      * @see docs/design.md AGR-2, AGR-3
      */
     case MembersAgreementView = 'members.agreement.view';
 
     /**
      * Sign an agreement for oneself, or for a child as their guardian.
+     *
+     * @summary Sign an agreement for yourself or your child
      *
      * @see docs/design.md AGR-2, AGR-8
      */
@@ -398,12 +532,16 @@ enum Permission: string
     /**
      * Write an agreement, publish a new version of it and say who must sign it.
      *
+     * @summary Write and publish agreements
+     *
      * @see docs/design.md AGR-1, MEM-12
      */
     case MembersAgreementManage = 'members.agreement.manage';
 
     /**
      * Record an agreement a person signed on paper against them, with its scan.
+     *
+     * @summary Record an agreement signed on paper
      *
      * @see docs/design.md AGR-2, AGR-7
      */
@@ -414,12 +552,16 @@ enum Permission: string
     /**
      * Change a membership's plan or cancel it.
      *
+     * @summary Change or cancel a person's membership
+     *
      * @see docs/design.md MEM-7, MEM-9
      */
     case MembersMembershipChange = 'members.membership.change';
 
     /**
      * Add a person to a household's membership, or take one off.
+     *
+     * @summary Add or remove people in a household
      *
      * @see docs/design.md MEM-2
      */
@@ -428,6 +570,8 @@ enum Permission: string
     /**
      * Read an invitation to take a place on a plan, and accept or decline it, from the link sent to the address
      * invited.
+     *
+     * @summary Accept or decline an invitation to a plan
      *
      * @see docs/design.md MEM-2, D271
      */
@@ -438,12 +582,16 @@ enum Permission: string
     /**
      * Join as oneself while signed in, or on a screen handed over to one.
      *
+     * @summary Join as a member
+     *
      * @see docs/design.md MEM-4
      */
     case MembersJoiningOwn = 'members.joining.own';
 
     /**
      * Approve or turn down a joining on a plan that needs approval.
+     *
+     * @summary Approve or decline a person joining a plan
      *
      * @see docs/design.md MEM-4
      */
@@ -454,12 +602,16 @@ enum Permission: string
     /**
      * Start a hand-over, in which a person fills in their own forms on an admin's screen.
      *
+     * @summary Hand your screen to a person to fill in their forms
+     *
      * @see docs/design.md ADM-10, SEC-33
      */
     case MembersHandOverStart = 'members.handOver.start';
 
     /**
      * Fill in one's own forms in a hand-over.
+     *
+     * @summary Fill in your own forms on an admin's screen
      *
      * @see docs/design.md ADM-10, SEC-33
      */
@@ -471,6 +623,8 @@ enum Permission: string
      * End the token of the single-purpose link one has opened, and its session, whether or not the link names a
      * person.
      *
+     * @summary Close a one-time link you opened
+     *
      * @see docs/design.md API-19, SEC-32
      */
     case MembersLinkTokenEnd = 'members.linkToken.end';
@@ -480,12 +634,16 @@ enum Permission: string
     /**
      * Define the fields a member may fill in on their profile and their directory entry.
      *
+     * @summary Define the fields of profiles and the directory
+     *
      * @see docs/design.md POR-9, DIR-1
      */
     case MembersProfileFieldManage = 'members.profileField.manage';
 
     /**
      * Choose whether one is in the directory and what it shows of one.
+     *
+     * @summary Choose what the directory shows of you
      *
      * @see docs/design.md DIR-1
      */
@@ -495,6 +653,8 @@ enum Permission: string
      * Search the member directory. Every person in good standing or in their grace period has it, and no API
      * key does.
      *
+     * @summary Search the member directory
+     *
      * @see docs/design.md DIR-2
      */
     case MembersDirectorySearch = 'members.directory.search';
@@ -502,6 +662,8 @@ enum Permission: string
     /**
      * Keep a person's private photo, taken by the organization in person, in place of the one before. Apart. Nothing
      * removes one. A role or a certification gives it by name.
+     *
+     * @summary Set a person's private photo
      *
      * @see docs/design.md MEM-13, MEM-18
      */
@@ -512,6 +674,8 @@ enum Permission: string
      * set for its students. Apart. Held only within a course, where it reaches the holder's students
      * through that course and the fields that course lists; held anywhere else, it gives nothing.
      *
+     * @summary Edit your students' details for your course
+     *
      * @see docs/design.md EVT-1, MEM-13, PRM-5
      */
     case MembersCourseFieldSet = 'members.courseField.set';
@@ -521,12 +685,16 @@ enum Permission: string
     /**
      * Read a person's holdings of extra services.
      *
+     * @summary View a person's recurring items
+     *
      * @see docs/design.md SVC-2, SVC-12
      */
     case MembersRecurringItemView = 'members.recurringItem.view';
 
     /**
      * List and search the holdings of extra services.
+     *
+     * @summary List and search everyone's recurring items
      *
      * @see docs/design.md SVC-7
      */
@@ -535,12 +703,16 @@ enum Permission: string
     /**
      * Take an extra service, or keep an included unit by paying for it.
      *
+     * @summary Take an item from the Store
+     *
      * @see docs/design.md SVC-2, SVC-11
      */
     case MembersRecurringItemTake = 'members.recurringItem.take';
 
     /**
      * Assign a unit of an extra service to a person, end a holding or move it.
+     *
+     * @summary Assign, move or end a person's Store item
      *
      * @see docs/design.md SVC-8, SVC-12
      */
@@ -549,6 +721,8 @@ enum Permission: string
     /**
      * Read the units of the extra services and who has each.
      *
+     * @summary View the item units and who has each
+     *
      * @see docs/design.md SVC-12
      */
     case MembersItemUnitView = 'members.itemUnit.view';
@@ -556,12 +730,16 @@ enum Permission: string
     /**
      * Add, change or retire a unit of an extra service.
      *
+     * @summary Add, edit or retire item units
+     *
      * @see docs/design.md SVC-1
      */
     case MembersItemUnitManage = 'members.itemUnit.manage';
 
     /**
      * Join the waitlist of an extra service: for oneself, or for the person one pays for.
+     *
+     * @summary Join the waitlist for a Store item
      *
      * @see docs/design.md SVC-10
      */
@@ -571,6 +749,8 @@ enum Permission: string
      * Read the entries on the waitlists of extra services: one's own, those of the person one pays for and
      * of one's household, or any for a role that sees people's accounts.
      *
+     * @summary View anyone's places on Store waitlists
+     *
      * @see docs/design.md SVC-10
      */
     case MembersItemWaitlistView = 'members.itemWaitlist.view';
@@ -579,12 +759,16 @@ enum Permission: string
      * Leave the waitlist of an extra service, which declines a unit offered: one's own, that of the person
      * one pays for, or any for a role that edits people's records.
      *
+     * @summary Remove anyone from a Store item's waitlist
+     *
      * @see docs/design.md SVC-10
      */
     case MembersItemWaitlistLeave = 'members.itemWaitlist.leave';
 
     /**
      * Define an extra service and its price, change it or retire it.
+     *
+     * @summary Create, edit or retire Store items and their prices
      *
      * @see docs/design.md SVC-1
      */
@@ -595,12 +779,16 @@ enum Permission: string
     /**
      * List and search the invoices.
      *
+     * @summary List and search invoices
+     *
      * @see docs/design.md PAY-5
      */
     case MoneyInvoiceList = 'money.invoice.list';
 
     /**
      * Read an invoice and its lines.
+     *
+     * @summary View an invoice and its lines
      *
      * @see docs/design.md PAY-5
      */
@@ -609,12 +797,16 @@ enum Permission: string
     /**
      * Create an invoice manually.
      *
+     * @summary Create an invoice by hand
+     *
      * @see docs/design.md PAY-5
      */
     case MoneyInvoiceRaise = 'money.invoice.raise';
 
     /**
      * Void or waive a line of an invoice, by a new row that names it.
+     *
+     * @summary Void or waive an invoice line
      *
      * @see docs/design.md PAY-5
      */
@@ -623,12 +815,16 @@ enum Permission: string
     /**
      * Pay an invoice with a saved method, one's own, or a member's after creating it.
      *
+     * @summary Pay an invoice with a saved payment method
+     *
      * @see docs/design.md PAY-5
      */
     case MoneyInvoicePay = 'money.invoice.pay';
 
     /**
      * List and search the payments.
+     *
+     * @summary List and search payments
      *
      * @see docs/design.md PAY-5
      */
@@ -637,6 +833,8 @@ enum Permission: string
     /**
      * Read a payment and what it paid.
      *
+     * @summary View a payment and what it paid
+     *
      * @see docs/design.md PAY-5
      */
     case MoneyPaymentView = 'money.payment.view';
@@ -644,12 +842,16 @@ enum Permission: string
     /**
      * Record a payment made outside the system, by cash or check.
      *
+     * @summary Record a cash or check payment
+     *
      * @see docs/design.md PAY-12
      */
     case MoneyPaymentRecordOutside = 'money.payment.recordOutside';
 
     /**
      * Pay a payer's credit back to them.
+     *
+     * @summary Pay out a payer's credit
      *
      * @see docs/design.md PAY-5
      */
@@ -660,6 +862,8 @@ enum Permission: string
     /**
      * Read a payer's saved method, by its hints.
      *
+     * @summary View a payer's saved payment method
+     *
      * @see docs/design.md PAY-3
      */
     case MoneyPaymentMethodView = 'money.paymentMethod.view';
@@ -667,12 +871,16 @@ enum Permission: string
     /**
      * Save a payment method, replace it or remove it.
      *
+     * @summary Save, replace or remove a payment method
+     *
      * @see docs/design.md PAY-3, PAY-46
      */
     case MoneyPaymentMethodChange = 'money.paymentMethod.change';
 
     /**
      * Settle manually a charge that could not be settled, as the payment company's own records show it.
+     *
+     * @summary Settle a stuck charge by hand
      *
      * @see docs/design.md PAY-16
      */
@@ -683,6 +891,8 @@ enum Permission: string
     /**
      * Read a payer's account: what is billed, when, and what is owed.
      *
+     * @summary View a payer's billing and what is owed
+     *
      * @see docs/design.md PAY-32
      */
     case MoneyAccountView = 'money.account.view';
@@ -690,12 +900,16 @@ enum Permission: string
     /**
      * Read the billing runs and what each charged.
      *
+     * @summary View the billing runs and what each charged
+     *
      * @see docs/design.md PAY-33
      */
     case MoneyBillingView = 'money.billing.view';
 
     /**
      * Run the billing of one account now.
+     *
+     * @summary Run a payer's billing now
      *
      * @see docs/design.md PAY-33
      */
@@ -706,12 +920,16 @@ enum Permission: string
     /**
      * List the cases of failed payments.
      *
+     * @summary List the recovery cases of failed payments
+     *
      * @see docs/design.md PAY-22
      */
     case MoneyRecoveryList = 'money.recovery.list';
 
     /**
      * Read a case of a failed payment and its status.
+     *
+     * @summary View a recovery case and its status
      *
      * @see docs/design.md PAY-22
      */
@@ -720,12 +938,16 @@ enum Permission: string
     /**
      * Work a case of a failed payment: note it, try the charge again, extend its grace period.
      *
+     * @summary Note, retry or extend a recovery case
+     *
      * @see docs/design.md PAY-26
      */
     case MoneyRecoveryWork = 'money.recovery.work';
 
     /**
      * Close a case of a failed payment, and change the steps of the sequence.
+     *
+     * @summary Close recovery cases and edit their steps
      *
      * @see docs/design.md PAY-23
      */
@@ -736,6 +958,8 @@ enum Permission: string
     /**
      * Refund a payment, in whole or in part.
      *
+     * @summary Refund a payment
+     *
      * @see docs/design.md PAY-10, PRM-14
      */
     case MoneyPaymentRefund = 'money.payment.refund';
@@ -743,12 +967,16 @@ enum Permission: string
     /**
      * Read the disputes a payment company reported.
      *
+     * @summary View payment disputes
+     *
      * @see docs/design.md PAY-11
      */
     case MoneyDisputeView = 'money.dispute.view';
 
     /**
      * Answer a dispute and note it.
+     *
+     * @summary Answer and note a payment dispute
      *
      * @see docs/design.md PAY-11
      */
@@ -759,12 +987,16 @@ enum Permission: string
     /**
      * Read the tax table: each tax, its rate and what it applies to.
      *
+     * @summary View the tax table
+     *
      * @see docs/design.md PAY-66
      */
     case MoneyTaxTableView = 'money.taxTable.view';
 
     /**
      * Add a tax or a rate to the tax table, or say what it applies to.
+     *
+     * @summary Edit the tax table
      *
      * @see docs/design.md PAY-66
      */
@@ -773,12 +1005,16 @@ enum Permission: string
     /**
      * Read the discount codes and their uses.
      *
+     * @summary View the discount codes and their uses
+     *
      * @see docs/design.md PAY-17
      */
     case MoneyDiscountCodeView = 'money.discountCode.view';
 
     /**
      * Create a discount code, change its limits and its expiration.
+     *
+     * @summary Create and edit discount codes
      *
      * @see docs/design.md PAY-17
      */
@@ -789,6 +1025,8 @@ enum Permission: string
     /**
      * List and search the donations.
      *
+     * @summary List and search donations
+     *
      * @see docs/design.md PAY-18
      */
     case MoneyDonationList = 'money.donation.list';
@@ -796,12 +1034,16 @@ enum Permission: string
     /**
      * Read a donation, a recurring one included.
      *
+     * @summary View a donation
+     *
      * @see docs/design.md PAY-18
      */
     case MoneyDonationView = 'money.donation.view';
 
     /**
      * Stop one's own recurring donation.
+     *
+     * @summary Stop your own recurring donation
      *
      * @see docs/design.md PAY-18
      */
@@ -812,12 +1054,16 @@ enum Permission: string
     /**
      * Read a legacy subscription a payment company runs for a member.
      *
+     * @summary View a legacy subscription
+     *
      * @see docs/design.md PAY-52
      */
     case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
 
     /**
      * Link a legacy subscription to its member, or end it.
+     *
+     * @summary Link or end a legacy subscription
      *
      * @see docs/design.md PAY-52, PAY-58
      */
@@ -826,6 +1072,8 @@ enum Permission: string
     /**
      * Read the payments that arrived for no member on record.
      *
+     * @summary View payments that match no member
+     *
      * @see docs/design.md PAY-54
      */
     case MoneyHeldPaymentView = 'money.heldPayment.view';
@@ -833,6 +1081,8 @@ enum Permission: string
     /**
      * Give a payment that arrived for no member to the member it was for. Refunding such a payment instead
      * needs the permission to refund a payment.
+     *
+     * @summary Give an unmatched payment to its member
      *
      * @see docs/design.md PAY-54, PRM-14
      */
@@ -843,12 +1093,16 @@ enum Permission: string
     /**
      * Read the sales a register or a payment company charged outside the system.
      *
+     * @summary View sales charged outside the system
+     *
      * @see docs/design.md PAY-61
      */
     case MoneyOutsideSaleView = 'money.outsideSale.view';
 
     /**
      * Read how what the payment companies report agrees with the ledger.
+     *
+     * @summary View the reconciliation with payment companies
      *
      * @see docs/design.md PAY-14
      */
@@ -857,12 +1111,16 @@ enum Permission: string
     /**
      * Read a payment company's reports now, and settle a difference.
      *
+     * @summary Run a reconciliation and settle differences
+     *
      * @see docs/design.md PAY-14
      */
     case MoneyReconciliationRun = 'money.reconciliation.run';
 
     /**
      * Export the ledger as a plain file for the books.
+     *
+     * @summary Export the ledger for the books
      *
      * @see docs/design.md PAY-15
      */
@@ -873,12 +1131,16 @@ enum Permission: string
     /**
      * Read shadow billing, the matching of saved cards and which memberships are switched.
      *
+     * @summary View the billing switch and shadow billing
+     *
      * @see docs/design.md MIG-15, MIG-13
      */
     case MoneySwitchView = 'money.switch.view';
 
     /**
      * Switch a membership's biller, or hand it back, and switch storage the store billed to this system.
+     *
+     * @summary Switch a membership's billing to this system
      *
      * @see docs/design.md MIG-14, MIG-16, MIG-28
      */
@@ -889,12 +1151,16 @@ enum Permission: string
     /**
      * Read a person's choices of how they are told what.
      *
+     * @summary View a person's notification choices
+     *
      * @see docs/design.md NTF-3
      */
     case MessagesPreferenceView = 'messages.preference.view';
 
     /**
      * Change one's own choices of how one is told what.
+     *
+     * @summary Change your own notification choices
      *
      * @see docs/design.md NTF-3
      */
@@ -903,12 +1169,16 @@ enum Permission: string
     /**
      * Give one's consent to be sent texts.
      *
+     * @summary Agree to be sent texts
+     *
      * @see docs/design.md MSG-9
      */
     case MessagesTextConsentGive = 'messages.textConsent.give';
 
     /**
      * Withdraw a person's consent to be sent texts, one's own or, at a person's word, theirs.
+     *
+     * @summary Withdraw a person's consent to texts
      *
      * @see docs/design.md MSG-9
      */
@@ -919,12 +1189,16 @@ enum Permission: string
     /**
      * Subscribe to a mailing list, or unsubscribe from one.
      *
+     * @summary Subscribe to or unsubscribe from mailing lists
+     *
      * @see docs/design.md MSG-5
      */
     case MessagesSubscriptionOwn = 'messages.subscription.own';
 
     /**
      * Read the mailing lists.
+     *
+     * @summary View the mailing lists
      *
      * @see docs/design.md MSG-3
      */
@@ -933,12 +1207,16 @@ enum Permission: string
     /**
      * Read who is on a mailing list.
      *
+     * @summary See who is on a mailing list
+     *
      * @see docs/design.md MSG-3
      */
     case MessagesListViewMembers = 'messages.list.viewMembers';
 
     /**
      * Create, change or retire a mailing list.
+     *
+     * @summary Create, edit or retire a mailing list
      *
      * @see docs/design.md MSG-3
      */
@@ -949,6 +1227,8 @@ enum Permission: string
     /**
      * Read the blasts, written and sent.
      *
+     * @summary View the blasts, drafts and sent
+     *
      * @see docs/design.md MSG-4
      */
     case MessagesBlastView = 'messages.blast.view';
@@ -956,12 +1236,16 @@ enum Permission: string
     /**
      * Write a blast, preview it and send it to oneself as a test.
      *
+     * @summary Write and test a blast
+     *
      * @see docs/design.md MSG-4
      */
     case MessagesBlastWrite = 'messages.blast.write';
 
     /**
      * Send a blast. A role's holding of it can be limited to one mailing list.
+     *
+     * @summary Send a blast to a mailing list
      *
      * @see docs/design.md MSG-4, MSG-7, PRM-5
      */
@@ -972,12 +1256,16 @@ enum Permission: string
     /**
      * Read the automatic channels and who is in each.
      *
+     * @summary View the automatic chat channels and their members
+     *
      * @see docs/design.md SLK-4
      */
     case MessagesChannelView = 'messages.channel.view';
 
     /**
      * Create, change or retire an automatic channel.
+     *
+     * @summary Create, edit or retire an automatic chat channel
      *
      * @see docs/design.md SLK-4
      */
@@ -988,6 +1276,8 @@ enum Permission: string
     /**
      * Read a document created for an audience one is in.
      *
+     * @summary Read the documents meant for you
+     *
      * @see docs/design.md CNT-1, CNT-2
      */
     case MessagesDocumentRead = 'messages.document.read';
@@ -995,12 +1285,16 @@ enum Permission: string
     /**
      * Read every document, whatever its audience.
      *
+     * @summary Read every document, whatever its audience
+     *
      * @see docs/design.md CNT-1
      */
     case MessagesDocumentViewAll = 'messages.document.viewAll';
 
     /**
      * Write a document, give it its audience and its files, and retire it.
+     *
+     * @summary Write, publish and retire documents
      *
      * @see docs/design.md CNT-1, CNT-4
      */
@@ -1011,12 +1305,16 @@ enum Permission: string
     /**
      * Run a report of the catalogue.
      *
+     * @summary Run reports
+     *
      * @see docs/design.md REP-4
      */
     case ReportsReportRun = 'reports.report.run';
 
     /**
      * Keep one's own saved views of a report.
+     *
+     * @summary Save your own views of a report
      *
      * @see docs/design.md REP-3
      */
@@ -1025,6 +1323,8 @@ enum Permission: string
     /**
      * Schedule a report to be sent, and stop a schedule.
      *
+     * @summary Schedule reports to be sent
+     *
      * @see docs/design.md REP-5
      */
     case ReportsScheduleManage = 'reports.schedule.manage';
@@ -1032,6 +1332,8 @@ enum Permission: string
     /**
      * Read the numbers to watch, each one count with its written definition. A number is shown only to a person
      * who may read everything it counts.
+     *
+     * @summary View the numbers to watch
      *
      * @see docs/design.md REP-1, REP-6
      */
@@ -1042,12 +1344,16 @@ enum Permission: string
     /**
      * Read the status of the checkout guard: attempts counted, and whether checkout is paused.
      *
+     * @summary See the checkout guard's status
+     *
      * @see docs/design.md SEC-12
      */
     case SystemCheckoutView = 'system.checkout.view';
 
     /**
      * Pause or restart checkout, and set when a challenge is asked.
+     *
+     * @summary Pause or restart checkout
      *
      * @see docs/design.md SEC-12, SEC-15
      */
@@ -1062,6 +1368,8 @@ enum Permission: string
      * a person: the server checks it on the API key alone, and a person has it only so as to give it to an API
      * key.
      *
+     * @summary Pass sign-ins on for a first-party frontend
+     *
      * @see docs/design.md API-13, API-17, SEC-54
      */
     case SystemSignInPass = 'system.signIn.pass';
@@ -1073,6 +1381,8 @@ enum Permission: string
      * reader's API key needs, and one an API key may have. It is not marked as reading personal data, since an
      * answer names only the holder of the code shown, by a short name, and every check is recorded.
      *
+     * @summary Check whether a person may go in now
+     *
      * @see docs/design.md ACC-8, ACC-14, PRM-14
      */
     case AccessCheckStart = 'access.check.start';
@@ -1083,16 +1393,24 @@ enum Permission: string
      * Enroll a phone for one's own badge (ACC-26, PRM-14). A person's own alone, from a sign-in session:
      * no role gives it, no key holds it, and no link or hand-over reaches it. A personal token enrolls for
      * its own person, as its person may (API-18).
+     *
+     * @summary Enroll your phone for your badge
      */
     case AccessBadgeEnrollmentEnroll = 'access.badgeEnrollment.enroll';
 
-    /** List a person's phones enrolled for the badge, the revoked ones included, but never a key (POR-5). */
+    /**
+     * List a person's phones enrolled for the badge, the revoked ones included, but never a key (POR-5).
+     *
+     * @summary View a person's phones enrolled for the badge
+     */
     case AccessBadgeEnrollmentView = 'access.badgeEnrollment.view';
 
     /**
      * Revoke a phone enrolled for a person's badge (ACC-18, ACC-28, POR-5): a person their own, and a role
      * that carries it, apart from the levels, for anyone. It goes with unbinding a card, which the
      * membership role does for anyone (ACC-18, PRM-3).
+     *
+     * @summary Revoke any person's badge phone
      */
     case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';
 
@@ -1102,12 +1420,16 @@ enum Permission: string
      * List a person's access cards, the unassigned ones included, but never a card's number: a person
      * their own, and a role for anyone.
      *
+     * @summary View a person's access cards
+     *
      * @see docs/design.md ACC-6, ACC-18
      */
     case AccessAccessCardView = 'access.accessCard.view';
 
     /**
      * Assign an access card to a person, and replace one in the same step. It stands apart from the levels.
+     *
+     * @summary Assign an access card to a person
      *
      * @see docs/design.md ACC-6, ACC-18, PRM-3, PRM-14
      */
@@ -1116,6 +1438,8 @@ enum Permission: string
     /**
      * Unassign an access card: a person their own lost card, and a role for anyone. It stands apart from
      * the levels.
+     *
+     * @summary Unassign a person's access card
      *
      * @see docs/design.md ACC-6, ACC-18, PRM-14
      */
@@ -1126,12 +1450,16 @@ enum Permission: string
     /**
      * See the hardware the organization has attached or placed, with each piece's heartbeat.
      *
+     * @summary View the hardware and its heartbeat
+     *
      * @see docs/design.md D38
      */
     case AccessHardwareView = 'access.hardware.view';
 
     /**
      * Add hardware, set it up, change it, revoke it and retire it, and set what it shows and its demonstration.
+     *
+     * @summary Add, set up, edit or retire hardware
      *
      * @see docs/design.md D38, R586, PRM-14
      */
@@ -1144,12 +1472,16 @@ enum Permission: string
      * what it would take the caller to use it, and the hardware located there. A member in good standing
      * holds it.
      *
+     * @summary See the tools and what each needs
+     *
      * @see docs/design.md ACC-29, ACC-12, CERT-10
      */
     case AccessToolView = 'access.tool.view';
 
     /**
      * Add, change and retire a tool.
+     *
+     * @summary Add, edit or retire a tool
      *
      * @see docs/design.md ACC-29
      */
@@ -1159,6 +1491,8 @@ enum Permission: string
      * See the areas that access is controlled to, with whether each is in service and the hardware located
      * there.
      *
+     * @summary See the areas and whether each is in service
+     *
      * @see docs/design.md ACC-29, ACC-12
      */
     case AccessAreaView = 'access.area.view';
@@ -1166,12 +1500,16 @@ enum Permission: string
     /**
      * Add, change, move inside another area and retire an area.
      *
+     * @summary Add, edit, move or retire an area
+     *
      * @see docs/design.md ACC-29, D285
      */
     case AccessAreaManage = 'access.area.manage';
 
     /**
      * Take a tool or an area out of service with a reason, and return it to service.
+     *
+     * @summary Take a tool or area out of service
      *
      * @see docs/design.md ACC-12, R598
      */
@@ -1181,6 +1519,8 @@ enum Permission: string
     /**
      * Add, rename and retire the organization's own categories of event.
      *
+     * @summary Add, rename or retire event categories
+     *
      * @see docs/design.md EVT-29
      */
     case EventsCategoryManage = 'events.category.manage';
@@ -1189,12 +1529,16 @@ enum Permission: string
      * Read the courses, the reusable definitions of classes, with their defaults and age lines. A person
      * signed in has it for each course they can come to.
      *
+     * @summary View the courses
+     *
      * @see docs/design.md EVT-1, AGE-4, EVT-17
      */
     case EventsCourseView = 'events.course.view';
 
     /**
      * Add, change and retire a course, with its default prices, duration, seats and age lines.
+     *
+     * @summary Create, edit or retire a course
      *
      * @see docs/design.md EVT-1, AGE-4, PRM-13
      */
@@ -1205,6 +1549,8 @@ enum Permission: string
      * teachers. No relationship gives it: a person who reads a course as one who can come to it does not
      * read who teaches it here.
      *
+     * @summary See who teaches each course
+     *
      * @see docs/design.md CERT-11, EVT-17
      */
     case EventsCourseInstructorView = 'events.courseInstructor.view';
@@ -1212,6 +1558,8 @@ enum Permission: string
     /**
      * Mark a person on a course's list of instructors active or not active for it. An instructor marks
      * themselves for a course they teach, while their second factor is live.
+     *
+     * @summary Mark a course's instructors active or not
      *
      * @see docs/design.md CERT-11, EVT-18
      */
@@ -1222,12 +1570,16 @@ enum Permission: string
      * waiting lists and its last classes, in numbers and never a name. A person on the course's list of
      * instructors reads the numbers of that course.
      *
+     * @summary See the demand for a course
+     *
      * @see docs/design.md EVT-20, REP-10
      */
     case EventsDemandView = 'events.demand.view';
 
     /**
      * Read every event as admins see it, drafts and private events included, with an online event's link.
+     *
+     * @summary View every event, drafts and private ones included
      *
      * @see docs/design.md ADM-1, EVT-26
      */
@@ -1236,6 +1588,8 @@ enum Permission: string
     /**
      * Schedule, change, publish, move, cancel and repeat an event, and book an area for a private use.
      *
+     * @summary Schedule, edit, publish or cancel events
+     *
      * @see docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26
      */
     case EventsEventManage = 'events.event.manage';
@@ -1243,6 +1597,8 @@ enum Permission: string
     /**
      * Read a published event created for an audience one is in, as an event for members is for the members. No
      * role gives it: a person in the event's audience has it for that event.
+     *
+     * @summary View the events published for you
      *
      * @see docs/design.md EVT-2, EVT-12
      */
@@ -1254,6 +1610,8 @@ enum Permission: string
      * in. No role gives it: an instructor of the course has it for that course, and a person reads their
      * own.
      *
+     * @summary Schedule a class of a course you teach
+     *
      * @see docs/design.md EVT-11, POR-12, CERT-11
      */
     case EventsClassSchedule = 'events.class.schedule';
@@ -1262,6 +1620,8 @@ enum Permission: string
      * Change the text about a general event and its picture, and nothing else of it: not its price, its
      * seats, its refund terms, whether it is private or where it is posted. An instructor of the event holds
      * it for that event alone. A class's text and picture are its course's.
+     *
+     * @summary Edit an event's text and picture
      *
      * @see docs/design.md EVT-11, EVT-38, PRM-15
      */
@@ -1272,6 +1632,8 @@ enum Permission: string
      * prices, its seats or its categories. A person on the course's list of instructors holds it for that
      * course alone.
      *
+     * @summary Edit a course's description and picture
+     *
      * @see docs/design.md EVT-1, EVT-11, EVT-38, POR-12
      */
     case EventsCourseTextEdit = 'events.courseText.edit';
@@ -1279,6 +1641,8 @@ enum Permission: string
     /**
      * Send a message to the people registered for an event, by email: one blast to the computed list of its
      * registrants. An instructor of the class holds it for that class alone.
+     *
+     * @summary Email the people registered for an event
      *
      * @see docs/design.md EVT-11, MSG-3, MSG-4, PRM-15
      */
@@ -1289,6 +1653,8 @@ enum Permission: string
     /**
      * Register oneself, or a child one is the guardian of, for an event. No role gives it.
      *
+     * @summary Register yourself or your child for an event
+     *
      * @see docs/design.md EVT-3, AGE-6
      */
     case EventsRegistrationRegister = 'events.registration.register';
@@ -1298,6 +1664,8 @@ enum Permission: string
      * one is an adult on it; and every person's, for a role at the view level of events, as the person
      * page's registrations and activity read them.
      *
+     * @summary View people's registrations for events
+     *
      * @see docs/design.md POR-8, PRM-15, D142, ADM-2
      */
     case EventsRegistrationView = 'events.registration.view';
@@ -1305,6 +1673,8 @@ enum Permission: string
     /**
      * Cancel a registration for an event: one's own, or a child's, until the event starts; and every
      * registration for a role that manages events, as the events role does.
+     *
+     * @summary Cancel anyone's registration for an event
      *
      * @see docs/design.md EVT-7
      */
@@ -1314,6 +1684,8 @@ enum Permission: string
      * Send a new class pass for a registration, in place of a lost one: one's own, or a child's; and every
      * registration for a role that manages events.
      *
+     * @summary Send a new class pass for a registration
+     *
      * @see docs/design.md EVT-33, R57
      */
     case EventsRegistrationReissuePass = 'events.registration.reissuePass';
@@ -1321,6 +1693,8 @@ enum Permission: string
     /**
      * List who is registered for an event, with the status of each registration and whether the waiver is
      * signed.
+     *
+     * @summary See who is registered for an event
      *
      * @see docs/design.md ADM-1
      */
@@ -1330,12 +1704,16 @@ enum Permission: string
      * See an event's roster: who is registered and their attendance. An instructor of the class holds it
      * for that class alone, and is given of each person only what taking attendance needs.
      *
+     * @summary View an event's roster and attendance
+     *
      * @see docs/design.md EVT-9, EVT-11, PRM-15
      */
     case EventsRosterView = 'events.roster.view';
 
     /**
      * Register a person for an event as an admin, with a reason, at no charge or with an invoice left to pay.
+     *
+     * @summary Register another person for an event
      *
      * @see docs/design.md EVT-3
      */
@@ -1344,6 +1722,8 @@ enum Permission: string
     /**
      * Take attendance at a class: change and remove check-ins, mark late arrivals, no-shows and who
      * completed, and submit attendance. An instructor of the class holds it for that class alone.
+     *
+     * @summary Take attendance at a class
      *
      * @see docs/design.md EVT-9, EVT-11, PRM-15
      */
@@ -1354,6 +1734,8 @@ enum Permission: string
      * request at check-in. An instructor of the class holds it for that class alone, and a check-in
      * tablet's key for the class it is pointed at.
      *
+     * @summary Check people in to a class
+     *
      * @see docs/design.md EVT-9, HW-11, AGR-5, PRM-15
      */
     case EventsCheckInMake = 'events.checkIn.make';
@@ -1362,12 +1744,16 @@ enum Permission: string
      * Prove the address a registration's confirmation was sent to, by the button in that email. No role gives
      * it: only the token of that one link, for the registration it was issued for.
      *
+     * @summary Confirm the email address of a registration
+     *
      * @see docs/design.md EVT-4, SEC-32
      */
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
 
     /**
      * Read a place on an event's waitlist: one's own, by its link, or every one for a role that manages events.
+     *
+     * @summary View places on an event's waitlist
      *
      * @see docs/design.md EVT-31
      */
@@ -1377,12 +1763,16 @@ enum Permission: string
      * Leave an event's waitlist, which declines a seat offered: one's own, by its link, or any for a role that
      * manages events.
      *
+     * @summary Remove a place from an event's waitlist
+     *
      * @see docs/design.md EVT-31
      */
     case EventsWaitlistLeave = 'events.waitlist.leave';
 
     /**
      * Take a seat offered from an event's waitlist: one's own, by its link, or for a role that manages events.
+     *
+     * @summary Take a seat offered from a waitlist
      *
      * @see docs/design.md EVT-31
      */
@@ -1393,6 +1783,8 @@ enum Permission: string
     /**
      * Make the secret address of one's own calendar feed, which stops the address before (EVT-14, API-23). A
      * person's own alone: no role gives it and no key holds it.
+     *
+     * @summary Make the address of your calendar feed
      */
     case EventsCalendarFeedManage = 'events.calendarFeed.manage';
 
@@ -1401,12 +1793,16 @@ enum Permission: string
     /**
      * Ask for a course to be scheduled, or suggest a class that does not exist yet: one's own alone.
      *
+     * @summary Ask for a class to be scheduled
+     *
      * @see docs/design.md EVT-17
      */
     case EventsClassRequestRequest = 'events.classRequest.request';
 
     /**
      * Read class requests: one's own, or every one for a role that sees events.
+     *
+     * @summary View class requests
      *
      * @see docs/design.md EVT-17
      */
@@ -1415,6 +1811,8 @@ enum Permission: string
     /**
      * Change and withdraw class requests: one's own, or any for a role that runs events, which also puts a
      * suggestion under a course and closes a request with a reason.
+     *
+     * @summary Edit, withdraw or close class requests
      *
      * @see docs/design.md EVT-17
      */
@@ -1426,12 +1824,16 @@ enum Permission: string
      * Offer to teach a course that needs a teacher, or a class of it with no instructor: one's own alone,
      * and only by one of the course's instructors.
      *
+     * @summary Offer to teach a course or class
+     *
      * @see docs/design.md EVT-18
      */
     case EventsTeachingOfferOffer = 'events.teachingOffer.offer';
 
     /**
      * Read offers to teach: one's own, or every one for a role that sees events.
+     *
+     * @summary View offers to teach
      *
      * @see docs/design.md EVT-18
      */
@@ -1440,6 +1842,8 @@ enum Permission: string
     /**
      * Withdraw one's own offers to teach: no role gives it, only the relationship `own`.
      *
+     * @summary Withdraw your own offers to teach
+     *
      * @see docs/design.md EVT-18
      */
     case EventsTeachingOfferManage = 'events.teachingOffer.manage';
@@ -1447,6 +1851,8 @@ enum Permission: string
     /**
      * Accept or decline an offer to teach, beside what putting the instructor on the class itself asks:
      * given where managing events is.
+     *
+     * @summary Accept or decline an offer to teach
      *
      * @see docs/design.md EVT-18
      */
@@ -1457,12 +1863,16 @@ enum Permission: string
     /**
      * Apply to teach a course that needs more instructors, to be evaluated by an admin: one's own alone.
      *
+     * @summary Apply to teach a course
+     *
      * @see docs/design.md EVT-41
      */
     case EventsInstructorApplicationApply = 'events.instructorApplication.apply';
 
     /**
      * Read instructor applications: one's own, or every one for a role that sees events.
+     *
+     * @summary View instructor applications
      *
      * @see docs/design.md EVT-41
      */
@@ -1471,6 +1881,8 @@ enum Permission: string
     /**
      * Withdraw one's own instructor applications: no role gives it, only the relationship `own`.
      *
+     * @summary Withdraw your own instructor applications
+     *
      * @see docs/design.md EVT-41
      */
     case EventsInstructorApplicationManage = 'events.instructorApplication.manage';
@@ -1478,6 +1890,8 @@ enum Permission: string
     /**
      * Accept or decline an instructor application, beside what certifying the person to teach the course
      * itself asks: given where managing events is.
+     *
+     * @summary Accept or decline an instructor application
      *
      * @see docs/design.md EVT-41
      */
@@ -1489,6 +1903,8 @@ enum Permission: string
      * Ask for a class one teaches to be moved or canceled, and withdraw one's own request: no role gives
      * it, only the relationship `instructor` over that one class, while the second factor is live.
      *
+     * @summary Ask to move or cancel a class you teach
+     *
      * @see docs/design.md EVT-11
      */
     case EventsChangeRequestMake = 'events.changeRequest.make';
@@ -1497,6 +1913,8 @@ enum Permission: string
      * Read the requests to move or cancel a class: every one, for a role that runs events, and their own
      * for an instructor of the class.
      *
+     * @summary View requests to move or cancel a class
+     *
      * @see docs/design.md EVT-11
      */
     case EventsChangeRequestView = 'events.changeRequest.view';
@@ -1504,6 +1922,8 @@ enum Permission: string
     /**
      * Approve or decline a request to move or cancel a class, beside what the move or the cancel itself
      * asks: given where managing events is.
+     *
+     * @summary Approve or decline requests to move or cancel classes
      *
      * @see docs/design.md EVT-11
      */
@@ -1515,6 +1935,8 @@ enum Permission: string
      * Read the blocks from registering that missed classes call for, each with its person, the no-show that
      * called for it and how it was decided.
      *
+     * @summary View blocks from registering after no-shows
+     *
      * @see docs/design.md EVT-21
      */
     case EventsRegistrationBlockView = 'events.registrationBlock.view';
@@ -1522,6 +1944,8 @@ enum Permission: string
     /**
      * Approve, decline or end early a block from registering, and excuse a no-show or clear its excuse:
      * apart from the levels.
+     *
+     * @summary Decide blocks from registering and excuse no-shows
      *
      * @see docs/design.md EVT-21, PRM-3
      */
@@ -1531,6 +1955,8 @@ enum Permission: string
      * Appeal one's own no-show, or a child's one is the guardian of, once, while appeals of it are open. No
      * role gives it: the person, a guardian, or the token of the link the no-show's notice carries, for the
      * registration it was issued for.
+     *
+     * @summary Appeal your own or your child's no-show
      *
      * @see docs/design.md EVT-22, SEC-32
      */
@@ -1542,6 +1968,8 @@ enum Permission: string
      * Read the closures the board declared, each with its period, its reason, its announcements and who
      * declared and lifted it.
      *
+     * @summary View the closures
+     *
      * @see docs/design.md EVT-27
      */
     case EventsClosureView = 'events.closure.view';
@@ -1549,6 +1977,8 @@ enum Permission: string
     /**
      * Declare the organization closed for a period, canceling the events of it the board chooses or asking
      * their instructors to decide, and lift a closure.
+     *
+     * @summary Declare or lift a closure
      *
      * @see docs/design.md EVT-27, D107
      */
@@ -1560,6 +1990,8 @@ enum Permission: string
      * class: one's own entry alone, through the relationship `instructor` over that one class while the
      * second factor is live, and no role gives it.
      *
+     * @summary Record when you start and end your classes
+     *
      * @see docs/design.md INS-2, POR-12
      */
     case EventsTimeEntryRecord = 'events.timeEntry.record';
@@ -1568,6 +2000,8 @@ enum Permission: string
      * Read when each instructor of a class really started and stopped each meeting: a role that sees
      * events, and the instructors of the class.
      *
+     * @summary View when instructors started and ended classes
+     *
      * @see docs/design.md INS-2
      */
     case EventsTimeEntryView = 'events.timeEntry.view';
@@ -1575,6 +2009,8 @@ enum Permission: string
     /**
      * Correct when an instructor started or stopped a meeting, with a reason, at any time: the manage level
      * of money, with a recent reauthentication.
+     *
+     * @summary Correct an instructor's start or end time
      *
      * @see docs/design.md INS-2
      */
@@ -1585,6 +2021,8 @@ enum Permission: string
      * Make an event walk-in code for an event one teaches, so a person at the door registers and pays on
      * their own phone: through the relationship `instructor` over that one event while the second factor
      * is live, and no role gives it.
+     *
+     * @summary Make an event walk-in code for your event
      *
      * @see docs/design.md EVT-40
      */
@@ -1597,6 +2035,8 @@ enum Permission: string
      * instructor's share of a class: apart from the levels, which the events role and the treasurer start
      * with.
      *
+     * @summary Set how instructors are paid
+     *
      * @see docs/design.md INS-3, PRM-2
      */
     case MoneyPayArrangementSet = 'money.payArrangement.set';
@@ -1605,6 +2045,8 @@ enum Permission: string
      * Read how the instructors of a course's classes, or of one class, are paid, with each instructor's
      * share of a class, and what instructors earned: a role that sees money, everyone's; a person, their
      * own earnings.
+     *
+     * @summary View instructor pay and earnings
      *
      * @see docs/design.md INS-3, INS-4
      */
@@ -1615,6 +2057,8 @@ enum Permission: string
      * reason: the manage level of money, with a recent reauthentication. The
      * treasurer approves and sets their own as anyone's.
      *
+     * @summary Approve or set an instructor's earnings
+     *
      * @see docs/design.md INS-5
      */
     case MoneyInstructorPayManage = 'money.instructorPay.manage';
@@ -1623,6 +2067,8 @@ enum Permission: string
      * Question a line of what one earned for a class one taught, with a note, which puts it before the
      * treasurer in the queue of instructor pay: one's own line alone, through the relationship `own`, and
      * no role gives it.
+     *
+     * @summary Question a line of your own earnings
      *
      * @see docs/design.md INS-7
      */
@@ -1636,6 +2082,8 @@ enum Permission: string
      * holds it through the relationship `own`; a role at the view level of the system gives it, so an
      * integration key can be given it and searches the groups its other permissions list.
      *
+     * @summary Search across the system
+     *
      * @see docs/design.md ADM-13
      */
     case SystemSearchOwn = 'system.search.own';
@@ -1643,12 +2091,16 @@ enum Permission: string
     /**
      * Read the status of search: whether it is set up and working, and how much each group's index holds.
      *
+     * @summary See the status of search
+     *
      * @see docs/design.md R602
      */
     case SystemSearchView = 'system.search.view';
 
     /**
      * Rebuild the search index from the records, for one group or for all.
+     *
+     * @summary Rebuild the search index
      *
      * @see docs/design.md R602
      */
@@ -1660,6 +2112,8 @@ enum Permission: string
      * Read a person's activity, one list in time order. Each type of line needs its own permission as well. No
      * relationship gives it, so the list is an admin's.
      *
+     * @summary View a person's activity
+     *
      * @see docs/design.md ADM-2, R525
      */
     case MembersActivityView = 'members.activity.view';
@@ -1667,6 +2121,8 @@ enum Permission: string
     /**
      * Read the access record: every scan at a door or a machine, with its answer and the key that asked.
      * Reading it asks a recent reauthentication as well.
+     *
+     * @summary View the record of every door and tool scan
      *
      * @see docs/design.md ACC-13, SEC-8
      */
@@ -1676,6 +2132,8 @@ enum Permission: string
      * Read who is in the building: everyone with an allowed scan in the building within the setting, each
      * by their short name. It stands apart from the levels, as a permission sensitive by itself, and no
      * relationship gives it. A wall display's key holds it while its screen is who's here (HW-9).
+     *
+     * @summary See who is in the building
      *
      * @see docs/design.md HW-10, SEC-67
      */
@@ -1687,6 +2145,8 @@ enum Permission: string
      * Record that a person's identity document was looked at in person: its type, by whom and when. Apart:
      * a role or a certification gives it only by name, so it can be given without the members area at edit.
      *
+     * @summary Record that you checked a person's ID
+     *
      * @see docs/design.md MEM-18
      */
     case MembersIdentityCheckRecord = 'members.identityCheck.record';
@@ -1694,6 +2154,8 @@ enum Permission: string
     /**
      * List the identity checks recorded for a person, a person their own: each one's type, who checked
      * and when. Apart: a role or a certification gives it only by name.
+     *
+     * @summary View a person's identity checks
      *
      * @see docs/design.md MEM-18
      */
@@ -1707,6 +2169,8 @@ enum Permission: string
      * certifications managed from it and every area inside it; one limited to a course, those that course
      * grants or refreshes.
      *
+     * @summary View certifications and their settings
+     *
      * @see docs/design.md CERT-1, PRM-5
      */
     case CertificationsCertificationView = 'certifications.certification.view';
@@ -1714,6 +2178,8 @@ enum Permission: string
     /**
      * Define a certification, change it and delete it. A holding limited to an area reaches the
      * certifications managed from it and every area inside it.
+     *
+     * @summary Create, edit or delete certifications
      *
      * @see docs/design.md CERT-1, CERT-6, CERT-7
      */
@@ -1723,6 +2189,8 @@ enum Permission: string
      * See who holds a certification, where each holding stands and every grant of it. A person sees their
      * own, and an adult of a household those of its people (D142).
      *
+     * @summary See who holds a certification
+     *
      * @see docs/design.md CERT-6, CERT-10, CERT-13
      */
     case CertificationsHoldingView = 'certifications.holding.view';
@@ -1731,12 +2199,16 @@ enum Permission: string
      * Grant a certification by hand, after a one-to-one check, with a note: a first grant, or a renewal
      * where the certification may be renewed by a new grant. It asks a recent reauthentication.
      *
+     * @summary Grant a certification by hand
+     *
      * @see docs/design.md CERT-4, CERT-7, SEC-59
      */
     case CertificationsHoldingGrant = 'certifications.holding.grant';
 
     /**
      * Revoke a person's certification at once, with a reason.
+     *
+     * @summary Revoke a person's certification
      *
      * @see docs/design.md CERT-9
      */
@@ -1753,15 +2225,16 @@ enum Permission: string
     }
 
     /**
-     * What the permission lets its holder do, in short words a member reads: the first sentence of its
-     * meaning, without its full stop. A holding's permissions and the warnings before a certification ends
-     * give it; the catalogue's list gives the whole meaning, written for admins.
+     * What the permission lets its holder do, in short words written for a member: the `@summary` line of its
+     * case's doc comment, beside its meaning, the one place those words are kept. A holding's permissions and
+     * the warnings before a certification ends give it; the catalogue's list gives the whole meaning, written
+     * for admins. Empty for a case with no such line.
      */
     public function summary(): string
     {
-        $meaning = $this->meaning();
+        $docComment = (string) (new \ReflectionEnumBackedCase(self::class, $this->name))->getDocComment();
 
-        return rtrim(preg_match('/^(.*?\.)(?=\s|$)/s', $meaning, $match) === 1 ? $match[1] : $meaning, '.');
+        return preg_match('/^\s*\*\s*@summary\s+(.+?)\s*$/m', $docComment, $match) === 1 ? $match[1] : '';
     }
 
     /**

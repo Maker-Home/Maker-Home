@@ -43,7 +43,7 @@ final readonly class CertificationHolding implements ShownForRecord
      * @param  list<CertificationNeededBy>  $neededBy  The roles in use the holder holds that need its certification, in the order they were made (PRM-7); empty for none. Each counts for the holder only while this holding does, unless it carries the global admin permission. Given only to a caller who may see the holder's roles.
      * @param  \DateTimeInterface  $createdAt  When its first grant was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed: its last grant, or its revocation.
-     * @param  list<CarriedPermission>  $carriedPermissions  The same permissions as `carries`, in the catalogue's order, each with its summary, the first sentence of what it allows in the catalogue's words; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.
+     * @param  list<CarriedPermission>  $carriedPermissions  The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.
      * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
      * @param  Person  $holder  The holder, whose roles a caller must see to be given the permissions it carries, its last use and the roles that need it; not a field of the answer.
      */

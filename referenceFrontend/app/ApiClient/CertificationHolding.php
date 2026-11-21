@@ -31,7 +31,7 @@ final readonly class CertificationHolding
      * @param  \DateTimeImmutable  $updatedAt  When it last changed: its last grant, or its revocation.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
      * @param  list<string>|null  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
-     * @param  list<CarriedPermission>|null  $carriedPermissions  The same permissions as `carries`, in the catalogue's order, each with its summary, the first sentence of what it allows in the catalogue's words; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.
+     * @param  list<CarriedPermission>|null  $carriedPermissions  The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.
      * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
      */
     public function __construct(

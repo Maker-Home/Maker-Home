@@ -124,7 +124,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
 
     /**
      * What stops with it: a heading on a line of its own, then the permissions it carries in the
-     * catalogue's order, one to a line, each by its summary, the first sentence of what it allows; the
+     * catalogue's order, one to a line, each by its summary, its short words for a member; the
      * last line ends the text, so what follows starts a line of its own. Empty for a certification that carries none.
      *
      * @param  Certification  $certification  The certification.

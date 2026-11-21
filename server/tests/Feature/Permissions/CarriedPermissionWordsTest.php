@@ -13,8 +13,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The permissions a holding carries, in short words (docs/design.md PRM-1, PRM-3, PRM-8, SEC-10):
- * the same permissions as its keys, in the catalogue's order, each with its summary, the first sentence
- * of what the list of permissions says it allows, given to a caller who may see the holder's roles, the holder among them, and to
+ * the same permissions as its keys, in the catalogue's order, each with its summary, the permission's short
+ * words for a member, given to a caller who may see the holder's roles, the holder among them, and to
  * nobody else, a guardian and an adult of the holder's household included. The clock is stopped at the start of each test.
  */
 final class CarriedPermissionWordsTest extends RoleNeedsTestCase
@@ -22,18 +22,8 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
     public function test_the_holder_and_a_caller_who_sees_their_roles_read_the_words_and_a_guardian_a_relative_and_one_who_may_not_see_roles_read_none(): void
     {
         ['payer' => $guardian, 'adult' => $relative, 'minor' => $holder] = $this->people->household();
-        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonList, Permission::CertificationsHoldingView]));
+        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonList, Permission::MembersPersonView, Permission::EventsRegistrationView, Permission::CertificationsHoldingView]));
         [$admin, $adminAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $catalogue = [];
-        $cursor = null;
-        do {
-            $page = $this->callOperation('GET', '/api/v1/permissions?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $adminAs)->assertStatus(200);
-            foreach ((array) $page->json('items') as $row) {
-                $catalogue[(string) $row['key']] = (string) $row['meaning'];
-            }
-            $cursor = $page->json('nextCursor');
-        } while (is_string($cursor));
-
         $seeing = [
             'the holder' => $this->callers->signedIn($holder)['headers'],
             'the holder\'s personal token' => $this->callers->withPersonalToken($holder)['headers'],
@@ -47,13 +37,14 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
             $this->assertContains(Permission::MembersPersonList->value, $carries, $who);
             $this->assertSame($carries, array_column((array) $answer['carriedPermissions'], 'permission'), "{$who}: the same permissions as its keys, in the catalogue's order.");
             foreach ((array) $answer['carriedPermissions'] as $carried) {
-                $this->assertNotSame('', $carried['summary'], $who);
-                $this->assertTrue(str_starts_with($catalogue[$carried['permission']], (string) $carried['summary']), "{$who}: each summary begins the catalogue's meaning.");
+                $this->assertSame(Permission::from((string) $carried['permission'])->summary(), $carried['summary'], "{$who}: each summary is the permission's short words.");
             }
         }
         $given = $this->holdingOf($holding, $adminAs)['carriedPermissions'];
-        $this->assertContains(['permission' => Permission::MembersPersonList->value, 'summary' => 'List and search the people on record'], $given);
-        $this->assertContains(['permission' => Permission::CertificationsHoldingView->value, 'summary' => 'See who holds a certification, where each holding stands and every grant of it'], $given, 'The first sentence alone, without its full stop.');
+        $this->assertContains(['permission' => Permission::MembersPersonList->value, 'summary' => 'List and search people'], $given);
+        $this->assertContains(['permission' => Permission::MembersPersonView->value, 'summary' => "View a person's record"], $given);
+        $this->assertContains(['permission' => Permission::EventsRegistrationView->value, 'summary' => "View people's registrations for events"], $given);
+        $this->assertContains(['permission' => Permission::CertificationsHoldingView->value, 'summary' => 'See who holds a certification'], $given);
 
         [, $holdingsOnly] = $this->signedIn([Permission::CertificationsHoldingView, Permission::MembersPersonView]);
         foreach (['an adult of the holder\'s household' => $this->callers->signedIn($relative)['headers'], 'an admin who may not see roles' => $holdingsOnly] as $who => $as) {

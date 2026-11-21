@@ -31,8 +31,8 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
     {
         $start = now()->toImmutable();
         $holder = $this->people->person();
-        // Two that stand apart from the levels, so the certification carries these two and nothing else.
-        $carrying = $this->carrying([Permission::AccessPresenceView, Permission::MembersPersonSuspend], validityDays: self::VALIDITY_DAYS);
+        // Four that stand apart from the levels, so the certification carries these four and nothing else.
+        $carrying = $this->carrying([Permission::AccessPresenceView, Permission::MembersPersonSuspend, Permission::AccessBadgeEnrollmentRevoke, Permission::MoneyPayArrangementSet], validityDays: self::VALIDITY_DAYS);
         $nothing = $this->carrying([], validityDays: self::VALIDITY_DAYS);
         $carried = $this->grantTo($holder, $carrying);
         $plain = $this->grantTo($holder, $nothing);
@@ -41,10 +41,10 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
         $soon = $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $carried);
-        $this->assertSame("\nWhen it runs out you also lose:\nSuspend or reinstate a person\nRead who is in the building: everyone with an allowed scan in the building within the setting, each by their short name\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by the first sentence of its meaning, without its full stop.');
+        $this->assertSame("\nWhen it runs out you also lose:\nSuspend or reinstate a person\nRevoke any person's badge phone\nSet how instructors are paid\nSee who is in the building\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by its short words for a member.');
         $this->assertSame('', $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $plain)['carries']);
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->assertSame("\nYou have also lost:\nSuspend or reinstate a person\nRead who is in the building: everyone with an allowed scan in the building within the setting, each by their short name\n", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);
+        $this->assertSame("\nYou have also lost:\nSuspend or reinstate a person\nRevoke any person's badge phone\nSet how instructors are paid\nSee who is in the building\n", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);
         $after = $this->targetOf($expired, HookName::CertificationExpired, $holder, $plain);
         $this->assertSame('', $after['carries']);
 
@@ -54,7 +54,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
                 $this->assertStringEndsWith('{carries} {roles}', $wording->body, 'The two parameters end each default wording.');
             }
         }
-        $this->assertStringEndsWith("\nYou have also lost:\nSuspend or reinstate a person\nRead who is in the building: everyone with an allowed scan in the building within the setting, each by their short name", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);
+        $this->assertStringEndsWith("\nYou have also lost:\nSuspend or reinstate a person\nRevoke any person's badge phone\nSet how instructors are paid\nSee who is in the building", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);
         $this->assertStringEndsWith('Ask an admin how to renew it.', $renderer->render($expired->defaults[0], $after)->text, 'Nothing is left behind where it carries nothing.');
         $edited = Wording::long('Your {certification} has expired', 'Hello {name}. Renew {certification} by {renewBy}.');
         $this->assertSame('Hello '.$after['name'].'. Renew '.$nothing->name.' by '.$after['renewBy'].'.', $renderer->render($edited, $after)->text, 'A wording edited without it still works.');
