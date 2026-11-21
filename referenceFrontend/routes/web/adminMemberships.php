@@ -4,7 +4,7 @@
  * The admin screens' plans and memberships (docs/design.md MEM-3, MEM-6, MEM-11): plans listed, made and
  * changed, with the areas and the hours each grants (ACC-16); a membership read, ended early, canceled and kept for its payer, its plan changed for its payer with its
  * review and a scheduled change removed (MEM-7), the people on its plan added, sent their link again and taken off with the
- * member's own presses (MEM-2), and its renewal resumed, and one assigned to a person, at an address under the
+ * member's own presses (MEM-2), free months given to it and taken back (PAY-73), and its renewal resumed, and one assigned to a person, at an address under the
  * person's. Memberships have no list of their own: the list of people is filtered by standing and by plan
  * (ADM-1, D238).
  */
@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Admin\Memberships\ChangePlan;
 use App\Http\Controllers\Admin\Memberships\CreatePlan;
 use App\Http\Controllers\Admin\Memberships\EndMembership;
+use App\Http\Controllers\Admin\Memberships\GiveFreeMonths;
 use App\Http\Controllers\Admin\Memberships\ListPlans;
 use App\Http\Controllers\Admin\Memberships\ReactivateMembership;
 use App\Http\Controllers\Admin\Memberships\ResumeRenewal;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Admin\Memberships\ShowPlan;
 use App\Http\Controllers\Admin\Memberships\ShowPlanAreas;
 use App\Http\Controllers\Admin\Memberships\ShowPlanHours;
 use App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange;
+use App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths;
 use App\Http\Controllers\Portal\Membership\AddMembershipPerson;
 use App\Http\Controllers\Portal\Membership\CancelMembershipInvitation;
 use App\Http\Controllers\Portal\Membership\RemoveMembershipPerson;
@@ -51,6 +53,8 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/memberships/{membershipId}', ShowMembership::class)->name('memberships.show');
     Route::post('/memberships/{membershipId}/end', EndMembership::class)->name('memberships.end');
     Route::post('/memberships/{membershipId}/resumeRenewal', ResumeRenewal::class)->name('memberships.resumeRenewal');
+    Route::post('/memberships/{membershipId}/freeMonths', GiveFreeMonths::class)->name('memberships.giveFreeMonths');
+    Route::post('/memberships/{membershipId}/freeMonthGrants/{freeMonthGrantId}/takeBack', TakeBackFreeMonths::class)->name('memberships.takeBackFreeMonths');
     Route::post('/memberships/{membershipId}/cancel', CancelMembership::class)->name('memberships.cancel');
     Route::post('/memberships/{membershipId}/keep', ReactivateMembership::class)->name('memberships.keep');
     Route::get('/memberships/{membershipId}/plan', ShowChangeMembershipPlan::class)->name('memberships.plan');

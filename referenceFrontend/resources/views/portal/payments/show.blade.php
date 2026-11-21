@@ -1,7 +1,8 @@
 {{--
     The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first, beside each other
     where the screen is wide enough, the membership's card with its buttons (portal.payments.membership), what
-    they owe with the next charge and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Save a card; then, for the
+    they owe with the next charge and each of its lines, followed by the changes that made its price (a free
+    month among them, by the server's words and amount), and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Save a card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
     where it passed to this person ($invoice->reassigned), with Pay with your saved card, which names what the card is charged
@@ -63,6 +64,9 @@
                     <ul class="list-unstyled mb-2" data-testid="paymentsNextCharge">
                         @foreach ($account->nextCharge->lines as $line)
                             <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ $money($line->total) }}</span></li>
+                            @foreach ($line->priceChanges as $change)
+                                <li class="d-flex justify-content-between ps-3 text-secondary" data-testid="paymentsNextChargePriceChange"><span>{{ $change->reason }}</span><span>{{ $money($change->amount) }}</span></li>
+                            @endforeach
                         @endforeach
                     </ul>
                     @if ($account->nextCharge->taxes !== [])

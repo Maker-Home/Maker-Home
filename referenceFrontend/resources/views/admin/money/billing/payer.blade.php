@@ -3,7 +3,7 @@
     ADM-2, PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: their billing whole, as the member's
     own Billing page shows it, in the admin's words. $person and $account as read, the head's
     permissions ($maySuspend, $mayResetSecondFactor, $mayMerge), $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
-    id, null where it could not be read, and $tags each membership's version tag as read, by its id, which its
+    id, null where it could not be read, $freeMonths the free months each membership read has left, by its id, $terms the plan's term of each with any left, and $tags each membership's version tag as read, by its id, which its
     row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary gives the
     billing day, the next charge with each of its lines and, under them, the taxes they include by name, what is owed now, what of it is overdue and the
     credit, and leads to their account. Under it the saved card ($method): the hints the payment company gave, the payment company that keeps it,
@@ -13,7 +13,10 @@
     offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an
     "are you sure" box, since a charge on the next billing day cannot be undone once it has come; one held for a term
     refunded or voided says so and offers Resume renewal, which asks a reauthentication; each is drawn
-    disabled for a person who may not run billing ($mayRun). A
+    disabled for a person who may not run billing ($mayRun). A membership with free months left says how
+    many, leading to its page, and what they do on its plan's term, with the day it renews on a yearly
+    plan as the server gives it (PAY-73). Each line of the next charge is followed by the changes that made
+    its price, a free month among them, each by the server's words and amount. A
     refusal is drawn in the row it is about. Then their recurring items, ended ones included ($recurring),
     their invoices ($invoices), with Billed to and the legal name the invoice keeps where the answer gives it,
     their payments ($payments), each saying where more are not shown ($moreRecurring, $moreInvoices,
@@ -65,6 +68,9 @@
                                 <ul class="list-unstyled mb-0" data-testid="nextChargeLines">
                                     @foreach ($account->nextCharge->lines as $line)
                                         <li class="d-flex justify-content-between gap-2" data-testid="nextChargeLine"><span>{{ $line->words }}</span><span>{{ MoneyWords::money($line->total) }}</span></li>
+                                        @foreach ($line->priceChanges as $change)
+                                            <li class="d-flex justify-content-between gap-2 ps-3 text-secondary" data-testid="nextChargePriceChange"><span>{{ $change->reason }}</span><span>{{ MoneyWords::money($change->amount) }}</span></li>
+                                        @endforeach
                                     @endforeach
                                 </ul>
                             </dd>
@@ -116,6 +122,9 @@
                                 <td>
                                     <div>@if ($isMembership)<a href="{{ route('admin.memberships.show', ['membershipId' => $thing->forId]) }}">{{ $thing->words }}</a>@else{{ $thing->words }}@endif</div>
                                     <div class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), this term {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif</div>
+                                    @if (($freeMonths[$thing->forId] ?? 0) > 0)
+                                        <div class="small" data-testid="freeMonthsLeft"><a href="{{ route('admin.memberships.show', ['membershipId' => $thing->forId]) }}">{{ \App\Support\Portal\FreeMonthWords::left($freeMonths[$thing->forId], $terms[$thing->forId] ?? null, $thing->nextChargedOn, 'their') }}</a></div>
+                                    @endif
                                     @foreach ($reasons ?? [] as $reason)
                                         <div class="text-warning small" data-testid="holdReason">{{ BillingWords::holdReason($reason) }}</div>
                                     @endforeach

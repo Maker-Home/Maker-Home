@@ -26,6 +26,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\FreeMonthWords;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
@@ -37,9 +38,11 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/payments`: the member's own Billing page (docs/design.md POR-6, PAY-36, PAY-16, MEM-9): first
  * their membership, from their own record (`readPerson`), with its standing, its plan and its last paid day or
- * the day it ends, and what it offers in its state: Change plan and Cancel membership for one that renews,
- * Keep membership for one canceled ({@see ReactivateMembership}), Cancel change for a change of plan scheduled
- * ({@see CancelPlanChange}), drawn disabled for a person the membership is not theirs to change, Join
+ * the day it ends, how many free months it has left with what they do on its plan's term, read from the plan
+ * (`readPlan`) only where it has any (PAY-73), and what it offers in its state: Change plan and Cancel
+ * membership for one that renews, Keep membership for one canceled ({@see ReactivateMembership}), Cancel change
+ * for a change of plan scheduled ({@see CancelPlanChange}), drawn disabled for a person the membership is not
+ * theirs to change, Join
  * again for one that lapsed or ended, Become a member for a person with none; and for the payer of a plan that
  * covers more than one person, the people on the plan, with Add a person, Send again and Remove
  * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
@@ -162,6 +165,7 @@ final readonly class ShowPayments
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
         $toPay = array_values(array_filter($invoiceItems, self::owedOn(...)));
+        $plan = $told !== null && $told->freeMonthsLeft > 0 ? $this->api->readPlan($told->plan->id) : null;
         $offered = $this->starts->offered($this->api);
 
         return new Response($this->views->make('portal.payments.show', [
@@ -177,6 +181,8 @@ final readonly class ShowPayments
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
             'membership' => $told,
             'standing' => StandingWords::sentence($told),
+            'freeMonths' => $told === null || $told->freeMonthsLeft === 0 ? null : FreeMonthWords::left($told->freeMonthsLeft, $plan === null || $plan instanceof Refusal ? null : $plan->term,
+                $account instanceof Refusal ? null : FreeMonthWords::renewsOn($account->things, $told->id), 'your'),
             'membershipRefused' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'readPerson') : null,
             'planPeople' => $this->planPeople->values($request, $told, true),
             'canceled' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,

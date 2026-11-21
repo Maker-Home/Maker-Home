@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\PlanTerm;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RenewalHoldReason;
@@ -39,10 +40,12 @@ use Illuminate\Http\Response;
  * it, says that the caller can't see it ({@see self::listed()}); the rest of the tab stands. A membership offers Bill by invoice, one press, or Charge the saved
  * method, behind an "are you sure", and one whose renewal is on hold because its last term was refunded or
  * voided says so and offers Resume renewal, which asks a reauthentication; each is drawn disabled for a
- * person who may not run billing.
+ * person who may not run billing. A membership with free months left says how many, leading to its page,
+ * where they are given and taken back, and what they do on its plan's term, read from the plan: each covers
+ * one renewal, or each moves the renewal a month later, to the day the server says it renews (PAY-73).
  * It makes seven calls, the person, the account, the saved methods, the recurring items, the invoices, the
  * payments and the open cases, each once, and one more for each membership among the things, to read why its
- * renewal is on hold; a membership the caller may not read is drawn without it. The cards it adds have no
+ * renewal is on hold and how many free months it has left, and its plan where it has any left; a membership the caller may not read is drawn without them. The cards it adds have no
  * press: replacing or removing a card is the member's.
  */
 final readonly class ShowPayerBilling
@@ -94,6 +97,10 @@ final readonly class ShowPayerBilling
         $holds = [];
         /** @var array<string, ?string> $tags The version tag of each membership as read, which its row's presses send back. */
         $tags = [];
+        /** @var array<string, int> $freeMonths The free months each membership read has left, by its id. */
+        $freeMonths = [];
+        /** @var array<string, PlanTerm|string|null> $terms The plan's term of each membership with free months left, by its id; null where the plan could not be read. */
+        $terms = [];
         // A membership is read only by someone who may read memberships: the page asks for nothing it
         // would be refused, and shows no hold reasons to anyone else, as before. Its row's presses then carry
         // no tag, and the server asks none of a caller not given the membership.
@@ -103,6 +110,13 @@ final readonly class ShowPayerBilling
                 $membership = $mayReadMemberships ? $this->api->readMembership($thing->forId) : null;
                 $holds[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->renewalHoldReasons;
                 $tags[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->etag;
+                if ($membership !== null && ! $membership instanceof Refusal) {
+                    $freeMonths[$thing->forId] = $membership->freeMonthsLeft;
+                    if ($membership->freeMonthsLeft > 0) {
+                        $plan = $this->api->readPlan($membership->plan->id);
+                        $terms[$thing->forId] = $plan instanceof Refusal ? null : $plan->term;
+                    }
+                }
             }
         }
         $methods = $this->api->listPersonPaymentMethods($personId);
@@ -116,6 +130,8 @@ final readonly class ShowPayerBilling
             'account' => $account,
             'holds' => $holds,
             'tags' => $tags,
+            'freeMonths' => $freeMonths,
+            'terms' => $terms,
             'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
             'methodsRefused' => $this->listed($methods, 'listPersonPaymentMethods', 'saved card'),
             'recurring' => $recurring instanceof Refusal ? [] : $recurring->items,

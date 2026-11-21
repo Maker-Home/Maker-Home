@@ -7,13 +7,16 @@
     ($cancelable), the box of admin.memberships.cancelForm; one canceled says when it ends, with "Keep
     membership" where $keepable. "Change plan" where $planChangeable, which leads to the plans and their
     review; a change of plan that waits says so, with "Cancel change" for one scheduled
-    ($planChangeCancelable). Each is drawn disabled, with the kit's sentence, for a person who lacks its
-    permission: $mayEnd, $mayResume, and $mayChange for the rest. The summary
+    ($planChangeCancelable). "Give free months" always, the box of admin.memberships.giveFreeMonthsForm
+    (PAY-73), drawn disabled with the server's sentence where it would refuse ($notGivable). Each is drawn
+    disabled, with the kit's sentence, for a person who lacks its permission: $mayEnd, $mayResume, $mayGive
+    for Give free months, and $mayChange for the rest. The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; for a sponsored one
     (D309) Payment: Sponsored, and its reason and who assigned it, each only where the API shows it to the
     caller (SEC-10); why an admin ended it early, where one did. Where the API gives the plan's people, they follow, with the payer's own
-    presses (portal.membership.people, MEM-2).
+    presses (portal.membership.people, MEM-2). Before them, the card of its free months
+    (admin.memberships.freeMonthsCard), with Take back on a grant none of whose months is used.
 
     Every press acts in place (public/assets/parts.js): Cancel membership and End membership in the header,
     Keep membership, Resume renewal, Cancel change and the end beside a hold in the lines under it, each
@@ -22,7 +25,8 @@
     sentence as the notice. A refusal is drawn beside its press: in the box that was pressed, drawn open, or
     in its line. Each box keeps its "are you sure", and each press may ask the admin to confirm it is them.
     Change plan leads to the plans and their review, pages of their own. The plan's people redraw their own
-    card (portal.membership.people). Each form that changes the membership carries its version tag as the page
+    card (portal.membership.people). Give free months redraws the header and the card of free months
+    (ShowMembership::FROM_GIVE), and Take back that card alone (ShowMembership::FROM_FREE_MONTHS). Each form that changes the membership carries its version tag as the page
     read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\ApiClient\RenewalHoldReason')
@@ -37,25 +41,26 @@
     <div id="membershipHead" data-mh-part>
         <x-page-header :title="$membership->plan->name" :back="route('admin.people.show', ['personId' => $membership->person->id])" :back-label="$membership->person->name">
             <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
-            @if (($endable && $heldFor === null) || $cancelable || $planChangeable)
-                <x-slot:actions>
-                    @if ($planChangeable)
-                        <x-permitted-action :when="$mayChange" label="Change plan" testid="changePlanLink">
-                            <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
-                        </x-permitted-action>
-                    @endif
-                    @if ($cancelable)
-                        <x-permitted-action :when="$mayChange" label="Cancel membership" testid="cancelForm">
-                            @include('admin.memberships.cancelForm')
-                        </x-permitted-action>
-                    @endif
-                    @if ($endable && $heldFor === null)
-                        <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
-                            @include('admin.memberships.endForm', ['besideHold' => false])
-                        </x-permitted-action>
-                    @endif
-                </x-slot:actions>
-            @endif
+            <x-slot:actions>
+                @if ($planChangeable)
+                    <x-permitted-action :when="$mayChange" label="Change plan" testid="changePlanLink">
+                        <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
+                    </x-permitted-action>
+                @endif
+                @if ($cancelable)
+                    <x-permitted-action :when="$mayChange" label="Cancel membership" testid="cancelForm">
+                        @include('admin.memberships.cancelForm')
+                    </x-permitted-action>
+                @endif
+                <x-permitted-action :when="$mayGive && $notGivable === null" label="Give free months" testid="giveFreeMonthsForm" :words="$mayGive ? $notGivable : \App\Support\Kit\NoPermission::WORDS">
+                    @include('admin.memberships.giveFreeMonthsForm')
+                </x-permitted-action>
+                @if ($endable && $heldFor === null)
+                    <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
+                        @include('admin.memberships.endForm', ['besideHold' => false])
+                    </x-permitted-action>
+                @endif
+            </x-slot:actions>
         </x-page-header>
     </div>
     @include('admin.shared.done')
@@ -164,6 +169,7 @@
             </dl>
         </x-card>
     </x-split>
+    @include('admin.memberships.freeMonthsCard')
     <div id="membershipPeople" data-mh-part>
         @if ($planPeople !== null)
             @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])

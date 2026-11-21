@@ -6,8 +6,9 @@
     (App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList): one form with Due, sent by its one
     Apply, then Clear all. Where the address sets no day ($byDefault), a line under the bar says which days
     are shown. Each row is one payer on one day: the day, the payer, leading to their billing page where
-    the caller may be given them, each thing that falls due with its type and term, and the total at list
-    price. A renewal on hold is not in the list, and the page says where it is found.
+    the caller may be given them, each thing that falls due with its type and term, marked "Free month"
+    where the server marks a free month as covering it (PAY-73), and the total at list price, which the
+    server answers without those. A renewal on hold is not in the list, and the page says where it is found.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
@@ -54,6 +55,9 @@
                                         <li data-testid="renewalThing">
                                             {{ $thing->words }}
                                             <span class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif, {{ MoneyWords::money($thing->listPrice) }}</span>
+                                            @if ($thing->freeMonth)
+                                                <span class="badge bg-info-lt" data-testid="renewalFreeMonth">Free month</span>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>

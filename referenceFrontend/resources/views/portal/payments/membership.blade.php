@@ -1,6 +1,8 @@
 {{--
     The membership's card on the member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): the
-    membership told, with its standing in plain words, its plan and its last paid day or the day it ends. One that
+    membership told, with its standing in plain words, its plan and its last paid day or the day it ends, and
+    how many free months it has left, where it has any, as the server works them out, with what they do on
+    its plan's term and, on a yearly plan, the day it renews as the server gives it ($freeMonths, PAY-73). One that
     renews offers "Change plan" while it is paid up and no change waits, and "Cancel membership", a link to the
     page that says what canceling means; a change of plan that waits says so, and one scheduled offers "Cancel
     change", a confirm that removes it, drawn disabled for a person the membership is not theirs to change; one
@@ -36,6 +38,9 @@
                     <dd class="col-7" data-testid="membershipPaidThrough">{{ MembershipWords::day($membership->paidThrough) }}</dd>
                 @endif
             </dl>
+            @if ($freeMonths !== null)
+                <p data-testid="membershipFreeMonths">{{ $freeMonths }}</p>
+            @endif
             @if (MembershipChoices::mayJoinAgain($membership))
                 <a class="btn btn-primary" href="{{ route('join') }}" data-testid="membershipJoin">Join again</a>
             @elseif (MembershipChoices::isCanceled($membership))
