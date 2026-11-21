@@ -318,7 +318,7 @@ A member's invoice paid with the saved card needs none of this: it is charged fr
 3. On the last paid day, standing becomes **ended**, and they are removed from the members' channel automatically (W-60). While Wild Apricot is still used, their membership there is ended the same day (MIG-42).
 4. The "Leaving" queue lists what is left: storage to empty, the card, registrations.
 
-The member's own cancel in the portal is built. The "Leaving" queue is not built yet. An admin ending a membership is built, and is W-124.
+The member's own cancel in the portal is built. The "Leaving" queue is built on the server: it lists each person who has left and still holds a unit, a registration, a phone, a coming event they teach or host, or an access card, and counts each (`design.md` MEM-19). Not built yet: a line on the queue's page of what each person holds, and a record of what was handed over outside the system. An admin ending a membership is built, and is W-124.
 
 **Ends with:** a clean departure and a person record that keeps its history.
 **Needs:** MEM-9, MEM-19, SVC-8, QUE-3, SLK-4.
@@ -355,7 +355,7 @@ A sponsored membership (step 2) and ending one (step 6) are built. Not built yet
 4. Ending moves no money, and the box says that it refunds nothing. Where money is to go back, the refund is an act of its own (W-15).
 5. Nothing renews after the end. Where renewal was on hold because the last term was refunded or voided, the page says so, and offers Resume renewal to an admin who may run billing, with End membership beside it. An end ends the hold with the membership.
 
-This is built, on the server and on the admin's membership page, and its browser test is written and not run (`design.md` MEM-9). Not built yet: telling the people on the plan that it has ended, and the list of what the person still holds (W-11).
+This is built, on the server and on the admin's membership page, and its browser test is written and not run (`design.md` MEM-9). Not built yet: telling the people on the plan that it has ended, and the line of what the person still holds on the Leaving queue's page (W-11).
 
 **Ends with:** a membership with a last day and a reason, and nothing more charged for it.
 **Goes wrong:** the import source is still in charge of the membership (refused: it is ended there, MIG-25); the membership has ended already (an end at once is answered with the membership as it stands, and a named day is refused); the person wants to come back later (they join again, W-12).
@@ -444,7 +444,7 @@ This is built in part. A member replaces their saved method on their Billing pag
 5. The People list's filter of people with a saved payment method at a company not offered at checkout shows who has not moved. Nobody is charged by both, and nobody loses access because the move is under way.
 6. The old plugin stays on, so refunds and disputes on past payments still go through it. Disable refuses it while it keeps a saved method or has anything not settled (INT-15), and a system admin disables it once nothing can come back to it.
 
-Giving the old company its yes again undoes the move. The payment settings are built on the server, and so is the People list's filter of who has not moved. Not built yet: the Payment settings page.
+Giving the old company its yes again undoes the move. The payment settings are built, on the server and on the admin's Payment settings page, and so is the People list's filter of who has not moved, which that page links to.
 
 **Ends with:** every member paying through the new payment company, with their memberships untouched.
 **Needs:** PAY-4, PAY-9, PAY-45 to PAY-51, INT-15, ADM-18.
@@ -836,7 +836,7 @@ On the reference frontend the event opens as a panel over the calendar. Register
 
 A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). On the member's panel the saved card and another card are two rows, and another card leads to the checkout page and back to the event (W-122), with the code and the donation set on that purchase. That is built (EVT-3, PAY-17, PAY-18).
 
-The event's page lists its course's documents and marks those the member still has to sign. Once they are registered, their panel and the registration in My registrations say what is still to sign, each with Sign it. That is built (AGR-5, CNT-7). The server also answers what a child still has to sign, to their guardian, and a guardian's list of a child's registrations does not show it yet.
+The event's page lists its course's documents and marks those the member still has to sign. Once they are registered, their panel and the registration in My registrations say what is still to sign, each with Sign it. That is built (AGR-5, CNT-7). A guardian's page of a child's registrations says the same of each of the child's registrations, with Sign for the child, and signing there comes back to that page.
 
 **Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts); the code is refused (the panel says why under the field and the total stands); the price changed before the press (the panel is quoted again, with the code and the donation kept).
 **Needs:** EVT-2, EVT-3, EVT-5, EVT-12, PAY-17, PAY-18, AGR-5, CNT-7.
