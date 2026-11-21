@@ -14,8 +14,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/plans/{planId}`: one plan (docs/design.md MEM-3, readPlan), with the form that changes it
- * for a person who may manage plans, and the way to the people on it in the list of people (D238). Its
- * save acts in place ({@see self::PLAN}).
+ * for a person who may manage plans, and the way to the people on it in the list of people (D238), then
+ * the areas and the hours it grants (ACC-16), each with its own form. Its saves act in place
+ * ({@see self::PLAN}, {@see self::AREAS}, {@see self::HOURS}).
  */
 final readonly class ShowPlan
 {
@@ -24,6 +25,18 @@ final readonly class ShowPlan
      * what was typed, the header, which names the plan and its price, and the summary.
      */
     public const string PLAN = 'planEdit planHead planSummary';
+
+    /**
+     * The parts a save of the plan's areas redraws: the Areas card, and the form of the plan, which
+     * carries the plan's version tag, moved by the save.
+     */
+    public const string AREAS = 'planAreas planEdit';
+
+    /**
+     * The parts a save of the plan's hours redraws: the Hours card, and the form of the plan, which
+     * carries the plan's version tag, moved by the save.
+     */
+    public const string HOURS = 'planHours planEdit';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -53,6 +66,7 @@ final readonly class ShowPlan
         return new Response($this->views->make('admin.memberships.plan', [
             'plan' => $plan,
             'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
+            'mayViewAreas' => $this->access->holds(PermissionKey::AccessAreaView),
             'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
         ])->render());
     }

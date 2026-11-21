@@ -7,6 +7,8 @@
     place (public/assets/parts.js): it redraws the form's card, with a refusal and what was typed, the
     header, which names the plan and its price, and the summary (ShowPlan::PLAN), and says its sentence as
     the notice. The form carries the plan's version tag as the page read it (App\Support\Admin\RecordTags).
+    Under the form stand the Areas card (admin.memberships.planAreasCard) and the Hours card
+    (admin.memberships.planHoursCard), each saved from its own modal and redrawn in place.
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin :title="$plan->name">
@@ -36,5 +38,7 @@
                 </fieldset>
             </form>
         </x-card>
+        @include('admin.memberships.planAreasCard')
+        @include('admin.memberships.planHoursCard')
     </x-split>
 </x-layouts.admin>

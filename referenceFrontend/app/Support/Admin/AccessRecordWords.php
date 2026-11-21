@@ -22,6 +22,8 @@ final readonly class AccessRecordWords
         'noMembership' => 'No membership',
         'membershipPending' => 'Membership pending',
         'membershipLapsed' => 'Membership lapsed',
+        'planNotValidHere' => 'Not on the plan',
+        'outsideHours' => 'Outside hours',
         'keyInDemonstration' => 'Hardware in demonstration mode',
         'outOfService' => 'Out of service',
         'inUse' => 'In use',

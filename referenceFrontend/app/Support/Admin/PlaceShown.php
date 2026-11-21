@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\AccessArea;
+use App\ApiClient\AreaHoursAbove;
 use App\ApiClient\AreaSummary;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\HoursPeriod;
 use App\ApiClient\PlaceAgeLine;
 use App\ApiClient\PlaceRequirement;
 use App\ApiClient\PostalAddress;
@@ -21,7 +23,8 @@ use App\ApiClient\ToolSessionMode;
  * and its address. A value taken from an area above names that area. Its requirements are the
  * certifications it lists or has attached, and those an area above marks as required (CERT-2). Its age
  * lines are its own line for each band and the line in force there, with the area above that sets it
- * (AGE-4). A tool also says whether it is in use and how its sessions run (ACC-9).
+ * (AGE-4). A tool also says whether it is in use and how its sessions run (ACC-9). An area read alone
+ * gives its own weekly hours and those of each area above it that has hours, the nearest first (ACC-16).
  */
 final readonly class PlaceShown
 {
@@ -44,6 +47,8 @@ final readonly class PlaceShown
      * @param  ?bool  $inUse  For a tool, whether a session is open at it now (ACC-9); null for an area.
      * @param  ToolSessionMode|string|null  $sessionMode  For a tool, how its sessions run; null for an area.
      * @param  ?int  $sessionSeconds  For a tool, how long a session runs, in seconds; null for an area.
+     * @param  ?list<HoursPeriod>  $hours  For an area read alone, its own weekly hours, empty for every hour; null otherwise.
+     * @param  ?list<AreaHoursAbove>  $hoursAbove  For an area read alone, each area above it that has hours, the nearest first, with those hours; null otherwise.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -64,6 +69,8 @@ final readonly class PlaceShown
         public ?bool $inUse = null,
         public ToolSessionMode|string|null $sessionMode = null,
         public ?int $sessionSeconds = null,
+        public ?array $hours = null,
+        public ?array $hoursAbove = null,
     ) {}
 
     /**
@@ -83,7 +90,8 @@ final readonly class PlaceShown
      */
     public static function ofArea(AccessArea $area): self
     {
-        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements), self::ageLines($area->ageLines), $area->etag);
+        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements), self::ageLines($area->ageLines), $area->etag,
+            hours: $area->hours, hoursAbove: $area->hoursAbove);
     }
 
     /**

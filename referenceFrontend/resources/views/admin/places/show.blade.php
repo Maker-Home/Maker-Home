@@ -13,7 +13,8 @@
     say In use or Free after its status and how its sessions run, each piece of the Hardware card says
     until when the session its key holds open runs, and under that card stands the Sessions card
     (admin.places.sessionsCard, from $sessions), ACC-9. The Requires card is
-    admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's.
+    admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's. An
+    area's Hours card, after it, is admin.places.hoursCard's; a tool's page has none.
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
     (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
@@ -93,6 +94,9 @@
         </x-card>
         @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $mayManage])
         @include('admin.places.ageRulesCard', ['place' => $place, 'mayManage' => $mayManage])
+        @if (! $tools)
+            @include('admin.places.hoursCard', ['place' => $place, 'mayManage' => $mayManage])
+        @endif
         @if (! $tools)
             <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas">
                 @if ($inside === [])

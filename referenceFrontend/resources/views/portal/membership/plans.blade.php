@@ -1,6 +1,6 @@
 {{--
     Change plan (App\Http\Controllers\Portal\Membership\ShowChangePlan): one card for each plan the member may
-    move up to, with its name, its price and how often, how many people it covers where it covers more than
+    move up to, with its name, its price and how often, what it grants where it is limited (public.join.planLimits), how many people it covers where it covers more than
     one, and its description with its line breaks. Its "Upgrade" leads to the review, which shows what the
     change would charge before anything is done. With none to show, one sentence says so. Under the list, one
     sentence says how to move to a lower-priced plan.
@@ -19,6 +19,7 @@
             @foreach ($plans as $plan)
                 <x-card plain :title="$plan->name" id="plan-{{ $plan->id }}" level="2" testid="changePlan">
                     <p class="h3 mb-1" data-testid="planPrice">{{ MembershipWords::price($plan->price, $plan->term) }}</p>
+                    @include('public.join.planLimits', ['plan' => $plan])
                     @if (JoinSteps::covers($plan->peopleCovered) !== null)
                         <p class="mb-1" data-testid="planCovers">{{ JoinSteps::covers($plan->peopleCovered) }}</p>
                     @endif
