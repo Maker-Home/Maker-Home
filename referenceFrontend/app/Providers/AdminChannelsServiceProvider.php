@@ -16,7 +16,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screen of automatic channels (docs/design.md SLK-4): the Channels page and the form that makes
- * a channel automatic, in routes/web/adminChannels.php. The menu offers the Channels page in the Set up
+ * a channel automatic, in routes/web/adminChannels.php. The menu offers the Channels page in the Communications
  * group, after the blasts, to a person who may view automatic channels.
  */
 final class AdminChannelsServiceProvider extends ServiceProvider
@@ -31,7 +31,7 @@ final class AdminChannelsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Channels', 'admin.channels.index', self::POSITION, PermissionKey::MessagesChannelView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Channels', 'admin.channels.index', self::POSITION, PermissionKey::MessagesChannelView))->in(AdminMenuGroup::Communications));
         });
     }
 

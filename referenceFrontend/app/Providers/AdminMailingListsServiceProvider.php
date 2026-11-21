@@ -17,7 +17,7 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens of mailing lists (docs/design.md MSG-3, MSG-4, MIG-25): the Mailing lists page, one
  * list with its recipients, and their forms, in routes/web/adminMailingLists.php. The menu offers the
- * Mailing lists page in the Set up group, after the notifications, to a person who may view lists.
+ * Mailing lists page in the Communications group, after the notifications, to a person who may view lists.
  */
 final class AdminMailingListsServiceProvider extends ServiceProvider
 {
@@ -31,7 +31,7 @@ final class AdminMailingListsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Mailing lists', 'admin.mailingLists.index', self::POSITION, PermissionKey::MessagesListView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Mailing lists', 'admin.mailingLists.index', self::POSITION, PermissionKey::MessagesListView))->in(AdminMenuGroup::Communications));
         });
     }
 

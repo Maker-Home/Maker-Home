@@ -17,7 +17,7 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens of blasts (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8): the list, a blast's page, its
  * form and the window that sends it, in routes/web/adminBlasts.php. The menu offers the Blasts page in
- * the Set up group, after the mailing lists, to a person who may read blasts.
+ * the Communications group, after the mailing lists, to a person who may read blasts.
  */
 final class AdminBlastsServiceProvider extends ServiceProvider
 {
@@ -31,7 +31,7 @@ final class AdminBlastsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Blasts', 'admin.blasts.index', self::POSITION, PermissionKey::MessagesBlastView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Blasts', 'admin.blasts.index', self::POSITION, PermissionKey::MessagesBlastView))->in(AdminMenuGroup::Communications));
         });
     }
 
