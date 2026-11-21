@@ -4,22 +4,42 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Certifications\GrantMethod;
+use App\Enums\Certifications\RenewalMethod;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Areas\Areas;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\HoldingUses;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\SecurityEvents;
+use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Refusal;
+use App\Support\Reports\ReportQuery;
+use App\Support\Reports\ReportsSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -29,8 +49,10 @@ use Tests\Support\FakeActorContext;
  * The two reports of system and security (docs/design.md REP-4, SEC-7, SEC-28, PRM-8): the refusals and
  * limits counted in a period, each type and rate limit class with its refusals added up over the events
  * last counted in the period and the sources they came from, naming no subject; and every role given that
- * counts now, with its person, what it is limited to, when it was given and last used, an ended one left
- * out and a holder whose name the caller may not see in no row.
+ * counts now, then every one stopped by training (PRM-7), with its person, what it is limited to, whether
+ * it counts, the training it needs and since when, when it was given and last used, an ended one left
+ * out and a holder whose name the caller may not see in no row, stopped or counting; the row limit cuts
+ * across both, and the statements read stay the same for more holdings.
  *
  * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's
  * events are this test's alone; holdings are looked for by their person's id.
@@ -106,6 +128,9 @@ final class SecurityReportsTest extends ReportsTestCase
             'area' => $area->name,
             'course' => null,
             'mailingList' => null,
+            'status' => 'Counts',
+            'training' => null,
+            'stoppedOn' => null,
             'givenOn' => $this->day(-2),
             'endsOn' => null,
             'lastUsed' => $this->day(0),
@@ -114,6 +139,232 @@ final class SecurityReportsTest extends ReportsTestCase
         $cells = array_column((array) $blind[0]['cells'], 'value', 'column');
         $this->assertSame(['Area', null], [$cells['limitedTo'], $cells['area']], 'A reader who does not see areas is told the role is limited to an area, and not which.');
         $this->assertNotContains($holder->public_id, array_column((array) $this->runReport('adminRoles', [], $nameless)->json('result.rows'), 'personId'), 'A holder whose name the caller may not see is in no row.');
+    }
+
+    public function test_admin_roles_lists_the_roles_stopped_by_training_after_those_that_count_with_the_training_and_the_day(): void
+    {
+        $expiring = $this->certification(30);
+        $forever = $this->certification(null);
+        $needsOne = $this->roleNeeding([Permission::AccessToolView], [$expiring]);
+        $needsTwo = $this->roleNeeding([Permission::AccessToolView], [$expiring, $forever]);
+        $globalAdmin = $this->roleNeeding([Permission::SystemGlobalAdmin], [$forever]);
+        [$expired, $revoked, $neverHeld, $halfway, $counting, $keeper, $ended] = array_map(fn (int $each): Person => $this->people->person(), range(1, 7));
+        $grants = $this->app->make(RoleGrantService::class);
+        foreach ([$expired, $revoked, $neverHeld, $counting] as $holder) {
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $needsOne, null, ActedBy::system()));
+        }
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($halfway, $needsTwo, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($keeper, $globalAdmin, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($ended, $needsOne, CarbonImmutable::now()->addDay(), ActedBy::system()));
+        $first = [];
+        foreach ([$expired, $revoked, $halfway, $counting, $ended] as $holder) {
+            $first[$holder->public_id] = $this->grantTo($holder, $expiring);
+        }
+        $this->travel(1)->days();
+        $this->app->make(CertificationHoldings::class)->revoke($first[$revoked->public_id], ActedBy::system(), 'Not safe at the bench.');
+        $this->travel(30)->days();
+        $this->grantTo($counting, $expiring);
+        $this->grantTo($halfway, $expiring);
+        $ours = [$expired, $revoked, $neverHeld, $halfway, $counting, $keeper, $ended];
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $rows = $this->rowsOf($this->runReport('adminRoles', [], $admin), $ours);
+
+        $this->assertSame([$counting->public_id, $keeper->public_id, $expired->public_id, $revoked->public_id, $neverHeld->public_id, $halfway->public_id], array_keys($rows), 'Those that count, oldest first, then those stopped, oldest first; an ended one in neither.');
+        $training = static fn (array $row): array => [$row['status'], $row['training'], $row['stoppedOn']];
+        $this->assertSame(['Counts', null, null], $training($rows[$counting->public_id]), 'A renewed holding counts and needs nothing.');
+        $this->assertSame(['Counts', $forever->name.' (never held)', null], $training($rows[$keeper->public_id]), 'A role that carries the global admin permission keeps working and names what it lacks.');
+        $this->assertSame(['Stopped by training', $expiring->name.' (expired)', $this->day(-1)], $training($rows[$expired->public_id]), 'Stopped the day after its last valid day.');
+        $this->assertSame(['Stopped by training', $expiring->name.' (revoked)', $this->day(-30)], $training($rows[$revoked->public_id]), 'Stopped the day it was revoked.');
+        $this->assertSame(['Stopped by training', $expiring->name.' (never held)', null], $training($rows[$neverHeld->public_id]), 'Never held, it has no day.');
+        $this->assertSame(['Stopped by training', $forever->name.' (never held)', null], $training($rows[$halfway->public_id]), 'Of two it needs, only the one missing is named.');
+        $this->assertSame($needsOne->name, $rows[$expired->public_id]['role']);
+
+        $this->grantTo($expired, $expiring);
+        $renewed = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$expired, $counting]);
+
+        $this->assertSame([$expired->public_id, $counting->public_id], array_keys($renewed), 'A renewal moves the row back among those that count, in its place by age.');
+        $this->assertSame(['Counts', null, null], $training($renewed[$expired->public_id]));
+    }
+
+    public function test_a_role_stopped_by_training_is_shown_only_to_a_caller_who_sees_its_holder_and_its_limit_only_with_the_area(): void
+    {
+        $area = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(Areas::class)->create('Bench '.$this->ids->next()->value, null, null));
+        $this->assertInstanceOf(Area::class, $area);
+        $needed = $this->certification(null);
+        $holder = $this->people->person();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$needed]), null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)));
+        $seeing = [Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport];
+        [, $admin] = $this->signedIn([...$seeing, Permission::AccessAreaView]);
+        [, $areaBlind] = $this->signedIn($seeing);
+        [, $nameless] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::ReportsPersonalDataExport]);
+        $key = $this->key([...$seeing, Permission::AccessAreaView]);
+
+        foreach (['A person' => $admin, 'A key' => $key] as $who => $as) {
+            $row = $this->rowsOf($this->runReport('adminRoles', [], $as), [$holder])[$holder->public_id] ?? null;
+            $this->assertNotNull($row, $who.' who holds the permissions sees the row.');
+            $this->assertSame(['Area', $area->name, 'Stopped by training', $needed->name.' (never held)'], [$row['limitedTo'], $row['area'], $row['status'], $row['training']], $who);
+        }
+        $blind = $this->rowsOf($this->runReport('adminRoles', [], $areaBlind), [$holder])[$holder->public_id];
+        $this->assertSame(['Area', null, 'Stopped by training'], [$blind['limitedTo'], $blind['area'], $blind['status']], 'A reader who does not see areas is not told which.');
+        $this->assertSame([], $this->rowsOf($this->runReport('adminRoles', [], $nameless), [$holder]), 'A holder whose name the caller may not see is in no row.');
+    }
+
+    public function test_the_row_limit_cuts_across_the_roles_that_count_and_those_stopped(): void
+    {
+        $needed = $this->certification(null);
+        $role = $this->roleNeeding([Permission::AccessToolView], [$needed]);
+        [$first, $last] = [$this->people->person(), $this->people->person()];
+        $grants = $this->app->make(RoleGrantService::class);
+        foreach ([$first, $last] as $holder) {
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $role, null, ActedBy::system()));
+        }
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        $holdings = $this->app->make(RoleHoldings::class);
+        $this->settings->set(ReportsSettings::ROW_LIMIT, $holdings->current()->count() + $holdings->stopped()->count() - 1);
+
+        $response = $this->runReport('adminRoles', [], $admin);
+
+        $this->assertTrue($response->json('result.truncated'));
+        $this->assertSame([$first->public_id], array_keys($this->rowsOf($response, [$first, $last])), 'The last stopped holding is past the limit.');
+    }
+
+    public function test_admin_roles_reads_the_same_statements_for_more_holdings_that_count_and_more_stopped(): void
+    {
+        $needed = $this->certification(null);
+        $stops = $this->roleNeeding([Permission::AccessToolView], [$needed]);
+        $counts = $this->roleNeeding([Permission::AccessToolView], []);
+        $more = 3;
+        $this->roomInOneBatch($counts, $stops, $more);
+        $definition = $this->app->make(ReportDefinitions::class)->find('adminRoles');
+        $this->assertNotNull($definition);
+        $days = $this->app->make(MembershipDays::class);
+        $query = new ReportQuery($days->today(), $days->today(), $days->now());
+        $definition->rows($query, 100_000);
+        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 100_000));
+        $grants = $this->app->make(RoleGrantService::class);
+        foreach (range(1, $more) as $each) {
+            foreach ([$counts, $stops] as $role) {
+                $this->assertInstanceOf(RoleGrant::class, $grants->give($this->people->person(), $role, null, ActedBy::system()));
+            }
+        }
+
+        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holdings, counting or stopped, take no read of their own.');
+    }
+
+    /**
+     * Give holdings of two roles to new people until each list of holdings, those that count and those
+     * stopped, holds at least one and can take some more without needing another batch, so a count of
+     * statements compares like with like whatever earlier tests of the run left.
+     *
+     * @param  Role  $counts  A role that needs nothing.
+     * @param  Role  $stops  A role that needs a certification nobody holds.
+     * @param  int  $more  How many more each list must take.
+     */
+    private function roomInOneBatch(Role $counts, Role $stops, int $more): void
+    {
+        $batch = 200;
+        $fits = static fn (int $held): bool => $held > 0 && intdiv($held - 1, $batch) === intdiv($held + $more - 1, $batch);
+        $holdings = $this->app->make(RoleHoldings::class);
+        $grants = $this->app->make(RoleGrantService::class);
+        foreach ([[$counts, static fn (): int => $holdings->current()->count()], [$stops, static fn (): int => $holdings->stopped()->count()]] as [$role, $held]) {
+            while (! $fits($held())) {
+                $this->assertInstanceOf(RoleGrant::class, $grants->give($this->people->person(), $role, null, ActedBy::system()));
+            }
+        }
+    }
+
+    /**
+     * A certification of the test's own that carries nothing, given by hand and renewed by a new grant.
+     *
+     * @param  ?int  $validityDays  How many days a period lasts; null where it never expires.
+     */
+    private function certification(?int $validityDays): Certification
+    {
+        return $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, $validityDays, 10, 20, [RenewalMethod::Grant], null, null, true));
+    }
+
+    /**
+     * A role of the test's own that gives some permissions and needs some certifications, made by nobody.
+     *
+     * @param  list<Permission>  $permissions  What it gives: each at its level, or apart where it stands apart.
+     * @param  list<Certification>  $needs  What it needs.
+     */
+    private function roleNeeding(array $permissions, array $needs): Role
+    {
+        $levels = [];
+        foreach (PermissionArea::cases() as $part) {
+            $levels[$part->value] = Level::None;
+        }
+        $apart = [];
+        foreach ($permissions as $permission) {
+            $level = $permission->level();
+            if ($level === null) {
+                $apart[] = $permission;
+            } elseif (! $levels[$permission->area()->value]->includes($level)) {
+                $levels[$permission->area()->value] = $level;
+            }
+        }
+        $role = $this->app->make(RoleService::class)->createAs(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart), ActedBy::system(), array_map(static fn (Certification $certification): string => $certification->public_id, $needs));
+        $this->assertInstanceOf(Role::class, $role);
+
+        return $role;
+    }
+
+    /**
+     * Grant a person a certification by hand now, by the system: a first grant, or a renewal.
+     *
+     * @param  Person  $person  Who.
+     * @param  Certification  $certification  What.
+     */
+    private function grantTo(Person $person, Certification $certification): CertificationHolding
+    {
+        $holding = DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant(
+            $person,
+            (new Certification)->newQuery()->whereKey($certification->id)->lockForUpdate()->firstOrFail(),
+            GrantMethod::Hand,
+            ActedBy::system(),
+            null,
+        ));
+        $this->assertInstanceOf(CertificationHolding::class, $holding);
+
+        return $holding;
+    }
+
+    /**
+     * The rows of a run about some people, each its cells by column, by the person's id, in the run's order.
+     *
+     * @param  TestResponse<Response>  $response  The run.
+     * @param  list<Person>  $people  The people.
+     * @return array<string, array<string, mixed>>
+     */
+    private function rowsOf(TestResponse $response, array $people): array
+    {
+        $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
+        $rows = [];
+        foreach ((array) $response->json('result.rows') as $row) {
+            if (in_array($row['personId'], $ids, true)) {
+                $rows[(string) $row['personId']] = ApiTestCase::withoutTags(array_column((array) $row['cells'], 'value', 'column'));
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * How many statements a piece of work sends to the database.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     */
+    private function statementsOf(\Closure $work): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
     }
 
     /**

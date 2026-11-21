@@ -8,6 +8,8 @@ use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Permissions\GivenRoleStatus;
+use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Areas\Area;
@@ -19,6 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Memberships\Money;
 use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\UnmetNeed;
 use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -27,15 +30,19 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Every admin with their roles, now (docs/design.md PRM-8, REP-4): each holding of a role that counts
- * now, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}), oldest
- * first: the person, the role, what it is limited to (an area, a course or a mailing list, by its name
- * now), when it was given, when it ends, and when the role last allowed the person something, so that
- * powers nobody uses can be taken back. It is read as things stand, so it takes no day
- * ({@see ReportPeriodType::Now}).
+ * Every admin with their roles, now (docs/design.md PRM-7, PRM-8, REP-4): each holding of a role that
+ * counts now, oldest first, then each holding in date that a certification its role needs stops, oldest
+ * first, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}): the
+ * person, the role, what it is limited to (an area, a course or a mailing list, by its name now),
+ * whether it counts, the certifications it needs that do not count for the person and since when, when
+ * it was given, when it ends, and when the role last allowed the person something, so that powers
+ * nobody uses can be taken back and stopped ones are seen. Whether a holding counts and what it lacks
+ * are the list's answer, each holding's needs ({@see GivenRoleView::$needs}), never worked out here. It
+ * is read as things stand, so it takes no day ({@see ReportPeriodType::Now}).
  *
  * A row is about the person who holds the role and tells their name and their roles, so it holds personal
- * data: a person whose name the caller may not see is in no row, and the engine asks it of each. The list
+ * data: a person whose name the caller may not see is in no row, stopped or counting, and the engine
+ * asks it of each. The list
  * names every holder, so the report is run only by a caller who holds the permission that views roles
  * for every record ({@see WholeReport}), as the list asks. It stores nothing.
  */
@@ -45,7 +52,7 @@ final readonly class AdminRolesReport implements WholeReport
     private const int BATCH = PageRequest::MAXIMUM_LIMIT;
 
     /**
-     * @param  RoleGrantService  $grants  The holdings that count now, with their roles, holders and last use.
+     * @param  RoleGrantService  $grants  The holdings that count now and those stopped by training, with their roles, holders, needs and last use.
      * @param  MembershipDays  $days  The day of each moment.
      */
     public function __construct(
@@ -77,7 +84,7 @@ final readonly class AdminRolesReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'Every role given that counts now, with the person, what it is limited to, when it was given and ends, and when it was last used.';
+        return 'Every role given that counts now, and every one stopped by training, with the person, what it is limited to, the training it needs, when it was given and ends, and when it was last used.';
     }
 
     /**
@@ -95,6 +102,9 @@ final readonly class AdminRolesReport implements WholeReport
             new ReportNumber('Area', 'The area the role is limited to, by its name now, for a reader who sees areas.'),
             new ReportNumber('Course', 'The course the role is limited to, by its name now, for a reader who sees courses.'),
             new ReportNumber('Mailing list', 'The mailing list the role is limited to, by its name now, for a reader who sees mailing lists.'),
+            new ReportNumber('Status', 'Whether the role gives the person anything now: Counts, or Stopped by training, where a certification the role needs does not count for them. A role that carries the global admin permission keeps working and counts.'),
+            new ReportNumber('Training needed', 'The certifications the role needs that do not count for the person now, by name, each with why: expired, lapsed, revoked, never held or deleted; empty where none is missing.'),
+            new ReportNumber('Stopped on', 'The first day one of those stopped counting, in the organization\'s time zone; empty where the person never held it, or it is deleted.'),
             new ReportNumber('Given on', 'The day the role was given, in the organization\'s time zone.'),
             new ReportNumber('Ends on', 'The day the role ends by itself, where it was given for a time; empty otherwise.'),
             new ReportNumber('Last used', 'The day the role last allowed the person something; empty where it never has.'),
@@ -127,6 +137,9 @@ final readonly class AdminRolesReport implements WholeReport
             new ReportColumn('area', 'Area', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::AccessAreaView),
             new ReportColumn('course', 'Course', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::EventsCourseView),
             new ReportColumn('mailingList', 'Mailing list', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::MessagesListView),
+            new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Roles),
+            new ReportColumn('training', 'Training needed', ReportColumnType::Text, VisibilityClass::Roles),
+            new ReportColumn('stoppedOn', 'Stopped on', ReportColumnType::Date, VisibilityClass::Roles),
             new ReportColumn('givenOn', 'Given on', ReportColumnType::Date, VisibilityClass::Roles),
             new ReportColumn('endsOn', 'Ends on', ReportColumnType::Date, VisibilityClass::Roles),
             new ReportColumn('lastUsed', 'Last used', ReportColumnType::Date, VisibilityClass::Roles),
@@ -209,7 +222,8 @@ final readonly class AdminRolesReport implements WholeReport
     }
 
     /**
-     * One row for each holding that counts now, oldest first.
+     * One row for each holding that counts now, oldest first, then one for each stopped by training,
+     * oldest first, read in batches; the limit holds across both.
      *
      * @param  ReportQuery  $query  The moment.
      * @param  int  $limit  The most rows a run keeps.
@@ -221,41 +235,76 @@ final readonly class AdminRolesReport implements WholeReport
     public function rows(ReportQuery $query, int $limit): array
     {
         $rows = [];
-        $cursor = null;
-        do {
-            $page = $this->grants->page(new PageRequest($cursor, self::BATCH));
-            if ($page instanceof Refusal) {
-                throw new \LogicException('The list of roles given refused the cursor it gave.');
-            }
-            $names = self::limitNames($page->items);
-            foreach ($page->items as $view) {
-                $limitOf = $view->grant->limit();
-                $limitedTo = $limitOf instanceof HoldingLimit ? $limitOf->type : null;
-                $name = $limitOf instanceof HoldingLimit ? $names[$limitOf->type->value][$limitOf->recordId] ?? null : null;
-                $rows[] = new ReportRowValues($view->person->publicId(), [
-                    'person' => $view->person->display_name,
-                    'role' => $view->role->name,
-                    'limitedTo' => match ($limitedTo) {
-                        null => null,
-                        HoldingLimitType::Area => 'Area',
-                        HoldingLimitType::Course => 'Course',
-                        HoldingLimitType::MailingList => 'Mailing list',
-                    },
-                    'area' => $limitedTo === HoldingLimitType::Area ? $name : null,
-                    'course' => $limitedTo === HoldingLimitType::Course ? $name : null,
-                    'mailingList' => $limitedTo === HoldingLimitType::MailingList ? $name : null,
-                    'givenOn' => $this->days->dayOf($view->grant->created_at),
-                    'endsOn' => $view->grant->ends_at === null ? null : $this->days->dayOf($view->grant->ends_at),
-                    'lastUsed' => $view->lastUsedAt === null ? null : $this->days->dayOf($view->lastUsedAt),
-                ]);
-                if (count($rows) > $limit) {
-                    return $rows;
+        foreach ([GivenRoleStatus::Counting, GivenRoleStatus::Stopped] as $status) {
+            $cursor = null;
+            do {
+                $page = $this->grants->page(new PageRequest($cursor, self::BATCH), status: $status);
+                if ($page instanceof Refusal) {
+                    throw new \LogicException('The list of roles given refused the cursor it gave.');
                 }
-            }
-            $cursor = $page->nextCursor;
-        } while ($cursor !== null);
+                $names = self::limitNames($page->items);
+                foreach ($page->items as $view) {
+                    $rows[] = $this->rowOf($view, $names);
+                    if (count($rows) > $limit) {
+                        return $rows;
+                    }
+                }
+                $cursor = $page->nextCursor;
+            } while ($cursor !== null);
+        }
 
         return $rows;
+    }
+
+    /**
+     * The row of one holding.
+     *
+     * @param  GivenRoleView  $view  The holding, with its needs as the list answers them.
+     * @param  array<string, array<string, string>>  $names  The names of the records the batch's holdings are limited to ({@see limitNames()}).
+     */
+    private function rowOf(GivenRoleView $view, array $names): ReportRowValues
+    {
+        $limitOf = $view->grant->limit();
+        $limitedTo = $limitOf instanceof HoldingLimit ? $limitOf->type : null;
+        $name = $limitOf instanceof HoldingLimit ? $names[$limitOf->type->value][$limitOf->recordId] ?? null : null;
+        $unmet = $view->needs === null ? [] : $view->needs->unmet;
+        $days = array_values(array_filter(array_map(static fn (UnmetNeed $need): ?string => $need->since, $unmet), static fn (?string $day): bool => $day !== null));
+
+        return new ReportRowValues($view->person->publicId(), [
+            'person' => $view->person->display_name,
+            'role' => $view->role->name,
+            'limitedTo' => match ($limitedTo) {
+                null => null,
+                HoldingLimitType::Area => 'Area',
+                HoldingLimitType::Course => 'Course',
+                HoldingLimitType::MailingList => 'Mailing list',
+            },
+            'area' => $limitedTo === HoldingLimitType::Area ? $name : null,
+            'course' => $limitedTo === HoldingLimitType::Course ? $name : null,
+            'mailingList' => $limitedTo === HoldingLimitType::MailingList ? $name : null,
+            'status' => $view->needs?->status === GivenRoleStatus::Stopped ? 'Stopped by training' : 'Counts',
+            'training' => $unmet === [] ? null : implode(', ', array_map(static fn (UnmetNeed $need): string => $need->certification->name.' ('.self::reasonWords($need->reason).')', $unmet)),
+            'stoppedOn' => $days === [] ? null : min($days),
+            'givenOn' => $this->days->dayOf($view->grant->created_at),
+            'endsOn' => $view->grant->ends_at === null ? null : $this->days->dayOf($view->grant->ends_at),
+            'lastUsed' => $view->lastUsedAt === null ? null : $this->days->dayOf($view->lastUsedAt),
+        ]);
+    }
+
+    /**
+     * Why a needed certification does not count, in the words a person reads.
+     *
+     * @param  UnmetNeedReason  $reason  The reason the list answers.
+     */
+    private static function reasonWords(UnmetNeedReason $reason): string
+    {
+        return match ($reason) {
+            UnmetNeedReason::Expired => 'expired',
+            UnmetNeedReason::Lapsed => 'lapsed',
+            UnmetNeedReason::Revoked => 'revoked',
+            UnmetNeedReason::NeverHeld => 'never held',
+            UnmetNeedReason::Deleted => 'deleted',
+        };
     }
 
     /**
