@@ -253,6 +253,60 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * The people named to teach a class of some courses, by the rule {@see namedOnClassesAt()} states. Read in one
+     * statement.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The people's row keys, each once.
+     */
+    public function namedOnClassesOf(array $courseKeys, \DateTimeImmutable $at): array
+    {
+        if ($courseKeys === []) {
+            return [];
+        }
+        $query = $this->namedOnClassesAt($at)->whereIn('events.course_id', $courseKeys);
+
+        return array_values(array_map(intval(...), $query->distinct()->orderBy('event_instructors.person_id')->pluck('event_instructors.person_id')->all()));
+    }
+
+    /**
+     * The courses a person is named to teach a class of, by the rule {@see namedOnClassesAt()} states. Read in one
+     * statement.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string> The courses' public ids, each once.
+     */
+    public function coursesNamedOnAt(int $personKey, \DateTimeImmutable $at): array
+    {
+        $query = $this->namedOnClassesAt($at)->join('courses', 'courses.id', '=', 'events.course_id')
+            ->where('event_instructors.person_id', $personKey);
+
+        return array_values(array_map(strval(...), $query->distinct()->pluck('courses.public_id')->all()));
+    }
+
+    /**
+     * The one rule of who is named to teach a class of a course at a moment: named on a class that is not
+     * canceled by then, a draft as well as one published, as the registrations part reads its registrants,
+     * whatever its meetings and its attendance. It is not the rule of who teaches now ({@see self::counted()}),
+     * since what a class's instructors read with it does not end with the class.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private function namedOnClassesAt(\DateTimeImmutable $at): QueryBuilder
+    {
+        $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT);
+
+        return $this->connections->connection()->table('event_instructors')
+            ->join('events', 'events.id', '=', 'event_instructors.event_id')
+            ->whereNotNull('events.course_id')
+            ->where(static function (QueryBuilder $query) use ($when): void {
+                $query->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $when);
+            });
+    }
+
+    /**
      * The events whose list of instructors names a person, whatever each event's state, in one statement:
      * not the rule of who teaches now ({@see self::counted()}), so a class whose attendance is submitted is
      * among them, and its reader filters the rest.

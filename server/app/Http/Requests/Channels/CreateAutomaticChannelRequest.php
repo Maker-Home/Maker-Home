@@ -40,7 +40,7 @@ final class CreateAutomaticChannelRequest extends ApiRequest
         return [
             'pluginId' => ['required', 'string', ChannelFields::ID_PATTERN],
             'peopleSet' => ['required', 'array', 'min:1'],
-            'peopleSet.set' => ['required', Rule::enum(PeopleSetKey::class)],
+            'peopleSet.set' => ['required', Rule::enum(PeopleSetKey::class)->except(PeopleSetKey::documentsAlone())],
             'peopleSet.recordId' => ['sometimes', 'string', ChannelFields::ID_PATTERN],
             'place' => ['sometimes', 'string', ChannelFields::PLACE_PATTERN],
             'name' => ['sometimes', 'string', 'min:1', 'max:'.ChannelFields::NAME_MAX, ChannelFields::LINE_PATTERN],

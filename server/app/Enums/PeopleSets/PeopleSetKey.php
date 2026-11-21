@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\PeopleSets;
 
+use App\Contracts\PeopleSets\PeopleSetOfDocument;
 use App\Support\PeopleSets\PeopleSets;
 
 /**
@@ -38,12 +39,19 @@ enum PeopleSetKey: string
     case CompletedCourse = 'completedCourse';
 
     /**
+     * The people registered for a class of a course the document goes with, the class's instructors and the
+     * guardians of a registrant under 18 (CNT-1). It names no record: it follows the courses of the document it
+     * is the audience of, so it is a document's alone ({@see readsWithDocument()}).
+     */
+    case CourseRegistrants = 'courseRegistrants';
+
+    /**
      * The type of record the set is chosen with, by that record's id; null for a set chosen with none.
      */
     public function recordType(): ?PeopleSetRecordType
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::Instructors => null,
+            self::GoodStanding, self::GoodStandingOrGrace, self::Instructors, self::CourseRegistrants => null,
             self::OnPlan => PeopleSetRecordType::Plan,
             self::RoleHolders => PeopleSetRecordType::Role,
             self::CertificationHolders => PeopleSetRecordType::Certification,
@@ -70,7 +78,7 @@ enum PeopleSetKey: string
     public function onlyGrows(): bool
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors => false,
+            self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors, self::CourseRegistrants => false,
             self::CompletedCourse => true,
         };
     }
@@ -89,6 +97,27 @@ enum PeopleSetKey: string
             self::EventRegistrants => 'the people registered for one event',
             self::Instructors => 'instructors',
             self::CompletedCourse => 'the people who completed one course',
+            self::CourseRegistrants => 'the people registered for a class of its course',
         };
+    }
+
+    /**
+     * Whether the set is read with the document it is the audience of, which says who is in it, and so is a
+     * document's alone: no mailing list, channel or other record follows it, and a read of it with no document
+     * holds nobody. Its part answers it as a set of a document ({@see PeopleSetOfDocument}).
+     */
+    public function readsWithDocument(): bool
+    {
+        return $this === self::CourseRegistrants;
+    }
+
+    /**
+     * The sets a document's audience alone may be, which a mailing list and a channel refuse.
+     *
+     * @return list<self>
+     */
+    public static function documentsAlone(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $key): bool => $key->readsWithDocument()));
     }
 }

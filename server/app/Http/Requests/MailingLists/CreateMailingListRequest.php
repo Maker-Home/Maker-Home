@@ -44,7 +44,7 @@ final class CreateMailingListRequest extends ApiRequest
             'description' => ['sometimes', 'string', 'max:'.MailingListFields::DESCRIPTION_MAX, MailingListFields::TEXT_PATTERN],
             'type' => ['required', Rule::enum(MailingListType::class)],
             'peopleSet' => ['sometimes', 'array', 'min:1'],
-            'peopleSet.set' => ['required_with:peopleSet', Rule::enum(PeopleSetKey::class)],
+            'peopleSet.set' => ['required_with:peopleSet', Rule::enum(PeopleSetKey::class)->except(PeopleSetKey::documentsAlone())],
             'peopleSet.recordId' => ['sometimes', 'string', MailingListFields::ID_PATTERN],
             'openToPublic' => ['sometimes', 'boolean:strict'],
         ];

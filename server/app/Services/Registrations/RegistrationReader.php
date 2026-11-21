@@ -162,6 +162,67 @@ final readonly class RegistrationReader
     }
 
     /**
+     * The people registered for any class of some courses at a moment, by the rule {@see confirmedForClassesAt()}
+     * states. Read in one statement.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The people's row keys, each once, the first registered first.
+     */
+    public function registeredForCoursesAt(array $courseKeys, \DateTimeImmutable $at): array
+    {
+        if ($courseKeys === []) {
+            return [];
+        }
+        $query = $this->confirmedForClassesAt($at)->whereIn('events.course_id', $courseKeys);
+
+        return array_values(array_unique(array_map(intval(...), $query->orderBy('event_registrations.id')->pluck('event_registrations.person_id')->all())));
+    }
+
+    /**
+     * The courses some people were registered for a class of at a moment, by the rule
+     * {@see confirmedForClassesAt()} states, whatever their number. Read in one statement.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string> The courses' public ids, each once.
+     */
+    public function coursesRegisteredForAt(array $personKeys, \DateTimeImmutable $at): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $query = $this->confirmedForClassesAt($at)->join('courses', 'courses.id', '=', 'events.course_id')
+            ->whereIn('event_registrations.person_id', $personKeys);
+
+        return array_values(array_map(strval(...), $query->distinct()->pluck('courses.public_id')->all()));
+    }
+
+    /**
+     * The one rule of who is registered for a class of a course at a moment: a registration confirmed by then and
+     * not canceled by then, as {@see registeredAt()} reads one event's, for a class of a course that is not
+     * canceled by then, a draft as well as one published (the import brings a draft class with its
+     * registrations), before, during or after its meetings, whether or not the person came.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return Builder<Registration>
+     */
+    private function confirmedForClassesAt(\DateTimeImmutable $at): Builder
+    {
+        $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT);
+
+        return Registration::query()->join('events', 'events.id', '=', 'event_registrations.event_id')
+            ->whereNotNull('events.course_id')
+            ->where(static function (Builder $query) use ($when): void {
+                $query->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $when);
+            })
+            ->where('event_registrations.confirmed_at', '<=', $when)
+            ->where(static function (Builder $query) use ($when): void {
+                $query->whereNull('event_registrations.canceled_at')->orWhere('event_registrations.canceled_at', '>', $when);
+            });
+    }
+
+    /**
      * The registrations not canceled of one event, the oldest first.
      *
      * @param  int  $eventKey  The event's row key.

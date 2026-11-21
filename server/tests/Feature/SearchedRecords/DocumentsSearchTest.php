@@ -110,7 +110,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->drain();
 
         $this->assertHeldAsRebuilt(SearchGroup::Documents, $document->public_id);
-        $this->assertSame('roleHolders/'.$role->public_id, $this->held(SearchGroup::Documents, $document->public_id)?->fields['audience'] ?? null, 'The copy holds the document\'s new audience.');
+        $this->assertSame(['roleHolders/'.$role->public_id], $this->held(SearchGroup::Documents, $document->public_id)?->fields['audience'] ?? null, 'The copy holds the document\'s new audience.');
         $this->assertFindsNothing(SearchGroup::Documents, $word, $memberHeaders, 'One outside the new role finds nothing of it now.');
         $this->assertSame([$document->public_id], array_column($this->linesOf(SearchGroup::Documents, $word, $holderHeaders), 'id'), 'The holder of the role finds it.');
     }

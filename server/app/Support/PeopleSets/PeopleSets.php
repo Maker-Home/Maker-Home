@@ -6,8 +6,10 @@ namespace App\Support\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PeopleSets\PeopleSetGrowth;
+use App\Contracts\PeopleSets\PeopleSetOfDocument;
 use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use Closure;
 
@@ -77,6 +79,114 @@ final class PeopleSets
         $set = $this->set($choice->key);
 
         return $set instanceof PeopleSetWhileRenewable ? $set->containsWhileRenewable($person, $choice->recordId, $at) : $this->contains($choice, $person, $at);
+    }
+
+    /**
+     * Whether a person is in a set at a moment as the audience of one document (CNT-1, CNT-7): a set read with
+     * its document ({@see PeopleSetOfDocument}) asks that document, and any other is read as a document's set is
+     * ({@see containsWhileRenewable()}).
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @param  Person  $person  The person.
+     * @param  Document  $document  The document whose audience it is.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function containsForDocument(PeopleSetChoice $choice, Person $person, Document $document, \DateTimeImmutable $at): bool
+    {
+        $set = $this->set($choice->key);
+
+        return $set instanceof PeopleSetOfDocument ? $set->containsForDocument($person, $document, $at) : $this->containsWhileRenewable($choice, $person, $at);
+    }
+
+    /**
+     * Everyone in a set now as the audience of one document, as {@see containsForDocument()} reads it.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @param  Document  $document  The document whose audience it is.
+     * @return list<Person>
+     */
+    public function peopleForDocument(PeopleSetChoice $choice, Document $document): array
+    {
+        $set = $this->set($choice->key);
+
+        return $set instanceof PeopleSetOfDocument ? $set->peopleForDocument($document) : $this->peopleWhileRenewable($choice);
+    }
+
+    /**
+     * The key under which whether a person reads each of some documents is asked once for all the documents
+     * that share it, worked out for the whole page at once (CNT-2): a set and the record it names, and, for a set
+     * read with its document ({@see PeopleSetKey::readsWithDocument()}), whether the person is in it for that
+     * document, which its part answers for every such document of the page in a fixed number of statements
+     * ({@see PeopleSetOfDocument::documentsFor()}). So the permission function is asked once for each key, and
+     * the cost of a page does not grow with its documents.
+     *
+     * @param  ?Person  $person  The person asking; null for a caller with none, who is in no such set.
+     * @param  list<array{0: Document, 1: PeopleSetChoice}>  $documents  Each document for a set, with its set.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, string> The key, by the document's row key.
+     */
+    public function documentAskKeys(?Person $person, array $documents, \DateTimeImmutable $at): array
+    {
+        $ofDocument = [];
+        $keys = [];
+        foreach ($documents as [$document, $choice]) {
+            $keys[$document->id] = self::askKey($choice);
+            if ($choice->key->readsWithDocument()) {
+                $ofDocument[$choice->key->value][] = $document;
+            }
+        }
+        foreach ($ofDocument as $key => $alike) {
+            $set = $this->set(PeopleSetKey::from($key));
+            $read = $person !== null && $set instanceof PeopleSetOfDocument ? array_flip($set->documentsFor($person, $alike, $at)) : [];
+            foreach ($alike as $document) {
+                $keys[$document->id] .= isset($read[$document->id]) ? '/in' : '/out';
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The key {@see documentAskKeys()} gives a document for a set not read with its document, which needs nothing
+     * read: the set and the record it names.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     */
+    public static function askKey(PeopleSetChoice $choice): string
+    {
+        return $choice->key->value.'/'.($choice->recordId ?? '');
+    }
+
+    /**
+     * The records each of some documents for a set read with its document follows, by their public ids, as its
+     * part reads them ({@see PeopleSetOfDocument::recordsOf()}): what search holds a document to. None for any
+     * other set.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @param  list<Document>  $documents  The documents.
+     * @return array<int, list<string>> By the document's row key.
+     */
+    public function recordsOfDocuments(PeopleSetChoice $choice, array $documents): array
+    {
+        $set = $this->set($choice->key);
+
+        return $set instanceof PeopleSetOfDocument ? $set->recordsOf($documents) : [];
+    }
+
+    /**
+     * The records a person reaches at a moment in a set read with its document, by their public ids, as its part
+     * reads them ({@see PeopleSetOfDocument::recordsReached()}): what search asks for them. None for any other set.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string>
+     */
+    public function recordsReached(PeopleSetChoice $choice, Person $person, \DateTimeImmutable $at): array
+    {
+        $set = $this->set($choice->key);
+
+        return $set instanceof PeopleSetOfDocument ? $set->recordsReached($person, $at) : [];
     }
 
     /**
@@ -223,7 +333,8 @@ final class PeopleSets
      *
      * @param  PeopleSetKey  $key  The set.
      *
-     * @throws \LogicException When what a maker made is another set.
+     * @throws \LogicException When what a maker made is another set, or reads with a document where its key says
+     *                         otherwise.
      */
     private function set(PeopleSetKey $key): ?PeopleSet
     {
@@ -237,6 +348,9 @@ final class PeopleSets
         $set = $maker();
         if ($set->key() !== $key) {
             throw new \LogicException("The set registered as {$key->value} answers as {$set->key()->value}.");
+        }
+        if ($set instanceof PeopleSetOfDocument !== $key->readsWithDocument()) {
+            throw new \LogicException("The set registered as {$key->value} is read with a document only where its key says so.");
         }
 
         return $this->made[$key->value] = $set;

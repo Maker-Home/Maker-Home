@@ -40,6 +40,15 @@ final readonly class DocumentForAudience implements AgreementManagedRecord, Audi
     ) {}
 
     /**
+     * The document whose audience this is.
+     */
+    #[\Override]
+    public function audienceDocument(): Document
+    {
+        return $this->document;
+    }
+
+    /**
      * The set of people the document is for.
      */
     #[\Override]

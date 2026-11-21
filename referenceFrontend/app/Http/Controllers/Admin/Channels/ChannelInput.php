@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Channels;
 
 use App\ApiClient\CreateAutomaticChannelRequest;
 use App\ApiClient\CreateAutomaticChannelRequestPeopleSet;
+use App\ApiClient\CreateAutomaticChannelRequestPeopleSetSet;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
@@ -89,7 +90,7 @@ final readonly class ChannelInput
         }
         $key = FormInput::text($request, MailingListInput::SET);
         $set = $sets[$key] ?? null;
-        $setKey = PeopleSetKey::tryFrom($key);
+        $setKey = CreateAutomaticChannelRequestPeopleSetSet::tryFrom($key);
         if ($set === null || $setKey === null) {
             return self::malformed(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
         }

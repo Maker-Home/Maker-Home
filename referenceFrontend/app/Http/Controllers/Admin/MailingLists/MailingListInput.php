@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\MailingLists;
 
 use App\ApiClient\ChangeMailingListRequest;
+use App\ApiClient\CreateAutomaticChannelRequestPeopleSetSet;
 use App\ApiClient\CreateMailingListRequest;
 use App\ApiClient\CreateMailingListRequestPeopleSet;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\MailingListType;
 use App\ApiClient\MailingListView;
 use App\ApiClient\Omitted;
-use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PeopleSetRecordType;
 use App\ApiClient\RefusalCode;
 use App\Support\Admin\FormInput;
@@ -82,7 +82,7 @@ final readonly class MailingListInput
         }
         $key = FormInput::text($request, self::SET);
         $set = $sets[$key] ?? null;
-        $setKey = PeopleSetKey::tryFrom($key);
+        $setKey = CreateAutomaticChannelRequestPeopleSetSet::tryFrom($key);
         if ($set === null || $setKey === null) {
             return self::malformed(self::SET_FIELD, 'Choose who is on the list.');
         }

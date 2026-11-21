@@ -34,6 +34,7 @@ use App\Jobs\Permissions\AnnounceStoppedSystemAdmins;
 use App\Listeners\Permissions\MakeStartingRoles;
 use App\Services\PeopleSets\CertificationHolders;
 use App\Services\PeopleSets\CompletedCourse;
+use App\Services\PeopleSets\CourseRegistrants;
 use App\Services\PeopleSets\EventRegistrants;
 use App\Services\PeopleSets\Instructors;
 use App\Services\PeopleSets\MembersInGoodStanding;
@@ -192,6 +193,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $sets->add(PeopleSetKey::EventRegistrants, fn (): PeopleSet => $this->app->make(EventRegistrants::class));
         $sets->add(PeopleSetKey::Instructors, fn (): PeopleSet => $this->app->make(Instructors::class));
         $sets->add(PeopleSetKey::CompletedCourse, fn (): PeopleSet => $this->app->make(CompletedCourse::class));
+        $sets->add(PeopleSetKey::CourseRegistrants, fn (): PeopleSet => $this->app->make(CourseRegistrants::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ShellAccessReferenceHolder::class));
 
         foreach (ShellAccessSettings::declarations() as $declaration) {

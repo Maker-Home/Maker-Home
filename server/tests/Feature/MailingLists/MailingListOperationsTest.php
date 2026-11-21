@@ -58,6 +58,8 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $made(['name' => 'Members', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $made(['name' => 'Members', 'type' => 'computed', 'size' => 3, 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
         $made(['name' => "Bell \x07", 'type' => 'subscribed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        // The people registered for a class of a document's course are a document's audience alone.
+        $made(['name' => 'Registered', 'type' => 'computed', 'peopleSet' => ['set' => 'courseRegistrants']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
         $this->assertSame($before, DB::table('mailing_lists')->count());
 
         $made(['name' => 'On the plan', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $plan->public_id]])->assertStatus(201)
@@ -152,7 +154,13 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $sets = $this->callOperation('GET', '/api/v1/peopleSets', headers: $as)->assertStatus(200)->json('items');
 
-        $this->assertSame(array_map(static fn (PeopleSetKey $key): string => $key->value, PeopleSetKey::cases()), array_column((array) $sets, 'set'));
+        $listed = [];
+        foreach (PeopleSetKey::cases() as $key) {
+            if ($key !== PeopleSetKey::CourseRegistrants) {
+                $listed[] = $key->value;
+            }
+        }
+        $this->assertSame($listed, array_column((array) $sets, 'set'), 'Every set but a document\'s alone.');
         $this->assertSame(['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'], ApiTestCase::withoutTags(((array) $sets)[2]));
     }
 

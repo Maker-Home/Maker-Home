@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Documents\Document;
@@ -11,6 +12,8 @@ use App\Models\Documents\DocumentVersion;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Documents\DocumentForAudience;
+use App\Support\PeopleSets\PeopleSets;
+use Psr\Clock\ClockInterface;
 
 /**
  * Which of some documents a caller reads by their audience (docs/design.md CNT-1, CNT-2), the rule of
@@ -23,10 +26,16 @@ final readonly class ReadableDocuments
     /**
      * @param  PermissionAnswer  $permissions  Whether a caller reads every document, or reaches one for a set.
      * @param  DocumentVersions  $versions  Who each document is for.
+     * @param  PeopleSets  $sets  Which documents of a page for a set read with its document a person is in the set of.
+     * @param  PersonRecords  $people  The caller's person.
+     * @param  ClockInterface  $clock  The moment a person's place in a set is read at.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private DocumentVersions $versions,
+        private PeopleSets $sets,
+        private PersonRecords $people,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -44,7 +53,8 @@ final readonly class ReadableDocuments
     /**
      * Of some documents, those the caller reads by their audience: every one to a caller who reads every
      * document, a retired one to nobody else, one for everyone to anyone, and one for a set to a caller the
-     * permission function reaches by the permission to read documents, asked once for each set.
+     * permission function reaches by the permission to read documents, asked once for each key of
+     * {@see askKeys()}.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<Document>  $documents  The documents.
@@ -58,8 +68,9 @@ final readonly class ReadableDocuments
         }
         $scoped = ! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false);
         $reached = [];
+        $keys = $scoped ? [] : $this->askKeys($caller, $documents, $current);
 
-        return array_values(array_filter($documents, function (Document $document) use ($caller, $current, $scoped, &$reached): bool {
+        return array_values(array_filter($documents, function (Document $document) use ($caller, $current, $scoped, $keys, &$reached): bool {
             if ($document->retired_at !== null) {
                 return false;
             }
@@ -68,7 +79,37 @@ final readonly class ReadableDocuments
                 return true;
             }
 
-            return ! $scoped && ($reached[$audience->key->value.'/'.$audience->recordId] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current[$document->id], $audience)) === true);
+            return ! $scoped && ($reached[$keys[$document->id]] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current[$document->id], $audience)) === true);
         }));
+    }
+
+    /**
+     * The key under which the permission function is asked once for all the documents of a page that share it
+     * ({@see PeopleSets::documentAskKeys()}): each document for a set, worked out for the whole page at once, so
+     * the cost of a page does not grow with the documents for a set read with its document. A document for
+     * everyone, or retired, has none.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Document>  $documents  The page's documents.
+     * @param  array<int, DocumentVersion>  $current  The version each stands at, by its row key.
+     * @return array<int, string> By the document's row key.
+     */
+    public function askKeys(Caller $caller, array $documents, array $current): array
+    {
+        $forSets = [];
+        foreach ($documents as $document) {
+            $audience = $document->retired_at === null ? $this->versions->audienceOf($document, $current[$document->id]) : null;
+            if ($audience !== null) {
+                $forSets[] = [$document, $audience];
+            }
+        }
+        if ($forSets === []) {
+            return [];
+        }
+        // The caller's person is read only where a document of the page is for a set read with its document.
+        $followed = array_filter($forSets, static fn (array $pair): bool => $pair[1]->key->readsWithDocument()) !== [];
+        $person = $caller->personId === null || ! $followed ? null : $this->people->find($caller->personId->value);
+
+        return $this->sets->documentAskKeys($person, $forSets, \DateTimeImmutable::createFromInterface($this->clock->now()));
     }
 }

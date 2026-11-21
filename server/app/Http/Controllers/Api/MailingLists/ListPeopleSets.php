@@ -15,9 +15,10 @@ use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
 
 /**
- * List the sets of people a computed mailing list may be (docs/design.md MSG-3): each set some part answers,
- * in the catalogue's order, with the type of record it is chosen with and what it is in words. Paged
- * by the set it stopped at, sealed as every cursor is.
+ * List the sets of people a computed mailing list may be (docs/design.md MSG-3): each set some part answers but
+ * those a document's audience alone may be ({@see PeopleSetKey::readsWithDocument()}), in the catalogue's order,
+ * with the type of record it is chosen with and what it is in words. Paged by the set it stopped at, sealed as
+ * every cursor is.
  */
 final readonly class ListPeopleSets
 {
@@ -39,7 +40,7 @@ final readonly class ListPeopleSets
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
         $page = $request->page();
-        $keys = $this->sets->keys();
+        $keys = array_values(array_filter($this->sets->keys(), static fn (PeopleSetKey $key): bool => ! $key->readsWithDocument()));
         $from = 0;
         if ($page->cursor !== null) {
             $after = PeopleSetKey::tryFrom((string) $this->pager->open($page->cursor)?->parameter('set'));

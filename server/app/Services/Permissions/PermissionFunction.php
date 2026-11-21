@@ -1617,7 +1617,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * Whether the caller's person is in the set a record is for, now: always, for a record for every
      * person signed in, where the person is on record. A document's set is read while what it follows can
      * still be renewed (CNT-7: a certification's holders read its document while their holding is current,
-     * due for renewal or expired), and every other record's as the set plainly stands.
+     * due for renewal or expired), and with the document itself where the set follows it (CNT-1: the people
+     * registered for a class of a course it goes with), and every other record's as the set plainly stands.
      *
      * @param  PublicId  $personId  The caller's person.
      * @param  AudienceRecord  $record  The record.
@@ -1631,7 +1632,12 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
-        return $record instanceof AudienceWhileRenewableRecord ? $this->sets->containsWhileRenewable($audience, $person, $now) : $this->sets->contains($audience, $person, $now);
+        if (! $record instanceof AudienceWhileRenewableRecord) {
+            return $this->sets->contains($audience, $person, $now);
+        }
+        $document = $record->audienceDocument();
+
+        return $document === null ? $this->sets->containsWhileRenewable($audience, $person, $now) : $this->sets->containsForDocument($audience, $person, $document, $now);
     }
 
     /**
@@ -2071,7 +2077,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
             PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),
             PeopleSetKey::CertificationHolders => 'the holders of the certification '.$this->names->shown('certificationId', (string) $audience->recordId),
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse => $audience->key->words(),
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse, PeopleSetKey::CourseRegistrants => $audience->key->words(),
         };
 
         return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$audience->key->value}, and the caller is not in it.", audience: $audience);

@@ -109,6 +109,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'private' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['private']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'name' => '   '])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStanding', 'recordId' => $chat->id->value], 'place' => $place])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'courseRegistrants'], 'place' => $place])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'removesPeople' => false])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['removesPeople']]]);
         $this->assertSame($before, DB::table('automatic_channels')->count());
     }

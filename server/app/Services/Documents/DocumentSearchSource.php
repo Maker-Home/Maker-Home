@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Search\SearchFieldType;
+use App\Models\Courses\CourseDocument;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 use App\Support\Audit\ChangedRecord;
-use App\Support\Documents\DocumentForAudience;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\PeopleSets\PeopleSets;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
@@ -24,17 +27,21 @@ use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
+use Psr\Clock\ClockInterface;
 
 /**
  * Documents, for search (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of
  * the version each stands at. A search document holds those two, whether the document is retired and the set of
- * people it is shown to, which is the document's own, recorded facts all, and never a file.
+ * people it is shown to, which is the document's own, recorded facts all, and never a file: for a set read with
+ * its document, such as the people registered for a class of its course, the courses it goes with in its place,
+ * kept current as a course's list of documents changes.
  *
  * An admin who may see every document asks for every document, a retired one among them, which is past. Anyone
- * else signed in asks only for the documents that are not retired and are shown to everyone or to a set the
- * permission function says they are in, asked once for each set as the list of their documents asks, by
- * conditions the words cannot change. Each line is read from the document as it stands now and asked again of
- * the permission function in the same way, so a document retired or given another set since shows nothing.
+ * else signed in asks only for the documents that are not retired and are shown to everyone, to a set the
+ * permission function says they are in, asked once for each set, or to the people registered for a class of a
+ * course the person reaches, those courses worked out once, by conditions the words cannot change. Each line is
+ * read from the document as it stands now and asked of the documents' reading rule again for the whole page at
+ * once ({@see ReadableDocuments::among()}), so a document retired or given another set since shows nothing.
  */
 final readonly class DocumentSearchSource implements SearchSource
 {
@@ -44,10 +51,18 @@ final readonly class DocumentSearchSource implements SearchSource
     /**
      * @param  DocumentVersions  $versions  The version each document stands at, and who may read it.
      * @param  PermissionAnswer  $permissions  Who may see every document, and who is in a document's set of people.
+     * @param  ReadableDocuments  $readable  Which of the documents found the caller may read.
+     * @param  PeopleSets  $sets  The courses a document for the people registered for its course follows, and those a person reaches.
+     * @param  PersonRecords  $people  The caller's person.
+     * @param  ClockInterface  $clock  The moment a person's courses are read at.
      */
     public function __construct(
         private DocumentVersions $versions,
         private PermissionAnswer $permissions,
+        private ReadableDocuments $readable,
+        private PeopleSets $sets,
+        private PersonRecords $people,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -79,7 +94,7 @@ final readonly class DocumentSearchSource implements SearchSource
             SearchField::searchedText('title'),
             SearchField::searchedText('body'),
             SearchField::condition('retired', SearchFieldType::Boolean),
-            SearchField::condition('audience', SearchFieldType::Text),
+            SearchField::condition('audience', SearchFieldType::TextList),
         ]);
     }
 
@@ -91,7 +106,7 @@ final readonly class DocumentSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Document)->auditRecordType(), (new DocumentVersion)->auditRecordType()];
+        return [(new Document)->auditRecordType(), (new DocumentVersion)->auditRecordType(), (new CourseDocument)->auditRecordType()];
     }
 
     /**
@@ -105,6 +120,9 @@ final readonly class DocumentSearchSource implements SearchSource
     {
         if ($record->type === (new Document)->auditRecordType()) {
             return [$record->publicId];
+        }
+        if ($record->type === (new CourseDocument)->auditRecordType()) {
+            return array_values(array_map(strval(...), Document::query()->whereIn('id', CourseDocument::query()->where('public_id', $record->publicId)->select('document_id'))->pluck('public_id')->all()));
         }
 
         return array_values(array_map(strval(...), Document::query()->whereIn('id', DocumentVersion::query()->where('public_id', $record->publicId)->select('document_id'))->pluck('public_id')->all()));
@@ -143,14 +161,31 @@ final readonly class DocumentSearchSource implements SearchSource
         }
         $records = array_values(Document::query()->whereIn('public_id', $ids)->orderBy('id')->get()->all());
         $current = $this->versions->currentOf($records);
+        $audiences = [];
+        $followed = [];
+        foreach ($records as $document) {
+            $audience = $this->versions->audienceOf($document, $current[$document->id]);
+            $audiences[$document->id] = $audience;
+            if ($audience !== null && $audience->key->readsWithDocument()) {
+                $followed[$audience->key->value]['choice'] = $audience;
+                $followed[$audience->key->value]['documents'][] = $document;
+            }
+        }
+        $followedBy = [];
+        foreach ($followed as $key => $alike) {
+            foreach ($this->sets->recordsOfDocuments($alike['choice'], $alike['documents']) as $documentKey => $recordIds) {
+                $followedBy[$documentKey] = array_map(static fn (string $recordId): string => self::followedKey($key, $recordId), $recordIds);
+            }
+        }
         $documents = [];
         foreach ($records as $document) {
             $version = $current[$document->id];
+            $audience = $audiences[$document->id];
             $documents[] = new SearchDocument($document->public_id, [
                 'title' => $version->title,
                 'body' => $version->body,
                 'retired' => $document->retired_at !== null,
-                'audience' => self::audienceKey($this->versions->audienceOf($document, $version)),
+                'audience' => $audience !== null && $audience->key->readsWithDocument() ? ($followedBy[$document->id] ?? []) : [self::audienceKey($audience)],
             ]);
         }
 
@@ -177,7 +212,19 @@ final readonly class DocumentSearchSource implements SearchSource
             return null;
         }
         $audiences = [self::EVERYONE];
+        $person = null;
         foreach ($this->versions->oneForEachAudience() as $named) {
+            if ($named->audience->key->readsWithDocument()) {
+                // Who reads one of these follows the document's courses: the condition names the courses the
+                // person reaches, worked out once, and each line found is asked of the permission function again.
+                if (TokenChoice::admits($caller, Permission::MessagesDocumentRead, false) && ($person ??= $this->people->find($caller->personId->value)) !== null) {
+                    foreach ($this->sets->recordsReached($named->audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())) as $recordId) {
+                        $audiences[] = self::followedKey($named->audience->key->value, $recordId);
+                    }
+                }
+
+                continue;
+            }
             if ($this->permissions->forRecord($caller, Permission::MessagesDocumentRead, $named) === true) {
                 $audiences[] = self::audienceKey($named->audience);
             }
@@ -209,21 +256,15 @@ final readonly class DocumentSearchSource implements SearchSource
         }
         $documents = Document::query()->whereIn('public_id', array_map(static fn (SearchHit $hit): string => $hit->id, $hits))->get()->keyBy('public_id');
         $current = $this->versions->currentOf(array_values($documents->all()));
-        /** @var array<string, bool> $reached Whether the caller is in each set, by its key. */
-        $reached = [];
+        $seen = [];
+        foreach ($all ? array_values($documents->all()) : $this->readable->among($caller, array_values($documents->all()), $current) as $document) {
+            $seen[$document->id] = true;
+        }
         $lines = [];
         foreach ($hits as $hit) {
             $document = $documents->get($hit->id);
-            if (! $document instanceof Document) {
-                continue;
-            }
-            $version = $current[$document->id];
-            $retired = $document->retired_at !== null;
-            $audience = $this->versions->audienceOf($document, $version);
-            $seen = $all || (! $retired && ($audience === null
-                || ($reached[self::audienceKey($audience)] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $version, $audience)) === true)));
-            if ($seen) {
-                $lines[] = new SearchResult($hit->id, MarkedText::marking($version->title, $hit->matched['title'] ?? []), null, $retired);
+            if ($document instanceof Document && isset($seen[$document->id])) {
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($current[$document->id]->title, $hit->matched['title'] ?? []), null, $document->retired_at !== null);
             }
         }
 
@@ -249,5 +290,18 @@ final readonly class DocumentSearchSource implements SearchSource
     private static function audienceKey(?PeopleSetChoice $audience): string
     {
         return $audience === null ? self::EVERYONE : $audience->key->value.'/'.($audience->recordId ?? '');
+    }
+
+    /**
+     * What a search document's audience holds for each record a set read with its document follows, such as each
+     * course of a document for the people registered for its course: the set's key and the record's id, so a
+     * caller's ask names the records they reach and grows with those, never with the documents.
+     *
+     * @param  string  $set  The set's key.
+     * @param  string  $recordId  The record's public id.
+     */
+    private static function followedKey(string $set, string $recordId): string
+    {
+        return $set.'//'.$recordId;
     }
 }

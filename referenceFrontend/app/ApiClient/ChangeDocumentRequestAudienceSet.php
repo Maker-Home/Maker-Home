@@ -16,4 +16,5 @@ enum ChangeDocumentRequestAudienceSet: string
     case OnPlan = 'onPlan';
     case RoleHolders = 'roleHolders';
     case CertificationHolders = 'certificationHolders';
+    case CourseRegistrants = 'courseRegistrants';
 }

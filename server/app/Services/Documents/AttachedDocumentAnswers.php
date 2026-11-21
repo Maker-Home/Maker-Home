@@ -65,7 +65,8 @@ final readonly class AttachedDocumentAnswers
 
     /**
      * A certification's documents that a person reads, as a notice to them names them: one for everyone, and one
-     * for a set they are in now, read as a document's set is, while what it follows can still be renewed.
+     * for a set they are in now, read as a document's set is, while what it follows can still be renewed, and with
+     * the document where the set follows it.
      *
      * @param  int  $certificationKey  The certification's row key.
      * @param  Person  $person  The person.
@@ -79,12 +80,25 @@ final readonly class AttachedDocumentAnswers
         }
         $current = $this->versions->currentOf($documents);
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $forSets = [];
+        foreach ($documents as $document) {
+            $audience = $document->retired_at === null ? $this->versions->audienceOf($document, $current[$document->id]) : null;
+            if ($audience !== null) {
+                $forSets[$document->id] = [$document, $audience];
+            }
+        }
+        $keys = $this->sets->documentAskKeys($person, array_values($forSets), $now);
         $reads = [];
         $summaries = [];
         foreach ($documents as $document) {
-            $audience = $document->retired_at === null ? $this->versions->audienceOf($document, $current[$document->id]) : null;
-            if ($document->retired_at !== null || ($audience !== null && ! ($reads[$audience->key->value.'/'.$audience->recordId] ??= $this->sets->containsWhileRenewable($audience, $person, $now)))) {
+            if ($document->retired_at !== null) {
                 continue;
+            }
+            if (isset($forSets[$document->id])) {
+                [, $audience] = $forSets[$document->id];
+                if (! ($reads[$keys[$document->id]] ??= $this->sets->containsForDocument($audience, $person, $document, $now))) {
+                    continue;
+                }
             }
             $summaries[] = DocumentSummary::of($document, $current[$document->id]);
         }

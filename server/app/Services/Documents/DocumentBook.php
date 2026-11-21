@@ -597,8 +597,9 @@ final readonly class DocumentBook
     /**
      * One page of the documents the caller may read ({@see refusalToRead()}), by the title of the version each
      * stands at, then by when it was made; the cursor carries both. A retired document is listed only to a
-     * caller who reads every document. Whether the caller reaches a document for a set hangs on the set alone,
-     * so the permission function is asked once for each set among them: each document is read in that order,
+     * caller who reads every document. Whether the caller reaches a document for a set is asked of the permission
+     * function once for each key of {@see ReadableDocuments::askKeys()}, worked out for the rest of a chunk at
+     * once, so the cost does not grow with the documents: each document is read in that order,
      * and kept where the caller may read it, until the page is full or a call has read as many as it may,
      * when the cursor goes on from the last read.
      *
@@ -625,15 +626,23 @@ final readonly class DocumentBook
             /** @var ListPage<Document>|Refusal */
             return $this->pager->page($query, $request);
         }
-        $reached = [];
 
-        return $this->pageKeptTo($query, $request, function (Document $document, DocumentVersion $current) use ($caller, &$reached): bool {
+        $reached = [];
+        $keys = [];
+
+        return $this->pageKeptTo($query, $request, function (Document $document, DocumentVersion $current, array $rest, array $versions) use ($caller, &$reached, &$keys): bool {
             $audience = $this->versions->audienceOf($document, $current);
             if ($audience === null) {
                 return true;
             }
+            // For a set read with its document, the keys are worked out for the rest of the chunk at once, from the
+            // first such document reached, so it costs a fixed few statements for the chunk and nothing past the page.
+            if ($audience->key->readsWithDocument() && ! isset($keys[$document->id])) {
+                $keys += $this->readable->askKeys($caller, $rest, $versions);
+            }
+            $key = $audience->key->readsWithDocument() ? $keys[$document->id] : PeopleSets::askKey($audience);
 
-            return $reached[$audience->key->value.'/'.$audience->recordId] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience)) === true;
+            return $reached[$key] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience)) === true;
         });
     }
 
@@ -663,7 +672,7 @@ final readonly class DocumentBook
      *
      * @param  Builder<Model>  $query  The list of documents, filtered and ordered.
      * @param  PageRequest  $request  The page of the list asked for.
-     * @param  Closure(Document, DocumentVersion): bool  $kept  Whether the caller may read a document, standing at a version.
+     * @param  Closure(Document, DocumentVersion, list<Document>, array<int, DocumentVersion>): bool  $kept  Whether the caller may read a document, standing at a version, given the documents of its chunk from it on and the version each of the chunk stands at.
      * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     private function pageKeptTo(Builder $query, PageRequest $request, Closure $kept): ListPage|Refusal
@@ -689,7 +698,7 @@ final readonly class DocumentBook
             $read += count($rows);
             $current = $this->currentOf($rows);
             foreach ($rows as $index => $document) {
-                if (! $kept($document, $current[$document->id])) {
+                if (! $kept($document, $current[$document->id], array_slice($rows, $index), $current)) {
                     continue;
                 }
                 $page[] = $document;
@@ -872,7 +881,7 @@ final readonly class DocumentBook
             PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
             PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),
             PeopleSetKey::CertificationHolders => 'the holders of the certification '.$this->names->shown('certificationId', (string) $audience->recordId),
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse => $audience->key->words(),
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse, PeopleSetKey::CourseRegistrants => $audience->key->words(),
         };
 
         return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$audience->key->value}, and the caller is not in it.", audience: $audience);
