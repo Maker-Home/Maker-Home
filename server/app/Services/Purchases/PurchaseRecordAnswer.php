@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Purchases;
 
 use App\Contracts\PathRecordAnswer;
+use App\Http\Controllers\Api\Purchases\CompletePurchase;
 use App\Http\Controllers\Api\Purchases\ReadPurchase;
 use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
 use App\Models\Purchases\Purchase;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 
 /**
  * A purchase as its read gives it, built again under the locks its writes take, for the check of a write's
@@ -20,9 +22,9 @@ use Illuminate\Http\Request;
  * The read gives a purchase to a caller who holds its secret, whoever they are, so the secret the write sends
  * is held to it here as the read holds it, and a caller without it drew no version, is asked no tag, and is
  * refused by the write itself as one who names nothing. Its writes lock its row first
- * ({@see Purchases::locked()}), all but completing it, which takes its type's locks for placing what it buys
- * before the row: completing is answered under its own name ({@see PurchaseCompletionAnswer}), so the check
- * takes the locks in the order that write takes them.
+ * ({@see Purchases::locked()}), all but completing it ({@see CompletePurchase}), which takes its type's locks
+ * for placing what it buys before the row ({@see PurchasePlacing::lockToComplete()}): where the request's
+ * route is that write, the check takes those, in the order that write takes them.
  */
 final readonly class PurchaseRecordAnswer implements PathRecordAnswer
 {
@@ -33,12 +35,15 @@ final readonly class PurchaseRecordAnswer implements PathRecordAnswer
     private const string SECRET = 'secret';
 
     /**
-     * @param  Request  $request  The write's request, which carries the secret.
+     * @param  Request  $request  The write's request, which carries the secret, and whose route says whether it
+     *                            completes the purchase.
      * @param  Purchases  $purchases  The secret's check, the row's lock and the read's view.
+     * @param  PurchasePlacing  $placing  The locks completing takes.
      */
     public function __construct(
         private Request $request,
         private Purchases $purchases,
+        private PurchasePlacing $placing,
     ) {}
 
     /**
@@ -52,8 +57,13 @@ final readonly class PurchaseRecordAnswer implements PathRecordAnswer
     public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?PurchaseAnswer
     {
         $named = self::provenIn($path, $this->request, $this->purchases);
+        if ($named === null) {
+            return null;
+        }
+        $route = $this->request->route();
+        $completes = $route instanceof Route && $route->getControllerClass() === CompletePurchase::class;
 
-        return $named === null ? null : PurchaseAnswer::of($this->purchases->view($this->purchases->locked($named)));
+        return PurchaseAnswer::of($this->purchases->view($completes ? $this->placing->lockToComplete($named) : $this->purchases->locked($named)));
     }
 
     /**
@@ -64,7 +74,7 @@ final readonly class PurchaseRecordAnswer implements PathRecordAnswer
      * @param  Request  $request  The write's request, whose body or query carries the secret.
      * @param  Purchases  $purchases  The secret's check.
      */
-    public static function provenIn(ResolvedPath $path, Request $request, Purchases $purchases): ?Purchase
+    private static function provenIn(ResolvedPath $path, Request $request, Purchases $purchases): ?Purchase
     {
         $named = $path->records[self::PARAMETER] ?? null;
         $secret = $request->input(self::SECRET);

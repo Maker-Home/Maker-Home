@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeWorker;
 use App\Support\Payments\PaymentsSettings;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -194,6 +195,26 @@ final class SettleChargeByHandTest extends PaymentsTestCase
 
         $this->assertRefusedWithoutTag($writes, $as);
         $this->assertStaleRefusedAndCurrentTaken($writes, $as);
+    }
+
+    public function test_the_check_of_the_tag_takes_the_writers_locks_and_then_the_charges_row_before_the_write_reads_it(): void
+    {
+        [$charge] = $this->stuckCharge();
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $this->reauthentications->given = true;
+        $headers = $this->withTagOf('/api/v1/charges/'.$charge->public_id, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
+        $statements = [];
+        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
+            $statements[] = [$query->sql, $query->bindings];
+        });
+
+        $this->callOperation('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)], $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
+
+        $workerLock = array_keys(array_filter($statements, static fn (array $statement): bool => str_contains($statement[0], 'advisory') && in_array(ChargeWorker::lockOf($charge->public_id), $statement[1], true)));
+        $rowLocks = array_keys(array_filter($statements, static fn (array $statement): bool => str_contains($statement[0], 'from "charges"') && str_contains($statement[0], 'for update')));
+        $this->assertGreaterThanOrEqual(2, count($workerLock), 'The check and the write each take the worker\'s lock.');
+        $this->assertNotSame([], $rowLocks);
+        $this->assertLessThan($workerLock[1], $rowLocks[0], 'The check locks the charge\'s row before the write begins, so a report of it waits until the settling ends.');
     }
 
     /**

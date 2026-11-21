@@ -102,7 +102,7 @@ Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__i
     // priceUnavailable and currencyRefused: the price quote, pricing it without a code that no longer holds.
     DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, ...$paying),
     KeepIdempotency::class,
-    RequireIfMatch::of('purchaseCompletion'),
+    RequireIfMatch::of('purchaseId'),
 ]);
 Route::post('/purchases/{purchaseId}/cancellation', [CancelPurchase::class, '__invoke'])->middleware([
     CheckPermission::public(),

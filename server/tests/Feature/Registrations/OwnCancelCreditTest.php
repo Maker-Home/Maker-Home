@@ -188,7 +188,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $cash = $this->cashFor($person, 1000, [$this->lineOf($registration)]);
         [, $as] = $this->signedIn(person: $person);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
 
         $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE - 1000)->assertJsonPath('heldAsCredit.amount', 1000);

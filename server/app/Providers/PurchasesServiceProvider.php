@@ -12,7 +12,6 @@ use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
-use App\Services\Purchases\PurchaseCompletionAnswer;
 use App\Services\Purchases\PurchaseCreditColumn;
 use App\Services\Purchases\PurchaseCreditHolds;
 use App\Services\Purchases\PurchaseDetailsStore;
@@ -71,7 +70,6 @@ final class PurchasesServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('purchaseId', fn (): PathRecordResolver => $this->app->make(PurchasePathResolver::class));
         $this->app->make(PathRecords::class)->registerAnswer(PurchaseRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PurchaseRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerAnswer(PurchaseCompletionAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(PurchaseCompletionAnswer::class));
 
         $this->app->make(CheckoutPurposes::class)->add(CheckoutPurpose::Purchase, function (Checkout $checkout): void {
             $this->app->make(PurchasePlacing::class)->afterPaid($checkout);

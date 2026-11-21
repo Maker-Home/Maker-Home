@@ -152,7 +152,6 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->register('planChangeId', fn (): PathRecordResolver => $this->app->make(PlanChangePathResolver::class));
         $paths->register('membershipInvitationId', fn (): PathRecordResolver => $this->app->make(MembershipInvitationPathResolver::class));
         $paths->registerAnswer(MembershipRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipRecordAnswer::class));
-        $paths->registerAnswer(MembershipRecordAnswer::PLAN_CHANGE, fn (): PathRecordAnswer => $this->app->make(MembershipRecordAnswer::class, ['toChangePlan' => true]));
         $paths->registerAnswer(MembershipInvitationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipInvitationRecordAnswer::class));
         // A plan is answered as its read answers it: to a caller who may not view every plan, only one joined online.
         $paths->registerAnswer('planId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPlanView) === true ? PlanAnswer::of($plan) : null));

@@ -53,8 +53,9 @@ use App\Support\Refusal;
  * left (PAY-32), by the rule every charge spends credit by ({@see CreditFirstCharges}): the answer says what
  * the credit paid, `creditApplied`. Where it pays the invoice in full, no charge is ordered, `charge` is
  * null, and the lines paid in full run their handlers at once. The amount the caller was shown,
- * `expectedTotal`, where it is sent, is what the method is charged, worked out under the same lock, or the
- * call is refused `priceChanged` and nothing is spent or charged.
+ * `expectedTotal`, which every call sends, is what the method is charged, worked out under the same lock, or
+ * the call is refused `priceChanged` and nothing is spent or charged: the credit is worked out at each read and
+ * stands outside the invoice's tag, so a credit spent elsewhere after the read is caught here.
  */
 final readonly class PayInvoiceWithSavedMethod
 {
@@ -80,7 +81,7 @@ final readonly class PayInvoiceWithSavedMethod
     /**
      * Order the charge.
      *
-     * @param  PayInvoiceWithSavedMethodRequest  $request  The amount the caller was shown, where sent.
+     * @param  PayInvoiceWithSavedMethodRequest  $request  The amount the caller was shown.
      * @param  Invoice  $invoiceId  The invoice the path named.
      * @return PaymentsInvoicePayment|Refusal A refusal with code `notFound` for a caller who is not the invoice's
      *                                        payer and does not hold the permission for every record;
@@ -146,7 +147,7 @@ final readonly class PayInvoiceWithSavedMethod
             payerPresent: ! $forPayer,
             orderedBy: $forPayer ? $by : null,
         );
-        $changed = $shown === null || $this->charges->answersAsItIs($order) ? null : ShownTotal::refusal($shown, $figures['due'], $invoiceId->currency);
+        $changed = $this->charges->answersAsItIs($order) ? null : ShownTotal::refusal($shown, $figures['due'], $invoiceId->currency);
         if ($changed !== null) {
             return $changed;
         }

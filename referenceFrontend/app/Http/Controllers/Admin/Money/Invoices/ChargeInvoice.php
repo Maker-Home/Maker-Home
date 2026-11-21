@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\Omitted;
 use App\ApiClient\PayInvoiceWithSavedMethodRequest;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
@@ -59,12 +58,16 @@ final readonly class ChargeInvoice
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+        // The amount the box named, sent as it is: a form that carries none is drawn again, and nothing is called.
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
+        if ($shown === null) {
+            return new RedirectResponse($backTo, 303);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'payInvoiceWithSavedMethod', ShowInvoice::CHARGE_FORM, $backTo);
         }
-        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), MoneyForms::key($request), $etag);
+        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown), MoneyForms::key($request), $etag);
         if ($paid instanceof Refusal) {
             return $this->outcome->refused($request, $paid, 'payInvoiceWithSavedMethod', ShowInvoice::CHARGE_FORM, $backTo, ['invoiceId' => $invoiceId]);
         }

@@ -105,7 +105,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->invoiceOf($payer, [InvoiceLineType::MembershipTerm, InvoiceLineType::ClassSeat]);
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
+        $this->payInvoiceFromRead($invoice->public_id, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
     }
 
     public function test_a_line_already_paid_is_not_asked(): void
@@ -117,7 +117,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->ledgerRows->pay($invoice, 700);
         $as = $this->admin(StartingRoles::MEMBERSHIP);
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
+        $this->payInvoiceFromRead($invoice->public_id, $as)->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
     }
 
     public function test_a_raise_refused_is_answered_alike_for_a_real_payer_and_an_id_that_names_nobody(): void
@@ -183,7 +183,7 @@ final class ChargeMattersTest extends PaymentsTestCase
             $payer = $this->people->person();
             $this->savedFake($payer, $plugin);
             $invoice = $this->invoiceOf($payer, $types);
-            $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as);
+            $response = $this->payInvoiceFromRead($invoice->public_id, $as);
             if ($refused[$sort] === null) {
                 $response->assertStatus(202);
                 $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), "The {$sort} invoice is charged.");

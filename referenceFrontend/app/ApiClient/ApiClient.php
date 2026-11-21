@@ -5104,7 +5104,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setItemTaxClass(string $itemId, SetItemTaxClassRequest $body, string $ifMatch): Item|Refusal
+    public function setItemTaxClass(string $itemId, SetItemTaxClassRequest $body, string $ifMatch): true|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5113,7 +5113,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Item::fromArray(Decode::asObject($response->object()));
+        return true;
     }
 
     /**

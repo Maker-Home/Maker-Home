@@ -180,11 +180,11 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
-        $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('h', 32)], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))
+        $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('h', 32), 'shown' => '1800 USD'], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/charges/'.A::id('charge'));
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
 
-        $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('i', 32)], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))->assertRedirect($page);
+        $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('i', 32), 'shown' => '1800 USD'], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))->assertRedirect($page);
         $charge = InPlace::part((string) $this->get($page, InPlace::read(ShowInvoice::CHARGE))->getContent(), 'invoiceCharge');
         $this->assertStringContainsString('Your role charges saved cards for membership only.', $charge);
         $this->assertMatchesRegularExpression('/id="chargeInvoice"[^>]*\sopen(=""|\s|>)/', $charge, 'The box stands open beside it.');
@@ -478,7 +478,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
         $this->api->answer('POST', '/api/v1/taxClasses/goods/taxes', 201, ['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01']);
         $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, B::taxTable());
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, B::item('goods'));
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 204, null);
 
         $html = $this->savedInModal($page.'/classes', ['etag' => '"rTestTag"', 'name' => 'Goods'], $page, ShowTaxTable::TABLE);
         $this->assertStringContainsString('data-testid="taxedNow"', InPlace::part($html, 'taxTable'));

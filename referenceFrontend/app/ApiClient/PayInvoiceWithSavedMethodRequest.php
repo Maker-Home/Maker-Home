@@ -12,10 +12,10 @@ final readonly class PayInvoiceWithSavedMethodRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  MoneyInput|Omitted  $expectedTotal  The amount the caller was shown, tax included and the payer's credit taken off, as readInvoice gave it, amountDue, with an amount of 0 where the credit pays it in full. Left out, the call charges what the invoice owes less the credit, unheld. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is spent, charged or written. Not asked where a charge already under way is answered.
+     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included and the payer's credit taken off, as readInvoice gave it, amountDue, with an amount of 0 where the credit pays it in full; required, or the call is refused with malformed. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is spent, charged or written. Not compared where a charge already under way is answered.
      */
     public function __construct(
-        public MoneyInput|Omitted $expectedTotal = Omitted::Field,
+        public MoneyInput $expectedTotal,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class PayInvoiceWithSavedMethodRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            expectedTotal: array_key_exists('expectedTotal', $data) ? (MoneyInput::fromArray(Decode::asObject($data['expectedTotal']))) : Omitted::Field,
+            expectedTotal: MoneyInput::fromArray(Decode::asObject(Decode::field($data, 'expectedTotal'))),
         );
     }
 
@@ -40,9 +40,7 @@ final readonly class PayInvoiceWithSavedMethodRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->expectedTotal !== Omitted::Field) {
-            $fields['expectedTotal'] = $this->expectedTotal->toArray();
-        }
+        $fields['expectedTotal'] = $this->expectedTotal->toArray();
 
         return $fields;
     }

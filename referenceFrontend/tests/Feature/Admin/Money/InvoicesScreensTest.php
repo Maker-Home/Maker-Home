@@ -441,7 +441,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $from = '/admin/invoices/'.A::id('invoice');
 
         $again = $this->sendThroughReauthentication('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)], $from, 'POST', $from.'/charge',
-            ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32)], 'payInvoiceWithSavedMethod', ['invoiceId' => A::id('invoice')]);
+            ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '1800 USD'], 'payInvoiceWithSavedMethod', ['invoiceId' => A::id('invoice')]);
 
         $again->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', $path)[1]['headers']['Idempotency-Key']);
@@ -481,7 +481,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
-        $this->from('/admin/invoices/'.A::id('invoice'))->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)]);
+        $this->from('/admin/invoices/'.A::id('invoice'))->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32), ChargeInvoice::SHOWN => '1800 USD']);
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
         $page->assertSee('Your role charges saved cards for membership only.');

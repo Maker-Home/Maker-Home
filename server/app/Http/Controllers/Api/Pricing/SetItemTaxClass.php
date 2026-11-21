@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Pricing;
 
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
-use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Models\Items\Item;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemRecordAnswer;
 use App\Services\Items\Items;
-use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -20,31 +18,31 @@ use App\Support\Refusal;
  * invoiced keeps the class it was priced in.
  *
  * Whether an item's lines are taxed is a decision of the tax table, so it is made under the tax table's
- * permission, `money.taxTable.manage`, which is for a person only (PRM-14), with a standing reauthentication,
+ * permission, `money.taxTable.manage`, with a standing reauthentication,
  * and never by the operations that make or change an item. It is made from the item as the caller read it
- * (API-26), and answers the item as its read gives it, with its new tag.
+ * (API-26): the tag is asked of a caller the item's read gives it to, and covers the class for a caller it is
+ * shown to ({@see ItemRecordAnswer}). It answers 204 with nothing of the item, to every caller alike, since
+ * the tax table's permission does not give the item: a caller reads it again for its new tag.
  */
 final readonly class SetItemTaxClass
 {
     /**
      * @param  Items  $items  The items, which set an item apart through the tax table.
-     * @param  ItemAnswers  $answers  The item as its read answers it.
      */
-    public function __construct(private Items $items, private ItemAnswers $answers) {}
+    public function __construct(private Items $items) {}
 
     /**
      * Set it apart.
      *
      * @param  SetItemTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  Item  $itemId  The item the path names.
-     * @return ItemAnswer|Refusal The item as its read gives it to the caller, with its new tag. A refusal: `unknownReference` naming `taxClassKey` for a key no class
-     *                            has; `malformed` naming `advisedBy` for a taxed class with nobody's
-     *                            advice.
+     * @return ?Refusal Null where it is set. A refusal: `unknownReference` naming `taxClassKey` for a key no
+     *                  class has; `malformed` naming `advisedBy` for a taxed class with nobody's advice.
      */
-    public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ItemAnswer|Refusal
+    public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ?Refusal
     {
         $item = $this->items->setTaxClass($itemId, $request->taxClassKey(), $request->advisedBy());
 
-        return $item instanceof Refusal ? $item : $this->answers->item($item, $this->answers->wholeFor(Caller::of($request)));
+        return $item instanceof Refusal ? $item : null;
     }
 }

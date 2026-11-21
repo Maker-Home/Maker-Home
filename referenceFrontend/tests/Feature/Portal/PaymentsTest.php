@@ -282,7 +282,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertCount(4, array_unique($first), 'Four forms, four keys.');
 
         $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
-        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => $first['saved']])->assertRedirect('/portal/payments');
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => $first['saved'], PayWithSavedMethod::SHOWN => '1800 USD'])->assertRedirect('/portal/payments');
         $this->drawAfresh();
         $this->signInAsMember();
         $this->scriptPage(true, [$this->invoice(), $this->invoice(1000, 'fee', $other)]);
@@ -299,7 +299,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 0, 'currency' => 'USD']]);
         $chargeId = A::id('charge');
 
-        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => $key])
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => $key, PayWithSavedMethod::SHOWN => '1800 USD'])
             ->assertStatus(303)->assertRedirect('/portal/payments/charges/'.$chargeId);
         $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges')[0]['headers']['Idempotency-Key']);
 
@@ -361,7 +361,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 404, A::refusal('notFound', 'There is no such invoice.'));
 
-        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"'])->assertRedirect('/portal/payments');
+        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', PayWithSavedMethod::SHOWN => '1800 USD'])->assertRedirect('/portal/payments');
         $this->scriptPage();
 
         $this->get('/portal/payments')->assertSee('There is no such invoice.');

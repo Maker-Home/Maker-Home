@@ -54,10 +54,10 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::PAYS, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->pay($payer['invoice'], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
+        $first = $this->pay($payer['invoice'], $headers, 1500)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer['person']->public_id)->assertJsonPath('charge.orderedByIntegrationKeyId', $made->key->public_id);
-        $this->assertSame($first->json(), $this->pay($payer['invoice'], $headers)->assertStatus(202)->json(), 'The repeat answers the first.');
-        $this->pay($payer['invoice'], KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('charge.id', $first->json('charge.id'));
+        $this->assertSame($first->json(), $this->pay($payer['invoice'], $headers, 1500)->assertStatus(202)->json(), 'The repeat answers the first.');
+        $this->pay($payer['invoice'], KeysAlone::headers($made), 1500)->assertStatus(202)->assertJsonPath('charge.id', $first->json('charge.id'));
 
         $charge = $this->stored(Charge::class)->where('person_id', $payer['person']->id)->sole();
         $this->assertSame([null, $made->key->id, false], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id, $charge->payer_present]);
@@ -80,7 +80,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->savedFake($maker, $plugin);
         $invoice = $this->ledgerRows->invoice($maker, [900]);
 
-        $this->pay($invoice, KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('charge.payer.id', $maker->public_id);
+        $this->pay($invoice, KeysAlone::headers($made), 900)->assertStatus(202)->assertJsonPath('charge.payer.id', $maker->public_id);
 
         $charge = $this->stored(Charge::class)->where('person_id', $maker->id)->sole();
         $this->assertSame([null, $made->key->id, false], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id, $charge->payer_present], 'A key is never the payer present.');
@@ -195,7 +195,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         return [
             'payInvoiceWithSavedMethod' => [
                 'record' => fn (): string => '/api/v1/invoices/'.$this->payerOwing($plugin, 1500)['invoice']->public_id,
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/savedMethodCharges', null, [...$headers, ...$this->idempotency()]),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/savedMethodCharges', $this->shownToPay(basename($read), $headers), [...$headers, ...$this->idempotency()]),
                 'meanwhile' => function (string $read) use ($invoiceAt): void {
                     $invoice = $invoiceAt($read);
                     $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $this->linesOf($invoice)[0], LedgerAdjustmentType::Waive, 500, 'Waived meanwhile.', ActedBy::system()));
@@ -214,11 +214,17 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
      *
      * @param  Invoice  $invoice  The invoice.
      * @param  array<string, string>  $headers  The headers, with an idempotency key.
+     * @param  ?int  $shown  The amount the caller knows is due, sent as `expectedTotal`, for a key that reads no
+     *                       invoice; null for the amount the caller's own read gives.
      * @return TestResponse<Response>
      */
-    private function pay(Invoice $invoice, array $headers): TestResponse
+    private function pay(Invoice $invoice, array $headers, ?int $shown = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers);
+        if ($shown === null) {
+            return $this->payInvoiceFromRead($invoice->public_id, $headers);
+        }
+
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', ['expectedTotal' => ['amount' => $shown, 'currency' => $invoice->currency]], $headers);
     }
 
     /**

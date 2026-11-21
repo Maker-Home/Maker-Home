@@ -6,12 +6,15 @@ namespace App\Services\Ledger;
 
 use App\Contracts\PathRecordAnswer;
 use App\Http\Controllers\Api\Ledger\ReadPayment;
+use App\Http\Controllers\Api\PaymentReports\SetPaymentCompanyReference;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\PaymentAnswers;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 
 /**
  * A payment as its read gives it, built again under its payer's ledger lock, for the check of a write's
@@ -20,6 +23,13 @@ use App\Support\Api\ResolvedPath;
  * ({@see Ledger}), which the check takes alone and first, so a writer then takes its payer's row and the rest in
  * that order. Then what {@see ReadPayment} answers. Nothing to a caller without the permission the read declares
  * ({@see ReadPermission}).
+ *
+ * Giving the payment company's own id for a payment's charge ({@see SetPaymentCompanyReference}) asks the
+ * company about the charge before it takes the payer's ledger lock, so that no other write of the payer's money
+ * waits on the company's answer (PAY-50). Where the request's route is that write, the check takes no ledger
+ * lock: it locks the payment's own row (`for no key update`, which a row of another table that points at it
+ * does not wait on), which no other write of the payer's ledger takes, so a second giving of the id waits for
+ * the first and is then compared with what the first left.
  */
 final readonly class PaymentRecordAnswer implements PathRecordAnswer
 {
@@ -30,15 +40,18 @@ final readonly class PaymentRecordAnswer implements PathRecordAnswer
      * @param  Ledger  $ledger  The payer's ledger lock.
      * @param  PaymentAnswers  $answers  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
+     * @param  Request  $request  The write's request, whose route says whether it gives the company's id.
      */
     public function __construct(
         private Ledger $ledger,
         private PaymentAnswers $answers,
         private ReadPermission $reads,
+        private Request $request,
     ) {}
 
     /**
-     * Take the payer's ledger lock, and answer the payment as its read would.
+     * Take the payer's ledger lock, or the payment's own row for giving the company's id, and answer the
+     * payment as its read would.
      *
      * @param  ResolvedPath  $path  The path's records, the payment among them.
      * @param  Caller  $caller  Who is calling.
@@ -51,6 +64,12 @@ final readonly class PaymentRecordAnswer implements PathRecordAnswer
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Payment || ! $this->reads->holdsFor($caller, ReadPayment::class, $named)) {
             return null;
+        }
+        $route = $this->request->route();
+        if ($route instanceof Route && $route->getControllerClass() === SetPaymentCompanyReference::class) {
+            $locked = Payment::query()->whereKey($named->id)->lock('for no key update')->first();
+
+            return $locked instanceof Payment ? $this->answers->read($locked) : null;
         }
         $this->ledger->lockLedgersOf([], [$named->payer_person_id]);
 

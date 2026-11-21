@@ -17,8 +17,8 @@ use App\Support\Refusal;
  * the refund and the day, records the refund on the ledger exactly as the worker would have; not given back
  * records it as failed, which frees what it held of the payment. Only a refund sent or pending for longer
  * than the setting `paymentsChargeStuckAfterSeconds` is settled this way, which the settling job reports
- * at error on each run until it is; the change is audited under the admin. It is for a person only, asks for
- * a recent reauthentication, and is refused without an `Idempotency-Key`.
+ * at error on each run until it is; the change is audited under whoever made it. It asks for a recent
+ * reauthentication, and is refused without an `Idempotency-Key`.
  */
 final readonly class SettleRefundByHand
 {

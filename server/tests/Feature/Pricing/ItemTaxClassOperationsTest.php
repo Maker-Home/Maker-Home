@@ -7,8 +7,11 @@ namespace Tests\Feature\Pricing;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Items\Item;
+use App\Services\Items\Items;
+use App\Support\Items\ItemChange;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Items\ItemsTestCase;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Setting an extra item's lines apart in a tax class (docs/design.md PAY-66, PAY-67, PAY-72):
@@ -33,8 +36,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
 
         $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as);
 
-        $response->assertStatus(200)->assertJsonPath('id', $item->public_id)->assertJsonPath('taxClassKey', $class->key);
-        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $response->assertNoContent();
         $stored = $this->stored(Item::class)->whereKey($item->id)->sole();
         $this->assertSame([$class->key, 'The accountant, by letter.'], [$stored->tax_class_key, $stored->tax_class_advised_by]);
         $entry = DB::table('audit_entries')->where('record_type', 'item')->where('record_public_id', $item->public_id)->orderByDesc('id')->first();
@@ -46,7 +48,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $term->public_id])
             ->assertStatus(200)->assertJsonPath('lines.0.taxes.0.amount.amount', 450)->assertJsonPath('total.amount', 6450);
 
-        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200)->assertJsonPath('id', $item->public_id)->assertJsonPath('taxClassKey', null);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => null], $as)->assertNoContent();
         $back = $this->stored(Item::class)->whereKey($item->id)->sole();
         $this->assertSame([null, null], [$back->tax_class_key, $back->tax_class_advised_by]);
     }
@@ -101,9 +103,43 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => "{$class->key}\n"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
 
-        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(200)->assertJsonPath('taxClassKey', $class->key);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertNoContent();
+        $this->assertSame($class->key, $this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
         $entries = $this->auditEntries();
-        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertNoContent();
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
+    }
+
+    public function test_a_caller_who_holds_only_the_tax_table_sets_a_class_on_an_item_their_read_refuses_and_is_answered_nothing_of_it(): void
+    {
+        $item = $this->items->item();
+        $this->assertInstanceOf(Item::class, $this->app->make(Items::class)->change($item, new ItemChange(offered: false)));
+        $class = $this->pricing->taxClass(taxed: false);
+        // A role gives every permission of its area up to its level, so a caller given the tax table alone is a key.
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyTaxTableManage]));
+        $this->callOperation('GET', '/api/v1/items/'.$item->public_id, null, $as)->assertStatus(404);
+
+        $set = $this->callOperation('PUT', "/api/v1/items/{$item->public_id}/taxClass", ['taxClassKey' => $class->key], $as);
+
+        $set->assertNoContent();
+        $this->assertSame('', (string) $set->getContent(), 'Nothing of the item is answered.');
+        $this->assertSame($class->key, $this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
+    }
+
+    public function test_two_callers_who_read_the_item_cannot_overwrite_each_others_class_unseen(): void
+    {
+        $item = $this->items->item();
+        $first = $this->pricing->taxClass(taxed: false);
+        $second = $this->pricing->taxClass(taxed: false);
+        [, $one] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::MoneyItemManage]);
+        [, $other] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::MoneyItemManage]);
+        $path = "/api/v1/items/{$item->public_id}/taxClass";
+        $drawn = $this->withTagOf('/api/v1/items/'.$item->public_id, $other);
+
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $first->key], $one)->assertNoContent();
+
+        $this->callOperation('PUT', $path, ['taxClassKey' => $second->key], $drawn)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->assertSame($first->key, $this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'), 'The first class stands.');
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $second->key], $other)->assertNoContent();
     }
 }

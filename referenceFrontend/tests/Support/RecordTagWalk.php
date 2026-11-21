@@ -102,6 +102,28 @@ final class RecordTagWalk
     }
 
     /**
+     * The operations the contract declares either form of `x-ifMatch` for, each by its id.
+     *
+     * @param  string  $contract  The contract's source.
+     * @return list<string>
+     */
+    public static function declaringIfMatch(string $contract): array
+    {
+        $decoded = json_decode($contract, true, flags: JSON_THROW_ON_ERROR);
+        $declaring = [];
+        foreach (is_array($decoded) && is_array($decoded['paths'] ?? null) ? $decoded['paths'] : [] as $operations) {
+            foreach (is_array($operations) ? $operations : [] as $operation) {
+                if (is_array($operation) && is_array($operation['x-ifMatch'] ?? null) && is_string($operation['operationId'] ?? null)) {
+                    $declaring[] = $operation['operationId'];
+                }
+            }
+        }
+        sort($declaring);
+
+        return $declaring;
+    }
+
+    /**
      * Every call of a method that takes the tag, held to the rule.
      *
      * @param  array<string, string>  $sources  The classes, by their path.

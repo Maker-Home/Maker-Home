@@ -515,6 +515,9 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
     {
         $this->script->before($this->context->name, 'readChargeMadeElsewhere');
+        if (isset($this->company->whileAsked['readChargeMadeElsewhere'])) {
+            ($this->company->whileAsked['readChargeMadeElsewhere'])();
+        }
         if (($this->company->answersWrong['readChargeMadeElsewhere'] ?? null) === 'unavailable') {
             return new Refusal(RefusalCode::Unavailable, 'The company cannot be asked now.', 'The fake was told to answer that it cannot be read now.');
         }

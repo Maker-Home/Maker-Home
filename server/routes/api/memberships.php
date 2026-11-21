@@ -204,7 +204,7 @@ Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::cl
     // A repeat sent without a key would change the plan, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
-    RequireIfMatch::of('membershipPlanChange'),
+    RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveMembershipPlanChange::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipChange),

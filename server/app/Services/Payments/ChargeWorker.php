@@ -252,6 +252,34 @@ final readonly class ChargeWorker
     }
 
     /**
+     * Take every lock settling a charge by hand takes, in its order, for the open transaction: the lock the
+     * worker works it under, then for one taken the locks of placing what it pays for and its payer's, or for
+     * one not taken its payers' locks, then the charge's own row. The check of that write's `If-Match` takes
+     * them too, so that nothing written between the check and the write, a payment company's report of the
+     * charge among them, changes what the admin settles (docs/design.md API-26, PAY-16). Taken again in the
+     * same transaction, each is taken at no cost.
+     *
+     * @param  Charge  $charge  The charge.
+     * @param  bool  $taken  Whether the admin states the company took it.
+     * @return ?Charge The charge read afresh under its row's lock; null while the worker holds its lock past the
+     *                 wait, and nothing else is taken.
+     */
+    public function lockToSettleByHand(Charge $charge, bool $taken): ?Charge
+    {
+        if (! $this->lockToSettle($charge)) {
+            return null;
+        }
+        if ($taken) {
+            $this->placing->lockForCharge($charge);
+            $this->lockPayerRows($charge);
+        } else {
+            $this->lockPayer($charge);
+        }
+
+        return $this->fresh($charge);
+    }
+
+    /**
      * Settle a stuck charge by hand, as an admin states the payment company's own records show it
      * (PAY-16): taken, with the company's reference for it and the day, is recorded exactly
      * as the worker records a charge that succeeded; not taken is recorded as failed, which frees its
@@ -279,16 +307,10 @@ final readonly class ChargeWorker
             throw new \LogicException('A charge taken is settled with its company\'s reference and its day, and one not taken with neither.');
         }
         $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled manually.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
-        if (! $this->lockToSettle($charge)) {
+        $fresh = $this->lockToSettleByHand($charge, $companyReference !== null);
+        if ($fresh === null) {
             return $notStuck;
         }
-        if ($companyReference !== null) {
-            $this->placing->lockForCharge($charge);
-            $this->lockPayerRows($charge);
-        } else {
-            $this->lockPayer($charge);
-        }
-        $fresh = $this->fresh($charge);
         if ($fresh->reported_outcome !== null && $fresh->state->isSettled()) {
             return $this->settleContradicted($fresh, $companyReference, $takenOn);
         }

@@ -10,6 +10,7 @@ use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
 use App\Support\Integrations\PaymentFields;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -81,6 +82,17 @@ final class SettleChargeByHandRequest extends ApiRequest
      */
     private function taken(): bool
     {
-        return $this->input('outcome') === PaymentsHandSettlement::Taken->value;
+        return self::statesTaken($this);
+    }
+
+    /**
+     * Whether a request states that the company took the charge, read from its body as sent, before it is
+     * checked: what the check of the write's `If-Match` takes its locks by, as the write will.
+     *
+     * @param  Request  $request  The request.
+     */
+    public static function statesTaken(Request $request): bool
+    {
+        return $request->input('outcome') === PaymentsHandSettlement::Taken->value;
     }
 }

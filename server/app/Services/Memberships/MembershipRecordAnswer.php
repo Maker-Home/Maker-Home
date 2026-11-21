@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\PathRecordAnswer;
+use App\Http\Controllers\Api\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Models\Memberships\Membership;
@@ -15,6 +16,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
 use App\Support\Audit\RecordGone;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 
 /**
  * A membership as its read gives it to the caller, built again under the locks its writes take, in the
@@ -27,31 +30,29 @@ use App\Support\Audit\RecordGone;
  * person written about and the caller's own person beside them, as a cancellation, its taking back and an end
  * hold them, through {@see StandingPeople::hold()} in row-key order; then the membership's row `FOR UPDATE`,
  * the lock every write of it takes, an extension of its grace and a change of how it renews among them, which
- * take no person. A change of its plan is answered under its own name, `membershipPlanChange`, and takes what
- * that change takes before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's payment-methods
- * lock and the ledger locks, then the people, then the membership.
+ * take no person. For a change of its plan, the write the request's route is ({@see ChangeMembershipPlan}), it
+ * takes what that change takes before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's
+ * payment-methods lock and the ledger locks, then the people, then the membership. Either way the record is
+ * the membership, so the tag is the one its read gives.
  */
 final readonly class MembershipRecordAnswer implements PathRecordAnswer
 {
     /** The path parameter that names a membership. */
     public const string PARAMETER = 'membershipId';
 
-    /** The name a membership is answered under for a change of its plan. */
-    public const string PLAN_CHANGE = 'membershipPlanChange';
-
     /**
      * @param  MembershipService  $memberships  The read's view of the membership.
      * @param  MembershipPlanChanges  $changes  The locks a change of plan takes.
      * @param  StandingPeople  $people  The people part's one lock of people's rows, in their key order.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
-     * @param  bool  $toChangePlan  Whether the locks are those of a change of its plan.
+     * @param  Request  $request  The write's request, whose route says whether it is a change of plan.
      */
     public function __construct(
         private MembershipService $memberships,
         private MembershipPlanChanges $changes,
         private StandingPeople $people,
         private ReadPermission $reads,
-        private bool $toChangePlan = false,
+        private Request $request,
     ) {}
 
     /**
@@ -70,7 +71,9 @@ final readonly class MembershipRecordAnswer implements PathRecordAnswer
         if (! $named instanceof Membership || ! $this->reads->holdsFor($caller, ReadMembership::class, $named)) {
             return null;
         }
-        $locked = $this->toChangePlan ? $this->changes->holdToChange($named) : $this->held($named, $caller);
+        $route = $this->request->route();
+        $toChangePlan = $route instanceof Route && $route->getControllerClass() === ChangeMembershipPlan::class;
+        $locked = $toChangePlan ? $this->changes->holdToChange($named) : $this->held($named, $caller);
 
         return MembershipAnswer::of($this->memberships->views([$locked])[0]);
     }

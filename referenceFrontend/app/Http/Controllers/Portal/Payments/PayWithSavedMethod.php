@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Portal\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\Omitted;
 use App\ApiClient\PayInvoiceWithSavedMethodRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -24,7 +23,7 @@ use Illuminate\Http\Request;
  * `POST /portal/payments/invoices/{invoiceId}/savedMethodCharges`: pay one of the member's own invoices
  * with their saved card (docs/design.md POR-6, PAY-16, PAY-32, D222, `payInvoiceWithSavedMethod`). Their
  * credit is spent first, and the form carries back the amount the page drew for the card, the invoice's
- * `amountDue`, as `expectedTotal` ({@see AmountShown}), so the card is charged only what the page showed: where
+ * `amountDue`, as `expectedTotal` ({@see AmountShown}), which every press sends, so the card is charged only what the page showed: where
  * the server's figure has changed, it is refused in its words and nothing is charged. The charge is
  * ordered and carried out by a worker, so the browser goes on to the charge's page, which waits for it and
  * says what came of it before the person moves on; where their credit paid it all, no charge is made, and the
@@ -69,12 +68,16 @@ final readonly class PayWithSavedMethod
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
         }
+        // The amount the page drew, sent as it is: a form that carries none is drawn again, and nothing is called.
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
+        if ($shown === null) {
+            return new RedirectResponse($backTo, 303);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
         }
-        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys), $etag);
+        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown), PaymentForms::keyOf($request, $this->keys), $etag);
         if ($paid instanceof Refusal) {
             return $this->outcome->refused($request, $paid, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo, ['invoiceId' => $invoiceId]);
         }

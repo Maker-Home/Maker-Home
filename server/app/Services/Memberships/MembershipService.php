@@ -27,6 +27,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Billing\FirstTermInvoices;
+use App\Services\Billing\RenewalsByInvoice;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
@@ -116,6 +117,7 @@ final readonly class MembershipService implements Memberships
      * @param  BillerReasonColumn  $billerReason  Whether a membership keeps why its biller changed yet.
      * @param  GraceExtensionViews  $graceExtensions  The admins' extensions of grace in force, as the answer gives them.
      * @param  Ledger  $ledger  The payer's ledger lock, which an assignment to be paid takes before any row.
+     * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -143,6 +145,7 @@ final readonly class MembershipService implements Memberships
         private BillerReasonColumn $billerReason,
         private GraceExtensionViews $graceExtensions,
         private Ledger $ledger,
+        private RenewalsByInvoice $byInvoice,
     ) {}
 
     /**
@@ -749,6 +752,7 @@ final readonly class MembershipService implements Memberships
         }
         $onPlans = $this->planPeople->read($memberships, $payers, $plans);
         $extensions = $this->graceExtensions->inForceOn($facts, $today);
+        $byInvoice = array_flip($this->byInvoice->byInvoiceOf($memberships));
 
         $views = [];
         foreach ($memberships as $membership) {
@@ -775,6 +779,7 @@ final readonly class MembershipService implements Memberships
                 $onPlans[$membership->id]['invitations'],
                 $assigningKey,
                 $extensions[$membership->id] ?? null,
+                isset($byInvoice[$membership->public_id]),
             );
         }
 

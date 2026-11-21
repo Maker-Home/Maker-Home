@@ -78,6 +78,21 @@ final class BillingTagsTest extends BillingTestCase
         $this->assertGuardedFor($this->writes()['resumeRenewal'], $key, 'An integration key');
     }
 
+    public function test_a_clear_sent_from_a_form_drawn_before_another_admins_set_is_refused_and_the_set_stands(): void
+    {
+        [, $first] = $this->signedIn([...self::ADMIN, Permission::MoneyAccountView]);
+        [, $second] = $this->signedIn([...self::ADMIN, Permission::MoneyAccountView]);
+        $membership = $this->paidMembership($this->payer(), $this->planOf(), $this->start, MembershipTermDays::lastOf(new BillingDay($this->start), $this->start));
+        $read = '/api/v1/memberships/'.$membership->public_id;
+        $drawn = $this->withTagOf($read, $second);
+        $this->callOperation('GET', $read, null, $second)->assertOk()->assertJsonPath('renewsByInvoice', false);
+
+        $this->callOperationFromRead('PUT', $read.'/renewalByInvoice', null, $first)->assertOk()->assertJsonPath('renewsByInvoice', true);
+
+        $this->callOperation('DELETE', $read.'/renewalByInvoice', null, $drawn)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->assertTrue($this->app->make(RenewalsByInvoice::class)->renewsByInvoice($membership), 'The first admin\'s set stands.');
+    }
+
     /**
      * Each guarded write of billing, on a membership of its own.
      *

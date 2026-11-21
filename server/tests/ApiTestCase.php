@@ -17,6 +17,7 @@ use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\LoggedExceptionCollection;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -146,6 +147,38 @@ abstract class ApiTestCase extends TestCase
         }
 
         return $headers;
+    }
+
+    /**
+     * Pay an invoice with its payer's saved method as a client that read it first: with the tag of the
+     * invoice and the amount due its read gave the same caller ({@see shownToPay()}).
+     *
+     * @param  string  $invoiceId  The invoice's public id.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return TestResponse<Response>
+     */
+    protected function payInvoiceFromRead(string $invoiceId, array $headers): TestResponse
+    {
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoiceId.'/savedMethodCharges', $this->shownToPay($invoiceId, $headers), $headers);
+    }
+
+    /**
+     * The body of paying an invoice with its payer's saved method as a client that read it sends it
+     * (docs/design.md PAY-16): as `expectedTotal`, the amount due the invoice's read gives the caller. Where the
+     * read gives the caller no amount, the amount sent is nothing, in the invoice's currency, which the call
+     * holds them to as it holds anyone.
+     *
+     * @param  string  $invoiceId  The invoice's public id.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return array{expectedTotal: array{amount: int, currency: string}}
+     */
+    protected function shownToPay(string $invoiceId, array $headers): array
+    {
+        $due = $this->call('GET', '/api/v1/invoices/'.$invoiceId, [], [], [], $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true, RequireIfMatch::HEADER => true])))->json('amountDue');
+
+        return ['expectedTotal' => is_array($due) && is_int($due['amount'] ?? null) && is_string($due['currency'] ?? null)
+            ? ['amount' => $due['amount'], 'currency' => $due['currency']]
+            : ['amount' => 0, 'currency' => (string) DB::table('invoices')->where('public_id', $invoiceId)->value('currency')]];
     }
 
     /**

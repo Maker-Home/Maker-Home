@@ -193,7 +193,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->changePayer($family['household'], $family['new']);
         [, $asFormer] = $this->signedIn(person: $family['former']);
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $asFormer)->assertJsonPath('error.code', 'nothingOwed');
+        $this->payInvoiceFromRead($invoice->public_id, $asFormer)->assertJsonPath('error.code', 'nothingOwed');
         $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value], $asFormer)->assertJsonPath('error.code', 'nothingOwed');
     }
 

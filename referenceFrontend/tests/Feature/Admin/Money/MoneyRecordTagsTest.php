@@ -68,7 +68,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
             (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent(),
             (string) $this->get('/admin/refundOrders/'.A::id('order'))->assertOk()->getContent(),
         ];
-        $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => $invoice['etag'], 'idempotencyKey' => str_repeat('b', 32)]);
+        $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => $invoice['etag'], 'idempotencyKey' => str_repeat('b', 32), 'shown' => '1800 USD']);
         $this->post('/admin/payments/'.A::id('payment').'/creditRelease', ['etag' => $payment['etag'], 'reason' => 'Kept for the next term.', 'idempotencyKey' => str_repeat('c', 32)]);
         $this->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => $order['etag'], 'idempotencyKey' => str_repeat('d', 32)]);
 

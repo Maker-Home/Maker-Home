@@ -65,7 +65,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $this->given($payer, 400);
         $made = KeysAlone::make($this->app, $this->people, self::PAYS);
 
-        $this->pay($invoice, KeysAlone::headers($made))->assertStatus(202)->assertJsonPath('charge.amount.amount', 1100)->assertJsonPath('creditApplied.amount', 400);
+        $this->pay($invoice, KeysAlone::headers($made), 1100)->assertStatus(202)->assertJsonPath('charge.amount.amount', 1100)->assertJsonPath('creditApplied.amount', 400);
 
         $this->assertSame(0, $this->reader()->spendableTotal($payer));
     }
@@ -133,6 +133,33 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value], 1400)->assertStatus(202)->assertJsonPath('charge.amount.amount', 1400);
     }
 
+    public function test_credit_spent_elsewhere_after_the_read_refuses_the_amount_shown_and_the_new_amount_goes_through(): void
+    {
+        $plugin = $this->fakePlugin();
+        $payer = $this->people->withSignIn();
+        $this->savedFake($payer, $plugin);
+        $invoice = $this->ledgerRows->invoice($payer, [2000]);
+        $other = $this->ledgerRows->invoice($payer, [600]);
+        $this->given($payer, 600);
+        [, $as] = $this->signedIn(person: $payer);
+        $read = '/api/v1/invoices/'.$invoice->public_id;
+        $shown = $this->callOperation('GET', $read, null, $as)->assertOk()->assertJsonPath('amountDue.amount', 1400);
+        $tagged = [...$as, ...$this->withTagOf($read, $as)];
+        $body = static fn (int $amount): array => ['expectedTotal' => ['amount' => $amount, 'currency' => (string) $shown->json('amountDue.currency')]];
+
+        // The credit is spent on another invoice meanwhile, which leaves the invoice's own tag as it was.
+        $this->pay($other, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge', null);
+        $this->assertSame($tagged['If-Match'], $this->withTagOf($read, $as)['If-Match']);
+
+        $this->callOperation('POST', $read.'/savedMethodCharges', $body(1400), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(409)
+            ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 2000);
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
+        $this->callOperation('POST', $read.'/savedMethodCharges', null, [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $this->callOperation('POST', $read.'/savedMethodCharges', $body(2000), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)
+            ->assertJsonPath('charge.amount.amount', 2000)->assertJsonPath('creditApplied.amount', 0);
+    }
+
     public function test_a_charge_refused_after_the_credit_comes_off_leaves_the_credit_unspent(): void
     {
         $this->fakePlugin();
@@ -167,12 +194,12 @@ final class InvoiceCreditTest extends PaymentsTestCase
      *
      * @param  Invoice  $invoice  The invoice.
      * @param  array<string, string>  $headers  Who calls.
-     * @param  ?int  $shown  The amount shown, sent as expectedTotal; null for none.
+     * @param  ?int  $shown  The amount shown, sent as expectedTotal; null for the amount due the caller's read gives.
      * @return TestResponse<Response>
      */
     private function pay(Invoice $invoice, array $headers, ?int $shown = null): TestResponse
     {
-        $body = $shown === null ? null : ['expectedTotal' => ['amount' => $shown, 'currency' => $this->reader()->currency()]];
+        $body = $shown === null ? $this->shownToPay($invoice->public_id, $headers) : ['expectedTotal' => ['amount' => $shown, 'currency' => $this->reader()->currency()]];
 
         return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', $body, $headers);
     }

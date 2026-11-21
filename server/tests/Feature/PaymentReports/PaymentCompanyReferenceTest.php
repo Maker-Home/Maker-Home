@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
+use App\Contracts\NamedLock;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
@@ -20,6 +21,7 @@ use App\Services\Imports\ImportedPaymentDetails;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Ledger\Ledger;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
@@ -79,6 +81,22 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         [, $own] = $this->signedIn(person: $payer);
         $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $own)->assertStatus(200);
         $this->assertArrayNotHasKey('companyReference', (array) $read->json(), 'The payer\'s read leaves it out.');
+    }
+
+    public function test_the_payers_ledger_lock_is_not_held_while_the_payment_company_is_asked(): void
+    {
+        [$payment] = $this->imported(1800, '4242');
+        $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242');
+        [, $as] = $this->admin();
+        $locks = $this->app->make(NamedLock::class);
+        $held = [];
+        $this->company->whileAsked['readChargeMadeElsewhere'] = static function () use (&$held, $locks, $payment): void {
+            $held[] = $locks->isHeld(Ledger::payerLock($payment->payer_person_id));
+        };
+
+        $this->set($payment, $id, $as)->assertStatus(200)->assertJsonPath('companyReference', $id);
+
+        $this->assertSame([false], $held, 'The company is asked once, and no write of the payer\'s money waits on it.');
     }
 
     public function test_the_imported_cards_last_digits_are_kept_apart_shown_to_nobody_and_removable(): void

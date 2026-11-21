@@ -218,7 +218,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage tote'));
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('tote').'/taxClass', 200, ['etag' => '"r72645e9dd8e25481f040b7ea78d67c63"', ...S::item('tote', 'Storage tote'), 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('tote').'/taxClass', 204, null);
 
         $this->post('/admin/store', ['name' => 'Storage tote', 'description' => '', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
             'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50'], ['term' => 'once', 'amount' => '']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant', 'offered' => '1'])

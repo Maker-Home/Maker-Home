@@ -14,7 +14,7 @@ use App\Support\PublicId;
 /**
  * A membership with everything an answer about it names (docs/design.md MEM-6): its holder, its plan,
  * the public ids of its household and of whoever assigned it, its facts, its standing at the moment it
- * was read, when the import source last brought it, why its renewal is held, and the change of plan waiting, and the other people on its plan with its invitations.
+ * was read, when the import source last brought it, why its renewal is held, whether it renews by invoice, and the change of plan waiting, and the other people on its plan with its invitations.
  */
 final readonly class MembershipView
 {
@@ -33,6 +33,7 @@ final readonly class MembershipView
      * @param  list<InvitationView>  $invitations  Its invitations pending, declined or run out, the latest of each address.
      * @param  ?PublicId  $assignedByIntegrationKeyId  The integration key that assigned it, if a key assigned it.
      * @param  ?GraceExtensionView  $graceExtension  An admin's extension of its grace in force today; null for none.
+     * @param  bool  $renewsByInvoice  Whether it renews by invoice, paid by hand and never charged to a saved method.
      */
     public function __construct(
         public Membership $membership,
@@ -49,5 +50,6 @@ final readonly class MembershipView
         public array $invitations = [],
         public ?PublicId $assignedByIntegrationKeyId = null,
         public ?GraceExtensionView $graceExtension = null,
+        public bool $renewsByInvoice = false,
     ) {}
 }

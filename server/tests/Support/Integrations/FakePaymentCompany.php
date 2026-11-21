@@ -171,6 +171,9 @@ final class FakePaymentCompany
      */
     public array $answersWrong = [];
 
+    /** @var array<string, \Closure(): void> What a test runs as the company is asked, by the plugin's call, before it answers: a look at what the system holds while it waits on the company. */
+    public array $whileAsked = [];
+
     /** @var array<string, PaymentCheckoutOutcome> What each checkout it completed answered, by its reference, so a repeat answers it again. */
     public array $completed = [];
 
