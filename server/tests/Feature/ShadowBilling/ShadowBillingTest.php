@@ -28,6 +28,7 @@ use App\Support\Billing\BillingDay;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ReadPause;
 use App\Support\Ledger\DueItem;
+use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\Seams\RenewalHolds;
@@ -234,7 +235,7 @@ final class ShadowBillingTest extends BillingTestCase
         $query = new ReportQuery($today, $today, CarbonImmutable::now()->toDateTimeImmutable());
 
         // The report gives a row for each day and currency, and another test of the run may have left charges in another.
-        $byDay = array_values(array_filter($this->app->make(ShadowBillingReport::class)->rows($query, 1000), static fn (ReportRowValues $row): bool => $row->cells['expectedTotal']->currency === 'USD'));
+        $byDay = array_values(array_filter($this->app->make(ShadowBillingReport::class)->rows($query, 1000), static fn (ReportRowValues $row): bool => $row->cells['expectedTotal'] instanceof Money && $row->cells['expectedTotal']->currency === 'USD'));
         $this->assertCount(1, $byDay, 'Every charge of the day in the currency is in one row.');
         $cells = $byDay[0]->cells;
         $this->assertSame($today, $cells['day']);
