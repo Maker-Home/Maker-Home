@@ -60,6 +60,7 @@ use Database\Fixtures\SettingFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
@@ -86,6 +87,9 @@ final class SampleSetTest extends ApiTestCase
 {
     /** The two settings of the public pages' words, which another part declares. */
     private const array PUBLIC_LINES = ['organizationHeadline', 'organizationIntroduction'];
+
+    /** How many days on the set is loaded as of before its next Saturday or Wednesday: after every load of the other tests of this class. */
+    private const int DAYS_ON = 14;
 
     /** How many addresses this class has handed out. */
     private static int $addresses = 0;
@@ -552,41 +556,54 @@ final class SampleSetTest extends ApiTestCase
 
     public function test_the_sample_member_holds_a_seat_in_a_later_class_that_rests_on_her_woodshop_seat(): void
     {
-        $ada = $this->person('Ada');
-        // The registrations of loads up to today alone: a test that loads a week or two on leaves its own.
-        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
-
-        $this->assertCount(1, $resting, 'One later registration taken with the certification on its way.');
-        $key = (int) ($resting->first()->id ?? 0);
-        $rows = $this->app->make(CertificationsOnTheWay::class)->restsOn(array_values((new Registration)->newQuery()->whereKey($key)->get()->all()));
-        $this->assertCount(1, $rows[$key] ?? [], 'It rests on her woodshop seat.');
+        $this->assertHerLaterSeat();
     }
 
     public function test_the_next_woodshop_class_has_three_seats_left_and_the_next_laser_class_is_full_as_a_visitor_reads_them(): void
     {
-        $woodshop = $this->nextComing('woodshopSafety', []);
-        $laser = $this->nextComing('laserOrientation', []);
-
-        $this->assertSame(3, $woodshop['seats']['left']);
-        $this->assertSame('few', $woodshop['seats']['standing']);
-        $this->assertSame(0, $laser['seats']['left']);
-        $this->assertSame('full', $laser['seats']['standing']);
+        $this->assertTheNextClassesSeats();
     }
 
     #[Group('slow')]
     public function test_the_sample_members_own_list_holds_the_two_and_the_woodshop_one_is_confirmed(): void
     {
-        $ada = $this->person('Ada');
-        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
-        $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
+        $this->assertHerOwnList();
+    }
 
-        $mine = $this->comingList($signedIn['headers'], '&mine=true');
+    /**
+     * The moments the set is loaded as of, where the organization is: a Saturday while the woodshop class
+     * is under way, the same Saturday after it, and a Wednesday at noon.
+     *
+     * @return array<string, array{string, int, int}>
+     */
+    public static function moments(): array
+    {
+        return [
+            'a Saturday while the woodshop class is under way' => ['saturday', 10, 30],
+            'a Saturday after the woodshop class' => ['saturday', 14, 30],
+            'a Wednesday at noon' => ['wednesday', 12, 0],
+        ];
+    }
 
-        $this->assertGreaterThanOrEqual(2, count($mine), 'The next woodshop class and one further ahead; a load weeks on, in the same run, may add the then next one.');
-        $this->assertContains($woodshop['id'], array_column($mine, 'id'));
-        $this->assertGreaterThanOrEqual(2, count(array_filter($mine, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['woodshopSafety']['title'])), 'The next woodshop class and the last of the coming weeks.');
-        $this->assertSame('confirmed', $woodshop['yours']['registrationState']);
-        $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
+    #[DataProvider('moments')]
+    #[Group('slow')]
+    public function test_the_next_classes_are_filled_as_the_set_says_at_any_hour(string $weekday, int $hour, int $minute): void
+    {
+        $zone = new \DateTimeZone($this->app->make(StoredSettings::class)->text(SystemSettings::ORGANIZATION_TIME_ZONE));
+        $moment = CarbonImmutable::now()->setTimezone($zone)->addDays(self::DAYS_ON)->modify('next '.$weekday)->setTime($hour, $minute);
+        // The load as of that moment is undone after it, as a load as of each of the next days is.
+        DB::beginTransaction();
+        try {
+            $this->travelTo($moment);
+            [$exit, $output] = $this->runCommand('mh:db:load-samples');
+            $this->assertSame(0, $exit, $output);
+
+            $this->assertTheNextClassesSeats();
+            $this->assertHerOwnList();
+            $this->assertHerLaterSeat();
+        } finally {
+            DB::rollBack();
+        }
     }
 
     #[Group('slow')]
@@ -817,7 +834,70 @@ final class SampleSetTest extends ApiTestCase
     }
 
     /**
-     * The next coming event of a row of the set, as a caller reads it on the calendar.
+     * The next woodshop class not started has three seats left and the next laser class is full, as a
+     * visitor reads them.
+     */
+    private function assertTheNextClassesSeats(): void
+    {
+        $woodshop = $this->nextComing('woodshopSafety', []);
+        $laser = $this->nextComing('laserOrientation', []);
+
+        $this->assertSame(3, $woodshop['seats']['left']);
+        $this->assertSame('few', $woodshop['seats']['standing']);
+        $this->assertSame(0, $laser['seats']['left']);
+        $this->assertSame('full', $laser['seats']['standing']);
+    }
+
+    /**
+     * The sample member's own coming list holds the next woodshop class not started, confirmed, and the
+     * last of the coming weeks.
+     */
+    private function assertHerOwnList(): void
+    {
+        $ada = $this->person('Ada');
+        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada, secondFactor: false));
+        $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
+
+        $mine = $this->comingList($signedIn['headers'], '&mine=true');
+
+        $this->assertGreaterThanOrEqual(2, count($mine), 'The next woodshop class and one further ahead; a load weeks on, in the same run, may add the then next one.');
+        $this->assertContains($woodshop['id'], array_column($mine, 'id'));
+        $this->assertGreaterThanOrEqual(2, count(array_filter($mine, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['woodshopSafety']['title'])), 'The next woodshop class and the last of the coming weeks.');
+        $this->assertSame('confirmed', $woodshop['yours']['registrationState']);
+        $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
+    }
+
+    /**
+     * The sample member holds a seat, with the certification on its way, in one later class that rests on
+     * her woodshop seat, wherever the calendar holds a class of that row starting after her next woodshop
+     * class ends, and in none where it holds none. The set plans that row's classes four weeks apart, on a
+     * Sunday, and plans four weeks ahead, so on the Saturday before one of them, from the start of that
+     * day's woodshop class to the end of the day, her next woodshop class is a week on, after it, and the
+     * set holds no later class of that row for her seat to carry her into.
+     */
+    private function assertHerLaterSeat(): void
+    {
+        $ada = $this->person('Ada');
+        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada, secondFactor: false));
+        $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
+        $ends = array_reduce((array) $woodshop['meetings'], static fn (CarbonImmutable $last, array $meeting): CarbonImmutable => $last->max(CarbonImmutable::parse((string) $meeting['endsAt'])), CarbonImmutable::parse((string) $woodshop['meetings'][0]['startsAt']));
+        $title = SampleSetWords::EVENTS[SampleSetWords::RESTS_ON_WOODSHOP]['title'];
+        $later = array_column(array_filter($this->comingList($signedIn['headers'], ''), static fn (array $item): bool => $item['title'] === $title && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['meetings'][0]['startsAt'])->greaterThan($ends)), 'id');
+        $events = DB::table('events')->whereIn('public_id', $later)->pluck('id')->all();
+        // The registrations of loads up to now alone: a test that loads a week or two on leaves its own.
+        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereIn('event_id', $events)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
+
+        $this->assertCount(min(1, count($later)), $resting, 'One later registration taken with the certification on its way, where a later class follows her woodshop class.');
+        foreach ($resting as $row) {
+            $key = (int) $row->id;
+            $rows = $this->app->make(CertificationsOnTheWay::class)->restsOn(array_values((new Registration)->newQuery()->whereKey($key)->get()->all()));
+            $this->assertCount(1, $rows[$key] ?? [], 'It rests on her woodshop seat.');
+        }
+    }
+
+    /**
+     * The next event of a row of the set that has not started, as a caller reads it on the calendar: the
+     * one the load fills as the next coming, so a class under way is passed over.
      *
      * @param  string  $row  The row of the set's events.
      * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
@@ -825,7 +905,8 @@ final class SampleSetTest extends ApiTestCase
      */
     private function nextComing(string $row, array $headers): array
     {
-        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation'])));
+        $now = CarbonImmutable::now();
+        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['meetings'][0]['startsAt'])->greaterThan($now)));
         usort($items, static fn (array $one, array $other): int => strcmp((string) $one['meetings'][0]['startsAt'], (string) $other['meetings'][0]['startsAt']));
         $this->assertNotEmpty($items, "A {$row} is coming.");
 
