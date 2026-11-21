@@ -8,6 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\Guardianships;
 use App\Contracts\SettingsReader;
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -18,6 +19,9 @@ use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\GuardiansOfSignAgainDue;
+use App\Services\Agreements\SignerOfSignAgainDue;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -27,6 +31,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 
 /**
@@ -50,6 +55,17 @@ use App\Support\System\SystemSettings;
  * working. The confirmation of a registration an admin made carries the link to the button that proves
  * the address it went to, as a purchase's confirmation does (EVT-4, EVT-34), made in the worker too. A
  * wording that leaves either out still carries it, at its end.
+ *
+ * The confirmation also says what is still to sign before the class (AGR-5, NTF-4), as the one decider,
+ * {@see RegistrationChecks::toSign()}, names it for the person registered when the notice is sent: one line
+ * each with the link to sign it, drawn for a recipient who can sign it. The person registered is given
+ * their own signing page, and a guardian of today of a person under 18 the child's; anyone else who
+ * registered them is given no lines, so nobody is told what another adult has or has not signed. Where
+ * nothing is left, or the recipient is given no lines, the confirmation reads as it did before the lines
+ * were added, with no paragraph in their place. A wording that leaves the lines out still carries them, at
+ * its end. Where the confirmation went to such a registrant and anything is left, and while the setting
+ * `eventSignRemindersEnabled` is on, `events.stillToSign` goes from the same job to the person registered,
+ * or, while they are under 18, to each of their guardians of today, with their own links.
  */
 final readonly class RegistrationNotices
 {
@@ -72,8 +88,27 @@ final readonly class RegistrationNotices
      */
     public const string NOT_EARNED = 'events.certificationNotEarned';
 
+    /**
+     * What a person registered by someone else, who is neither them nor their guardian, still has to sign
+     * for the class, with their own links (AGR-5). It goes with the confirmation, from its job, and is never
+     * sent on its own.
+     */
+    public const string STILL_TO_SIGN = 'events.stillToSign';
+
     /** The parameter that names, one line each, the documents a class's course carries that the person registered reads. */
     public const string DOCUMENTS = 'documents';
+
+    /** The parameter that names, one line each, what is still to sign before the class, with the link to sign it. */
+    public const string TO_SIGN = 'toSign';
+
+    /** The line before what is still to sign. */
+    public const string TO_SIGN_WORDS = 'Still to sign before the class:';
+
+    /** The made-up lines of what is still to sign that a preview and a test send carry. */
+    public const string TO_SIGN_SAMPLE = self::TO_SIGN_WORDS."\nLiability waiver: https://members.example.org/portal/agreements/Wq3Lz8NtVb6KxR2mHc9JdF/versions/1?event=Pn7Ks2RvXb4LqW9cTm3HzJ";
+
+    /** What comes before the lines in the confirmation, which opens their paragraph only where there are lines. */
+    private const string TO_SIGN_PARAGRAPH = "\n\n";
 
     /** The path of a document's page on the frontend, before its id. */
     private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
@@ -92,10 +127,10 @@ final readonly class RegistrationNotices
     public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
 
     /** Every key, in the catalogue's order. */
-    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED];
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -112,6 +147,8 @@ final readonly class RegistrationNotices
      * @param  RegistrationTermsReader  $terms  Whether a cancel of a registration now gives back everything until its event starts.
      * @param  RefundsNotMade  $refundsNotMade  What of a registration canceled with its event could not be refunded, and why.
      * @param  AttachedDocumentAnswers  $documents  The documents a class's course carries that the person registered reads.
+     * @param  RegistrationChecks  $checks  What the person registered still has to sign.
+     * @param  AgreementSignatures  $signatures  Whether the person registered signs as a person under 18.
      */
     public function __construct(
         private Notifier $notifier,
@@ -128,10 +165,12 @@ final readonly class RegistrationNotices
         private RegistrationTermsReader $terms,
         private RefundsNotMade $refundsNotMade,
         private AttachedDocumentAnswers $documents,
+        private RegistrationChecks $checks,
+        private AgreementSignatures $signatures,
     ) {}
 
     /**
-     * The five, as the catalogue of notifications holds them.
+     * The six, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -139,7 +178,7 @@ final readonly class RegistrationNotices
     {
         return [
             self::entry(self::REGISTERED, 'You are registered for {event}',
-                "Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass} {confirm}\n\n{documents}", [ClassPassSentences::PARAMETER, self::CONFIRM]),
+                "Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass} {confirm}{toSign}\n\n{documents}", [ClassPassSentences::PARAMETER, self::CONFIRM], [self::TO_SIGN], samples: [self::TO_SIGN => self::TO_SIGN_PARAGRAPH.self::TO_SIGN_SAMPLE]),
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
                 'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat released. Check your saved card, then register again if seats are left.'),
             self::entry(self::CHANGED, '{event} has moved',
@@ -148,13 +187,15 @@ final readonly class RegistrationNotices
                 'Hello {name}. {event} with {organization} was canceled. The reason given: {reason}. The registration of {person} is canceled. {refund}'),
             self::entry(self::NOT_EARNED, '{event} needs {certification}',
                 'Hello {name}. The attendance of {earlier} with {organization}, on {earlierDay}, was submitted, and {person} did not complete it. The registration of {person} for {event}, which starts {when}, needs {certification} by the time it starts.'),
+            self::entry(self::STILL_TO_SIGN, 'Still to sign for {event}',
+                "Hello {name}. {registrant} registered {person} for {event} with {organization}. It starts {when}, at {where}.\n\n{toSign}", carried: [self::TO_SIGN], typed: ['registrant' => 'someone']),
         ];
     }
 
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the five keys.
+     * @param  string  $key  One of the five keys sent on their own: `events.stillToSign` goes with the confirmation.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
@@ -164,7 +205,7 @@ final readonly class RegistrationNotices
      */
     public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
-        if (! in_array($key, self::KEYS, true)) {
+        if (! in_array($key, self::KEYS, true) || $key === self::STILL_TO_SIGN) {
             throw new \LogicException("The registrations send no notice {$key}.");
         }
         $registration = $this->reader->find($registrationId);
@@ -195,8 +236,16 @@ final readonly class RegistrationNotices
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration, $cause);
         }
+        $left = [];
+        $guardians = [];
         if ($key === self::REGISTERED) {
             $parameters[self::DOCUMENTS] = $this->documentLines($event, $person);
+            // What is left is read once for the notice, and drawn for each recipient who can sign it.
+            $left = $this->checks->toSign($event, $person);
+            $guardians = $left === [] ? [] : $this->guardianships->guardiansOf($person);
+            $lines = $this->toSignLines($event, $person, $left, $to, $guardians);
+            // The lines open a paragraph of their own only where there are some, so the wording reads as before where there are none.
+            $parameters[self::TO_SIGN] = $lines === '' ? '' : self::TO_SIGN_PARAGRAPH.$lines;
         }
         if ($key === self::CHANGED) {
             // A registration that cost nothing is told nothing of a refund.
@@ -214,8 +263,82 @@ final readonly class RegistrationNotices
             $named = ['name' => $each->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$parameters];
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $named, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
         }
+        if ($left !== [] && $to->id !== $person->id && ! self::among($to, $guardians) && $this->settings->boolean(RegistrationSettings::SIGN_REMINDERS_ENABLED)) {
+            $this->sendStillToSign($registration, $event, $person, $to, $left, $guardians, $parameters);
+        }
 
         return true;
+    }
+
+    /**
+     * What is still to sign before a class, for one recipient who can sign it, one line each, "{title}:
+     * {link}", after the line {@see TO_SIGN_WORDS}: the person registered is given their own signing page,
+     * which comes back to the event, and a guardian of today of a person under 18 the child's page, since the
+     * guardian signs for the child (AGR-8). Empty where nothing is left, and for any other recipient, so
+     * nobody is told what another adult has or has not signed.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person registered.
+     * @param  list<array{documentId: string, versionNumber: int, title: string}>  $left  What the person registered still has to sign, as {@see RegistrationChecks::toSign()} names it.
+     * @param  Person  $recipient  Who the lines are for.
+     * @param  list<Person>  $guardians  The guardians of today of the person registered, as {@see Guardianships::guardiansOf()} answers them.
+     */
+    public function toSignLines(Event $event, Person $person, array $left, Person $recipient, array $guardians): string
+    {
+        if ($left === []) {
+            return '';
+        }
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $link = match (true) {
+            $recipient->id === $person->id => static fn (array $one): string => $frontend.SignerOfSignAgainDue::SIGN_PATH.$one['documentId'].'/versions/'.$one['versionNumber'].'?event='.$event->public_id,
+            self::among($recipient, $guardians) => static fn (array $one): string => $frontend.GuardiansOfSignAgainDue::CHILD_PATH.$person->public_id.'/agreements/'.$one['documentId'].'/versions/'.$one['versionNumber'],
+            default => null,
+        };
+        if ($link === null) {
+            return '';
+        }
+
+        return implode("\n", [self::TO_SIGN_WORDS, ...array_map(static fn (array $one): string => $one['title'].': '.$link($one), $left)]);
+    }
+
+    /**
+     * Send the person registered their own links, or, while they are under 18, each of their guardians of
+     * today the child's, where someone else registered them and anything is left to sign. Under 18 is read
+     * as the agreements part reads it: the parts an agreement takes for them.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Event  $event  Its event.
+     * @param  Person  $person  The person registered.
+     * @param  Person  $registrant  Who registered them, who was sent the confirmation.
+     * @param  non-empty-list<array{documentId: string, versionNumber: int, title: string}>  $left  What the person registered still has to sign.
+     * @param  list<Person>  $guardians  Their guardians of today.
+     * @param  array<string, string>  $parameters  The confirmation's facts of the event.
+     */
+    private function sendStillToSign(Registration $registration, Event $event, Person $person, Person $registrant, array $left, array $guardians, array $parameters): void
+    {
+        $under18 = in_array(AgreementSigner::Guardian, $this->signatures->signersOfEach([$person], $this->days->now())[$person->id] ?? [], true);
+        $facts = array_intersect_key($parameters, array_flip(['organization', 'event', 'when', 'where']));
+        foreach ($under18 ? $guardians : [$person] as $each) {
+            $named = ['name' => $each->display_name, 'registrant' => $registrant->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$facts, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
+            $this->notifier->send(self::STILL_TO_SIGN, new NotificationTarget(Recipient::person($each), $named), self::STILL_TO_SIGN.'.'.$registration->public_id);
+        }
+    }
+
+    /**
+     * Whether a person is one of some people.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Person>  $people  The people.
+     */
+    private static function among(Person $person, array $people): bool
+    {
+        foreach ($people as $one) {
+            if ($one->id === $person->id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -341,8 +464,11 @@ final readonly class RegistrationNotices
      * @param  string  $subject  Its email's subject.
      * @param  string  $body  Its words.
      * @param  list<string>  $secret  The parameters that are secret, each carried by a wording that leaves it out.
+     * @param  list<string>  $carried  The plain parameters carried, as the secret ones are, by a wording that leaves them out.
+     * @param  array<string, string>  $typed  More plain parameters a person typed than the names, each with its neutral text.
+     * @param  array<string, string>  $samples  The made-up values of its own, in place of the shared ones.
      */
-    private static function entry(string $key, string $subject, string $body, array $secret = []): NotificationEntry
+    private static function entry(string $key, string $subject, string $body, array $secret = [], array $carried = [], array $typed = [], array $samples = []): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -357,10 +483,10 @@ final readonly class RegistrationNotices
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
-            samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
+            samples: array_intersect_key([...self::SAMPLES, ...$samples], array_flip($named[1])),
             secretParameters: $secret,
-            typedParameters: ['name' => 'there', 'person' => 'the person you registered'],
-            alwaysCarried: $secret,
+            typedParameters: ['name' => 'there', 'person' => 'the person you registered', ...$typed],
+            alwaysCarried: [...$secret, ...$carried],
         );
     }
 }

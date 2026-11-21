@@ -15,7 +15,7 @@ use App\Support\SettingDeclaration;
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
  * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
- * attendance is due (EVT-24), fewer than the days its instructors reach it (EVT-11). How long an event walk-in code is good for (EVT-40).
+ * attendance is due (EVT-24), fewer than the days its instructors reach it (EVT-11). How long an event walk-in code is good for (EVT-40). Whether a person registered by someone else is sent their own link to what they still have to sign (AGR-5).
  */
 final readonly class RegistrationSettings
 {
@@ -76,6 +76,13 @@ final readonly class RegistrationSettings
     /** The default days after the last meeting by which attendance is due. */
     public const int DEFAULT_ATTENDANCE_DUE_DAYS = 2;
 
+    /**
+     * Whether a person registered who has something still to sign is sent their own link when someone else
+     * registered them, and reminded before the class (AGR-5, NTF-4). It starts off, and while it is off
+     * neither is sent. The confirmation's own lines of what is still to sign are drawn whatever it says.
+     */
+    public const string SIGN_REMINDERS_ENABLED = 'eventSignRemindersEnabled';
+
     /** The default seats one address holds at one event at a time. */
     public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
 
@@ -111,6 +118,7 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_PERSON, SettingType::Integer, 3),
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingType::Integer, 30),
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingType::Integer, 30),
+            new SettingDeclaration(self::SIGN_REMINDERS_ENABLED, SettingType::Boolean, false),
         ];
     }
 

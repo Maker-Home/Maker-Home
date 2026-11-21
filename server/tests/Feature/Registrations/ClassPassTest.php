@@ -238,14 +238,14 @@ final class ClassPassTest extends EventPurchasesTestCase
         $this->assertSame(1, $this->jobsOf(SendNewClassPass::class, $registration->public_id));
     }
 
-    public function test_a_wording_that_leaves_the_pass_and_the_button_out_still_carries_them(): void
+    public function test_a_wording_that_leaves_the_pass_the_button_and_what_is_still_to_sign_out_still_carries_them(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
 
         $previewed = $this->callOperation('POST', '/api/v1/notifications/'.RegistrationNotices::REGISTERED.'/previews', ['version' => 'long', 'longVersion' => ['subject' => 'Registered', 'body' => 'Hello {name}. See you at {event}.']], $as);
 
         $previewed->assertStatus(200);
-        $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE.' '.RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', $previewed->json('body'), 'And the button that proves the address.');
+        $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE.' '.RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample '."\n\n".RegistrationNotices::TO_SIGN_SAMPLE, $previewed->json('body'), 'And the button that proves the address, and what is still to sign in a paragraph of its own.');
     }
 
     public function test_the_roster_answers_when_a_nonmembers_pass_was_issued_as_the_registrations_read_does(): void
