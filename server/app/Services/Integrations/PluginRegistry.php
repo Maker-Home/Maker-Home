@@ -91,7 +91,8 @@ final readonly class PluginRegistry
      *                                     handed to nothing.
      * @param  PluginClaims  $claims  Where a plugin's claims are taken, at once.
      * @param  PluginFaults  $faults  Records a payment plugin's refusal whose own words were held back, and an import source's refusal of a write of its roll.
-     * @param  SettingsReader  $siteSettings  The site's settings, which an import source's guard reads on each write of its roll.
+     * @param  SettingsReader  $siteSettings  The site's settings, which an import source's guard reads on each write of its roll, and
+     *                                        the seconds one call may take, which each plugin made is told.
      * @param  RuleCalls  $ruleCalls  The one way a plugin's access rule is asked.
      */
     public function __construct(
@@ -532,7 +533,7 @@ final readonly class PluginRegistry
         if ($plugin->recordId === null) {
             throw new \LogicException("The plugin {$plugin->name()} has no record, so it has never been changed and is off.");
         }
-        $context = new PluginContext($plugin->name(), $this->settings->settingsOf($plugin), $this->stores->for($plugin->recordId), new OwnPluginCache($this->cache, $this->after, $plugin->recordId, $this->claims));
+        $context = new PluginContext($plugin->name(), $this->settings->settingsOf($plugin), $this->stores->for($plugin->recordId), new OwnPluginCache($this->cache, $this->after, $plugin->recordId, $this->claims), max(1, $this->siteSettings->integer(IntegrationSettings::CALL_SECONDS)));
         /** @var class-string $class The manifest's class, which {@see InstalledPlugin::fits()} found. */
         $class = $plugin->manifest->class;
         $this->container->when(PluginFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): PluginLog => $this->log->for($plugin->name()));

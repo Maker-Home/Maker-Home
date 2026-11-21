@@ -126,6 +126,8 @@ final class OperationReauthentications
         'takeQueueItem' => Reauthentication::None,
         'releaseQueueItem' => Reauthentication::None,
         'listChatTransports' => Reauthentication::None,
+        'listMessageTransports' => Reauthentication::None,
+        'listSharedPlaces' => Reauthentication::None,
         'listNotifications' => Reauthentication::None,
         'readNotification' => Reauthentication::None,
         'changeNotification' => Reauthentication::Recent,

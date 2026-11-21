@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
+use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransportInterface;
@@ -11,6 +12,7 @@ use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Support\Refusal;
@@ -148,6 +150,24 @@ abstract class MessageTransportInterfaceConformance extends TestCase
         $sent = $this->transport()->send($this->message($channel, MessageRecipient::place($this->sharedPlace()), 'conformance-place'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
+    }
+
+    public function test_a_transport_that_posts_to_shared_places_lists_the_places_a_post_may_go_to(): void
+    {
+        $transport = $this->transport();
+        if (! in_array(MessageTransportAbility::ToSharedPlace, $this->abilities(), true)) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        $this->assertInstanceOf(SharedPlacePoster::class, $transport, 'A transport that declares it posts to shared places lists them.');
+
+        $places = $transport->listPostPlaces();
+
+        $this->assertIsArray($places, 'It lists the places, or says why it cannot.');
+        $this->assertLessThanOrEqual(SharedPlacePoster::MOST, count($places));
+        $ids = array_map(static fn (MessagePlace $place): string => $place->place, $places);
+        $this->assertSame(array_values(array_unique($ids)), $ids, 'Each place is listed once.');
     }
 
     public function test_a_transport_that_keeps_place_members_lists_the_places_it_keeps_and_reads_their_members(): void

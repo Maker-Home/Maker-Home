@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "For a developer's machine only: carries every message, by email, text or chat, to a person or to a shared place, by writing it as one text file in a folder, where the developer reads it. Nothing leaves the machine. The registry lists it only on a developer's machine.",
   "capability": "messageTransportInterface",
-  "contractVersion": "4",
+  "contractVersion": "5",
   "class": "Tests\\Support\\Integrations\\DevelopmentPlugins\\DevelopmentMail\\DevelopmentMailTransport",
   "abilities": ["carriesEmail", "carriesText", "carriesChat", "toSharedPlace"],
   "settings": [

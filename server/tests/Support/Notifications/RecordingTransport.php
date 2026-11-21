@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\Notifications;
 
+use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -25,9 +27,11 @@ use Psr\Clock\ClockInterface;
  * for an address the test names, so the plugin guard sees a fault. A message to an address the test says
  * opted out at the outside system is refused; the transport that carries text
  * ({@see RecordingTextTransport}) also takes it as a stop, from inside the send. Where its manifest
- * declares that it finds accounts, it finds those the test names by their email address.
+ * declares that it finds accounts, it finds those the test names by their email address. It lists the
+ * places a post may go to that the test names for it, answers what the test gives in their place, and
+ * throws when the test says so.
  */
-readonly class RecordingTransport implements MessageTransportInterface
+readonly class RecordingTransport implements MessageTransportInterface, SharedPlacePoster
 {
     /** The core services its constructor takes, which every manifest that places it names. */
     public const array SERVICES = [ClockInterface::class];
@@ -118,6 +122,29 @@ readonly class RecordingTransport implements MessageTransportInterface
         $found = $this->outbox->accounts[mb_strtolower($emailAddress)] ?? null;
 
         return is_array($found) ? null : $found;
+    }
+
+    /**
+     * The places a post may go to that the test names for this transport, or what the test gives every
+     * transport to answer in their place, counting each time it is asked.
+     *
+     * @return list<MessagePlace>|Refusal
+     *
+     * @throws \RuntimeException When the test makes it throw.
+     */
+    #[\Override]
+    public function listPostPlaces(): array|Refusal
+    {
+        $this->outbox->postPlacesAsked++;
+        if ($this->outbox->postPlacesThrow) {
+            throw new \RuntimeException('The recording transport failed to list its places.');
+        }
+
+        if ($this->outbox->postPlacesAnswer !== null) {
+            return $this->outbox->postPlacesAnswer;
+        }
+
+        return $this->outbox->postPlaces[$this->context->name] ?? [];
     }
 
     /**

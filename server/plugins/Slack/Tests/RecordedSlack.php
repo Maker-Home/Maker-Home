@@ -75,6 +75,9 @@ final class RecordedSlack
     /** Whether every request fails to connect. */
     public bool $unreachable = false;
 
+    /** What happens as each request is answered, such as a clock moving on as a slow answer's would; null for nothing. */
+    public ?\Closure $onRequest = null;
+
     /**
      * The error a method is refused with, by the method's name.
      *
@@ -142,6 +145,9 @@ final class RecordedSlack
      */
     private function answer(Request $request): mixed
     {
+        if ($this->onRequest !== null) {
+            ($this->onRequest)($request);
+        }
         if ($this->unreachable) {
             return Factory::failedConnection('Could not resolve host: slack.com')($request);
         }

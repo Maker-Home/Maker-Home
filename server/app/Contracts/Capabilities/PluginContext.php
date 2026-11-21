@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MemoryPluginCache;
 
 /**
- * What the core hands a plugin when the registry makes it (docs/design.md INT-6): its name, its
- * settings as saved, its own store and its own short-lived memory. A plugin's class takes it as the constructor parameter named
+ * What the core hands a plugin when the registry makes it (docs/design.md INT-6, INT-11): its name, its
+ * settings as saved, its own store, its own short-lived memory, and the seconds one call to it may take,
+ * which the guard holds every call to, so that a call that asks its outside system several times can
+ * stop within them. A plugin's class takes it as the constructor parameter named
  * `context`, beside any of the core's services it needs, which the container gives it by type.
  */
 final readonly class PluginContext
@@ -19,11 +22,13 @@ final readonly class PluginContext
      * @param  PluginStore  $store  Its own store.
      * @param  PluginCache  $cache  Its own memory of working state; one that lasts as long as the
      *                              context, in a plugin's own test.
+     * @param  int  $callSeconds  The seconds one call to it may take: the setting `pluginCallSeconds`, at least 1; its default in a plugin's own test.
      */
     public function __construct(
         public string $name,
         public PluginSettings $settings,
         public PluginStore $store,
         public PluginCache $cache = new MemoryPluginCache,
+        public int $callSeconds = IntegrationSettings::DEFAULT_CALL_SECONDS,
     ) {}
 }

@@ -2695,6 +2695,61 @@ final readonly class ApiClient
     }
 
     /**
+     * List the message transports a blast or an announcement can go by.
+     *
+     * `GET /api/v1/messageTransports`, permission messages.blast.write.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listMessageTransports(?string $cursor = null, ?int $limit = null): MessageTransportList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/messageTransports', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MessageTransportList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the shared places a post may go to at one message transport.
+     *
+     * `GET /api/v1/messageTransports/{pluginId}/sharedPlaces`, permission messages.blast.write.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listSharedPlaces(string $pluginId, ?string $cursor = null, ?int $limit = null): MessagePlaceList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/messageTransports/{pluginId}/sharedPlaces', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MessagePlaceList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the catalogue of notifications.
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.

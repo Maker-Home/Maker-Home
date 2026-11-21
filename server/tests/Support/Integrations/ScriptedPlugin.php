@@ -7,6 +7,7 @@ namespace Tests\Support\Integrations;
 use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
@@ -15,6 +16,7 @@ use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -32,9 +34,10 @@ use Psr\Clock\ClockInterface;
  * it says `"answerAsXml": true` and as plain text otherwise. Processing keeps the call's id in the script and in its own store,
  * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
  * reach a caller who proved nothing. Where its manifest declares that it says something of itself, it says
- * whether its signing secret is set, and told to answer nonsense it names the secret itself.
+ * whether its signing secret is set, and told to answer nonsense it names the secret itself. It lists no
+ * place a post may go to.
  */
-final readonly class ScriptedPlugin implements MessageTransportInterface, PluginFactReporter, WebhookReceiver
+final readonly class ScriptedPlugin implements MessageTransportInterface, PluginFactReporter, SharedPlacePoster, WebhookReceiver
 {
     /** The header of the signature. */
     public const string SIGNATURE = 'x-test-signature';
@@ -213,5 +216,16 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
     public function accountFor(string $emailAddress): string|Refusal|null
     {
         return null;
+    }
+
+    /**
+     * It lists no place a post may go to.
+     *
+     * @return list<MessagePlace>
+     */
+    #[\Override]
+    public function listPostPlaces(): array
+    {
+        return [];
     }
 }

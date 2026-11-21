@@ -14,6 +14,7 @@ use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Integrations\PlaceMemberChange;
 use App\Enums\Integrations\PlaceNotCreated;
 use App\Support\Refusal;
@@ -25,7 +26,7 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
  * registry, and handing every call to the test's {@see FakeMessageTransportPlugin}, which keeps the
  * places in memory.
  */
-final readonly class KeepingTransport implements MessageTransportInterface, PlaceMemberKeeper
+final readonly class KeepingTransport implements MessageTransportInterface, PlaceMemberKeeper, SharedPlacePoster
 {
     /**
      * @param  PluginContext  $context  Its name and its settings.
@@ -65,6 +66,17 @@ final readonly class KeepingTransport implements MessageTransportInterface, Plac
     public function accountFor(string $emailAddress): ?string
     {
         return $this->fake()->accountFor($emailAddress);
+    }
+
+    /**
+     * The places a post may go to: those it keeps.
+     *
+     * @return list<MessagePlace>|Refusal
+     */
+    #[\Override]
+    public function listPostPlaces(): array|Refusal
+    {
+        return $this->fake()->listPostPlaces();
     }
 
     /**

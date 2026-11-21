@@ -7,6 +7,7 @@ namespace App\Enums\Integrations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PluginAbility;
+use App\Contracts\Capabilities\SharedPlacePoster;
 
 /**
  * The optional abilities of a {@see MessageTransportInterface} (docs/design.md INT-4, section 14.1). An
@@ -24,7 +25,10 @@ enum MessageTransportAbility: string implements PluginAbility
     /** It carries a message by chat. */
     case CarriesChat = 'carriesChat';
 
-    /** It carries a message to a shared place, a mailing list or a channel, as well as to one person. */
+    /**
+     * It carries a message to a shared place, a mailing list or a channel, as well as to one person, and
+     * lists the places a post may go to (MSG-12).
+     */
     case ToSharedPlace = 'toSharedPlace';
 
     /** It reports bounces and complaints back, through the incoming calls it receives. */
@@ -46,7 +50,8 @@ enum MessageTransportAbility: string implements PluginAbility
     {
         return match ($this) {
             self::KeepsPlaceMembers => PlaceMemberKeeper::class,
-            self::CarriesEmail, self::CarriesText, self::CarriesChat, self::ToSharedPlace, self::ReportsDeliveries, self::FindsAccountByEmail => null,
+            self::ToSharedPlace => SharedPlacePoster::class,
+            self::CarriesEmail, self::CarriesText, self::CarriesChat, self::ReportsDeliveries, self::FindsAccountByEmail => null,
         };
     }
 }

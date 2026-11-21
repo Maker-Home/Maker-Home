@@ -10,10 +10,12 @@ use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PlaceMemberChange;
 use App\Enums\Integrations\PlaceNotCreated;
 use App\Support\Refusal;
+use Psr\Clock\ClockInterface;
 
 /**
  * The members of the workspace's channels (docs/design.md SLK-1, SLK-4, D288), by the methods of Slack's
@@ -28,6 +30,9 @@ use App\Support\Refusal;
  * named. Each of Slack's errors is answered as Slack's reference describes it: about the channel or the
  * account, it is not allowed there; about the app, its token or Slack itself, it is `unavailable`, so the
  * core changes nothing and asks again. Nothing here is pinned to one workspace: the token names it.
+ *
+ * The channels a post may go to are those the settings name, each named by `conversations.info` with
+ * the scopes the app already holds (MSG-12).
  */
 final readonly class SlackChannels
 {
@@ -291,6 +296,77 @@ final readonly class SlackChannels
             in_array($error, self::KICK_NOT_ALLOWED, true) => PlaceMemberChange::NotAllowed,
             default => self::unavailable("Slack did not remove the account from the channel ({$error})."),
         };
+    }
+
+    /**
+     * The channels a post may go to: the first {@see SharedPlacePoster::MOST} the settings name, in their
+     * order, each named by its own `conversations.info`. A channel Slack does not know is left out and
+     * named among those unknown; no channel set asks Slack nothing. The whole listing takes at most the
+     * seconds one call to the plugin may take: each request is given no more than is left of them, and
+     * none is made once they have run out.
+     *
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
+     * @param  ClockInterface  $clock  The time the listing is held to.
+     * @param  int  $seconds  The seconds the whole listing may take.
+     * @return array{places: list<MessagePlace>, unknown: list<string>}|Refusal The channels Slack named, and
+     *                                                                          the ids it does not know; a
+     *                                                                          refusal with code `unavailable`
+     *                                                                          for settings that are not
+     *                                                                          complete, or Slack refusing the
+     *                                                                          token or failing.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached, or the listing is not done, in time.
+     */
+    public function postPlaces(SlackSettings $settings, ClockInterface $clock, int $seconds): array|Refusal
+    {
+        $ids = array_slice($settings->channels, 0, SharedPlacePoster::MOST);
+        if ($ids === []) {
+            return ['places' => [], 'unknown' => []];
+        }
+        $refused = $settings->callRefusal();
+        if ($refused !== null) {
+            return $refused;
+        }
+        $deadline = self::seconds($clock) + $seconds;
+        $places = [];
+        $unknown = [];
+        foreach ($ids as $id) {
+            $left = $deadline - self::seconds($clock);
+            if ($left <= 0) {
+                throw new PluginTimedOut('Slack did not name the channels in the time one call may take.');
+            }
+            $answer = $this->api->read('conversations.info', ['channel' => $id], (string) $settings->botToken, $left);
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            if ($answer['ok'] !== true) {
+                $error = SlackApi::errorOf($answer);
+                if ($error !== 'channel_not_found') {
+                    return self::unavailable("Slack did not show the channel ({$error}).");
+                }
+                $unknown[] = $id;
+
+                continue;
+            }
+            $channel = $answer['channel'] ?? null;
+            $place = is_array($channel) ? self::place($channel) : null;
+            if ($place === null || $place->place !== $id) {
+                return self::notAsDocumented('conversations.info');
+            }
+            $places[] = $place;
+        }
+
+        return ['places' => $places, 'unknown' => $unknown];
+    }
+
+    /**
+     * The moment a clock shows, in seconds with their fraction.
+     *
+     * @param  ClockInterface  $clock  The clock.
+     */
+    private static function seconds(ClockInterface $clock): float
+    {
+        return (float) $clock->now()->format('U.u');
     }
 
     /**

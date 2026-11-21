@@ -83,13 +83,14 @@ final readonly class SlackApi
      * @param  string  $method  The method's name, such as users.lookupByEmail.
      * @param  array<string, string>  $arguments  Its arguments.
      * @param  string  $token  The bot token.
+     * @param  ?float  $seconds  The most seconds it may take, where less than {@see TIMEOUT_SECONDS} is left of a call; null for that.
      * @return array<array-key, mixed>|Refusal The answer's body, whatever `ok` says; a refusal with code `unavailable`.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    public function read(string $method, array $arguments, #[\SensitiveParameter] string $token): array|Refusal
+    public function read(string $method, array $arguments, #[\SensitiveParameter] string $token, ?float $seconds = null): array|Refusal
     {
-        return $this->answerOf($this->send($method, $token, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asForm()->post($address, $arguments)), $method);
+        return $this->answerOf($this->send($method, $token, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asForm()->post($address, $arguments), $seconds), $method);
     }
 
     /**
@@ -110,19 +111,20 @@ final readonly class SlackApi
      * @param  string  $method  The method's name.
      * @param  string  $token  The bot token, which only the request carries.
      * @param  \Closure(Factory, string, array<string, mixed>): Response  $request  Makes the request.
+     * @param  ?float  $seconds  The most seconds it may take; null for {@see TIMEOUT_SECONDS}.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      * @throws \LogicException When the method's name is not one.
      */
-    private function send(string $method, #[\SensitiveParameter] string $token, \Closure $request): Response
+    private function send(string $method, #[\SensitiveParameter] string $token, \Closure $request, ?float $seconds = null): Response
     {
         if (preg_match(self::METHOD, $method) !== 1) {
             throw new \LogicException('A method of Slack\'s Web API has a name such as chat.postMessage.');
         }
         $tooLarge = new \ArrayObject;
         try {
-            return $request($this->http, $this->address.$method, $this->options($tooLarge));
+            return $request($this->http, $this->address.$method, $this->options($tooLarge, min(self::TIMEOUT_SECONDS, $seconds ?? self::TIMEOUT_SECONDS)));
         } catch (HttpClientException|GuzzleException) {
             // The library hands back every failed transfer, the size guard's among them, as its own exception.
             throw count($tooLarge) > 0 ? new PluginFailure("Slack's answer to {$method} was larger than the plugin takes.") : new PluginTimedOut("Slack's {$method} could not be reached in time.");
@@ -133,9 +135,10 @@ final readonly class SlackApi
      * The client's options: the certificate verified, no redirect, HTTPS only, and the two limits.
      *
      * @param  \ArrayObject<int, true>  $tooLarge  Gains an entry when the answer passes the size limit.
+     * @param  int|float  $seconds  The most seconds the request may take, to connect and in all.
      * @return array<string, mixed>
      */
-    private function options(\ArrayObject $tooLarge): array
+    private function options(\ArrayObject $tooLarge, int|float $seconds): array
     {
         $guard = static function (int|float $expected, int|float $received) use ($tooLarge): void {
             if ($expected > self::MAXIMUM_BYTES || $received > self::MAXIMUM_BYTES) {
@@ -149,8 +152,8 @@ final readonly class SlackApi
             'verify' => $this->authorities ?? true,
             'allow_redirects' => false,
             'protocols' => ['https'],
-            'timeout' => self::TIMEOUT_SECONDS,
-            'connect_timeout' => self::TIMEOUT_SECONDS,
+            'timeout' => $seconds,
+            'connect_timeout' => $seconds,
             'on_headers' => static function (ResponseInterface $response) use ($guard): void {
                 $length = $response->getHeaderLine('Content-Length');
                 $guard(is_numeric($length) ? (int) $length : 0, 0);

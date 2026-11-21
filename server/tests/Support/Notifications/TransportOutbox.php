@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\Notifications;
 
+use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\OutgoingMessage;
 
 /**
  * What every {@see RecordingTransport} of one test carried, the addresses the test makes them refuse,
- * find unavailable for a number of tries, or throw for, and the accounts they find by email address
- * (docs/design.md INT-5): one per test,
+ * find unavailable for a number of tries, or throw for, the accounts they find by email address, and the
+ * places a post may go to at each (docs/design.md INT-5): one per test,
  * bound in the container, since the registry makes a plugin afresh for each hand-out.
  */
 final class TransportOutbox
@@ -43,6 +44,18 @@ final class TransportOutbox
 
     /** What a test has happen at each lookup by email address, such as a clock moving on as a slow outside system's would; null for nothing. */
     public ?\Closure $onLookup = null;
+
+    /** @var array<string, list<MessagePlace>> The places a post may go to, by the name of the transport that lists them; none for a transport not named. */
+    public array $postPlaces = [];
+
+    /** How many times a transport was asked the places a post may go to. */
+    public int $postPlacesAsked = 0;
+
+    /** @var mixed What every transport answers when it is asked the places a post may go to, in place of the places named for it, whatever its contract allows; null for those. */
+    public mixed $postPlacesAnswer = null;
+
+    /** Whether every transport throws when it is asked the places a post may go to, as an outside system's client can. */
+    public bool $postPlacesThrow = false;
 
     /**
      * The messages carried to an address or a place.

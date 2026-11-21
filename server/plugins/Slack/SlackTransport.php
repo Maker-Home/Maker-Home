@@ -14,10 +14,12 @@ use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
@@ -49,16 +51,23 @@ use Psr\Log\LoggerInterface;
  *
  * It finds the account of a person by their email address ({@see accountFor()}), for the core to tie as
  * a match (D149), as it declares. It keeps the members of the workspace's channels ({@see SlackChannels}),
- * as it declares too (SLK-4, D288). Calls are proven at the door ({@see EventProof}); the address check,
+ * as it declares too (SLK-4, D288). The channels a post may go to are those its settings name, as Slack
+ * names them ({@see listPostPlaces()}, MSG-12). Calls are proven at the door ({@see EventProof}); the address check,
  * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
  * address only when it is answered so), as it declares too. An event changes nothing in this phase but for word that the
  * app was removed or its token revoked, which is warned of. Neither a message's text nor a call's body
  * is ever logged, and no refusal or fault carries a secret.
  */
-final readonly class SlackTransport implements MessageTransportInterface, PlaceMemberKeeper, WebhookReceiver
+final readonly class SlackTransport implements MessageTransportInterface, PlaceMemberKeeper, SharedPlacePoster, WebhookReceiver
 {
     /** Slack's errors of chat.postMessage that refuse the recipient or the message, as against the app or the call. */
     private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'msg_blocks_too_long', 'invalid_blocks', 'no_text'];
+
+    /** How long what Slack answered of the channels a post may go to is kept, in seconds. */
+    public const int POST_PLACES_SECONDS = 60;
+
+    /** The start of the key in the plugin's memory of the channels a post may go to; a digest of the channels set follows it. */
+    private const string POST_PLACES_KEY = 'postPlaces:';
 
     /** The events that say the app's token no longer works. */
     private const array TOKEN_GONE = ['app_uninstalled', 'tokens_revoked'];
@@ -203,6 +212,40 @@ final readonly class SlackTransport implements MessageTransportInterface, PlaceM
         }
 
         return ($user['deleted'] ?? false) === true || ($user['is_bot'] ?? false) === true ? null : $id;
+    }
+
+    /**
+     * The channels a post may go to ({@see SlackChannels::postPlaces()}): those its settings name that
+     * Slack knows, each by Slack's name for it, asked of Slack within the seconds one call may take. What
+     * Slack answered is kept in the plugin's own memory for {@see POST_PLACES_SECONDS}, under the channels
+     * set, so a form drawn again soon does not ask Slack again and a changed setting is asked at once; a
+     * refusal or a failure is not kept. The ids Slack does not know are left out and logged, in one line
+     * each time Slack is asked.
+     *
+     * @return list<MessagePlace>|Refusal A refusal with code `unavailable` for settings that are not
+     *                                    complete, or Slack refusing the token or failing.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached, or does not name the channels, in time.
+     */
+    #[\Override]
+    public function listPostPlaces(): array|Refusal
+    {
+        $settings = SlackSettings::read($this->context->settings);
+        $key = self::POST_PLACES_KEY.hash('sha256', implode(',', $settings->channels));
+        $kept = self::keptPlaces($this->context->cache->get($key));
+        if ($kept !== null) {
+            return $kept;
+        }
+        $found = $this->channels->postPlaces($settings, $this->clock, $this->context->callSeconds);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+        if ($found['unknown'] !== []) {
+            $this->log->warning('A channel the Slack settings name is not one Slack knows, so a post cannot go there', ['plugin' => $this->context->name, 'channels' => $found['unknown']]);
+        }
+        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessagePlace $place): array => [$place->place, $place->name, $place->private], $found['places'])), self::POST_PLACES_SECONDS);
+
+        return $found['places'];
     }
 
     /**
@@ -359,6 +402,33 @@ final readonly class SlackTransport implements MessageTransportInterface, PlaceM
         }
 
         return new ProcessedCall("Slack's {$event->eventType} event needs nothing done.");
+    }
+
+    /**
+     * The places kept in the plugin's memory, or null where none are, or what is kept is not a list of them.
+     *
+     * @param  ?string  $kept  The value kept.
+     * @return ?list<MessagePlace>
+     */
+    private static function keptPlaces(?string $kept): ?array
+    {
+        $values = $kept === null ? null : json_decode($kept, true);
+        if (! is_array($values) || ! array_is_list($values)) {
+            return null;
+        }
+        $places = [];
+        foreach ($values as $value) {
+            if (! is_array($value) || ! is_string($value[0] ?? null) || ! is_string($value[1] ?? null) || ! is_bool($value[2] ?? null)) {
+                return null;
+            }
+            try {
+                $places[] = new MessagePlace($value[0], $value[1], $value[2]);
+            } catch (PluginNonsense) {
+                return null;
+            }
+        }
+
+        return $places;
     }
 
     /**

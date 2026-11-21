@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\DevelopmentPlugins\DevelopmentMail;
 
+use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -23,9 +25,10 @@ use Psr\Clock\ClockInterface;
  * nothing again and answers as the first. A file holds the channel, the recipient, the subject, the two
  * lines of a one-click unsubscribe where the message names its address, as an email transport writes
  * them as headers, and the text as the core handed them; an HTML form is not kept. A message carries secrets (a sign-in link), so
- * the folder is the developer's own and nothing here writes to the log.
+ * the folder is the developer's own and nothing here writes to the log. It writes a post to whatever
+ * shared place it is handed, and has no settings of places, so it lists none a post may go to.
  */
-final readonly class DevelopmentMailTransport implements MessageTransportInterface
+final readonly class DevelopmentMailTransport implements MessageTransportInterface, SharedPlacePoster
 {
     /** The setting that names the folder. */
     public const string FOLDER_SETTING = 'folder';
@@ -90,6 +93,17 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     public function accountFor(string $emailAddress): string|Refusal|null
     {
         return null;
+    }
+
+    /**
+     * It lists no place a post may go to: it has no settings of places.
+     *
+     * @return list<MessagePlace>
+     */
+    #[\Override]
+    public function listPostPlaces(): array
+    {
+        return [];
     }
 
     /**

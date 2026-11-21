@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PlaceMemberChange;
@@ -32,6 +33,10 @@ use App\Support\Refusal;
  * before it relies on one, and a call to one that does not is a fault of the core's, which throws. A
  * place created is kept when the call ran past its time, since creating it again would fail on its name;
  * an addition answers exactly the accounts asked for, or is nonsense.
+ *
+ * The call of the ability to post to shared places ({@see SharedPlacePoster}, MSG-12) goes through the
+ * guard the same way, and only to a transport that declares it: a list that is not of places, holds one
+ * twice or holds more than the most is nonsense.
  */
 final readonly class GuardedMessageTransportPlugin implements MessageTransportInterface
 {
@@ -195,11 +200,49 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
+     * The shared places a post may go to, guarded.
+     *
+     * @return list<MessagePlace>|Refusal A refusal with code `unavailable` where the plugin refused, failed or ran out of time.
+     *
+     * @throws \LogicException When the plugin does not declare that it posts to shared places.
+     */
+    public function listPostPlaces(): array|Refusal
+    {
+        if (! $this->plugin->can(MessageTransportAbility::ToSharedPlace) || ! $this->inner instanceof SharedPlacePoster) {
+            throw new \LogicException("The plugin {$this->plugin->name()} does not declare toSharedPlace; ask before relying on it.");
+        }
+        $poster = $this->inner;
+
+        return $this->guard->call($this->plugin, 'messageTransportInterface.listPostPlaces', static fn (): array|Refusal => $poster->listPostPlaces(), static fn (mixed $answer): bool => self::isPostPlaceList($answer));
+    }
+
+    /**
      * Whether the plugin keeps the members of its places: it declares the ability.
      */
     public function keepsPlaceMembers(): bool
     {
         return $this->plugin->can(MessageTransportAbility::KeepsPlaceMembers) && $this->inner instanceof PlaceMemberKeeper;
+    }
+
+    /**
+     * Whether a plugin's answer is a list of places a post may go to: each a place, each once, at most the most.
+     *
+     * @param  array<array-key, mixed>|object|scalar|null  $answer  What the plugin answered, which may be anything.
+     */
+    private static function isPostPlaceList(mixed $answer): bool
+    {
+        if (! is_array($answer) || ! array_is_list($answer) || count($answer) > SharedPlacePoster::MOST) {
+            return false;
+        }
+        $seen = [];
+        foreach ($answer as $place) {
+            if (! $place instanceof MessagePlace || isset($seen[$place->place])) {
+                return false;
+            }
+            $seen[$place->place] = true;
+        }
+
+        return true;
     }
 
     /**

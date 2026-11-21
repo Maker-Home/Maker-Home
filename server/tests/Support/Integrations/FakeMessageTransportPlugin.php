@@ -15,6 +15,7 @@ use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\PlaceMemberChange;
@@ -31,9 +32,9 @@ use Psr\Clock\ClockInterface;
  * test names by their email address, and none for an address the test gives two accounts. It keeps the
  * members of the places a test gives it, or that it is asked to create, all on one page; it refuses the
  * accounts a test names as not allowed, and answers every call about places as unavailable while a test
- * says it is down.
+ * says it is down. A post may go to each place it keeps, the first {@see SharedPlacePoster::MOST} of them.
  */
-final class FakeMessageTransportPlugin implements MessageTransportInterface, PlaceMemberKeeper, PluginFactReporter
+final class FakeMessageTransportPlugin implements MessageTransportInterface, PlaceMemberKeeper, PluginFactReporter, SharedPlacePoster
 {
     /** Its own account, a member of every place it creates or joins. */
     public const string OWN_ACCOUNT = 'fake-app';
@@ -142,6 +143,25 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Pla
         }
 
         return new MessagePlacePage($places, null);
+    }
+
+    /**
+     * The places a post may go to: those it keeps, in the order they were given, at most the most.
+     *
+     * @return list<MessagePlace>|Refusal
+     */
+    #[\Override]
+    public function listPostPlaces(): array|Refusal
+    {
+        if ($this->down) {
+            return self::unavailable();
+        }
+        $places = [];
+        foreach (array_slice($this->places, 0, self::MOST, true) as $id => $place) {
+            $places[] = new MessagePlace((string) $id, $place['name'], $place['private']);
+        }
+
+        return $places;
     }
 
     /**

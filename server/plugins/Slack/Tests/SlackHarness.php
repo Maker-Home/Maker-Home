@@ -7,11 +7,14 @@ namespace Plugins\Slack\Tests;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Support\Integrations\IntegrationSettings;
+use App\Support\Integrations\MemoryPluginCache;
 use Plugins\Slack\EventProof;
 use Plugins\Slack\KeptEvent;
 use Plugins\Slack\SlackApi;
 use Plugins\Slack\SlackChannels;
 use Plugins\Slack\SlackTransport;
+use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
@@ -35,6 +38,15 @@ final class SlackHarness
     /** The log. */
     public readonly MemoryLogger $log;
 
+    /** The plugin's own memory, which lasts across the plugins this harness makes, as the registry's does. */
+    public readonly MemoryPluginCache $cache;
+
+    /** The clock the plugin is given in place of one stopped at the moment a test names; null for that one. */
+    public ?ClockInterface $clock = null;
+
+    /** The seconds one call to the plugin may take. */
+    public int $callSeconds = IntegrationSettings::DEFAULT_CALL_SECONDS;
+
     /**
      * Everything the plugin is given, fresh.
      */
@@ -43,6 +55,7 @@ final class SlackHarness
         $this->slack = new RecordedSlack;
         $this->store = new MemoryPluginStore;
         $this->log = new MemoryLogger;
+        $this->cache = new MemoryPluginCache;
     }
 
     /**
@@ -69,7 +82,7 @@ final class SlackHarness
     {
         $settings = array_filter([...self::settings(), ...$changes], static fn (?string $value): bool => $value !== null);
 
-        $context = new PluginContext('Slack', new PluginSettings($settings), $this->store);
+        $context = new PluginContext('Slack', new PluginSettings($settings), $this->store, $this->cache, $this->callSeconds);
         $api = new SlackApi($this->slack->http);
 
         return new SlackTransport(
@@ -77,7 +90,7 @@ final class SlackHarness
             $api,
             new EventProof,
             new SlackChannels($api),
-            new StoppedClock($now),
+            $this->clock ?? new StoppedClock($now),
             $this->log,
         );
     }
