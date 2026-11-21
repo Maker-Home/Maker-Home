@@ -166,12 +166,14 @@ final readonly class LegacySubscriptionChanges
     }
 
     /**
-     * The subscription, read again under the lock its reports are taken under and with its row locked.
+     * The subscription, read again under the lock its reports are taken under and with its row locked: what
+     * each change takes before it writes, and what the check of its `If-Match` takes first (docs/design.md
+     * API-26).
      *
      * @param  LegacySubscription  $subscription  The subscription.
      * @return LegacySubscription|Refusal A refusal with code `unavailable` while a report holds it past the wait.
      */
-    private function locked(LegacySubscription $subscription): LegacySubscription|Refusal
+    public function locked(LegacySubscription $subscription): LegacySubscription|Refusal
     {
         if ($subscription->company_reference !== null && ! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($subscription->plugin_id, $subscription->company_reference), self::LOCK_WAIT_SECONDS)) {
             return self::busy();

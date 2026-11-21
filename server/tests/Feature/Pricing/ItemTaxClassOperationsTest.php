@@ -27,13 +27,13 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
 
-        $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $as)
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
 
-        $response = $this->callOperation('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as);
+        $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as);
 
-        $response->assertStatus(200)->assertExactJson(['itemId' => $item->public_id, 'taxClassKey' => $class->key]);
+        $response->assertStatus(200)->assertJsonPath('id', $item->public_id)->assertJsonPath('taxClassKey', $class->key);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(Item::class)->whereKey($item->id)->sole();
         $this->assertSame([$class->key, 'The accountant, by letter.'], [$stored->tax_class_key, $stored->tax_class_advised_by]);
@@ -43,10 +43,10 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $fields = array_column((array) json_decode((string) $entry->changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
         $this->assertSame([$class->key, 'The accountant, by letter.'], [$fields['taxClassKey'] ?? null, $fields['taxClassAdvisedBy'] ?? null]);
         // 7.5% of 60.00 is 4.50.
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $term->public_id])
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $term->public_id])
             ->assertStatus(200)->assertJsonPath('lines.0.taxes.0.amount.amount', 450)->assertJsonPath('total.amount', 6450);
 
-        $this->callOperation('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200)->assertExactJson(['itemId' => $item->public_id, 'taxClassKey' => null]);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200)->assertJsonPath('id', $item->public_id)->assertJsonPath('taxClassKey', null);
         $back = $this->stored(Item::class)->whereKey($item->id)->sole();
         $this->assertSame([null, null], [$back->tax_class_key, $back->tax_class_advised_by]);
     }
@@ -57,7 +57,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
 
-        $this->callOperation('PUT', "/api/v1/items/{$donation->public_id}/taxClass", ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as)
+        $this->callOperationFromRead('PUT', "/api/v1/items/{$donation->public_id}/taxClass", ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
         $this->assertSame([null, null], array_values((array) DB::table('items')->where('id', $donation->id)->first(['tax_class_key', 'tax_class_advised_by'])));
@@ -69,19 +69,19 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $class = $this->pricing->taxClass(taxed: false);
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyItemManage]);
         $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyItemManage->value]];
-        $key = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
+        $key = ['MH-Integration-Key' => (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
         $body = ['taxClassKey' => $class->key];
 
-        $this->callOperation('PUT', $path, $body)->assertStatus(401);
-        $this->callOperation('PUT', $path, $body, $key)
+        $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401);
+        $this->callOperationFromRead('PUT', $path, $body, $key)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
-        $this->callOperation('PUT', $path, $body, $viewer)
+        $this->callOperationFromRead('PUT', $path, $body, $viewer)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
         $this->reauthentications->given = false;
-        $this->callOperation('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
     }
@@ -93,17 +93,17 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
 
-        $this->callOperation('PUT', $path, ['taxClassKey' => 'noSuchClass'], $as)
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => 'noSuchClass'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->callOperation('PUT', '/api/v1/items/'.$this->unknownId()->value.'/taxClass', ['taxClassKey' => $class->key], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $path, ['taxClassKey' => $class->key, 'advice' => 'Typed under another name.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['advice']]]);
-        $this->callOperation('PUT', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->callOperation('PUT', $path, ['taxClassKey' => "{$class->key}\n"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/items/'.$this->unknownId()->value.'/taxClass', ['taxClassKey' => $class->key], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'advice' => 'Typed under another name.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['advice']]]);
+        $this->callOperationFromRead('PUT', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => "{$class->key}\n"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
 
-        $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(200)->assertJsonPath('taxClassKey', $class->key);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(200)->assertJsonPath('taxClassKey', $class->key);
         $entries = $this->auditEntries();
-        $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(200);
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
     }
 }

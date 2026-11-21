@@ -81,7 +81,7 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [1200]);
         $body = ['method' => 'cash', 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
 
-        $written = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, [...$as, ...$this->key()])->assertStatus(201);
+        $written = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, [...$as, ...$this->key()])->assertStatus(201);
         $written->assertJsonPath('chargeId', null)->assertJsonPath('dispute', null)->assertJsonPath('openRefundOrders', [])->assertJsonPath('paidLines.0.type', 'fee');
         $read = $this->callOperation('GET', '/api/v1/payments/'.$written->json('id'), headers: $as)->assertStatus(200);
         $this->assertSame($read->json(), $written->json(), 'A write answers the payment as its read does.');

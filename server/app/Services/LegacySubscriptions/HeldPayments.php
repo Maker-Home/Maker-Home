@@ -96,10 +96,10 @@ final readonly class HeldPayments
         if ($plugin === null || $plugin->recordId === null) {
             return new Refusal(RefusalCode::Unavailable, 'The plugin of this payment\'s payment company is not installed now, so it cannot be assigned.', 'The held payment\'s plugin is not installed.');
         }
-        if (! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($held->plugin_id, $held->subscription_reference), self::LOCK_WAIT_SECONDS)) {
+        $locked = $this->locked($held);
+        if ($locked === null) {
             return new Refusal(RefusalCode::Unavailable, 'A report of this payment\'s subscription is being taken now. Try again in a moment.', 'A report of the same subscription held its lock past the wait.');
         }
-        $locked = HeldPayment::query()->whereKey($held->id)->lockForUpdate()->firstOrFail();
         if (! $locked->isHeld()) {
             return new Refusal(RefusalCode::AlreadyAssigned, 'This payment is no longer held: it was assigned or given back already.', 'The held payment is assigned or given back.');
         }
@@ -120,6 +120,24 @@ final readonly class HeldPayments
         $this->log->info('An admin assigned a held payment', ['heldPaymentId' => $locked->public_id, 'membershipId' => $membership->public_id, 'paymentId' => $payment->public_id]);
 
         return $locked;
+    }
+
+    /**
+     * A held payment read again under the lock its subscription's reports are taken under, then its row's
+     * lock, for the transaction: what an assignment takes before it writes, and what the check of its
+     * `If-Match` takes first (docs/design.md API-26).
+     *
+     * @param  HeldPayment  $held  The held payment.
+     * @return ?HeldPayment The held payment, its row locked; null while a report of its subscription holds
+     *                      the lock past the wait.
+     */
+    public function locked(HeldPayment $held): ?HeldPayment
+    {
+        if (! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($held->plugin_id, $held->subscription_reference), self::LOCK_WAIT_SECONDS)) {
+            return null;
+        }
+
+        return HeldPayment::query()->whereKey($held->id)->lockForUpdate()->firstOrFail();
     }
 
     /**

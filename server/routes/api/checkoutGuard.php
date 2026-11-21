@@ -20,6 +20,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/checkoutState', [ReadCheckoutState::class, '__invoke'])->middleware([
@@ -33,12 +34,14 @@ Route::put('/checkoutState/pause', [PausePublicCheckout::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('checkoutState'),
 ]);
 Route::delete('/checkoutState/pause', [ResumePublicCheckout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemCheckoutManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('checkoutState'),
 ]);
 Route::get('/checkoutAlerts', [ListCheckoutAlerts::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemCheckoutView),

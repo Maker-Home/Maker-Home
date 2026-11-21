@@ -6,6 +6,7 @@ namespace App\Http\Resources\Billing;
 
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 
 /**
  * One payer's renewal expected on a day (docs/design.md PAY-33): what falls due, at its list price before
@@ -22,8 +23,8 @@ final readonly class BillingUpcomingRenewal
      */
     public function __construct(
         public string $dueOn,
-        public ?PersonSummary $payer,
+        #[Derived] public ?PersonSummary $payer,
         public array $things,
-        public Money $listTotal,
+        #[Derived] public Money $listTotal,
     ) {}
 }

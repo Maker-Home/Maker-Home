@@ -188,7 +188,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $cash = $this->cashFor($person, 1000, [$this->lineOf($registration)]);
         [, $as] = $this->signedIn(person: $person);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
 
         $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE - 1000)->assertJsonPath('heldAsCredit.amount', 1000);
@@ -353,7 +353,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->assertSame(self::PRICE - 1000, $this->inCredit($person));
         [, $treasurer] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $ordered = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/creditPayoutOrders', ['amount' => ['amount' => self::PRICE - 1000, 'currency' => self::CURRENCY], 'method' => 'cash', 'note' => 'Handed over at the desk.'], [...$treasurer, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201);
-        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$ordered->json('id').'/confirmations', null, $treasurer)->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$ordered->json('id').'/confirmations', null, $treasurer)->assertStatus(201);
 
         $this->assertSame(0, $this->inCredit($person));
     }

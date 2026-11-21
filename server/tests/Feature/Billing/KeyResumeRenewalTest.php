@@ -112,7 +112,7 @@ final class KeyResumeRenewalTest extends BillingTestCase
     {
         $this->reauthentications->given = true;
 
-        return $this->callOperation('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $headers);
+        return $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $headers);
     }
 
     /**

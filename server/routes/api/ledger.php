@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Ledger\AdjustInvoice;
 use App\Http\Controllers\Api\Ledger\ConfirmCreditPayout;
 use App\Http\Controllers\Api\Ledger\ListInvoices;
@@ -39,6 +40,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/invoices', [ListInvoices::class, '__invoke'])->middleware([
@@ -59,6 +61,7 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyInvoiceView),
@@ -85,6 +88,7 @@ Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invok
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRecordOutside),
@@ -96,6 +100,7 @@ Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::clas
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/invoices', [ListPersonInvoices::class, '__invoke'])->middleware([
@@ -123,6 +128,7 @@ Route::post('/payments/{paymentId}/creditReleases', [ReleasePaymentCredit::class
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RefundUnderWay, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::of('paymentId'),
 ]);
 Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
@@ -134,6 +140,7 @@ Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class,
     // A repeat sent without a key would record the money as gone back twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([
@@ -152,6 +159,7 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
@@ -174,4 +182,5 @@ Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmC
     DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

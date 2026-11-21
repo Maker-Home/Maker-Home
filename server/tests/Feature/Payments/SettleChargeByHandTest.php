@@ -16,7 +16,9 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeWorker;
 use App\Support\Payments\PaymentsSettings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Api\GuardedWrites;
 
 /**
  * settleChargeByHand through the whole API layer (docs/design.md PAY-16, PRM-14, SEC-10, SEC-17, SEC-59,
@@ -30,6 +32,8 @@ use PHPUnit\Framework\Attributes\Group;
  */
 final class SettleChargeByHandTest extends PaymentsTestCase
 {
+    use GuardedWrites;
+
     public function test_an_admin_settles_a_stuck_charge_taken_once_and_it_is_recorded_as_the_worker_would_have(): void
     {
         [$charge, $invoice] = $this->stuckCharge();
@@ -38,9 +42,9 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value];
         $body = ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)];
 
-        $response = $this->callOperation('POST', $this->path($charge), $body, $headers)->assertStatus(200)
+        $response = $this->callOperationFromRead('POST', $this->path($charge), $body, $headers)->assertStatus(200)
             ->assertJsonPath('id', $charge->public_id)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', $this->path($charge), $body, $headers)->assertStatus(200)->assertJsonPath('state', $response->json('state'));
+        $this->callOperationFromRead('POST', $this->path($charge), $body, $headers)->assertStatus(200)->assertJsonPath('state', $response->json('state'));
 
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $this->assertSame([$this->ledgerRows->day(-1), 1800, $invoice->payer_person_id], [$payment->received_on, $payment->amount, $payment->payer_person_id]);
@@ -49,7 +53,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $entry = DB::table('audit_entries')->where('record_public_id', $charge->public_id)->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'settleChargeByHand'], [$entry->actor_person_id, $entry->operation_id]);
-        $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'chargeNotStuck');
+        $this->callOperationFromRead('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'chargeNotStuck');
         $this->assertSame([], $this->company->taken, 'The company was never asked to take it again.');
     }
 
@@ -59,7 +63,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $this->reauthentications->given = true;
 
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)
             ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
 
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
@@ -93,7 +97,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertTrue($this->app->make(ChargeWorker::class)->isStuck($sending), 'Sending it again never makes it younger.');
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $this->reauthentications->given = true;
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'failed');
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'failed');
         $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'none');
         $this->assertNotSame($charge->id, $this->payments->charge($invoice)->id, 'Its lines are free.');
     }
@@ -131,12 +135,12 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $body = ['outcome' => 'notTaken'];
 
         $this->reauthentications->given = false;
-        $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertContains([Reauthentication::Recent, 'settleChargeByHand', [$charge->public_id]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         $this->reauthentications->given = true;
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', $this->path($charge), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'chargeNotStuck');
+        $this->callOperationFromRead('POST', $this->path($charge), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'chargeNotStuck');
 
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
     }
@@ -150,14 +154,46 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->reauthentications->given = true;
         $key = fn (): array => ['Idempotency-Key' => 'hand-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settleByHand');
-        $this->callOperation('POST', '/api/v1/charges/'.$this->unknownId()->value.'/handSettlements', ['outcome' => 'notTaken'], [...$admin, ...$key()])->assertStatus(404);
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken', 'amount' => 1], [...$admin, ...$key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'taken'], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken', 'takenOn' => $this->ledgerRows->day(0)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-x', 'takenOn' => $this->ledgerRows->day(1)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settleByHand');
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$this->unknownId()->value.'/handSettlements', ['outcome' => 'notTaken'], [...$admin, ...$key()])->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'amount' => 1], [...$admin, ...$key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken'], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'takenOn' => $this->ledgerRows->day(0)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-x', 'takenOn' => $this->ledgerRows->day(1)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
 
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'Nothing was settled.');
+    }
+
+    public function test_settling_a_charge_by_hand_is_refused_without_its_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    {
+        // Stuck charges are made first, since a charge sticks only as time passes, and the admin signs in after.
+        $stuck = [$this->stuckCharge(false)[0], $this->stuckCharge(false)[0]];
+        $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $this->reauthentications->given = true;
+        $writes = [
+            'settleChargeByHand' => [
+                'record' => function () use (&$stuck): string {
+                    $charge = array_shift($stuck);
+                    $this->assertInstanceOf(Charge::class, $charge);
+
+                    return '/api/v1/charges/'.$charge->public_id;
+                },
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/handSettlements', ['outcome' => 'notTaken'], [...$headers, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]),
+                // The payment company's word that contradicts nothing, as a report of it brings: the charge as shown moved.
+                'meanwhile' => function (string $read): void {
+                    DB::transaction(function () use ($read): void {
+                        $charge = $this->stored(Charge::class)->where('public_id', basename($read))->firstOrFail();
+                        $charge->description = 'Described again meanwhile';
+                        $charge->save();
+                    });
+                },
+                'stored' => fn (string $read): array => [(array) DB::table('charges')->where('public_id', basename($read))->first(), DB::table('payments')->count()],
+            ],
+        ];
+
+        $this->assertRefusedWithoutTag($writes, $as);
+        $this->assertStaleRefusedAndCurrentTaken($writes, $as);
     }
 
     /**

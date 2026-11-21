@@ -139,13 +139,13 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $read = $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asNew)->assertStatus(200)
             ->assertJsonPath('payer.id', $new->public_id)->assertJsonMissingPath('raisedFor');
         $this->assertStringNotContainsString($formerName, (string) $read->getContent());
-        $report = $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', [], $asNew)->assertStatus(202);
+        $report = $this->callOperationFromRead('POST', '/api/v1/reports/invoiceList/runs', [], $asNew)->assertStatus(202);
         $this->assertSame('done', $report->json('state'));
         $rows = array_values(array_filter((array) $report->json('result.rows'), static fn (array $row): bool => in_array(LedgerReferences::of($invoice->public_id), array_column((array) $row['cells'], 'value'), true)));
         $this->assertCount(1, $rows, 'The new payer lists the household\'s invoice.');
         $this->assertSame([$new->public_id, null], [$rows[0]['personId'], array_column((array) $rows[0]['cells'], 'value', 'column')['payerLegalName'] ?? null]);
         $this->assertStringNotContainsString($formerName, (string) $report->getContent());
-        $aged = $this->callOperation('POST', '/api/v1/reports/agedReceivables/runs', [], $asNew)->assertStatus(202);
+        $aged = $this->callOperationFromRead('POST', '/api/v1/reports/agedReceivables/runs', [], $asNew)->assertStatus(202);
         if ($aged->json('state') === 'waiting') {
             $this->app->call([new RunHeavyReport((string) $aged->json('id'), 100), 'handle']);
             $aged = $this->callOperation('GET', '/api/v1/reportRuns/'.$aged->json('id'), null, $asNew)->assertStatus(200);
@@ -222,7 +222,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
     {
         $today = $this->ledgerRows->day(0);
         $body = in_array($key, ['accountingExport', 'refundsAndDisputes'], true) ? ['from' => $today, 'to' => $today] : [];
-        $run = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
+        $run = $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
         if ($run->json('state') === 'waiting') {
             $this->app->call([new RunHeavyReport((string) $run->json('id'), 100), 'handle']);
             $run = $this->callOperation('GET', '/api/v1/reportRuns/'.$run->json('id'), null, $headers)->assertStatus(200);

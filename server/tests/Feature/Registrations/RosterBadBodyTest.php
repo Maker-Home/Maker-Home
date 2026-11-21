@@ -31,7 +31,7 @@ final class RosterBadBodyTest extends AttendanceTestCase
         $calls = [
             'markRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$id.'/noShows/'.$meetingId, ['nope' => true], $blind)],
             'clearRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$id.'/noShows/'.$meetingId, ['nope' => true], $blind)],
-            'clearRegistrationCompletion' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$id.'/completion', ['nope' => true], $blind)],
+            'clearRegistrationCompletion' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$id.'/completion', ['nope' => true], $blind)],
             'readEventRegistrationPhoto' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('GET', '/api/v1/eventRegistrations/'.$id.'/photo?nope=1', headers: $blind)],
             'changeEventCheckIn' => [$checkIn->public_id, fn (string $id): TestResponse => $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$id, ['late' => 'nope'], $blind)],
             'removeEventCheckIn' => [$checkIn->public_id, fn (string $id): TestResponse => $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$id, ['nope' => true], $blind)],

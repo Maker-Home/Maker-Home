@@ -14,6 +14,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -61,7 +62,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] public LedgerInvoiceRaisedFor $raisedFor,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $reassigned,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceType $type,
@@ -69,7 +70,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $reason,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $raisedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $overdue,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $overdue,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $total,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $tax,
@@ -80,9 +81,9 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $raisedByPersonId,
         #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $raisedByIntegrationKeyId,
         /** @var Money */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?Money $creditApplied = null,
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?Money $creditApplied = null,
         /** @var Money */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?Money $amountDue = null,
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?Money $amountDue = null,
     ) {}
 
     /**

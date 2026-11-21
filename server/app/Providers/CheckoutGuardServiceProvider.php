@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\ActorContext;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutPauses;
+use App\Services\CheckoutGuard\CheckoutStateAnswer;
 use App\Services\CheckoutGuard\CountingCheckoutGuard;
 use App\Services\Integrations\PluginDependents;
+use App\Support\Api\PathRecords;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\SettingDeclarations;
@@ -48,10 +51,12 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the challenge plugin's dependent and the purge.
+     * Declare the settings, the challenge plugin's dependent and the purge, and answer how checkout stands
+     * for the check of a pause's and a resume's `If-Match`.
      */
     public function boot(): void
     {
+        $this->app->make(PathRecords::class)->registerAnswer(CheckoutStateAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(CheckoutStateAnswer::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (CheckoutGuardSettings::declarations() as $declaration) {
             $settings->declare($declaration);

@@ -10,6 +10,7 @@ use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PaymentReports\DisputeView;
 use App\Support\PublicId;
 
@@ -34,7 +35,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $chargeId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentDisputeState $state,

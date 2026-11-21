@@ -47,9 +47,9 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
 
         $headers = [...$as, ...$this->key()];
         $body = ['words' => 'Sent the sign-in sheet to the payment company.'];
-        $this->callOperation('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201)
             ->assertJsonPath('notes.0.words', $body['words'])->assertJsonPath('notes.0.writtenByPersonId', $admin->public_id);
-        $this->callOperation('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201);
         $this->assertSame(1, $this->stored(DisputeNote::class)->where('dispute_id', $open->id)->count(), 'A second press writes no second note.');
     }
 
@@ -61,10 +61,10 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
 
         $this->callOperation('GET', '/api/v1/disputes', headers: $own)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $own)->assertStatus(403)->assertJsonPath('error.permission', 'money.dispute.view');
-        $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Mine.'], [...$own, ...$this->key()])->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.', 'status' => 'won'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Mine.'], [...$own, ...$this->key()])->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.', 'status' => 'won'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
         $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
     }
@@ -83,8 +83,8 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
 
             $read = $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $as);
             $unknownRead = $this->callOperation('GET', '/api/v1/disputes/'.$this->unknownId()->value, headers: $as);
-            $note = $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
-            $unknownNote = $this->callOperation('POST', '/api/v1/disputes/'.$this->unknownId()->value.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
+            $note = $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
+            $unknownNote = $this->callOperationFromRead('POST', '/api/v1/disputes/'.$this->unknownId()->value.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
 
             $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
             $this->assertSame($unknownNote->assertStatus(404)->getContent(), $note->getContent(), $class->value);

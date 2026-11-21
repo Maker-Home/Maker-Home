@@ -32,6 +32,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\GuardedWrites;
 use Tests\Support\Audit\PersonFieldTrail;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
@@ -46,6 +47,7 @@ use Tests\Support\Imports\HeldRecords;
  */
 final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
 {
+    use GuardedWrites;
     use PersonFieldTrail;
 
     private InstalledPlugin $plugin;
@@ -161,7 +163,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         $this->set($payment, $id, $member)->assertStatus(403);
         [, $stranger] = $this->signedIn();
         $this->set($payment, $id, $stranger)->assertStatus(403);
-        $this->callOperation('PUT', '/api/v1/payments/'.$payment->public_id.'/companyReference', ['companyReference' => $id, 'extra' => 1], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/payments/'.$payment->public_id.'/companyReference', ['companyReference' => $id, 'extra' => 1], $as)->assertStatus(400);
 
         $this->assertSame($id, $this->app->make(ImportedPaymentDetails::class)->of($payment)?->company_reference);
     }
@@ -176,13 +178,32 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
 
         $first = $this->confirmed($payment, 1000);
         $this->work();
-        $this->callOperation('POST', '/api/v1/payments/'.$payment->public_id.'/refundOrders', $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refundOrders', $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $rest = $this->confirmed($payment, 800);
         $this->work();
 
         $this->assertSame([PaymentReportsRefundState::Succeeded, PaymentReportsRefundState::Succeeded], [$this->fresh($first)->state, $this->fresh($rest)->state]);
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $payment->id))->sum('amount'));
         $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[$id]), 'The company gave back the part, then the rest.');
+    }
+
+    public function test_setting_a_charge_id_is_refused_without_the_payments_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    {
+        [, $as] = $this->admin();
+        [, $other] = $this->admin();
+        $writes = [
+            'setPaymentCompanyReference' => [
+                'record' => fn (): string => '/api/v1/payments/'.$this->imported(1800, '4242')[0]->public_id,
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/companyReference', ['companyReference' => $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242')], $headers),
+                'meanwhile' => function (string $read) use ($other): void {
+                    $this->callOperation('PUT', $read.'/companyReference', ['companyReference' => $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242')], $this->withTagOf($read, $other))->assertStatus(200);
+                },
+                'stored' => static fn (string $read): array => (array) DB::table('imported_payment_details')->where('payment_id', DB::table('payments')->where('public_id', basename($read))->value('id'))->first(),
+            ],
+        ];
+
+        $this->assertRefusedWithoutTag($writes, $as);
+        $this->assertStaleRefusedAndCurrentTaken($writes, $as);
     }
 
     /**
@@ -195,7 +216,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
      */
     private function set(Payment $payment, string $companyReference, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/payments/'.$payment->public_id.'/companyReference', ['companyReference' => $companyReference], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/payments/'.$payment->public_id.'/companyReference', ['companyReference' => $companyReference], $as);
     }
 
     /**

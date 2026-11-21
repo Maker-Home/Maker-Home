@@ -614,7 +614,8 @@ final readonly class RefundOrders
 
     /**
      * Take the ledger lock of the payment's payer and of every payer of the lines it paid, in the order of
-     * their keys ({@see Ledger::lockPayersOf()}), for the transaction.
+     * their keys ({@see Ledger::lockPayersOf()}), for the transaction: what a confirmation takes before its
+     * order's row, and what the check of its `If-Match` takes too (docs/design.md API-26).
      *
      * @param  Payment  $payment  The payment.
      * @return bool False where one of them was merged into another person meanwhile, which a caller answers
@@ -622,7 +623,7 @@ final readonly class RefundOrders
      *
      * @throws \RuntimeException When another write holds a lock too long.
      */
-    private function lockPayersOf(Payment $payment): bool
+    public function lockPayersOf(Payment $payment): bool
     {
         $payer = (int) Payment::query()->whereKey($payment->id)->value('payer_person_id');
         $lines = array_values(InvoiceLine::query()->whereIn('id', PaymentAllocation::query()->select('invoice_line_id')->where('payment_id', $payment->id))->orderBy('id')->get()->all());

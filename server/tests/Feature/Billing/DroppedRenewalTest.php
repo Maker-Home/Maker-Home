@@ -99,7 +99,7 @@ final class DroppedRenewalTest extends BillingTestCase
         unset($this->company->answersWrong['chargeSavedMethod']);
         [, $as] = $this->signedIn(person: $payer);
 
-        $paid = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $paid = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
         $this->assertNotSame($renewal->public_id, $paid->json('charge.id'), 'The payer\'s own payment goes ahead.');
         $this->travel(5)->minutes();
         $this->settle();

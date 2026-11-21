@@ -98,7 +98,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
      */
     private function reauthenticationFor(array $made, string $orderId): Reauthentication
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperationFromRead('POST', '/api/v1/reauthenticationRequests', [
             'operationId' => 'confirmCreditPayout',
             'pathParameters' => ['creditPayoutOrderId' => $orderId],
             'returnAddress' => $made['client']->redirect_uris[0],

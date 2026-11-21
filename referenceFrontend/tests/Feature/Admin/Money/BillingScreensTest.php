@@ -188,9 +188,9 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
-        $answer = ['membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => true];
+        $answer = ['etag' => '"r949486cb40da67840a6b0093b8e2fa7f"', 'membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => true];
         $this->api->answer('PUT', $path, 200, $answer);
-        $this->api->answer('DELETE', $path, 200, [...$answer, 'renewsByInvoice' => false]);
+        $this->api->answer('DELETE', $path, 200, ['etag' => '"r2e1e510c09d356eb29e9aa932938c32a"', ...$answer, 'renewsByInvoice' => false]);
         $base = '/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership');
 
         $this->post($base.'/byInvoice')->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');

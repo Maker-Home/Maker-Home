@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Payments;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
@@ -14,12 +16,14 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
+use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -37,6 +41,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class KeyPayInvoiceTest extends PaymentsTestCase
 {
+    use GuardedWrites;
+
     /** What a key that charges an invoice of a general fee for its payer is given. */
     private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyBillingRun, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
@@ -150,6 +156,59 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         }
     }
 
+    public function test_paying_an_invoice_is_refused_without_its_tag_and_from_one_a_line_waived_since_moved_past_with_nothing_charged(): void
+    {
+        $this->freezeTime();
+        $plugin = $this->fakePlugin();
+        [, $as] = $this->signedIn(self::PAYS);
+
+        $this->assertRefusedWithoutTag($this->invoicePayments($plugin), $as);
+        $this->assertStaleRefusedAndCurrentTaken($this->invoicePayments($plugin), $as);
+    }
+
+    public function test_a_weak_tag_and_any_tag_are_refused_and_a_token_and_a_key_are_held_to_the_tag_as_a_person_is(): void
+    {
+        $this->freezeTime();
+        $plugin = $this->fakePlugin();
+        [, $as] = $this->signedIn(self::PAYS);
+        [, $token] = $this->signedInWithPersonalToken(self::PAYS, KeyActorChecks::withFactor($this->app, $this->people));
+        // A key holds what it is given and no more: it reads the invoice, so it drew a version of it.
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [...self::PAYS, Permission::MoneyInvoiceView]));
+        $write = $this->invoicePayments($plugin)['payInvoiceWithSavedMethod'];
+
+        $this->assertWeakAndAnyRefused($write, $as);
+        $this->assertGuardedFor($write, $token, 'A personal token');
+        $this->assertGuardedFor($write, $key, 'An integration key');
+    }
+
+    /**
+     * Paying an invoice with the payer's saved method, the invoice's tag guarding what is paid: another admin
+     * waives part of a line meanwhile, so the amount shown is not the amount owed.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin each payer's method is saved with.
+     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed}>
+     */
+    private function invoicePayments(InstalledPlugin $plugin): array
+    {
+        $invoiceAt = fn (string $read): Invoice => $this->stored(Invoice::class)->where('public_id', basename($read))->firstOrFail();
+
+        return [
+            'payInvoiceWithSavedMethod' => [
+                'record' => fn (): string => '/api/v1/invoices/'.$this->payerOwing($plugin, 1500)['invoice']->public_id,
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/savedMethodCharges', null, [...$headers, ...$this->idempotency()]),
+                'meanwhile' => function (string $read) use ($invoiceAt): void {
+                    $invoice = $invoiceAt($read);
+                    $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $this->linesOf($invoice)[0], LedgerAdjustmentType::Waive, 500, 'Waived meanwhile.', ActedBy::system()));
+                },
+                'stored' => fn (string $read): array => [
+                    DB::table('charges')->where('person_id', $invoiceAt($read)->payer_person_id)->count(),
+                    DB::table('payments')->where('payer_person_id', $invoiceAt($read)->payer_person_id)->count(),
+                    DB::table('payment_allocations')->count(),
+                ],
+            ],
+        ];
+    }
+
     /**
      * Pay an invoice with its payer's saved method, through the API.
      *
@@ -159,7 +218,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
      */
     private function pay(Invoice $invoice, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers);
     }
 
     /**

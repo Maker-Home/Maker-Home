@@ -64,7 +64,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
      */
     private function reauthenticationFor(array $made, string $orderId): Reauthentication
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperationFromRead('POST', '/api/v1/reauthenticationRequests', [
             'operationId' => 'confirmRefundOrder',
             'pathParameters' => ['refundOrderId' => $orderId],
             'returnAddress' => $made['client']->redirect_uris[0],

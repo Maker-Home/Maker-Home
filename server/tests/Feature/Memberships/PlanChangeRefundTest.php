@@ -318,7 +318,7 @@ final class PlanChangeRefundTest extends BillingTestCase
 
         $this->moveDownNow($term, $difference - 1, $as)->assertStatus(400)->assertJsonPath('error.fields.refundAmount', "The refund is now {$words}. Review it again.");
         $this->moveDownNow($term, null, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refundAmount']]]);
-        $this->callOperation('POST', $this->changes($term['membership']), $this->shown($term['membership'], ['planId' => $term['to']->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => MembershipTermDays::after($term['last'], 1), 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]]), $as)
+        $this->callOperationFromRead('POST', $this->changes($term['membership']), $this->shown($term['membership'], ['planId' => $term['to']->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => MembershipTermDays::after($term['last'], 1), 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]]), $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refundAmount']]]);
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count());
 
@@ -441,7 +441,7 @@ final class PlanChangeRefundTest extends BillingTestCase
      */
     private function preview(array $term, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/memberships/'.$term['membership']->public_id.'/planChangePreviews', ['planId' => $term['to']->public_id], $as)->assertStatus(200);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$term['membership']->public_id.'/planChangePreviews', ['planId' => $term['to']->public_id], $as)->assertStatus(200);
     }
 
     /**
@@ -459,7 +459,7 @@ final class PlanChangeRefundTest extends BillingTestCase
             $body['refundAmount'] = ['amount' => $refund, 'currency' => self::CURRENCY];
         }
 
-        return $this->callOperation('POST', $this->changes($term['membership']), $this->shown($term['membership'], $body), $as);
+        return $this->callOperationFromRead('POST', $this->changes($term['membership']), $this->shown($term['membership'], $body), $as);
     }
 
     /**

@@ -229,7 +229,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->submit($this->eventOf($missed));
         $secondCheckIn = $this->attendAt($twice, $second);
         $this->travel(1)->minutes();
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$twice->public_id.'/completion', [], $this->attendanceTaker())->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$twice->public_id.'/completion', [], $this->attendanceTaker())->assertStatus(200);
 
         return ['twice' => $twice, 'canceled' => $canceled, 'missed' => $missed, 'firstCheckIn' => $firstCheckIn, 'secondCheckIn' => $secondCheckIn];
     }

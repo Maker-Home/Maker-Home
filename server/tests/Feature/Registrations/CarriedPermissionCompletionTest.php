@@ -98,7 +98,7 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
      */
     private function mark(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as);
     }
 
     /**

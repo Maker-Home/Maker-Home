@@ -6,6 +6,7 @@ namespace Tests\Feature\Purchases;
 
 use App\Contracts\Donations\DonationOffers;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\ClaimingOrderType;
@@ -21,13 +22,18 @@ use App\Services\Pricing\TaxTable;
 use App\Services\Purchases\Purchases;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\StartedPurchase;
+use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Seams\RefusingDonationOffers;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\PurchaseFixture;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\GuardedWrites;
+use Tests\Support\IntegrationKeys\KeyActorChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\Seams\FakeDonationOffers;
 
@@ -40,6 +46,7 @@ use Tests\Support\Seams\FakeDonationOffers;
  */
 final class PurchaseCodeAndDonationTest extends PurchasesTestCase
 {
+    use GuardedWrites;
     use GuessesCountedOnce;
 
     private PricingFixture $pricing;
@@ -86,14 +93,14 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $wrong = 'not-the-secret-'.$this->unknownId()->value;
         $code = $this->pricing->shareCode();
 
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $wrong, 'code' => $code->code])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', '/api/v1/purchases/'.$this->unknownId()->value.'/discountCode', ['secret' => $wrong, 'code' => $code->code])->assertStatus(404);
-        $this->callOperation('DELETE', "/api/v1/purchases/{$id}/discountCode?secret={$wrong}")->assertStatus(404);
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $wrong, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(404);
-        $this->callOperation('DELETE', "/api/v1/purchases/{$id}/donation?secret={$wrong}")->assertStatus(404);
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => $code->code, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => ''])->assertStatus(400);
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400);
+        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $wrong, 'code' => $code->code])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$this->unknownId()->value.'/discountCode', ['secret' => $wrong, 'code' => $code->code])->assertStatus(404);
+        $this->callOperationFromRead('DELETE', "/api/v1/purchases/{$id}/discountCode?secret={$wrong}")->assertStatus(404);
+        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $wrong, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(404);
+        $this->callOperationFromRead('DELETE', "/api/v1/purchases/{$id}/donation?secret={$wrong}")->assertStatus(404);
+        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => $code->code, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => ''])->assertStatus(400);
+        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400);
 
         $this->assertNull($this->stand($started)->discount_code_id, 'A refused call changed nothing.');
         $this->assertSame(900, $this->stand($started)->total_amount);
@@ -239,11 +246,11 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $other = $this->purchases->made([1000]);
         $this->setCode($other, $code->code)->assertStatus(200);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
         $claim = $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->sole();
         $this->assertSame($this->stand($started)->buyer_person_id, $claim->person_id);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/completion', ['secret' => $other->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/completion', ['secret' => $other->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
         $this->assertNull($this->stand($other)->completed_at);
         $this->read($other)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 1000);
     }
@@ -292,12 +299,133 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([1000]);
         $code = $this->pricing->shareCode();
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200);
 
         $this->setCode($started, $code->code)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
         $this->clearCode($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
         $this->setDonation($started, 500)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
         $this->clearDonation($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
+    }
+
+    public function test_each_write_of_a_purchase_is_refused_without_its_tag_and_from_one_a_discount_changed_since_moved_past(): void
+    {
+        $this->assertRefusedWithoutTag($this->purchaseWrites(), []);
+        $this->assertStaleRefusedAndCurrentTaken($this->purchaseWrites(), []);
+    }
+
+    public function test_a_weak_tag_and_any_tag_are_refused_and_a_token_and_a_key_with_the_secret_are_held_to_the_tag_as_anyone_is(): void
+    {
+        $people = $this->app->make(PersonFixture::class);
+        [, $token] = $this->signedInWithPersonalToken([Permission::MembersPersonView], KeyActorChecks::withFactor($this->app, $people));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $people, [Permission::MembersPersonView]));
+
+        $this->assertWeakAndAnyRefused($this->purchaseWrites()['setPurchaseDonation'], []);
+        $this->assertGuardedFor($this->purchaseWrites()['cancelPurchase'], $token, 'A personal token');
+        $this->assertGuardedFor($this->purchaseWrites()['setPurchaseDonation'], $key, 'An integration key');
+    }
+
+    public function test_a_caller_without_the_secret_drew_no_version_and_is_answered_as_for_a_purchase_that_does_not_exist(): void
+    {
+        $started = $this->purchases->made([1500]);
+        $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation';
+
+        $wrong = $this->callOperation('POST', $path, ['secret' => str_repeat('w', strlen($started->secret))]);
+        $this->assertSame([404, 'notFound'], [$wrong->getStatusCode(), $wrong->json('error.code')], 'Without the secret, no tag is asked and nothing tells the purchase is there.');
+        $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
+    }
+
+    public function test_completing_a_purchase_is_refused_from_a_tag_its_discount_changed_since_with_nothing_given_or_on_the_ledger(): void
+    {
+        $started = $this->purchases->made([3000]);
+        $read = '/api/v1/purchases/'.$started->view->purchase->public_id.'?secret='.rawurlencode($started->secret);
+        $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion';
+        $free = $this->pricing->shareCode(1000000)->code;
+        $this->setCode($started, $free)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
+        $ledger = [DB::table('invoices')->count(), DB::table('payments')->count(), DB::table('credits')->count()];
+
+        $this->assertSame(428, $this->callOperation('POST', $path, ['secret' => $started->secret])->getStatusCode());
+        $stale = $this->withTagOf($read, []);
+        $this->clearCode($started)->assertStatus(200)->assertJsonPath('price.total.amount', 3000);
+        $row = (array) DB::table('purchases')->where('id', $started->view->purchase->id)->first();
+
+        $refused = $this->callOperation('POST', $path, ['secret' => $started->secret], $stale);
+        $this->assertSame([412, 'changedSinceRead'], [$refused->getStatusCode(), $refused->json('error.code')]);
+        $this->assertSame([$row, $ledger], [(array) DB::table('purchases')->where('id', $started->view->purchase->id)->first(), [DB::table('invoices')->count(), DB::table('payments')->count(), DB::table('credits')->count()]], 'Nothing is given, and nothing is on the ledger.');
+        $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
+
+        $this->setCode($started, $this->pricing->shareCode(1000000)->code)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
+        $completed = $this->callOperation('POST', $path, ['secret' => $started->secret], $this->withTagOf($read, []))->assertStatus(200);
+        $this->assertSame($this->read($started)->json('etag'), $completed->json('etag'), 'It answers the purchase with its new tag.');
+    }
+
+    /**
+     * Each guarded write of a purchase, the purchase's tag guarding what its buyer pays: another tab of the
+     * same buyer sets a code on it meanwhile, so the price shown is not the price.
+     *
+     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed}>
+     */
+    private function purchaseWrites(): array
+    {
+        // Every purchase here is the one caller's, from one address.
+        foreach ([RateLimitClass::PublicWriting, RateLimitClass::PublicReading] as $class) {
+            $this->settings->set(RateLimitSettings::perSource($class), 1000);
+        }
+        /** @var array<string, StartedPurchase> $started */
+        $started = [];
+        /** @var array<string, string> $codes */
+        $codes = [];
+        $made = function (int $amount = 3000) use (&$started): string {
+            $purchase = $this->purchases->made([$amount]);
+            $read = '/api/v1/purchases/'.$purchase->view->purchase->public_id;
+            $started[$read] = $purchase;
+
+            return $read.'?secret='.rawurlencode($purchase->secret);
+        };
+        $of = static function (string $read) use (&$started): StartedPurchase {
+            return $started[(string) parse_url($read, PHP_URL_PATH)];
+        };
+        $path = static fn (string $read): string => (string) parse_url($read, PHP_URL_PATH);
+        $secret = static fn (string $read): string => $of($read)->secret;
+        $meanwhile = function (string $read) use ($of): void {
+            $this->setCode($of($read), $this->pricing->shareCode(1000000)->code)->assertStatus(200);
+        };
+        $stored = function (string $read) use ($of): array {
+            $purchase = $of($read)->view->purchase;
+
+            return [(array) DB::table('purchases')->where('id', $purchase->id)->first(), DB::table('purchase_lines')->where('purchase_id', $purchase->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(), DB::table('invoices')->count(), DB::table('payments')->count()];
+        };
+        $withCode = function () use ($made, $of): string {
+            $read = $made();
+            $this->setCode($of($read), $this->pricing->shareCode()->code)->assertStatus(200);
+
+            return $read;
+        };
+        $withDonation = function () use ($made, $of): string {
+            $read = $made();
+            $this->setDonation($of($read), 500)->assertStatus(200);
+
+            return $read;
+        };
+
+        return [
+            'cancelPurchase' => ['record' => $made, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $path($read).'/cancellation', ['secret' => $secret($read)], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
+            'setPurchaseDiscountCode' => [
+                'record' => function () use ($made, &$codes): string {
+                    $read = $made();
+                    $codes[$read] = $this->pricing->shareCode()->code;
+
+                    return $read;
+                },
+                'write' => function (string $read, array $headers) use ($path, $secret, &$codes): TestResponse {
+                    return $this->callOperation('PUT', $path($read).'/discountCode', ['secret' => $secret($read), 'code' => $codes[$read]], $headers);
+                },
+                'meanwhile' => $meanwhile,
+                'stored' => $stored,
+            ],
+            'clearPurchaseDiscountCode' => ['record' => $withCode, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $path($read).'/discountCode?secret='.rawurlencode($secret($read)), null, $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
+            'setPurchaseDonation' => ['record' => $made, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $path($read).'/donation', ['secret' => $secret($read), 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 700, 'currency' => self::CURRENCY]], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
+            'clearPurchaseDonation' => ['record' => $withDonation, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $path($read).'/donation?secret='.rawurlencode($secret($read)), null, $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
+        ];
     }
 
     /**
@@ -309,7 +437,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
      */
     private function setCode(StartedPurchase $started, string $code): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode', ['secret' => $started->secret, 'code' => $code]);
+        return $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode', ['secret' => $started->secret, 'code' => $code]);
     }
 
     /**
@@ -320,7 +448,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
      */
     private function clearCode(StartedPurchase $started): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode?secret='.urlencode($started->secret));
+        return $this->callOperationFromRead('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode?secret='.urlencode($started->secret));
     }
 
     /**
@@ -333,7 +461,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
      */
     private function setDonation(StartedPurchase $started, int $amount, string $currency = self::CURRENCY): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => $amount, 'currency' => $currency]]);
+        return $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => $amount, 'currency' => $currency]]);
     }
 
     /**
@@ -344,7 +472,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
      */
     private function clearDonation(StartedPurchase $started): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation?secret='.urlencode($started->secret));
+        return $this->callOperationFromRead('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation?secret='.urlencode($started->secret));
     }
 
     /**

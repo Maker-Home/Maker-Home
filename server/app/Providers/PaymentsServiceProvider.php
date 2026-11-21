@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
@@ -16,6 +17,7 @@ use App\Services\Integrations\PluginDependents;
 use App\Services\Payments\ChargeHolds;
 use App\Services\Payments\ChargePathResolver;
 use App\Services\Payments\Charger;
+use App\Services\Payments\ChargeRecordAnswer;
 use App\Services\Payments\ChargeSettling;
 use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\MethodWorker;
@@ -88,6 +90,7 @@ final class PaymentsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
+        $paths->registerAnswer(ChargeRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ChargeRecordAnswer::class));
         $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
 
         $this->app->make(PersonFieldRecords::class)->add(PaymentMethod::class);

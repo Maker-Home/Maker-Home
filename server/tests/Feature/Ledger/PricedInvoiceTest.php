@@ -53,7 +53,7 @@ final class PricedInvoiceTest extends LedgerTestCase
         $payer = $this->people->person();
         $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
 
-        $response = $this->callOperation('POST', '/api/v1/invoices', [
+        $response = $this->callOperationFromRead('POST', '/api/v1/invoices', [
             'personId' => $payer->public_id,
             'lines' => [['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]]],
             'reason' => 'The blade broken in the shop.',
@@ -110,7 +110,7 @@ final class PricedInvoiceTest extends LedgerTestCase
         $before = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
         $untaxed = $this->pricing->taxClass([], [InvoiceLineType::MaterialsFee], taxed: false);
 
-        $response = $this->callOperation('POST', '/api/v1/invoices', [
+        $response = $this->callOperationFromRead('POST', '/api/v1/invoices', [
             'personId' => $payer->public_id,
             'lines' => [
                 ['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]],

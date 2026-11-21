@@ -255,7 +255,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
         $action = $page.'/memberships/'.A::id('membership').'/byInvoice';
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
-        $this->api->answer('PUT', $path, 200, ['membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => true]);
+        $this->api->answer('PUT', $path, 200, ['etag' => '"r974437a837e69436691cef77c67d2f9f"', 'membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => true]);
         $this->api->answer('PUT', $path, 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.billing.run'));
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])]);
 
@@ -275,7 +275,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
-        $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, ['membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => false]);
+        $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, ['etag' => '"r974437a837e69436691cef77c67d2f9f"', 'membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => false]);
         $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership());
         $this->scriptPayer([B::billedThing()]);
 
@@ -477,8 +477,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([B::item('goods')]));
         $this->api->answer('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
         $this->api->answer('POST', '/api/v1/taxClasses/goods/taxes', 201, ['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01']);
-        $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, ['lineType' => 'materialsFee', 'taxClassKey' => null]);
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['itemId' => A::id('item'), 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, ['etag' => '"r3adbd898e3e42ff0d71c3f469a0f9cca"', 'lineType' => 'materialsFee', 'taxClassKey' => null]);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['etag' => '"r94d779003b186f007aaf628148d1e4a8"', 'itemId' => A::id('item'), 'taxClassKey' => 'goods']);
 
         $html = $this->savedInModal($page.'/classes', ['name' => 'Goods'], $page, ShowTaxTable::TABLE);
         $this->assertStringContainsString('data-testid="taxedNow"', InPlace::part($html, 'taxTable'));

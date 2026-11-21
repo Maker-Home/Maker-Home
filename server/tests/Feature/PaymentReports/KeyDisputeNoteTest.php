@@ -118,7 +118,7 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
      */
     private function note(Dispute $dispute, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Sent the sign-in sheet to the payment company.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Sent the sign-in sheet to the payment company.'], $headers);
     }
 
     /**

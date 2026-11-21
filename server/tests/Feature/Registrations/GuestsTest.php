@@ -119,7 +119,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $body = $this->nonmember(['guestCount' => 2]);
         $started = $this->buy($event, $body)->assertStatus(201)->assertJsonPath('purchase.quantity', 3);
         $this->assertSame([$event->id => 3], $this->app->make(SeatsTaken::class)->of([$event->id]), 'The hold takes three seats.');
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'done-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'done-'.$this->unknownId()->value])->assertStatus(200);
 
         $purchase = $this->purchase((string) $started->json('purchase.id'));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();

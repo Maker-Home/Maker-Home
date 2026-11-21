@@ -6,6 +6,7 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentAbility;
@@ -22,7 +23,12 @@ use App\Support\Api\Caller;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\GuardedWrites;
 use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\IntegrationKeys\KeyActorChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer (docs/design.md PAY-10,
@@ -35,12 +41,14 @@ use Tests\Support\Api\HidingPermissionAnswer;
  */
 final class RefundOperationsTest extends PaymentReportsTestCase
 {
+    use GuardedWrites;
+
     public function test_an_order_moves_nothing_and_its_confirmation_gives_the_money_back_once_with_its_tax(): void
     {
         $paid = $this->paid([1000, 500], [0 => [['Sales tax', 70000, 70]]]);
         [$admin, $as] = $this->admin();
 
-        $ordered = $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1070, 'currency' => self::CURRENCY], 'reason' => 'The class was cancelled.'], [...$as, ...$this->key()])
+        $ordered = $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1070, 'currency' => self::CURRENCY], 'reason' => 'The class was cancelled.'], [...$as, ...$this->key()])
             ->assertStatus(201)->assertJsonPath('state', 'awaitingConfirmation')->assertJsonPath('payer.name', 'Refund Payer')
             ->assertJsonPath('lines.0.amount.amount', 1070)->assertJsonPath('orderedByPersonId', $admin->public_id)->assertHeader('Cache-Control', 'no-store');
         $orderId = (string) $ordered->json('id');
@@ -48,9 +56,9 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->waiting());
 
         $headers = [...$as, ...$this->key()];
-        $this->callOperation('POST', $this->confirmPath($orderId), null, $headers)->assertStatus(202)->assertJsonPath('state', 'ordered')->assertJsonPath('confirmedByPersonId', $admin->public_id);
-        $this->callOperation('POST', $this->confirmPath($orderId), null, $headers)->assertStatus(202)->assertJsonPath('state', 'ordered');
-        $this->callOperation('POST', $this->confirmPath($orderId), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperationFromRead('POST', $this->confirmPath($orderId), null, $headers)->assertStatus(202)->assertJsonPath('state', 'ordered')->assertJsonPath('confirmedByPersonId', $admin->public_id);
+        $this->callOperationFromRead('POST', $this->confirmPath($orderId), null, $headers)->assertStatus(202)->assertJsonPath('state', 'ordered');
+        $this->callOperationFromRead('POST', $this->confirmPath($orderId), null, [...$as, ...$this->key()])->assertStatus(202);
         $this->work();
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$orderId, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')
@@ -69,14 +77,14 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $body = fn (int $amount): array => ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'reason' => 'Too much.'];
 
-        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(1801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body(1801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $this->confirmed($paid['payment'], 1000);
-        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $waiting = $this->ordered($paid['payment'], 800);
         $this->work();
-        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(201);
-        $this->callOperation('POST', $this->confirmPath($waiting->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
-        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(201);
+        $this->callOperationFromRead('POST', $this->confirmPath($waiting->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $this->work();
 
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $paid['payment']->id))->sum('amount'));
@@ -88,14 +96,14 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $lines = $this->linesOf($paid['invoice']);
 
-        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[1]->public_id, 'amount' => 300]]], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[1]->public_id, 'amount' => 300]]], [...$as, ...$this->key()])
             ->assertStatus(201)->assertJsonPath('lines', [['lineId' => $lines[1]->public_id, 'amount' => ['amount' => 300, 'currency' => self::CURRENCY]]]);
         $other = $this->linesOf($this->ledgerRows->invoice($paid['payer'], [100]))[0];
-        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $other->public_id, 'amount' => 100]]], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $other->public_id, 'amount' => 100]]], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[0]->public_id, 'amount' => 200]]], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[0]->public_id, 'amount' => 200]]], [...$as, ...$this->key()])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines']]]);
-        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => 'EUR'], 'reason' => 'A part.'], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => 'EUR'], 'reason' => 'A part.'], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
     }
 
@@ -105,9 +113,9 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $paid = $this->paid([1800], manifest: ['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         [, $as] = $this->admin();
 
-        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'reason' => 'Half.'], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'reason' => 'Half.'], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'partRefundNotOffered');
-        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'All.'], [...$as, ...$this->key()])->assertStatus(201);
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'All.'], [...$as, ...$this->key()])->assertStatus(201);
     }
 
     public function test_a_payment_recorded_by_hand_or_without_its_charge_is_not_refunded_through_a_plugin(): void
@@ -120,7 +128,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $noCharge = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [500]));
 
         foreach ([$byHand, $noCharge] as $payment) {
-            $this->callOperation('POST', $this->orderPath($payment), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'], [...$as, ...$this->key()])
+            $this->callOperationFromRead('POST', $this->orderPath($payment), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'], [...$as, ...$this->key()])
                 ->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
         }
         $this->assertSame(0, $this->stored(RefundOrder::class)->whereIn('payment_id', [$byHand->id, $noCharge->id])->count());
@@ -138,7 +146,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->travelTo($order->ordered_at->addDays($days)->addSecond());
         [, $as] = $this->admin();
         $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'lapsed');
-        $this->callOperation('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundOrderLapsed');
+        $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundOrderLapsed');
 
         $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state, 'Nothing is stored of its lapsing.');
         $this->assertSame(0, $this->waiting());
@@ -176,8 +184,8 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             }
         });
 
-        $this->callOperation('POST', $this->confirmPath($first->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
-        $this->callOperation('POST', $this->confirmPath($second->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperationFromRead('POST', $this->confirmPath($first->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperationFromRead('POST', $this->confirmPath($second->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
 
         $this->assertSame(PaymentReportsRefundState::Ordered, $this->fresh($first)->state);
         $this->assertSame(PaymentReportsRefundState::Ordered, $this->fresh($second)->state);
@@ -211,11 +219,11 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
-        $this->callOperation('POST', $this->orderPath($paid['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
-        $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()])->assertStatus(404);
-        $this->callOperation('POST', $this->orderPath($paid['payment']), [...$body, 'state' => 'succeeded'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), [...$body, 'state' => 'succeeded'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', $this->orderPath($paid['payment']), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count());
     }
@@ -233,10 +241,10 @@ final class RefundOperationsTest extends PaymentReportsTestCase
 
             $read = $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as);
             $unknownRead = $this->callOperation('GET', '/api/v1/refundOrders/'.$this->unknownId()->value, headers: $as);
-            $orderIt = $this->callOperation('POST', $this->orderPath($paid['payment']), $body, [...$as, ...$this->key()]);
-            $unknownOrder = $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
-            $confirm = $this->callOperation('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()]);
-            $unknownConfirm = $this->callOperation('POST', $this->confirmPath($this->unknownId()->value), null, [...$as, ...$this->key()]);
+            $orderIt = $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, [...$as, ...$this->key()]);
+            $unknownOrder = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
+            $confirm = $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()]);
+            $unknownConfirm = $this->callOperationFromRead('POST', $this->confirmPath($this->unknownId()->value), null, [...$as, ...$this->key()]);
 
             $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
             $this->assertSame($unknownOrder->assertStatus(404)->getContent(), $orderIt->getContent(), $class->value);
@@ -244,6 +252,52 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state);
             $this->app->forgetInstance(PermissionAnswer::class);
         }
+    }
+
+    public function test_confirming_a_refund_is_refused_without_its_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    {
+        [, $as] = $this->admin();
+        $this->reauthentications->given = true;
+
+        $this->assertRefusedWithoutTag($this->confirmations(), $as);
+        $this->assertStaleRefusedAndCurrentTaken($this->confirmations(), $as);
+    }
+
+    public function test_a_weak_tag_and_any_tag_are_refused_and_a_token_and_a_key_are_held_to_the_tag_as_a_person_is(): void
+    {
+        [, $as] = $this->admin();
+        $this->reauthentications->given = true;
+        $holds = [Permission::MoneyPaymentRefund, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+        [, $token] = $this->signedInWithPersonalToken($holds, KeyActorChecks::withFactor($this->app, $this->people));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, $holds));
+
+        $this->assertWeakAndAnyRefused($this->confirmations()['confirmRefundOrder'], $as);
+        $this->assertGuardedFor($this->confirmations()['confirmRefundOrder'], $token, 'A personal token');
+        $this->assertGuardedFor($this->confirmations()['confirmRefundOrder'], $key, 'An integration key');
+    }
+
+    /**
+     * Confirming an order to refund a payment, the order's tag guarding what goes back: its reason, as another
+     * admin words it again meanwhile.
+     *
+     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed}>
+     */
+    private function confirmations(): array
+    {
+        return [
+            'confirmRefundOrder' => [
+                'record' => fn (): string => '/api/v1/refundOrders/'.$this->ordered($this->paid()['payment'], 700)->public_id,
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/confirmations', null, [...$headers, ...$this->key()]),
+                'meanwhile' => function (string $read): void {
+                    DB::transaction(function () use ($read): void {
+                        $order = $this->stored(RefundOrder::class)->where('public_id', basename($read))->firstOrFail();
+                        $order->reason = 'Worded again meanwhile.';
+                        $order->save();
+                    });
+                },
+                'stored' => static fn (string $read): array => [(array) DB::table('refund_orders')->where('public_id', basename($read))->first(), DB::table('refunds')->count()],
+            ],
+        ];
     }
 
     /**

@@ -47,7 +47,7 @@ final readonly class ReadCheckoutState
         $condition = $this->conditions->now();
         if ($condition->state === CheckoutGuardState::Challenged) {
             if (Caller::of($request)->isSomebody(AddressFacts::of($request))) {
-                return new CheckoutState(CheckoutGuardState::Challenged, null, null, null);
+                return CheckoutState::asSomebodyReads($condition);
             }
             $challenge = $this->challenges->issue(AddressFacts::of($request)->callerAddress());
 
@@ -56,6 +56,6 @@ final readonly class ReadCheckoutState
                 : new CheckoutState(CheckoutGuardState::Challenged, $challenge, null, null);
         }
 
-        return new CheckoutState($condition->state, null, $condition->pause?->paused_at, $condition->pause?->cause);
+        return CheckoutState::asSomebodyReads($condition);
     }
 }

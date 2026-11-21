@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Billing\RenewalHold;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
@@ -13,6 +14,7 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
 use App\Services\LegacySubscriptions\HeldPaymentPathResolver;
+use App\Services\LegacySubscriptions\HeldPaymentRecordAnswer;
 use App\Services\LegacySubscriptions\HeldPayments;
 use App\Services\LegacySubscriptions\HeldPaymentsQueue;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
@@ -23,6 +25,7 @@ use App\Services\LegacySubscriptions\LegacySubscriptionHold;
 use App\Services\LegacySubscriptions\LegacySubscriptionListing;
 use App\Services\LegacySubscriptions\LegacySubscriptionPathResolver;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
+use App\Services\LegacySubscriptions\LegacySubscriptionRecordAnswer;
 use App\Services\LegacySubscriptions\LegacySubscriptionRefunds;
 use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
@@ -88,6 +91,8 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(HeldPaymentsQueue::class));
         $this->app->make(PathRecords::class)->register('legacySubscriptionId', fn (): PathRecordResolver => $this->app->make(LegacySubscriptionPathResolver::class));
         $this->app->make(PathRecords::class)->register('heldPaymentId', fn (): PathRecordResolver => $this->app->make(HeldPaymentPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(LegacySubscriptionRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(LegacySubscriptionRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerAnswer(HeldPaymentRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(HeldPaymentRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LegacySubscriptionsReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(OpenLateLegacySubscriptionCases::class);

@@ -193,8 +193,8 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->changePayer($family['household'], $family['new']);
         [, $asFormer] = $this->signedIn(person: $family['former']);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $asFormer)->assertJsonPath('error.code', 'nothingOwed');
-        $this->callOperation('POST', '/api/v1/checkouts', ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value], $asFormer)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $asFormer)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value], $asFormer)->assertJsonPath('error.code', 'nothingOwed');
     }
 
     public function test_aged_receivables_for_a_past_day_name_the_former_payer_whose_money_paid_the_invoice_since(): void
@@ -322,7 +322,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
      */
     private function reportRows(string $key, array $headers, array $body = []): array
     {
-        $run = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
+        $run = $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
         if ($run->json('state') === 'waiting') {
             $this->app->call([new RunHeavyReport((string) $run->json('id'), 100), 'handle']);
             $run = $this->callOperation('GET', '/api/v1/reportRuns/'.$run->json('id'), null, $headers)->assertStatus(200);

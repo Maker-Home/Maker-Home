@@ -26,16 +26,16 @@ final class SampleAdminMoneyTest extends LedgerTestCase
         $as = $made['headers'];
         $name = 'Plan by the system admin '.$this->unknownId()->value;
 
-        $plan = $this->callOperation('POST', '/api/v1/plans', [
+        $plan = $this->callOperationFromRead('POST', '/api/v1/plans', [
             'name' => $name, 'price' => ['amount' => 2500, 'currency' => self::CURRENCY], 'term' => 'monthly', 'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true,
         ], $as)->assertStatus(201);
-        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->json('id'), ['price' => ['amount' => 3000, 'currency' => self::CURRENCY]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->json('id'), ['price' => ['amount' => 3000, 'currency' => self::CURRENCY]], $as)
             ->assertStatus(200)->assertJsonPath('price.amount', 3000);
         $this->assertSame(1, DB::table('plans')->where('name', $name)->count());
 
         $payer = $this->people->person();
-        $this->callOperation('POST', '/api/v1/invoices', ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'A fee.'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/invoices', ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'A fee.'], $as)
             ->assertStatus(201);
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
     }

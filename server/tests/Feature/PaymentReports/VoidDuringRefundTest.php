@@ -36,7 +36,7 @@ final class VoidDuringRefundTest extends PaymentReportsTestCase
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::RefundUnderWay, $refused->code);
         [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/invoices/'.$paid['invoice']->public_id.'/adjustments', ['type' => 'void', 'lineId' => $line->public_id, 'amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'Class canceled.'], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$paid['invoice']->public_id.'/adjustments', ['type' => 'void', 'lineId' => $line->public_id, 'amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'Class canceled.'], [...$as, ...$this->key()])
             ->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
         $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());
         $this->assertSame(0, $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->count());

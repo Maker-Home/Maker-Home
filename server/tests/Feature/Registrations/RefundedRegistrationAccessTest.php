@@ -280,7 +280,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         if ($price > 0) {
             $this->pay($id, (string) $started->json('secret'));
         } else {
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         }
         $this->assertSame(1, $this->runConfirmations($id));
         $registration = $this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->sole();

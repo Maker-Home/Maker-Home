@@ -7,6 +7,7 @@ namespace App\Http\Resources\Billing;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -26,11 +27,11 @@ final readonly class BillingRunEntry
      */
     public function __construct(
         public string $onDay,
-        public ?PersonSummary $payer,
+        #[Derived] public ?PersonSummary $payer,
         public BillingRunOutcome $outcome,
         public ?PublicId $invoiceId,
         public ?PublicId $chargeId,
-        public ?PaymentsChargeState $chargeState,
+        #[Derived] public ?PaymentsChargeState $chargeState,
         public string $words,
     ) {}
 }

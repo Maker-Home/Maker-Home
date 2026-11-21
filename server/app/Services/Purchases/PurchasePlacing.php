@@ -226,10 +226,7 @@ final readonly class PurchasePlacing
     {
         try {
             return $this->connections->connection()->transaction(function () use ($purchase): PurchaseView|Refusal {
-                if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
-                    $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
-                }
-                $fresh = $this->purchases->locked($purchase);
+                $fresh = $this->lockToComplete($purchase);
                 if ($fresh->completed_at !== null || $fresh->unfulfilled_reason !== null) {
                     return $this->purchases->view($fresh);
                 }
@@ -273,6 +270,24 @@ final readonly class PurchasePlacing
 
             return new Refusal(RefusalCode::Unavailable, 'This could not be completed. Nothing was charged.', 'The purchase\'s type answered that what it buys cannot be given now; the purchase stays as it was.');
         }
+    }
+
+    /**
+     * Take the locks completing a purchase takes before anything else, in their order, for the open
+     * transaction: its type's locks for placing what it buys, while it is not completed or ended unfulfilled,
+     * then its own row. What completing it takes first, and what the check of that write's `If-Match` takes
+     * (docs/design.md API-26).
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @return Purchase The purchase as stored, its row locked.
+     */
+    public function lockToComplete(Purchase $purchase): Purchase
+    {
+        if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
+            $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
+        }
+
+        return $this->purchases->locked($purchase);
     }
 
     /**

@@ -52,7 +52,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([1800], $this->people->person());
         $charge = $this->failedCharge($started);
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
 
         $this->contradictedAndTaken($charge)->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
@@ -64,7 +64,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         $email = 'late-'.bin2hex(random_bytes(5)).'@example.org';
         $started = $this->purchases->made([1800], email: $email);
         $charge = $this->failedCharge($started);
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
 
         $this->contradictedAndTaken($charge)->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
@@ -129,7 +129,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $this->reauthentications->given = true;
 
-        $this->callOperation('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
@@ -188,7 +188,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $this->reauthentications->given = true;
 
-        $this->callOperation('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $purchase = $this->stand($started);
@@ -266,7 +266,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $this->reauthentications->given = true;
 
-        return $this->callOperation('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $companyReference, 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $companyReference, 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\PricingQuote;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 use App\Support\Purchases\PurchaseView;
 
@@ -44,24 +45,24 @@ final readonly class Purchase
     public function __construct(
         public PublicId $id,
         public PurchaseType $type,
-        public PurchaseState $state,
+        #[Derived] public PurchaseState $state,
         public \DateTimeInterface $expiresAt,
-        public PurchaseSubject $subject,
+        #[Derived] public PurchaseSubject $subject,
         public int $quantity,
         public PricingQuote $price,
         public bool $discountCodeApplied,
         public bool $savesMethod,
-        public array $agreements,
+        #[Derived] public array $agreements,
         public ?PublicId $checkoutId,
         public array $made,
         public ?string $unfulfilledReason,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $completedAt,
         public ?\DateTimeInterface $canceledAt,
-        public bool $paymentUnderWay,
-        public ?PurchaseRefund $refund,
-        public Money $creditApplied,
-        public Money $amountDue,
+        #[Derived] public bool $paymentUnderWay,
+        #[Derived] public ?PurchaseRefund $refund,
+        #[Derived] public Money $creditApplied,
+        #[Derived] public Money $amountDue,
     ) {}
 
     /**

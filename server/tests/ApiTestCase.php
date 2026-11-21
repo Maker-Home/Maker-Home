@@ -79,6 +79,76 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
+     * Call a write as a client that read its record first (docs/design.md API-26): with `If-Match` set to the
+     * tag the record's read gives the same caller now, where the write takes its record's tag and the caller
+     * sent none ({@see self::withTagOfWritten()}), and checked as {@see self::callOperation()} checks it. For a
+     * test of something else than the tag: a test of the tag sends it by hand.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The write's path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send, such as `Authorization`.
+     * @return TestResponse<Response>
+     */
+    protected function callOperationFromRead(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        return $this->callOperation($method, $uri, $body, $this->withTagOfWritten($method, $uri, $body, $headers));
+    }
+
+    /**
+     * The headers of a write as a client that read its record first sends them: those given, with `If-Match`
+     * set to the tag of the record the write declares it takes, read from the longest part of its path that a
+     * read of one record answers, as the contract names a write's record (`/api/v1/memberships/<id>` for
+     * `/api/v1/memberships/<id>/cancellation`), or, for a record named by nothing of its own, from the read at
+     * its type's name (`/api/v1/checkoutState`), with the purchase's secret the body or the query carries where
+     * one does.
+     * Where the write takes no tag, sends one already, names no route, or has no such read, or where that read
+     * gives the caller no tag, the headers are given as they are.
+     *
+     * @param  string  $method  The write's HTTP method.
+     * @param  string  $uri  The write's path, with any query.
+     * @param  ?array<string, mixed>  $body  The write's body.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return array<string, string>
+     */
+    protected function withTagOfWritten(string $method, string $uri, ?array $body, array $headers): array
+    {
+        $routes = $this->app->make('router')->getRoutes();
+        $path = (string) parse_url($uri, PHP_URL_PATH);
+        try {
+            $route = $routes->match(Request::create($path, $method));
+        } catch (\Throwable) {
+            return $headers;
+        }
+        if (isset($headers[RequireIfMatch::HEADER]) || $this->app->make(OperationDeclarations::class)->read($route)->ifMatchOf === null) {
+            return $headers;
+        }
+        $named = $this->app->make(OperationDeclarations::class)->read($route)->ifMatchOf;
+        $segments = explode('/', trim($path, '/'));
+        $reads = [];
+        for ($count = count($segments); $count > 2; $count--) {
+            $reads[] = '/'.implode('/', array_slice($segments, 0, $count));
+        }
+        if (! in_array($named, $route->parameterNames(), true)) {
+            // A record named by nothing of its own is read at its type's name: `/api/v1/checkoutState`.
+            $reads[] = '/'.$segments[0].'/'.$segments[1].'/'.$named;
+        }
+        foreach ($reads as $read) {
+            try {
+                $routes->match(Request::create($read, 'GET'));
+            } catch (\Throwable) {
+                continue;
+            }
+            parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
+            $secret = $body['secret'] ?? $query['secret'] ?? null;
+
+            return $this->withTagOf(is_string($secret) ? $read.'?secret='.rawurlencode($secret) : $read, $headers);
+        }
+
+        return $headers;
+    }
+
+    /**
      * The headers of a write whose record has no read of one and takes the tag of its row of a list
      * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row of the list's first page
      * whose field has the value, as the list gives it to the same caller now. Where no row has it, the headers
@@ -109,17 +179,18 @@ abstract class ApiTestCase extends TestCase
      * same caller is given now. Where none has it, the headers are given as they are.
      *
      * @param  string  $uri  The path of the read or the list that answers the record.
-     * @param  string  $id  The record's id.
+     * @param  string  $id  The record's id, or its key.
      * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @param  string  $field  The field that names the record: `id`, or `key` for a record named by a key.
      * @return array<string, string>
      */
-    protected function withTagFoundIn(string $uri, string $id, array $headers): array
+    protected function withTagFoundIn(string $uri, string $id, array $headers, string $field = 'id'): array
     {
-        $find = static function (mixed $answer) use (&$find, $id): ?string {
+        $find = static function (mixed $answer) use (&$find, $id, $field): ?string {
             if (! is_array($answer)) {
                 return null;
             }
-            if (($answer['id'] ?? null) === $id && is_string($answer[RecordTag::FIELD] ?? null)) {
+            if (($answer[$field] ?? null) === $id && is_string($answer[RecordTag::FIELD] ?? null)) {
                 return $answer[RecordTag::FIELD];
             }
             foreach ($answer as $value) {

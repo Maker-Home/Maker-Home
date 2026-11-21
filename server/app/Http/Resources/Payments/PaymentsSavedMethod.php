@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Payments\SavedMethodView;
 use App\Support\PublicId;
 
@@ -42,7 +43,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $expiryMonth,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $expiryYear,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $savedAt,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $runsOutBeforeNextRenewal,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $runsOutBeforeNextRenewal,
     ) {}
 
     /**

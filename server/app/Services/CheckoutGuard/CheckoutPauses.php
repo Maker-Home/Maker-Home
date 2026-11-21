@@ -99,7 +99,7 @@ final readonly class CheckoutPauses
      */
     public function pauseByHand(string $reason): CheckoutPause
     {
-        $holding = CheckoutPause::query()->whereNull('resumed_at')->lockForUpdate()->first();
+        $holding = $this->holdingLocked();
         if ($holding !== null) {
             return $holding;
         }
@@ -178,12 +178,21 @@ final readonly class CheckoutPauses
      */
     public function resume(): void
     {
-        $holding = CheckoutPause::query()->whereNull('resumed_at')->lockForUpdate()->first();
+        $holding = $this->holdingLocked();
         if ($holding === null) {
             return;
         }
         $holding->resumed_at = $this->now();
         $holding->save();
+    }
+
+    /**
+     * The pause that holds now, its row locked until the transaction ends, as an admin's pause and resume
+     * take it before they write; null when none holds. Called inside a transaction.
+     */
+    public function holdingLocked(): ?CheckoutPause
+    {
+        return CheckoutPause::query()->whereNull('resumed_at')->lockForUpdate()->first();
     }
 
     /**

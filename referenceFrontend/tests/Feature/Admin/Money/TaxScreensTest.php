@@ -132,8 +132,8 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $path = '/api/v1/lineTypes/materialsFee/taxClass';
-        $this->api->answer('PUT', $path, 200, ['lineType' => 'materialsFee', 'taxClassKey' => 'goods']);
-        $this->api->answer('PUT', $path, 200, ['lineType' => 'materialsFee', 'taxClassKey' => null]);
+        $this->api->answer('PUT', $path, 200, ['etag' => '"rd2eb4d7db98bc919ac346b020cf59aa0"', 'lineType' => 'materialsFee', 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', $path, 200, ['etag' => '"rd2eb4d7db98bc919ac346b020cf59aa0"', 'lineType' => 'materialsFee', 'taxClassKey' => null]);
 
         $form = $this->get('/admin/taxes/lineTypes/materialsFee/edit');
         self::assertAdminPage($form);
@@ -154,7 +154,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $this->api->fallback('GET', '/api/v1/items/'.A::id('item'), 200, B::item());
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['itemId' => A::id('item'), 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['etag' => '"r641cb91ccfd48dac5df163ae065f9904"', 'itemId' => A::id('item'), 'taxClassKey' => 'goods']);
 
         $form = $this->get('/admin/taxes/items/'.A::id('item').'/edit');
         self::assertAdminPage($form);

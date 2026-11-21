@@ -13,6 +13,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -61,7 +62,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Profile)] public string $payerLegalName,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerPaymentMethod $method,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
@@ -74,15 +75,15 @@ final readonly class LedgerPayment implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $awaitingDecision,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $recordedByPersonId,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?LedgerPaymentPurchase $purchase,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?LedgerPaymentPurchase $purchase,
         /** @var string|null The payment company's own id for the charge that took it; null where none is known. Given by the read alone. */
         #[Visibility(VisibilityClass::Admin)] #[ReadAlone] public ?string $companyReference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $chargeId,
-        #[Visibility(VisibilityClass::Money)] #[ShownWith(Permission::MoneyDisputeView)] public ?LedgerPaymentDispute $dispute,
+        #[Visibility(VisibilityClass::Money)] #[ShownWith(Permission::MoneyDisputeView)] #[Derived] public ?LedgerPaymentDispute $dispute,
         /** @var list<LedgerPaymentRefundOrder> Each order to refund it that is not settled yet, the oldest first. Given by the read alone. */
         #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $openRefundOrders,
         /** @var Money|null What may be refunded of it now; given by the read alone. */
-        #[Visibility(VisibilityClass::Admin)] #[ReadAlone] public ?Money $refundable,
+        #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[Derived] public ?Money $refundable,
         #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $recordedByIntegrationKeyId,
     ) {}
 

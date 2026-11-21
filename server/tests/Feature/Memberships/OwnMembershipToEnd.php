@@ -137,7 +137,7 @@ trait OwnMembershipToEnd
         $family = $this->fixture->inGoodStanding($this->fixture->plan(4), $this->people->withSignIn());
         $payer = $this->stored(Person::class)->whereKey($family->person_id)->sole();
         [, $as] = $this->signedIn(person: $payer);
-        $added = $this->callOperation('POST', '/api/v1/memberships/'.$family->public_id.'/people', ['legalName' => 'Robin Example', 'ageBand' => 18, 'email' => $email], $as)->assertStatus(200);
+        $added = $this->callOperationFromRead('POST', '/api/v1/memberships/'.$family->public_id.'/people', ['legalName' => 'Robin Example', 'ageBand' => 18, 'email' => $email], $as)->assertStatus(200);
         $id = (string) $added->json('invitations.0.id');
 
         return ['id' => $id, 'link' => $this->linkOf($id), 'payer' => $payer, 'as' => $as, 'family' => $family, 'person' => $person];
@@ -156,7 +156,7 @@ trait OwnMembershipToEnd
             $this->fail('The link was refused: '.$secret->devMessage);
         }
 
-        return ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+        return ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
     }
 
     /**
@@ -193,7 +193,7 @@ trait OwnMembershipToEnd
      */
     protected function respond(array $invited, array $body): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/membershipInvitations/'.$invited['id'].'/response', $body, $invited['link']);
+        return $this->callOperationFromRead('PUT', '/api/v1/membershipInvitations/'.$invited['id'].'/response', $body, $invited['link']);
     }
 
     /**

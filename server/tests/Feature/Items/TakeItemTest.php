@@ -249,7 +249,7 @@ final class TakeItemTest extends RecurringItemsTestCase
 
         $invoice = $this->ledger()->raise(new NewInvoice($family['payer'], LedgerInvoiceType::Checkout, [new PricedLine(new DueItem(InvoiceLineType::Fee, $once->public_id, 'A sticker pack', new Money(800, self::CURRENCY)))], $this->fixture->day(0)));
         $this->assertInstanceOf(Invoice::class, $invoice);
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$asMembership, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$asMembership, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
     }
 

@@ -152,7 +152,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $second = $this->code($event);
         $opened = $this->buyWith($event, $second);
         $this->answered($opened, 201, 'a visitor at a free class');
-        $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/completion', ['secret' => (string) $opened->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/completion', ['secret' => (string) $opened->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         $this->assertNotNull($this->stored(Registration::class)->where('purchase_id', $this->purchaseOf($opened)->id)->sole()->confirmed_at);
         $this->assertSame('used', $this->statusOf($second));
     }

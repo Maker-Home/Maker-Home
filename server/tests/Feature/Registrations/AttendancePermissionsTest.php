@@ -145,7 +145,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->checkIn($event, $own, $meeting, $as)->assertStatus(201);
         $path = '/api/v1/eventRegistrations/'.$own->public_id.'/completion';
 
-        $this->callOperation('PUT', $path, [], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration')->assertJsonPath('error.message', 'An events admin marks your own completion.');
+        $this->callOperationFromRead('PUT', $path, [], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration')->assertJsonPath('error.message', 'An events admin marks your own completion.');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration');
         $this->assertNull($this->stored(Registration::class)->whereKey($own->id)->sole()->completed_at);
         [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $teacher);
@@ -195,7 +195,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $this->member(null));
         $made = $this->checkIn($event, $undone, $meeting, $as)->assertStatus(201);
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$undone->public_id.'/completion', [], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$undone->public_id.'/completion', [], $as)->assertStatus(200);
 
         $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$made->json('id'), headers: $as)->assertStatus(204);
 
@@ -311,11 +311,11 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         foreach ([$all, $some, $notCompleted, $cleared] as $registration) {
             $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
         }
-        $complete = fn (Registration $registration, ?array $ids): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $ids === null ? [] : ['certificationIds' => $ids], $as);
+        $complete = fn (Registration $registration, ?array $ids): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $ids === null ? [] : ['certificationIds' => $ids], $as);
         $complete($all, null)->assertStatus(200)->assertJsonCount(2, 'earnedCertifications');
         $complete($some, [$second->public_id])->assertStatus(200)->assertJsonPath('earnedCertifications.0.id', $second->public_id);
         $complete($cleared, null)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$cleared->public_id.'/completion', headers: $as)->assertStatus(200)->assertJsonPath('completedAt', null);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$cleared->public_id.'/completion', headers: $as)->assertStatus(200)->assertJsonPath('completedAt', null);
         $complete($notCompleted, [$this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.fields', ['certificationIds.0' => 'It is not a certification this class\'s course grants.']);
         $this->assertSame(0, $this->stored(CertificationHolding::class)->whereIn('certification_id', [$first->id, $second->id])->count(), 'Nothing is granted before submission.');
 
@@ -345,7 +345,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
 
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
 
@@ -370,7 +370,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $this->member(null));
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
 
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
 
@@ -420,8 +420,8 @@ final class AttendancePermissionsTest extends AttendanceTestCase
             'markRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperation('PUT', $noShow, headers: $as), 200],
             'clearRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperation('DELETE', $noShow, headers: $as), 200],
             'changeEventCheckIn' => [fn (array $as): TestResponse => $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$checkIn->public_id, ['late' => true], $as), 200],
-            'setRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$first->public_id.'/completion', [], $as), 200],
-            'clearRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$first->public_id.'/completion', headers: $as), 200],
+            'setRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$first->public_id.'/completion', [], $as), 200],
+            'clearRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$first->public_id.'/completion', headers: $as), 200],
             'checkInRegistration' => [function (array $as) use ($event, $second, $meeting): TestResponse {
                 $response = $this->checkIn($event, $second, $meeting, $as);
                 if ($response->getStatusCode() === 201) {

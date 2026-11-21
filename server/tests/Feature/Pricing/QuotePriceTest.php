@@ -40,7 +40,7 @@ final class QuotePriceTest extends PricingTestCase
         $this->pricing->taxClass(['Sales tax' => 75000], [InvoiceLineType::MembershipTerm]);
         $code = $this->pricing->shareCode(100000, InvoiceLineType::MembershipTerm);
 
-        $response = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => strtolower($code->code)]);
+        $response = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => strtolower($code->code)]);
 
         $response->assertStatus(200);
         $this->assertSame(['lines', 'beforeTax', 'tax', 'total', 'creditApplied', 'amountDue'], array_keys((array) $response->json()));
@@ -50,7 +50,7 @@ final class QuotePriceTest extends PricingTestCase
             ->assertJsonPath('lines.0.beforeTax.amount', 2250)
             ->assertJsonPath('lines.0.taxes', [['name' => 'Sales tax', 'rateMillionths' => 75000, 'amount' => ['amount' => 169, 'currency' => 'USD']]])
             ->assertJsonPath('beforeTax.amount', 2250)->assertJsonPath('tax.amount', 169)->assertJsonPath('total.amount', 2419);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id])->assertStatus(200)
             ->assertJsonPath('lines.0.adjustments', [])->assertJsonPath('total.amount', 2500 + 188);
     }
 
@@ -60,11 +60,11 @@ final class QuotePriceTest extends PricingTestCase
         $large = $this->fixture->plan(2);
         $code = $this->pricing->amountCode(new Money(1000, 'USD'));
 
-        $together = $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [['type' => 'membershipTerm', 'thingId' => $small->public_id], ['type' => 'membershipTerm', 'thingId' => $large->public_id]], 'code' => $code->code])
+        $together = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [['type' => 'membershipTerm', 'thingId' => $small->public_id], ['type' => 'membershipTerm', 'thingId' => $large->public_id]], 'code' => $code->code])
             ->assertStatus(200)->assertJsonCount(2, 'lines')
             ->assertJsonPath('lines.0.adjustments.0.amount.amount', -333)->assertJsonPath('lines.1.adjustments.0.amount.amount', -667)
             ->assertJsonPath('beforeTax.amount', 6500);
-        $alone = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $small->public_id, 'code' => $code->code])->assertStatus(200);
+        $alone = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $small->public_id, 'code' => $code->code])->assertStatus(200);
         $this->assertSame(1500, $alone->json('beforeTax.amount'), 'Alone, the one line takes the whole amount off.');
         $things = $this->app->make(QuotableThings::class);
         $first = $things->find(InvoiceLineType::MembershipTerm, new QuoteAsk($small->public_id, null, $this->fixture->day(0)));
@@ -75,7 +75,7 @@ final class QuotePriceTest extends PricingTestCase
         $this->assertIsArray($invoiced);
         $this->assertSame(array_map(static fn (PricedLine $line): int => $line->total()->amount, $invoiced), [$together->json('lines.0.total.amount'), $together->json('lines.1.total.amount')], 'The quote is the price the invoice of the same things charges.');
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [['type' => 'membershipTerm', 'thingId' => $small->public_id, 'quantity' => 2]], 'code' => $code->code])
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [['type' => 'membershipTerm', 'thingId' => $small->public_id, 'quantity' => 2]], 'code' => $code->code])
             ->assertStatus(200)->assertJsonCount(2, 'lines')->assertJsonPath('lines.0.adjustments.0.amount.amount', -500)->assertJsonPath('lines.1.adjustments.0.amount.amount', -500)
             ->assertJsonPath('beforeTax.amount', 4000);
     }
@@ -85,12 +85,12 @@ final class QuotePriceTest extends PricingTestCase
         $plan = $this->fixture->plan();
         $item = ['type' => 'membershipTerm', 'thingId' => $plan->public_id];
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [$item], 'type' => 'membershipTerm'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['items']]]);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => []])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'quantity' => 20], [...$item, 'quantity' => 6]]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['items']]]);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'quantity' => 20], [...$item, 'quantity' => 5]]])->assertStatus(200)->assertJsonCount(25, 'lines');
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'extra' => 1]]])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [$item, ['type' => 'membershipTerm', 'thingId' => $this->unknownId()->value]]])->assertStatus(422)
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [$item], 'type' => 'membershipTerm'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['items']]]);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => []])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'quantity' => 20], [...$item, 'quantity' => 6]]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['items']]]);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'quantity' => 20], [...$item, 'quantity' => 5]]])->assertStatus(200)->assertJsonCount(25, 'lines');
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'extra' => 1]]])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['items' => [$item, ['type' => 'membershipTerm', 'thingId' => $this->unknownId()->value]]])->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['items.1.thingId']]]);
     }
 
@@ -100,8 +100,8 @@ final class QuotePriceTest extends PricingTestCase
         $code = $this->pricing->shareCode(usesAllowed: 1);
         $entries = $this->auditEntries();
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code])->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code])->assertStatus(200);
 
         $this->assertSame($entries, $this->auditEntries());
         $this->assertSame(0, DB::table('discount_redemptions')->where('discount_code_id', $code->id)->count());
@@ -112,11 +112,11 @@ final class QuotePriceTest extends PricingTestCase
         $hidden = $this->fixture->plan();
         $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($hidden, new PlanChange(publicCanBuy: false)));
 
-        $refused = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $hidden->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $unknown = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $this->unknownId()->value])->assertStatus(422);
+        $refused = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $hidden->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $this->unknownId()->value])->assertStatus(422);
         $this->assertSame($refused->getContent(), $unknown->getContent());
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'classSeat', 'thingId' => $hidden->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $hidden->public_id, 'amount' => ['amount' => 1, 'currency' => 'USD']])->assertStatus(422);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'classSeat', 'thingId' => $hidden->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $hidden->public_id, 'amount' => ['amount' => 1, 'currency' => 'USD']])->assertStatus(422);
     }
 
     public function test_a_refused_code_is_one_answer_written_once_and_counted_once_as_a_failure(): void
@@ -127,17 +127,17 @@ final class QuotePriceTest extends PricingTestCase
         $this->assertNotInstanceOf(Refusal::class, $claimed);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id];
 
-        $unknown = $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => 'NO-SUCH-CODE'])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
-        $used = $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $usedUp->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', [...$body, 'code' => 'NO-SUCH-CODE'])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $used = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', [...$body, 'code' => $usedUp->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $this->assertSame($unknown->getContent(), $used->getContent(), 'A stranger learns nothing of which.');
 
         $right = $this->pricing->shareCode()->code;
         $address = $this->countGuessesOf(RateLimitClass::PublicWriting);
         $this->assertEachGuessCountedOnce(
             $address,
-            fn (): TestResponse => $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => 'ANOTHER-GUESS']),
+            fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/priceQuotes', [...$body, 'code' => 'ANOTHER-GUESS']),
             [422, 'codeRefused'],
-            fn (): TestResponse => $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $right]),
+            fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/priceQuotes', [...$body, 'code' => $right]),
             200,
             'ANOTHER-GUESS',
         );
@@ -150,7 +150,7 @@ final class QuotePriceTest extends PricingTestCase
 
         $this->assertCodesRecordedByTheOneRule(
             $address,
-            fn (string $code): TestResponse => $this->callOperation('POST', '/api/v1/priceQuotes', [...$body, 'code' => $code]),
+            fn (string $code): TestResponse => $this->callOperationFromRead('POST', '/api/v1/priceQuotes', [...$body, 'code' => $code]),
             ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->people->person()->public_id)->code],
             $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
         );
@@ -163,17 +163,17 @@ final class QuotePriceTest extends PricingTestCase
         $code = $this->pricing->shareCode(forPersonId: $member->public_id);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code];
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', $body, $as)->assertStatus(200)->assertJsonPath('lines.0.beforeTax.amount', 1875);
-        $this->callOperation('POST', '/api/v1/priceQuotes', $body)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', $body, $as)->assertStatus(200)->assertJsonPath('lines.0.beforeTax.amount', 1875);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', $body)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
     }
 
     public function test_an_undeclared_field_and_a_type_not_in_the_catalogue_are_refused(): void
     {
         $plan = $this->fixture->plan();
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'payerEmail' => 'payer@example.org'])
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'payerEmail' => 'payer@example.org'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['payerEmail']]]);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'sampleUnknownType', 'thingId' => $plan->public_id])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['thingId' => $plan->public_id])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'sampleUnknownType', 'thingId' => $plan->public_id])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['thingId' => $plan->public_id])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 }

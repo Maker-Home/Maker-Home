@@ -7,6 +7,7 @@ namespace App\Http\Resources\Ledger;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Purchases\PurchaseSubject;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 use App\Support\Purchases\PaidPurchase;
 
@@ -28,7 +29,7 @@ final readonly class LedgerPaymentPurchase
         public PublicId $id,
         public PurchaseType $type,
         public ?PurchaseSubject $subject,
-        public PurchaseState $state,
+        #[Derived] public PurchaseState $state,
         public ?string $unfulfilledReason,
     ) {}
 

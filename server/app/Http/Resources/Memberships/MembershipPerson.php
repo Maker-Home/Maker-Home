@@ -10,6 +10,7 @@ use App\Enums\Memberships\MembershipPersonState;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Memberships\PlanPersonView;
 use App\Support\PublicId;
 
@@ -30,7 +31,7 @@ final readonly class MembershipPerson implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $person,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?int $ageBand,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public MembershipPersonState $state,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public MembershipPersonState $state,
         private PublicId $belongsTo,
     ) {}
 

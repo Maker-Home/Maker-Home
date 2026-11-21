@@ -105,7 +105,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->invoiceOf($payer, [InvoiceLineType::MembershipTerm, InvoiceLineType::ClassSeat]);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
     }
 
     public function test_a_line_already_paid_is_not_asked(): void
@@ -117,7 +117,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->ledgerRows->pay($invoice, 700);
         $as = $this->admin(StartingRoles::MEMBERSHIP);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
     }
 
     public function test_a_raise_refused_is_answered_alike_for_a_real_payer_and_an_id_that_names_nobody(): void
@@ -126,8 +126,8 @@ final class ChargeMattersTest extends PaymentsTestCase
         $payer = $this->people->person();
         $body = static fn (string $personId): array => ['personId' => $personId, 'lines' => [['type' => 'fee', 'words' => 'A line', 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]]], 'reason' => 'A reason.'];
 
-        $real = $this->callOperation('POST', '/api/v1/invoices', $body($payer->public_id), $as)->assertStatus(403)->assertJsonPath('error.permission', self::RAISE);
-        $nobody = $this->callOperation('POST', '/api/v1/invoices', $body($this->unknownId()->value), $as)->assertStatus(403);
+        $real = $this->callOperationFromRead('POST', '/api/v1/invoices', $body($payer->public_id), $as)->assertStatus(403)->assertJsonPath('error.permission', self::RAISE);
+        $nobody = $this->callOperationFromRead('POST', '/api/v1/invoices', $body($this->unknownId()->value), $as)->assertStatus(403);
 
         $this->assertSame($real->getContent(), $nobody->getContent());
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
@@ -183,7 +183,7 @@ final class ChargeMattersTest extends PaymentsTestCase
             $payer = $this->people->person();
             $this->savedFake($payer, $plugin);
             $invoice = $this->invoiceOf($payer, $types);
-            $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as);
+            $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as);
             if ($refused[$sort] === null) {
                 $response->assertStatus(202);
                 $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), "The {$sort} invoice is charged.");
@@ -207,7 +207,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         foreach ($sorts as $sort => $types) {
             $payer = $this->people->person();
             $lines = array_map(fn (string $type): array => ['type' => $type, 'words' => 'A line', 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]], $types);
-            $response = $this->callOperation('POST', '/api/v1/invoices', ['personId' => $payer->public_id, 'lines' => $lines, 'reason' => 'A reason.'], $as);
+            $response = $this->callOperationFromRead('POST', '/api/v1/invoices', ['personId' => $payer->public_id, 'lines' => $lines, 'reason' => 'A reason.'], $as);
             if ($refused[$sort] === null) {
                 $response->assertStatus(201);
                 $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count(), "The {$sort} invoice is raised.");

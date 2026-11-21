@@ -191,7 +191,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
      */
     private function order(Person $payer, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => 'To the account on file.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => 'To the account on file.'], $headers);
     }
 
     /**
@@ -203,7 +203,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
      */
     private function confirm(string $orderId, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirmations', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirmations', null, $headers);
     }
 
     /**
@@ -215,7 +215,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
      */
     private function release(Payment $payment, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/payments/'.$payment->public_id.'/creditReleases', ['reason' => 'Kept for the next term, as the payer asked.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/creditReleases', ['reason' => 'Kept for the next term, as the payer asked.'], $headers);
     }
 
     /**

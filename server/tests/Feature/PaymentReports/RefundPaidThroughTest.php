@@ -49,11 +49,11 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']));
 
-        $ordered = $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Joined by mistake.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
+        $ordered = $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Joined by mistake.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(201)->assertJsonPath('movesPaidThroughBack', true);
         $orderId = (string) $ordered->json('id');
         $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']), 'Nothing moves at the order.');
-        $this->callOperation('POST', '/api/v1/refundOrders/'.$orderId.'/confirmations', null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$orderId.'/confirmations', null, [...$as, ...$this->key()])->assertStatus(202);
         $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']), 'Nothing moves while the refund is under way.');
         $this->work();
 
@@ -68,9 +68,9 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         foreach (['no' => ['movesPaidThroughBack' => false], 'left out' => []] as $how => $answer) {
             $term = $this->paidTerm();
-            $ordered = $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Back.', ...$answer], [...$as, ...$this->key()])
+            $ordered = $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Back.', ...$answer], [...$as, ...$this->key()])
                 ->assertStatus(201)->assertJsonPath('movesPaidThroughBack', false);
-            $this->callOperation('POST', '/api/v1/refundOrders/'.$ordered->json('id').'/confirmations', null, [...$as, ...$this->key()])->assertStatus(202);
+            $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$ordered->json('id').'/confirmations', null, [...$as, ...$this->key()])->assertStatus(202);
             $this->work();
 
             $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->where('public_id', (string) $ordered->json('id'))->sole()->state);
@@ -102,16 +102,16 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
         $term = $this->paidTerm();
         $fee = $this->paid([2500]);
 
-        $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2499, 'currency' => self::CURRENCY], 'reason' => 'Part.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2499, 'currency' => self::CURRENCY], 'reason' => 'Part.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'paidThroughStays')
             ->assertJsonPath('error.message', 'The paid-through day moves back only when the whole of a membership term\'s dues is refunded. Refund the whole term, or leave the day where it is.');
-        $this->callOperation('POST', $this->orderPath($fee['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Not dues.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($fee['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Not dues.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'paidThroughStays');
-        $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Odd.', 'movesPaidThroughBack' => 'yes'], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Odd.', 'movesPaidThroughBack' => 'yes'], [...$as, ...$this->key()])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(0, $this->stored(RefundOrder::class)->whereIn('payment_id', [$term['payment']->id, $fee['payment']->id])->count());
-        $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2499, 'currency' => self::CURRENCY], 'reason' => 'Part.'], [...$as, ...$this->key()])->assertStatus(201);
+        $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2499, 'currency' => self::CURRENCY], 'reason' => 'Part.'], [...$as, ...$this->key()])->assertStatus(201);
     }
 
     /**

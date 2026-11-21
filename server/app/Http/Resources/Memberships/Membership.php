@@ -14,6 +14,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Memberships\Membership as MembershipRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownForRecord;
@@ -58,20 +59,20 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public PersonSummary $person,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanSummary $plan,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $householdId,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $startedOn,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $paidThrough,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $paidThrough,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $endsOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public Standing $standing,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public Standing $standing,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $assignedWithoutCharge,
         #[Visibility(VisibilityClass::Admin)] public ?MembershipAssignment $assignment,
         #[Visibility(VisibilityClass::Admin)] public ?string $endReason,
         #[Visibility(VisibilityClass::Admin)] public ?MembershipGraceExtension $graceExtension,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $inChargeElsewhere,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $lastBroughtAt,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public bool $inChargeElsewhere,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastBroughtAt,
         /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends. */
         #[Visibility(VisibilityClass::Admin)] public array $renewalHoldReasons,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipPlanChange $pendingPlanChange,

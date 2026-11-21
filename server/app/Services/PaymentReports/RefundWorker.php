@@ -155,6 +155,18 @@ final readonly class RefundWorker
     }
 
     /**
+     * Take the lock the worker works a refund under, for the open transaction, as settling it by hand takes it
+     * first: what the check of that write's `If-Match` takes first too (docs/design.md API-26).
+     *
+     * @param  RefundOrder  $order  The refund.
+     * @return bool Whether it was taken; false while the worker holds it past the wait.
+     */
+    public function lockToSettle(RefundOrder $order): bool
+    {
+        return $this->locks->takeForTransaction(self::lockOf($order->public_id), self::LOCK_WAIT_SECONDS);
+    }
+
+    /**
      * Settle a stuck refund by hand, as an admin states the payment company's own records show it: given
      * back, with the company's id for the refund and the day, is recorded exactly as the worker records a
      * refund that succeeded; not given back is recorded as failed, which frees what it held of the payment.
@@ -182,7 +194,7 @@ final readonly class RefundWorker
             throw new \LogicException('A refund given back is settled with its company\'s reference and its day, and one not given back with neither.');
         }
         $notStuck = new Refusal(RefusalCode::RefundNotStuck, 'This refund is still being settled, and is not settled manually.', 'Only a refund sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
-        if (! $this->locks->takeForTransaction(self::lockOf($order->public_id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->lockToSettle($order)) {
             return $notStuck;
         }
         $this->lockPayer($order);

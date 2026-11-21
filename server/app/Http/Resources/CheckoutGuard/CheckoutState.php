@@ -6,6 +6,8 @@ namespace App\Http\Resources\CheckoutGuard;
 
 use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
+use App\Support\CheckoutGuard\CheckoutCondition;
+use App\Support\Contract\Derived;
 
 /**
  * How public checkout stands now (docs/design.md SEC-12, SEC-15).
@@ -25,8 +27,21 @@ final readonly class CheckoutState
      */
     public function __construct(
         public CheckoutGuardState $state,
-        public ?CheckoutChallenge $challenge,
+        #[Derived] public ?CheckoutChallenge $challenge,
         public ?\DateTimeInterface $pausedAt,
         public ?CheckoutGuardPauseCause $pauseCause,
     ) {}
+
+    /**
+     * How checkout stands, as a caller who is asked no challenge reads it: while a challenge is asked, that it
+     * is, with no challenge and no pause; otherwise the state, with the pause that holds where one does.
+     *
+     * @param  CheckoutCondition  $condition  How checkout stands now.
+     */
+    public static function asSomebodyReads(CheckoutCondition $condition): self
+    {
+        return $condition->state === CheckoutGuardState::Challenged
+            ? new self(CheckoutGuardState::Challenged, null, null, null)
+            : new self($condition->state, null, $condition->pause?->paused_at, $condition->pause?->cause);
+    }
 }

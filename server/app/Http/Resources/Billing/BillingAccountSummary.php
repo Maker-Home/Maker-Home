@@ -10,6 +10,7 @@ use App\Http\Resources\LegacySubscriptions\LegacySubscription;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -34,15 +35,15 @@ final readonly class BillingAccountSummary implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $personId,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $billingDay,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?BillingNextCharge $nextCharge,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $owed,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $overdue,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $inCredit,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?BillingSavedMethodHints $savedMethod,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $things,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?string $billingDay,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?BillingNextCharge $nextCharge,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public Money $owed,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public Money $overdue,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public Money $inCredit,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?BillingSavedMethodHints $savedMethod,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public array $things,
         /** @var list<LegacySubscription> */
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $legacySubscriptions,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public array $legacySubscriptions,
     ) {}
 
     /**

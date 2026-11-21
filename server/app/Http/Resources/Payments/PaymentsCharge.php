@@ -14,6 +14,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\Payments\ChargeView;
 use App\Support\PublicId;
@@ -49,9 +50,9 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PersonSummary $payer,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentsChargeState $state,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $stuck,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $stuck,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $description,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,

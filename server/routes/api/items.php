@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Items\AddItemPicture;
 use App\Http\Controllers\Api\Items\AddItemUnit;
 use App\Http\Controllers\Api\Items\ChangeItem;
@@ -34,6 +35,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/items', [ListItems::class, '__invoke'])->middleware([
@@ -101,6 +103,7 @@ Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemUnitView),

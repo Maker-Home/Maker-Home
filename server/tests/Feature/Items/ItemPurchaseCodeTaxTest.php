@@ -58,9 +58,9 @@ final class ItemPurchaseCodeTaxTest extends ItemPurchasesTestCase
         $secret = (string) $started->json('secret');
         $code = $this->pricing->shareCode();
 
-        $this->callOperation('PUT', '/api/v1/purchases/'.$id.'/discountCode', ['secret' => $secret, 'code' => $code->code])->assertStatus(200)
+        $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$id.'/discountCode', ['secret' => $secret, 'code' => $code->code])->assertStatus(200)
             ->assertJsonPath('discountCodeApplied', true)->assertJsonPath('price.total.amount', 1605);
-        $this->callOperation('DELETE', '/api/v1/purchases/'.$id.'/discountCode?secret='.urlencode($secret))->assertStatus(200)
+        $this->callOperationFromRead('DELETE', '/api/v1/purchases/'.$id.'/discountCode?secret='.urlencode($secret))->assertStatus(200)
             ->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 2140);
     }
 }

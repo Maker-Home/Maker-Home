@@ -58,8 +58,8 @@ final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
         $this->complete($id, $secret, 'payerMustAct')->assertStatus(202);
         $this->work();
 
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(422)->assertJsonPath('error.code', 'challengeNeeded');
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret], KeysAlone::headers($made))->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(422)->assertJsonPath('error.code', 'challengeNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret], KeysAlone::headers($made))->assertStatus(200);
     }
 
     public function test_the_frontends_key_stating_a_visitors_address_is_asked_and_the_same_key_calling_for_itself_is_not(): void
@@ -75,9 +75,9 @@ final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
         $this->work();
         $frontend = ['MH-Integration-Key' => $given->frontendKey];
 
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret], [...$frontend, 'MH-Caller-Address' => '198.51.100.77'])
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret], [...$frontend, 'MH-Caller-Address' => '198.51.100.77'])
             ->assertStatus(422)->assertJsonPath('error.code', 'challengeNeeded');
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret], $frontend)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret], $frontend)->assertStatus(200);
     }
 
     /**

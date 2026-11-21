@@ -235,10 +235,10 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->extend($ended, $this->fixture->day(5), $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
         $this->clear($ended, $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
         $this->extend($membership, $this->fixture->day(-1), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.until', 'Choose a day from today on.');
-        $this->callOperation('PUT', $this->path($membership), ['until' => $this->fixture->day(5)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => ' '], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => self::REASON, 'other' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', '/api/v1/memberships/'.$this->unknownId()->value.'/graceExtension', ['until' => $this->fixture->day(5), 'reason' => self::REASON], $as)->assertStatus(404);
+        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => ' '], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => self::REASON, 'other' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$this->unknownId()->value.'/graceExtension', ['until' => $this->fixture->day(5), 'reason' => self::REASON], $as)->assertStatus(404);
 
         $this->assertSame(0, $this->stored(GraceExtension::class)->whereIn('membership_id', [$membership->id, $ended->id])->count());
     }
@@ -383,7 +383,7 @@ final class GraceExtensionTest extends MembershipsTestCase
      */
     private function extend(Membership $membership, string $until, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', $this->path($membership), ['until' => $until, 'reason' => self::REASON], $headers);
+        return $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $until, 'reason' => self::REASON], $headers);
     }
 
     /**
@@ -395,7 +395,7 @@ final class GraceExtensionTest extends MembershipsTestCase
      */
     private function clear(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperation('DELETE', $this->path($membership), null, $headers);
+        return $this->callOperationFromRead('DELETE', $this->path($membership), null, $headers);
     }
 
     /**

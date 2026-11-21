@@ -13,6 +13,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -59,7 +60,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $intervalMonths,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LegacySubscriptionStatus $status,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $paymentLate,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $paymentLate,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LegacySubscriptionLinkedBy $linkedBy,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $lastPaymentOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $nextPaymentExpectedOn,
@@ -67,8 +68,8 @@ final readonly class LegacySubscription implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $savedMethodOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $canceledAtCompanyOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $billedHereFrom,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $cancelUrl,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $cancelInstructions,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?string $cancelUrl,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?string $cancelInstructions,
         #[Visibility(VisibilityClass::Admin)] public ?string $endNote,
     ) {}
 

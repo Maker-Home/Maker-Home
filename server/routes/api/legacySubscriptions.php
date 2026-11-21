@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\LegacySubscriptions\AssignHeldPayment;
 use App\Http\Controllers\Api\LegacySubscriptions\CreateLegacySubscription;
 use App\Http\Controllers\Api\LegacySubscriptions\EndLegacySubscription;
@@ -33,6 +34,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Every row names its person whole with their money, so the list is refused to a caller who may not see everyone's (R129).
@@ -51,6 +53,7 @@ Route::post('/legacySubscriptions', [CreateLegacySubscription::class, '__invoke'
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::MembershipEnded, RefusalCode::AlreadyAssigned),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The member reads their own, and the payer and the adults on their account read it too (PRM-15).
 Route::get('/legacySubscriptions/{legacySubscriptionId}', [ReadLegacySubscription::class, '__invoke'])->middleware([
@@ -71,6 +74,7 @@ Route::put('/legacySubscriptions/{legacySubscriptionId}/membership', [SetLegacyS
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::MembershipEnded),
+    RequireIfMatch::of('legacySubscriptionId'),
 ]);
 // An end no report gave, acted on as a report of it is; one ended already is answered as it stands.
 Route::put('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscription::class, '__invoke'])->middleware([
@@ -79,6 +83,7 @@ Route::put('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscrip
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PaidAfterEnd),
+    RequireIfMatch::of('legacySubscriptionId'),
 ]);
 // The subscriptions on record set beside the payment companies' own (MIG-35): the lines count everyone, so it is
 // refused to a caller who may not see everyone's, and a difference about a person is given only where the caller sees them.
@@ -102,4 +107,5 @@ Route::post('/heldPayments/{heldPaymentId}/assignments', [AssignHeldPayment::cla
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere, RefusalCode::CurrencyRefused, RefusalCode::AlreadyAssigned),
     KeepIdempotency::class,
+    RequireIfMatch::of('heldPaymentId'),
 ]);

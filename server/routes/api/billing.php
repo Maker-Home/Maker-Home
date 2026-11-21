@@ -18,6 +18,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Billing\ChargeAccountNow;
 use App\Http\Controllers\Api\Billing\ClearRenewalByInvoice;
 use App\Http\Controllers\Api\Billing\ListBillingRuns;
@@ -33,6 +34,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/people/{personId}/account', [ReadAccount::class, '__invoke'])->middleware([
@@ -64,18 +66,21 @@ Route::post('/people/{personId}/dueCharges', [ChargeAccountNow::class, '__invoke
     // A repeat sent without a key could charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::put('/memberships/{membershipId}/renewalByInvoice', [SetRenewalByInvoice::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInvoice::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyBillingRun),
@@ -83,4 +88,5 @@ Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, 
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('membershipId'),
 ]);

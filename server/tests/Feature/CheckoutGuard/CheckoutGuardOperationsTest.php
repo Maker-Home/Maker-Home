@@ -62,8 +62,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->permissions->hold($adminId, Permission::SystemCheckoutView);
 
         $this->callOperation('GET', '/api/v1/checkoutState?form=donation')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['form']]]);
-        $this->callOperation('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Testing.', 'until' => 'tomorrow'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
-        $this->callOperation('DELETE', '/api/v1/checkoutState/pause?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Testing.', 'until' => 'tomorrow'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('GET', '/api/v1/checkoutAlerts?source=address', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['source']]]);
         $this->assertSame(0, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
     }
@@ -73,13 +73,13 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
 
-        $response = $this->callOperation('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Declines from many addresses at once.'], $as);
+        $response = $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Declines from many addresses at once.'], $as);
 
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'cause', 'reason', 'pausedAt'], array_keys((array) $response->json()));
-        $response->assertJsonPath('cause', 'byHand')->assertJsonPath('reason', 'Declines from many addresses at once.');
-        $id = (string) $response->json('id');
+        $response->assertJsonPath('state', 'paused')->assertJsonPath('pauseCause', 'byHand');
+        $this->assertSame($response->headers->get('ETag'), $response->json('etag'), 'It answers how checkout stands, with its new tag.');
+        $id = (string) DB::table('checkout_pauses')->whereNull('resumed_at')->where('reason', 'Declines from many addresses at once.')->value('public_id');
         $entry = DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $id)->first();
         $this->assertNotNull($entry);
         $this->assertSame($adminId->value, $entry->actor_person_id);
@@ -88,27 +88,28 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
             ->assertJsonPath('pausedAt', $response->json('pausedAt'));
         $this->assertSame('checkoutPaused', $this->refusalCode($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null)));
 
-        $this->callOperation('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Again.'], $as)->assertStatus(200)
-            ->assertJsonPath('id', $id)->assertJsonPath('reason', 'Declines from many addresses at once.');
-        $this->assertSame(1, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
-        $this->callOperation('PUT', '/api/v1/checkoutState/pause', [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Again.'], $as)->assertStatus(200)
+            ->assertJsonPath('pausedAt', $response->json('pausedAt'));
+        $this->assertSame([$id], DB::table('checkout_pauses')->whereNull('resumed_at')->pluck('public_id')->all(), 'The second pause is the same one.');
+        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
     }
 
     public function test_an_admin_resumes_checkout_in_one_step_audited_and_a_resume_with_none_held_changes_nothing(): void
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
-        $id = (string) $this->callOperation('PUT', '/api/v1/checkoutState/pause', ['reason' => 'For the test.'], $as)->json('id');
+        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'For the test.'], $as)->assertStatus(200);
+        $id = (string) DB::table('checkout_pauses')->whereNull('resumed_at')->value('public_id');
 
-        $response = $this->callOperation('DELETE', '/api/v1/checkoutState/pause', headers: $as);
+        $response = $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause', headers: $as);
 
-        $response->assertStatus(204)->assertContent('');
+        $response->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('pausedAt', null);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $this->callOperation('GET', '/api/v1/checkoutState')->assertJsonPath('state', 'open');
         $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null));
 
-        $this->callOperation('DELETE', '/api/v1/checkoutState/pause', headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause', headers: $as)->assertStatus(200);
         $this->assertSame(2, DB::table('audit_entries')->where('record_public_id', $id)->count());
     }
 
@@ -122,7 +123,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->callOperation('PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkout.manage');
+        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkout.manage');
         $this->assertSame(0, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
     }
 
@@ -228,7 +229,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame($address, $bySource['address']['subject'] ?? null, 'The address to block is still listed.');
         $this->assertSame('pauseNumber', $bySource['allTogether']['reached']);
 
-        $this->callOperation('DELETE', '/api/v1/checkoutState/pause', headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause', headers: $as)->assertStatus(200);
         $this->assertSame([], $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->json('items'), 'Resumed, the list is the window\'s again.');
     }
 

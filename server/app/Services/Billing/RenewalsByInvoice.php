@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
-use App\Http\Resources\Billing\BillingRenewalByInvoice;
 use App\Models\Billing\InvoiceRenewal;
 use App\Models\Memberships\Membership;
-use App\Models\People\Person;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
@@ -75,20 +73,6 @@ final readonly class RenewalsByInvoice
 
             return true;
         });
-    }
-
-    /**
-     * The answer for how a membership renews now.
-     *
-     * @param  Membership  $membership  The membership.
-     *
-     * @throws \LogicException When its holder is not on file, which a holder never leaves.
-     */
-    public function answer(Membership $membership): BillingRenewalByInvoice
-    {
-        $holder = Person::query()->whereKey($membership->person_id)->first() ?? throw new \LogicException('A membership\'s holder is always on file.');
-
-        return new BillingRenewalByInvoice($membership->publicId(), $holder->publicId(), $this->renewsByInvoice($membership));
     }
 
     /**

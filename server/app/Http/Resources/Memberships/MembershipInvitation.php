@@ -6,6 +6,7 @@ namespace App\Http\Resources\Memberships;
 
 use App\Enums\Memberships\MembershipInvitationState;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 use App\Support\Memberships\InvitationView;
 use App\Support\PublicId;
 
@@ -39,12 +40,12 @@ final readonly class MembershipInvitation
         public string $legalName,
         public string $email,
         public int $ageBand,
-        public ?PersonSummary $payer,
-        public PlanSummary $plan,
+        #[Derived] public ?PersonSummary $payer,
+        #[Derived] public PlanSummary $plan,
         public MembershipInvitationState $state,
         public \DateTimeInterface $expiresAt,
         public \DateTimeInterface $createdAt,
-        public ?OwnMembershipEnding $ownMembership,
+        #[Derived] public ?OwnMembershipEnding $ownMembership,
     ) {}
 
     /**

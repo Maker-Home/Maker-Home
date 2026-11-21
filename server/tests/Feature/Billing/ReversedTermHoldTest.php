@@ -62,9 +62,9 @@ final class ReversedTermHoldTest extends BillingTestCase
 
         [, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MembersPersonView, Permission::MembersMembershipView]);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', ['termRefunded']);
-        $this->callOperation('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $membership->public_id)->assertJsonPath('renewalHoldReasons', []);
-        $this->callOperation('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', []);
+        $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', []);
         $this->assertSame(1, $this->stored(RenewalResumption::class)->where('membership_id', $membership->id)->count(), 'One not held is answered as it stands.');
 
         $this->onDay(MembershipTermDays::after($due, 2));
@@ -103,14 +103,14 @@ final class ReversedTermHoldTest extends BillingTestCase
         [, $member] = $this->signedIn(person: $payer);
         $path = '/api/v1/memberships/'.$membership->public_id.'/renewalHold';
 
-        $this->callOperation('DELETE', $path, headers: $member)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $path, headers: $member)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $member)->assertStatus(200)->assertJsonPath('id', $membership->public_id)->assertJsonMissingPath('renewalHoldReasons');
-        $this->callOperation('DELETE', '/api/v1/memberships/'.$this->unknownId()->value.'/renewalHold', headers: $as)->assertStatus(404);
-        $this->callOperation('DELETE', $path, ['reason' => 'Why not.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$this->unknownId()->value.'/renewalHold', headers: $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $path, ['reason' => 'Why not.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->reauthentications->given = false;
-        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', []);
+        $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', []);
         $this->assertContains(['recent', 'resumeRenewal'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->assertSame(0, $this->stored(RenewalResumption::class)->where('membership_id', $membership->id)->count(), 'A membership not held writes nothing.');
     }

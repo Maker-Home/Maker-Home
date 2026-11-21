@@ -36,9 +36,9 @@ final class QuotePriceWithLinkTokenTest extends PricingTestCase
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $member->public_id);
         $this->assertIsString($secret);
-        $link = ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+        $link = ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', $body, $link)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
-        $this->callOperation('POST', '/api/v1/priceQuotes', $body, $as)->assertStatus(200)->assertJsonPath('lines.0.beforeTax.amount', 1875);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', $body, $link)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', $body, $as)->assertStatus(200)->assertJsonPath('lines.0.beforeTax.amount', 1875);
     }
 }

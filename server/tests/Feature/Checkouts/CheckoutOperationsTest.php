@@ -93,7 +93,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
         $this->callOperation('GET', '/api/v1/checkouts/'.$id.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->complete($id, $wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $wrong])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $wrong])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/checkouts/'.$this->unknownId()->value.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/checkouts/'.$id)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
@@ -130,7 +130,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $id = (string) $started->json('checkout.id');
 
         $this->complete($id, (string) $started->json('secret'), 'succeeded', ['note' => '4111 1111 1111 1111'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/completions', ['secret' => $started->json('secret'), 'entry' => ['a', 'b']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/completions', ['secret' => $started->json('secret'), 'entry' => ['a', 'b']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $checkout = $this->checkoutOf($id);
         $this->assertNull($checkout->completed_at);
@@ -204,10 +204,10 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         [$other, $as] = $this->signedIn();
 
         $this->start($invoice, $plugin, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/checkouts', ['invoiceIds' => [$this->unknownId()->value], 'pluginId' => $plugin->id->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$this->unknownId()->value], 'pluginId' => $plugin->id->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->start($this->ledgerRows->invoice($other, [800]), $plugin, $as, ['amount' => 1])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(404);
 
         $this->assertSame(0, $this->stored(Checkout::class)->whereIn('person_id', [$owner->id, $other->id])->count());
     }
@@ -233,12 +233,12 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $secret = (string) $started->json('secret');
         $first = $this->checkoutOf($id)->charge_reference;
 
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
         $this->complete($id, $secret, 'payerMustAct')->assertStatus(202);
         $this->work();
         $this->callOperation('GET', '/api/v1/checkouts/'.$id.'?secret='.urlencode($secret))->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', 'payerMustAct');
 
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('presentation.type', 'fields');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('presentation.type', 'fields');
         $this->assertNotSame($first, $this->checkoutOf($id)->charge_reference, 'It is begun again under a new reference.');
         $this->complete($id, $secret)->assertStatus(202);
         $this->work();
@@ -253,7 +253,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         [$person, $as] = $this->signedIn();
 
-        $started = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(201)
+        $started = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(201)
             ->assertJsonPath('checkout.amount.amount', 0)->assertJsonPath('checkout.savesMethod', true)->assertJsonPath('checkout.purpose', 'savedMethod');
         $id = (string) $started->json('checkout.id');
         $secret = (string) $started->json('secret');
@@ -265,12 +265,12 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $saved = $this->app->make(PaymentMethods::class)->savedFor($person);
         $this->assertInstanceOf(PaymentMethod::class, $saved);
         $this->assertNull($this->checkoutOf($id)->encrypted_entry);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(409)->assertJsonPath('error.code', 'methodAlreadySaved');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(409)->assertJsonPath('error.code', 'methodAlreadySaved');
 
         $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $replacing = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(201);
+        $replacing = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(201);
         $this->complete((string) $replacing->json('checkout.id'), (string) $replacing->json('secret'))->assertStatus(202);
         $this->work();
 

@@ -140,8 +140,7 @@ final readonly class TaxTable
         }
 
         return $this->connections->connection()->transaction(function () use ($key, $name, $taxed, $advisedBy): TaxClass|Refusal {
-            $this->lock(self::CLASS_LOCK_PREFIX.$key);
-            $class = TaxClass::query()->where('key', $key)->lockForUpdate()->first() ?? new TaxClass(['key' => $key]);
+            $class = $this->lockClassToSet($key) ?? new TaxClass(['key' => $key]);
             if ($taxed && (! $class->exists || ! $this->chargesSomething($class))) {
                 return new Refusal(RefusalCode::TaxRateNeeded, 'A class is taxed once it has a rate greater than zero: add the rate first. It may start on a later day.', 'The class holds no rate above nothing in force or dated ahead, so taxed would charge nothing; add a rate with addTaxRate first.', ['taxed' => 'The class has no rate greater than zero.']);
             }
@@ -152,6 +151,35 @@ final readonly class TaxTable
 
             return $class;
         });
+    }
+
+    /**
+     * Take the lock a class is set under, then its row's, for the open transaction, as {@see setClass()}
+     * takes them before it reads the class: what the check of a change's `If-Match` takes first.
+     *
+     * @param  string  $key  The class's key.
+     * @return ?TaxClass The class as stored, its row locked; null while there is none.
+     *
+     * @throws \RuntimeException When another request setting the same class holds it past the wait.
+     */
+    public function lockClassToSet(string $key): ?TaxClass
+    {
+        $this->lock(self::CLASS_LOCK_PREFIX.$key);
+
+        return TaxClass::query()->where('key', $key)->lockForUpdate()->first();
+    }
+
+    /**
+     * Take the lock a type of line is put in a class under, for the open transaction, as
+     * {@see putTypeInClass()} takes it first: every write of the type's row is made under it.
+     *
+     * @param  InvoiceLineType  $type  The type.
+     *
+     * @throws \RuntimeException When another request placing the same type holds it past the wait.
+     */
+    public function lockTypeToPlace(InvoiceLineType $type): void
+    {
+        $this->lock(self::TYPE_LOCK_PREFIX.$type->value);
     }
 
     /**
@@ -170,7 +198,7 @@ final readonly class TaxTable
     public function putTypeInClass(InvoiceLineType $type, ?TaxClass $class, ?string $advisedBy): LineTypeTaxClass|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($type, $class, $advisedBy): LineTypeTaxClass|Refusal {
-            $this->lock(self::TYPE_LOCK_PREFIX.$type->value);
+            $this->lockTypeToPlace($type);
             $locked = $class === null ? null : TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
             if ($locked !== null && $locked->taxed && $advisedBy === null) {
                 return StandardRefusals::malformed(['advisedBy' => 'A type is put in a taxed class on somebody\'s advice: say whose.']);

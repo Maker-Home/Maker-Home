@@ -36,11 +36,11 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->reauthentications->given = false;
         $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
 
-        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)
+        $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer->public_id)
             ->assertJsonPath('charge.lines.0.invoiceId', $invoice->public_id)->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
 
         $this->assertSame([], array_filter($this->reauthentications->asked, static fn (array $asked): bool => $asked[1] === 'payInvoiceWithSavedMethod'), 'The payer is asked for no reauthentication.');
         $charge = $this->stored(Charge::class)->where('public_id', $response->json('charge.id'))->sole();
@@ -50,7 +50,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->work();
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')
             ->assertJsonPath('failureReason', null)->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }
 
     public function test_an_admin_charges_an_invoice_for_its_payer_with_a_recent_reauthentication_and_is_named_on_the_charge(): void
@@ -62,12 +62,12 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [800]);
         $this->reauthentications->given = false;
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertContains(['recent', 'payInvoiceWithSavedMethod', [$invoice->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
 
         $this->reauthentications->given = true;
-        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
+        $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.payer.id', $payer->public_id);
 
         $charge = $this->stored(Charge::class)->where('public_id', $response->json('charge.id'))->sole();
         $this->assertSame($admin->id, $charge->ordered_by_person_id);
@@ -86,13 +86,13 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertInstanceOf(PaymentMethod::class, $method);
         $jobs = $this->waiting();
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$other, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$other, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $other)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $other)->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/people/'.$payer->public_id.'/paymentMethods/'.$method->public_id, headers: $other)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/people/'.$payer->public_id.'/paymentMethods/'.$method->public_id, headers: $other)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/charges/'.$this->unknownId()->value, headers: $other)->assertStatus(404);
         [, $own] = $this->signedIn(person: $payer);
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', ['amount' => 1], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', ['amount' => 1], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id.'?full=1', headers: $own)->assertStatus(400);
 
         $this->assertSame($jobs, $this->waiting(), 'Nothing was ordered.');
@@ -109,7 +109,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->freshKeyForEachWrite = false;
 
         for ($sent = 0; $sent < 2; $sent++) {
-            $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(400)
+            $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(400)
                 ->assertJsonPath('error.code', 'idempotencyKeyNeeded')->assertJsonPath('error.fields.Idempotency-Key', 'The operation takes an idempotency key.');
         }
 
@@ -127,12 +127,12 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertSame(self::CURRENCY, $invoice->currency);
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'EUR');
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertSame(0, $this->waiting(), 'Nothing was ordered.');
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
-        $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.currency', self::CURRENCY);
+        $charged = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('charge.amount.currency', self::CURRENCY);
         $this->assertSame(self::CURRENCY, $this->stored(Charge::class)->where('public_id', $charged->json('charge.id'))->sole()->currency, 'The charge is written in the invoice\'s currency.');
     }
 
@@ -142,7 +142,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         [$payer, $as] = $this->signedIn();
         $invoice = $this->ledgerRows->invoice($payer, [300]);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertSame(0, $this->waiting());
@@ -176,10 +176,10 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $method = $this->payments->savedMethod($person, $plugin, $saved);
         [, $admin] = $this->signedIn([Permission::MoneyPaymentMethodView, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
 
-        $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $admin)->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $admin)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
         $this->assertContains(['recent', 'removePaymentMethod', [$person->public_id, $method->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
-        $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(404);
         $this->work();
 
         $this->assertArrayNotHasKey($saved->token, $this->company->methods);
@@ -198,12 +198,12 @@ final class PaymentOperationsTest extends PaymentsTestCase
         [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 
-        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$plain->id->value.'/handedOverMethods', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
-        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $as)->assertStatus(202)
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$plain->id->value.'/handedOverMethods', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $as)->assertStatus(202)
             ->assertJsonPath('ordered', 1)->assertJsonPath('unmatched', [1])->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', [...$body, 'note' => 'x'], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', [...$body, 'note' => 'x'], $as)->assertStatus(400);
         [, $member] = $this->signedIn();
-        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $member)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $member)->assertStatus(403);
         $this->work();
 
         $saved = $this->app->make(PaymentMethods::class)->savedFor($person);

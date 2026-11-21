@@ -6,6 +6,7 @@ namespace App\Http\Resources\Pricing;
 
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\Pricing\DiscountRedemption;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -31,7 +32,7 @@ final readonly class DiscountCodeClaim
         public ?string $payerId,
         public ?ClaimingOrderType $orderType,
         public string $orderReference,
-        public bool $counts,
+        #[Derived] public bool $counts,
         public \DateTimeInterface $claimedAt,
         public ?\DateTimeInterface $releasedAt,
     ) {}

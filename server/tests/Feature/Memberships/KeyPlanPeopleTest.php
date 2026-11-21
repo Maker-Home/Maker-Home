@@ -48,7 +48,7 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         KeyActorChecks::assertActorIsTheKey($this, $invitation->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'membership_invitations', $invitation->id, 'invited', $this->people->person()->id);
 
-        $this->callOperation('PUT', $this->invitationPath($invitation->public_id).'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-01-01'], $this->linkToken($invitation->public_id))->assertStatus(200)->assertJsonPath('state', 'accepted');
+        $this->callOperationFromRead('PUT', $this->invitationPath($invitation->public_id).'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-01-01'], $this->linkToken($invitation->public_id))->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $taken = $this->stored(MembershipInvitation::class)->whereKey($invitation->id)->sole();
         $this->assertNotNull($taken->person_id);
@@ -96,9 +96,9 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         $second = (string) $this->add($membership, $this->person(), $payerHeaders)->assertStatus(200)->json('people.1.person.id');
         $links = count($this->setUpLinksQueued());
 
-        $this->callOperation('DELETE', $this->invitationPath($invitationId), null, KeysAlone::headers($made))->assertStatus(204);
-        $this->callOperation('POST', $this->peoplePath($membership).'/'.$second.'/setUpLinks', ['email' => $this->address()], KeysAlone::headers($made))->assertStatus(200);
-        $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$first, null, KeysAlone::headers($made))->assertStatus(200);
+        $this->cancelInvitation($invitationId, KeysAlone::headers($made))->assertStatus(204);
+        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$second.'/setUpLinks', ['email' => $this->address()], KeysAlone::headers($made))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$first, null, KeysAlone::headers($made))->assertStatus(200);
 
         $this->assertNotNull($this->invitation($invitationId)->canceled_at, 'The invitation is canceled.');
         $this->assertCount($links + 1, $this->setUpLinksQueued(), 'One link is asked for.');
@@ -115,9 +115,9 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         $child = (string) $this->add($membership, $this->person(), $payerHeaders)->assertStatus(200)->json('people.0.person.id');
 
         $this->add($membership, $this->person(), $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->invitationPath($invitationId), null, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $this->peoplePath($membership).'/'.$child.'/setUpLinks', ['email' => $this->address()], $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$child, null, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->cancelInvitation($invitationId, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$child.'/setUpLinks', ['email' => $this->address()], $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$child, null, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertNull($this->invitation($invitationId)->canceled_at, 'Nothing is canceled.');
         $this->assertSame(2, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->whereNull('last_day')->count(), 'Nobody is added or taken off.');

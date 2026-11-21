@@ -87,7 +87,7 @@ final class RecoveryCreditTest extends RecoveryTestCase
         $this->given($payer, 2500);
         [, $as] = $this->signedIn(person: $payer);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('creditApplied.amount', 2500);
 
         $this->assertSame([RecoveryCaseStanding::Recovered, 1], [$this->standing($case), count($this->chargesOf($case))]);

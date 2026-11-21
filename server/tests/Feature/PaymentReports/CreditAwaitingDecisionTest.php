@@ -28,7 +28,13 @@ use App\Support\Memberships\Money;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\GuardedWrites;
 use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\IntegrationKeys\KeyActorChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
@@ -39,6 +45,8 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
  */
 final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 {
+    use GuardedWrites;
+
     /** The handler of seats, registered once for the test. */
     private ?RecordingPaidLineHandler $seats = null;
 
@@ -89,9 +97,9 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         [$admin, $as] = $this->releaser();
         $releases = $this->stored(CreditRelease::class)->count();
 
-        $this->callOperation('POST', $this->releasePath($payment), ['reason' => 'Kept for the next term, as the payer asked.'], [...$as, ...$this->key()])->assertStatus(200)
+        $this->callOperationFromRead('POST', $this->releasePath($payment), ['reason' => 'Kept for the next term, as the payer asked.'], [...$as, ...$this->key()])->assertStatus(200)
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $payment->public_id)->assertJsonPath('awaitingDecision', false)->assertJsonPath('leftAsCredit.amount', 1800);
-        $this->callOperation('POST', $this->releasePath($payment), ['reason' => 'Pressed again.'], [...$as, ...$this->key()])->assertStatus(200)->assertJsonPath('awaitingDecision', false);
+        $this->callOperationFromRead('POST', $this->releasePath($payment), ['reason' => 'Pressed again.'], [...$as, ...$this->key()])->assertStatus(200)->assertJsonPath('awaitingDecision', false);
 
         $this->assertSame($releases + 1, $this->stored(CreditRelease::class)->count(), 'A second release writes nothing.');
         $release = $this->stored(CreditRelease::class)->where('released_by_person_id', $admin->id)->sole();
@@ -111,11 +119,11 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $this->work();
         [, $as] = $this->releaser();
 
-        $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
         $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
 
         $other = $this->awaiting();
-        $this->callOperation('POST', $this->releasePath($other['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->releasePath($other['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(200);
         $refused = $this->orders()->order($other['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($this->admin()[0]));
         $this->assertInstanceOf(Refusal::class, $refused, 'Released credit is the payer\'s to spend, and is not refunded as the payment\'s.');
     }
@@ -126,7 +134,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         [, $as] = $this->releaser();
         $releases = $this->stored(CreditRelease::class)->count();
 
-        $this->callOperation('POST', $this->releasePath($paid['payment']), ['reason' => 'Nothing to release.'], [...$as, ...$this->key()])->assertStatus(200)->assertJsonPath('awaitingDecision', false);
+        $this->callOperationFromRead('POST', $this->releasePath($paid['payment']), ['reason' => 'Nothing to release.'], [...$as, ...$this->key()])->assertStatus(200)->assertJsonPath('awaitingDecision', false);
 
         $this->assertSame($releases, $this->stored(CreditRelease::class)->count());
     }
@@ -138,10 +146,10 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         [, $as] = $this->releaser();
         $body = ['reason' => 'Keep it.'];
 
-        $this->callOperation('POST', $this->releasePath($awaiting['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.credit.payOut');
-        $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/creditReleases', $body, [...$as, ...$this->key()])->assertStatus(404);
-        $this->callOperation('POST', $this->releasePath($awaiting['payment']), [...$body, 'amount' => 5], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.credit.payOut');
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/creditReleases', $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), [...$body, 'amount' => 5], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
     }
@@ -155,13 +163,55 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
             $hiding->hide($awaiting['payer']->publicId(), $class);
             $this->app->instance(PermissionAnswer::class, $hiding);
 
-            $released = $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
-            $unknown = $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/creditReleases', ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
+            $released = $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
+            $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/creditReleases', ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
 
             $this->assertSame($unknown->assertStatus(404)->getContent(), $released->getContent(), $class->value);
             $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
             $this->app->forgetInstance(PermissionAnswer::class);
         }
+    }
+
+    public function test_releasing_a_payments_credit_is_refused_without_its_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    {
+        [, $as] = $this->releaser();
+        $this->reauthentications->given = true;
+
+        $this->assertRefusedWithoutTag($this->releases(), $as);
+        $this->assertStaleRefusedAndCurrentTaken($this->releases(), $as);
+    }
+
+    public function test_a_weak_tag_and_any_tag_are_refused_and_a_token_and_a_key_are_held_to_the_tag_as_a_person_is(): void
+    {
+        [, $as] = $this->releaser();
+        $this->reauthentications->given = true;
+        $holds = [Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+        [, $token] = $this->signedInWithPersonalToken($holds, KeyActorChecks::withFactor($this->app, $this->people));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, $holds));
+
+        $this->assertWeakAndAnyRefused($this->releases()['releasePaymentCredit'], $as);
+        $this->assertGuardedFor($this->releases()['releasePaymentCredit'], $token, 'A personal token');
+        $this->assertGuardedFor($this->releases()['releasePaymentCredit'], $key, 'An integration key');
+    }
+
+    /**
+     * Releasing the credit a payment left awaiting a decision, its payment's tag guarding it: another admin
+     * orders part of the payment refunded meanwhile.
+     *
+     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed}>
+     */
+    private function releases(): array
+    {
+        return [
+            'releasePaymentCredit' => [
+                'record' => fn (): string => '/api/v1/payments/'.$this->awaiting()['payment']->public_id,
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/creditReleases', ['reason' => 'Kept for the next term.'], [...$headers, ...$this->key()]),
+                'meanwhile' => function (string $read): void {
+                    $this->ordered($this->stored(Payment::class)->where('public_id', basename($read))->firstOrFail(), 100);
+                },
+                'stored' => static fn (string $read): array => [DB::table('credit_releases')->count(), DB::table('credits')->count()],
+            ],
+        ];
     }
 
     /**

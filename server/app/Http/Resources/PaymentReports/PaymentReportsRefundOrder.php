@@ -14,6 +14,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\PaymentReports\RefundOrderView;
 use App\Support\PublicId;
@@ -54,14 +55,14 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $creditAmount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reason,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentReportsRefundState $state,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $stuck,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $stuck,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $settledAt,

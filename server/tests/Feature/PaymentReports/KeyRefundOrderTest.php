@@ -140,7 +140,7 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
      */
     private function order(Payment $payment, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/payments/'.$payment->public_id.'/refundOrders', ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'The class was cancelled.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refundOrders', ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'The class was cancelled.'], $headers);
     }
 
     /**
@@ -152,6 +152,6 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
      */
     private function confirm(string $orderId, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/refundOrders/'.$orderId.'/confirmations', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$orderId.'/confirmations', null, $headers);
     }
 }

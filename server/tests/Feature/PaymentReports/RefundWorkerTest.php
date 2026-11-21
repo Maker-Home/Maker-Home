@@ -16,6 +16,7 @@ use App\Support\ActedBy;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -94,7 +95,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->reauthentications->given = true;
         $body = ['outcome' => 'givenBack', 'companyReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)];
 
-        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
+        $this->callOperationFromRead('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         $log = $this->recordedLog();
         $this->forgetWorkers();
@@ -106,9 +107,9 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         [$admin, $as] = $this->admin();
         $this->reauthentications->given = true;
         $headers = [...$as, ...$this->key()];
-        $this->callOperation('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
-        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
+        $this->callOperationFromRead('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
+        $this->callOperationFromRead('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
+        $this->callOperationFromRead('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
 
         $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
         $settled = $this->fresh($order);
@@ -127,10 +128,10 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $body = ['outcome' => 'notGivenBack'];
         $this->reauthentications->given = false;
 
-        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertContains([Reauthentication::Recent, 'settleRefundByHand', [$order->public_id]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         $this->reauthentications->given = true;
-        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
+        $this->callOperationFromRead('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
     }
 
     #[Group('slow')]
@@ -186,9 +187,9 @@ final class RefundWorkerTest extends PaymentReportsTestCase
 
         [, $as] = $this->admin();
         $this->reauthentications->given = true;
-        $this->callOperation('POST', $this->handPath($order), ['outcome' => 'notGivenBack'], [...$as, ...$this->key()])->assertStatus(200)
+        $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'notGivenBack'], [...$as, ...$this->key()])->assertStatus(200)
             ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
-        $this->callOperation('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
+        $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
         $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
     }
 
@@ -204,6 +205,37 @@ final class RefundWorkerTest extends PaymentReportsTestCase
 
         $this->assertInstanceOf(Refusal::class, $off);
         $this->assertStringContainsString('refunds not yet settled', $off->devMessage.' '.$off->message);
+    }
+
+    public function test_settling_a_refund_by_hand_is_refused_without_its_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    {
+        $order = $this->confirmed($this->paid([1800], refunds: 'pending')['payment'], 700);
+        $this->work();
+        $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+        $this->forgetWorkers();
+        [, $as] = $this->admin();
+        $this->reauthentications->given = true;
+        $read = '/api/v1/refundOrders/'.$order->public_id;
+        $settle = fn (array $headers): TestResponse => $this->callOperation('POST', $this->handPath($order), ['outcome' => 'givenBack', 'companyReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)], [...$headers, ...$this->key()]);
+        $stored = static fn (): array => [(array) DB::table('refund_orders')->where('public_id', $order->public_id)->first(), DB::table('refunds')->count()];
+        $before = $stored();
+
+        $this->assertSame([428, 'ifMatchNeeded'], [$settle($as)->getStatusCode(), $settle($as)->json('error.code')]);
+        $stale = $this->withTagOf($read, $as);
+        DB::transaction(function () use ($order): void {
+            $meanwhile = $this->stored(RefundOrder::class)->whereKey($order->id)->firstOrFail();
+            $meanwhile->reason = 'Worded again meanwhile.';
+            $meanwhile->save();
+        });
+        $changed = $stored();
+        $entries = DB::table('audit_entries')->count();
+        $refused = $settle($stale);
+        $this->assertSame([412, 'changedSinceRead'], [$refused->getStatusCode(), $refused->json('error.code')]);
+        $this->assertSame([$changed, $entries], [$stored(), DB::table('audit_entries')->count()], 'Nothing is written.');
+        $this->assertNotSame($before, $changed);
+
+        $taken = $settle($this->withTagOf($read, $as))->assertStatus(200)->assertJsonPath('state', 'succeeded');
+        $this->assertSame($this->callOperation('GET', $read, headers: $as)->json('etag'), $taken->json('etag'), 'It answers the order with its new tag.');
     }
 
     /**

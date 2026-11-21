@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Billing;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Models\Ledger\InvoiceAdjustment;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
+use App\Services\Billing\RenewalsByInvoice;
+use App\Services\Memberships\PlanService;
+use App\Support\ActedBy;
+use App\Support\Billing\BillingDay;
+use App\Support\Memberships\PlanChange;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\GuardedWrites;
+use Tests\Support\IntegrationKeys\KeyActorChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
+
+/**
+ * The writes of billing take their membership's tag (docs/design.md API-26, MIG-27, PAY-13), the clock
+ * stopped: having it renew by invoice, clearing that, and resuming a renewal held. Each is refused without it
+ * and from a tag another's change moved past, with nothing written and no audit entry, and taken from the
+ * current one, answering the membership with its new tag. A weak tag and `*` are refused as malformed, and a
+ * personal token and an integration key are held to it as a person is. What a payer's account shows, worked
+ * out at each read, holds still as the clock moves.
+ *
+ * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
+ */
+#[Group('slow')]
+final class BillingTagsTest extends BillingTestCase
+{
+    use GuardedWrites;
+
+    /** What an admin of billing holds, with the classes that read the answer whole. */
+    private const array ADMIN = [Permission::MoneyBillingRun, Permission::MembersPersonView, Permission::MembersMembershipView];
+
+    /** The billing day the memberships start on, a month before the day the test runs on. */
+    private string $start;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->start = $this->billingToday();
+        $this->onDay((new BillingDay($this->start))->monthsAfter($this->start, 1));
+        $this->freezeTime();
+    }
+
+    public function test_each_write_of_billing_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+
+        $this->assertRefusedWithoutTag($this->writes(), $as);
+        $this->assertStaleRefusedAndCurrentTaken($this->writes(), $as);
+    }
+
+    public function test_a_weak_tag_and_any_tag_are_refused_as_malformed(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+
+        $this->assertWeakAndAnyRefused($this->writes()['setRenewalByInvoice'], $as);
+    }
+
+    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
+    {
+        [, $token] = $this->signedInWithPersonalToken(self::ADMIN, KeyActorChecks::withFactor($this->app, $this->people));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
+
+        $this->assertGuardedFor($this->writes()['setRenewalByInvoice'], $token, 'A personal token');
+        $this->assertGuardedFor($this->writes()['resumeRenewal'], $key, 'An integration key');
+    }
+
+    /**
+     * Each guarded write of billing, on a membership of its own.
+     *
+     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed}>
+     */
+    private function writes(): array
+    {
+        $paid = fn (): string => '/api/v1/memberships/'.$this->paidMembership($this->payer(), $this->planOf(), $this->start, MembershipTermDays::lastOf(new BillingDay($this->start), $this->start))->public_id;
+        $renamed = function (string $read): void {
+            $plan = $this->stored(Plan::class)->whereKey($this->membershipAt($read)->plan_id)->firstOrFail();
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(PlanService::class)->change($plan, new PlanChange(name: 'Renamed '.bin2hex(random_bytes(3)))));
+        };
+        $stored = fn (string $read): array => [
+            (array) DB::table('memberships')->where('public_id', basename($read))->first(),
+            DB::table('invoice_renewals')->where('membership_id', $this->membershipAt($read)->id)->count(),
+            DB::table('renewal_resumptions')->where('membership_id', $this->membershipAt($read)->id)->count(),
+        ];
+
+        return [
+            'setRenewalByInvoice' => ['record' => $paid, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/renewalByInvoice', null, $headers), 'meanwhile' => $renamed, 'stored' => $stored],
+            'clearRenewalByInvoice' => [
+                'record' => function () use ($paid): string {
+                    $read = $paid();
+                    $this->assertTrue($this->app->make(RenewalsByInvoice::class)->change($this->membershipAt($read), true));
+
+                    return $read;
+                },
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/renewalByInvoice', null, $headers),
+                'meanwhile' => $renamed,
+                'stored' => $stored,
+            ],
+            'resumeRenewal' => ['record' => fn (): string => '/api/v1/memberships/'.$this->held()->public_id, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/renewalHold', null, $headers), 'meanwhile' => $renamed, 'stored' => $stored],
+        ];
+    }
+
+    /**
+     * A membership whose renewal is held: its first term began a month ago, and its renewal, raised today, was
+     * voided after it was raised.
+     */
+    private function held(): Membership
+    {
+        $payer = $this->payer('neverWorks');
+        $membership = $this->paidMembership($payer, $this->planOf(), $this->start, MembershipTermDays::lastOf(new BillingDay($this->start), $this->start));
+        $this->runHour();
+        $renewal = $this->renewals($payer)[0];
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewal, $this->linesOf($renewal)[0], LedgerAdjustmentType::Void, 2500, 'Raised by mistake.', ActedBy::system()));
+
+        return $membership;
+    }
+
+    /**
+     * The membership a read's path names.
+     *
+     * @param  string  $read  The path of its read.
+     */
+    private function membershipAt(string $read): Membership
+    {
+        return $this->stored(Membership::class)->where('public_id', basename($read))->firstOrFail();
+    }
+}

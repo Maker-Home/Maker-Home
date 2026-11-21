@@ -371,8 +371,8 @@ final class RouteWalkTest extends TestCase
         $operations = $this->app->make(OperationDeclarations::class);
         foreach ($routes as $route) {
             match ($operations->operationId($route)) {
-                'changeDiscountCode' => $route->middleware(RequireIfMatch::of('discountCodeId')),
-                'changeArea' => $route->middleware(RequireIfMatch::of('checkoutState')),
+                'changeCertification' => $route->middleware(RequireIfMatch::of('certificationId')),
+                'changeArea' => $route->middleware(RequireIfMatch::of('noSuchRecord')),
                 'takeItem' => $route->middleware(RequireIfMatch::none(NoIfMatch::MakesRecord)),
                 default => null,
             };
@@ -392,8 +392,8 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('the row noSuchWrite of the writes not yet swept names no write the server serves', $findings);
         $this->assertContains('the row readTool of the writes not yet swept names no write the server serves', $findings);
         $this->assertContains('retireArea: is listed among the writes not yet swept of Tools, and its area is Areas', $findings);
-        $this->assertContains('changeDiscountCode: declares RequireIfMatch of discountCodeId, and no record\'s answer is registered for it', $findings);
-        $this->assertContains('changeArea: declares RequireIfMatch of checkoutState, which is neither a parameter of its path nor a record\'s registered name', $findings);
+        $this->assertContains('changeCertification: declares RequireIfMatch of certificationId, and no record\'s answer is registered for it', $findings);
+        $this->assertContains('changeArea: declares RequireIfMatch of noSuchRecord, which is neither a parameter of its path nor a record\'s registered name', $findings);
         $this->assertCount(10, $findings, 'A write in the table, and every write that declares a form of a record answered, passes.');
     }
 

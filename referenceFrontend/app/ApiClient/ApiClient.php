@@ -1575,12 +1575,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/membershipInvitations/{membershipInvitationId}`, permission members.household.manage.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelMembershipInvitation(string $membershipInvitationId): true|Refusal
+    public function cancelMembershipInvitation(string $membershipInvitationId, string $ifMatch): true|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/membershipInvitations/{membershipInvitationId}', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/membershipInvitations/{membershipInvitationId}', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1595,12 +1598,15 @@ final readonly class ApiClient
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
      * @param  SetMembershipInvitationResponseRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setMembershipInvitationResponse(string $membershipInvitationId, SetMembershipInvitationResponseRequest $body): MembershipInvitation|Refusal
+    public function setMembershipInvitationResponse(string $membershipInvitationId, SetMembershipInvitationResponseRequest $body, string $ifMatch): MembershipInvitation|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/membershipInvitations/{membershipInvitationId}/response', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/membershipInvitations/{membershipInvitationId}/response', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1698,12 +1704,15 @@ final readonly class ApiClient
      * `PUT /api/v1/memberships/{membershipId}/cancellation`, permission members.membership.change.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelMembership(string $membershipId): Membership|Refusal
+    public function cancelMembership(string $membershipId, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1717,12 +1726,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/memberships/{membershipId}/cancellation`, permission members.membership.change.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function reactivateMembership(string $membershipId): Membership|Refusal
+    public function reactivateMembership(string $membershipId, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1737,12 +1749,15 @@ final readonly class ApiClient
      *
      * @param  string  $membershipId  The membership's id.
      * @param  EndMembershipRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function endMembership(string $membershipId, EndMembershipRequest $body): Membership|Refusal
+    public function endMembership(string $membershipId, EndMembershipRequest $body, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/end', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/end', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1757,12 +1772,15 @@ final readonly class ApiClient
      *
      * @param  string  $membershipId  The membership's id.
      * @param  ExtendGraceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function extendGrace(string $membershipId, ExtendGraceRequest $body): Membership|Refusal
+    public function extendGrace(string $membershipId, ExtendGraceRequest $body, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/graceExtension', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/graceExtension', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1776,12 +1794,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/memberships/{membershipId}/graceExtension`, permission money.recovery.work.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearGraceExtension(string $membershipId): Membership|Refusal
+    public function clearGraceExtension(string $membershipId, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/graceExtension', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/graceExtension', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1924,13 +1945,15 @@ final readonly class ApiClient
      * @param  string  $membershipId  The membership's id.
      * @param  ChangeMembershipPlanRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeMembershipPlan(string $membershipId, ChangeMembershipPlanRequest $body, string $idempotencyKey): MembershipPlanChange|Refusal
+    public function changeMembershipPlan(string $membershipId, ChangeMembershipPlanRequest $body, string $idempotencyKey, string $ifMatch): MembershipPlanChange|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/planChanges', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2064,12 +2087,15 @@ final readonly class ApiClient
      *
      * @param  string  $planId  The plan's id.
      * @param  ChangePlanRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changePlan(string $planId, ChangePlanRequest $body): Plan|Refusal
+    public function changePlan(string $planId, ChangePlanRequest $body, string $ifMatch): Plan|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/plans/{planId}', ['{planId}' => rawurlencode((string) $planId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/plans/{planId}', ['{planId}' => rawurlencode((string) $planId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4731,15 +4757,17 @@ final readonly class ApiClient
      * @param  string  $paymentId  The payment's id.
      * @param  ReleasePaymentCreditRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function releasePaymentCredit(string $paymentId, ReleasePaymentCreditRequest $body, ?string $idempotencyKey = null): LedgerPayment|Refusal
+    public function releasePaymentCredit(string $paymentId, ReleasePaymentCreditRequest $body, string $ifMatch, ?string $idempotencyKey = null): LedgerPayment|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/creditReleases', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -4993,12 +5021,15 @@ final readonly class ApiClient
      *
      * @param  string  $discountCodeId  The discount code's id.
      * @param  ChangeDiscountCodeRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body): DiscountCode|Refusal
+    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body, string $ifMatch): DiscountCode|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5069,17 +5100,20 @@ final readonly class ApiClient
      *
      * @param  string  $itemId  The item's id.
      * @param  SetItemTaxClassRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setItemTaxClass(string $itemId, SetItemTaxClassRequest $body): ItemTaxClass|Refusal
+    public function setItemTaxClass(string $itemId, SetItemTaxClassRequest $body, string $ifMatch): Item|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/items/{itemId}/taxClass', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/items/{itemId}/taxClass', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ItemTaxClass::fromArray(Decode::asObject($response->object()));
+        return Item::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5089,17 +5123,20 @@ final readonly class ApiClient
      *
      * @param  InvoiceLineType  $lineType  A type of invoice line.
      * @param  SetLineTypeTaxClassRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setLineTypeTaxClass(InvoiceLineType $lineType, SetLineTypeTaxClassRequest $body): LineTypeTaxClass|Refusal
+    public function setLineTypeTaxClass(InvoiceLineType $lineType, SetLineTypeTaxClassRequest $body, string $ifMatch): TaxTable|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/lineTypes/{lineType}/taxClass', ['{lineType}' => rawurlencode((string) $lineType->value)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/lineTypes/{lineType}/taxClass', ['{lineType}' => rawurlencode((string) $lineType->value)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return LineTypeTaxClass::fromArray(Decode::asObject($response->object()));
+        return TaxTable::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5128,12 +5165,15 @@ final readonly class ApiClient
      *
      * @param  string  $taxClassKey  The tax class's key.
      * @param  ChangeTaxClassRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeTaxClass(string $taxClassKey, ChangeTaxClassRequest $body): TaxClass|Refusal
+    public function changeTaxClass(string $taxClassKey, ChangeTaxClassRequest $body, string $ifMatch): TaxClass|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/taxClasses/{taxClassKey}', ['{taxClassKey}' => rawurlencode((string) $taxClassKey)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/taxClasses/{taxClassKey}', ['{taxClassKey}' => rawurlencode((string) $taxClassKey)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5361,13 +5401,15 @@ final readonly class ApiClient
      * @param  string  $chargeId  The charge's id.
      * @param  SettleChargeByHandRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function settleChargeByHand(string $chargeId, SettleChargeByHandRequest $body, string $idempotencyKey): PaymentsCharge|Refusal
+    public function settleChargeByHand(string $chargeId, SettleChargeByHandRequest $body, string $idempotencyKey, string $ifMatch): PaymentsCharge|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/charges/{chargeId}/handSettlements', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -5384,13 +5426,15 @@ final readonly class ApiClient
      * @param  string  $invoiceId  The invoice's id.
      * @param  PayInvoiceWithSavedMethodRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function payInvoiceWithSavedMethod(string $invoiceId, PayInvoiceWithSavedMethodRequest $body, string $idempotencyKey): PaymentsInvoicePayment|Refusal
+    public function payInvoiceWithSavedMethod(string $invoiceId, PayInvoiceWithSavedMethodRequest $body, string $idempotencyKey, string $ifMatch): PaymentsInvoicePayment|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/savedMethodCharges', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -5718,12 +5762,15 @@ final readonly class ApiClient
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  CancelPurchaseRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelPurchase(string $purchaseId, CancelPurchaseRequest $body): Purchase|Refusal
+    public function cancelPurchase(string $purchaseId, CancelPurchaseRequest $body, string $ifMatch): Purchase|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/cancellation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/cancellation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5762,15 +5809,17 @@ final readonly class ApiClient
      * @param  string  $purchaseId  The purchase's id.
      * @param  CompletePurchaseRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function completePurchase(string $purchaseId, CompletePurchaseRequest $body, ?string $idempotencyKey = null): Purchase|Refusal
+    public function completePurchase(string $purchaseId, CompletePurchaseRequest $body, string $ifMatch, ?string $idempotencyKey = null): Purchase|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/completion', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -5786,12 +5835,15 @@ final readonly class ApiClient
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  SetPurchaseDiscountCodeRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setPurchaseDiscountCode(string $purchaseId, SetPurchaseDiscountCodeRequest $body): Purchase|Refusal
+    public function setPurchaseDiscountCode(string $purchaseId, SetPurchaseDiscountCodeRequest $body, string $ifMatch): Purchase|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5806,14 +5858,17 @@ final readonly class ApiClient
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearPurchaseDiscountCode(string $purchaseId, string $secret): Purchase|Refusal
+    public function clearPurchaseDiscountCode(string $purchaseId, string $secret, string $ifMatch): Purchase|Refusal
     {
         $query = [];
         $query['secret'] = $secret;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5828,12 +5883,15 @@ final readonly class ApiClient
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  SetPurchaseDonationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setPurchaseDonation(string $purchaseId, SetPurchaseDonationRequest $body): Purchase|Refusal
+    public function setPurchaseDonation(string $purchaseId, SetPurchaseDonationRequest $body, string $ifMatch): Purchase|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5848,14 +5906,17 @@ final readonly class ApiClient
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearPurchaseDonation(string $purchaseId, string $secret): Purchase|Refusal
+    public function clearPurchaseDonation(string $purchaseId, string $secret, string $ifMatch): Purchase|Refusal
     {
         $query = [];
         $query['secret'] = $secret;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5913,17 +5974,20 @@ final readonly class ApiClient
      * `PUT /api/v1/checkoutState/pause`, permission system.checkout.manage.
      *
      * @param  PausePublicCheckoutRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function pausePublicCheckout(PausePublicCheckoutRequest $body): CheckoutPause|Refusal
+    public function pausePublicCheckout(PausePublicCheckoutRequest $body, string $ifMatch): CheckoutState|Refusal
     {
-        $response = $this->transport->send('PUT', '/api/v1/checkoutState/pause', [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', '/api/v1/checkoutState/pause', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return CheckoutPause::fromArray(Decode::asObject($response->object()));
+        return CheckoutState::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5931,16 +5995,20 @@ final readonly class ApiClient
      *
      * `DELETE /api/v1/checkoutState/pause`, permission system.checkout.manage.
      *
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function resumePublicCheckout(): true|Refusal
+    public function resumePublicCheckout(string $ifMatch): CheckoutState|Refusal
     {
-        $response = $this->transport->send('DELETE', '/api/v1/checkoutState/pause', [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', '/api/v1/checkoutState/pause', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return CheckoutState::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7872,17 +7940,20 @@ final readonly class ApiClient
      * `PUT /api/v1/memberships/{membershipId}/renewalByInvoice`, permission money.billing.run.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setRenewalByInvoice(string $membershipId): BillingRenewalByInvoice|Refusal
+    public function setRenewalByInvoice(string $membershipId, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/renewalByInvoice', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/renewalByInvoice', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return BillingRenewalByInvoice::fromArray(Decode::asObject($response->object()));
+        return Membership::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7891,17 +7962,20 @@ final readonly class ApiClient
      * `DELETE /api/v1/memberships/{membershipId}/renewalByInvoice`, permission money.billing.run.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearRenewalByInvoice(string $membershipId): BillingRenewalByInvoice|Refusal
+    public function clearRenewalByInvoice(string $membershipId, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/renewalByInvoice', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/renewalByInvoice', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return BillingRenewalByInvoice::fromArray(Decode::asObject($response->object()));
+        return Membership::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7910,12 +7984,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/memberships/{membershipId}/renewalHold`, permission money.billing.run.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function resumeRenewal(string $membershipId): Membership|Refusal
+    public function resumeRenewal(string $membershipId, string $ifMatch): Membership|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/renewalHold', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/renewalHold', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8344,12 +8421,15 @@ final readonly class ApiClient
      *
      * @param  string  $paymentId  The payment's id.
      * @param  SetPaymentCompanyReferenceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setPaymentCompanyReference(string $paymentId, SetPaymentCompanyReferenceRequest $body): LedgerPayment|Refusal
+    public function setPaymentCompanyReference(string $paymentId, SetPaymentCompanyReferenceRequest $body, string $ifMatch): LedgerPayment|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/companyReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/companyReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8441,13 +8521,15 @@ final readonly class ApiClient
      *
      * @param  string  $refundOrderId  The refund order's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function confirmRefundOrder(string $refundOrderId, string $idempotencyKey): PaymentReportsRefundOrder|Refusal
+    public function confirmRefundOrder(string $refundOrderId, string $idempotencyKey, string $ifMatch): PaymentReportsRefundOrder|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/refundOrders/{refundOrderId}/confirmations', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -8464,13 +8546,15 @@ final readonly class ApiClient
      * @param  string  $refundOrderId  The refund order's id.
      * @param  SettleRefundByHandRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function settleRefundByHand(string $refundOrderId, SettleRefundByHandRequest $body, string $idempotencyKey): PaymentReportsRefundOrder|Refusal
+    public function settleRefundByHand(string $refundOrderId, SettleRefundByHandRequest $body, string $idempotencyKey, string $ifMatch): PaymentReportsRefundOrder|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/refundOrders/{refundOrderId}/handSettlements', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -8506,15 +8590,17 @@ final readonly class ApiClient
      * @param  string  $heldPaymentId  The held payment's id.
      * @param  AssignHeldPaymentRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function assignHeldPayment(string $heldPaymentId, AssignHeldPaymentRequest $body, ?string $idempotencyKey = null): HeldPayment|Refusal
+    public function assignHeldPayment(string $heldPaymentId, AssignHeldPaymentRequest $body, string $ifMatch, ?string $idempotencyKey = null): HeldPayment|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/heldPayments/{heldPaymentId}/assignments', ['{heldPaymentId}' => rawurlencode((string) $heldPaymentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -8633,12 +8719,15 @@ final readonly class ApiClient
      *
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  EndLegacySubscriptionRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function endLegacySubscription(string $legacySubscriptionId, EndLegacySubscriptionRequest $body): LegacySubscription|Refusal
+    public function endLegacySubscription(string $legacySubscriptionId, EndLegacySubscriptionRequest $body, string $ifMatch): LegacySubscription|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/end', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/end', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8653,12 +8742,15 @@ final readonly class ApiClient
      *
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  SetLegacySubscriptionMembershipRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setLegacySubscriptionMembership(string $legacySubscriptionId, SetLegacySubscriptionMembershipRequest $body): LegacySubscription|Refusal
+    public function setLegacySubscriptionMembership(string $legacySubscriptionId, SetLegacySubscriptionMembershipRequest $body, string $ifMatch): LegacySubscription|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/membership', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/membership', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

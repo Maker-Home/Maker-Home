@@ -22,6 +22,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Checkouts\CompleteCheckout;
 use App\Http\Controllers\Api\Checkouts\ListPaymentPlugins;
 use App\Http\Controllers\Api\Checkouts\ReadCheckout;
@@ -38,6 +39,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Support\Purchases\PurchaseTypes;
 use Illuminate\Support\Facades\Route;
 
@@ -70,6 +72,7 @@ Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
     // A repeat sent without a key would begin a second checkout of the same invoices (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -82,6 +85,7 @@ Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__
     // A completion orders a charge (API-4, PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/checkouts/{checkoutId}', [ReadCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -98,6 +102,7 @@ Route::post('/checkouts/{checkoutId}/retries', [RetryCheckout::class, '__invoke'
     KeepIdempotency::class,
     // A repeat sent without a key would begin the checkout a third time (API-4).
     RequireIdempotencyKey::class,
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
@@ -110,6 +115,7 @@ Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, 
     // A repeat sent without a key would begin a second saving (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/paymentMethodReplacements', [ReplacePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
@@ -121,4 +127,5 @@ Route::post('/people/{personId}/paymentMethodReplacements', [ReplacePaymentMetho
     // A repeat sent without a key would begin a second replacement (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

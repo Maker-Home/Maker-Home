@@ -60,7 +60,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventManage]);
 
         $this->mark($registration, KeysAlone::headers($made))->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.($later ?? throw new \LogicException('A second one is registered.'))->public_id.'/completion', headers: KeysAlone::headers($made))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.($later ?? throw new \LogicException('A second one is registered.'))->public_id.'/completion', headers: KeysAlone::headers($made))->assertStatus(200);
 
         $grant = $this->grantOf($certification, $person);
         $this->assertSame([null, $made->key->id], [$grant->granted_by_person_id, $grant->granted_by_integration_key_id]);
@@ -78,7 +78,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $managing = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventManage]);
 
         $this->mark($registration, KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');
-        $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', headers: KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', headers: KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->completed_at, 'Nothing is marked.');
         $this->mark($registration, KeysAlone::headers($managing))->assertStatus(200);
     }
@@ -91,7 +91,7 @@ final class KeyCompletionTest extends AttendanceTestCase
 
         $this->mark($registration, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->submit($event, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', headers: KeysAlone::headers($unable))->assertStatus(403);
+        $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', headers: KeysAlone::headers($unable))->assertStatus(403);
         $this->mark($registration, $as)->assertStatus(200);
         $this->submit($event, $as)->assertStatus(200);
 
@@ -164,7 +164,7 @@ final class KeyCompletionTest extends AttendanceTestCase
      */
     private function mark(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as);
     }
 
     /**

@@ -43,8 +43,8 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $link)->assertStatus(403);
         $this->callOperation('GET', $this->invitationPath($this->unknownId()->value), headers: $link)->assertStatus(404);
         $this->callOperation('GET', $this->invitationPath($id), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('PUT', $this->invitationPath($id).'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-01-01', 'unusedPart' => 'refund'], $link)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $this->invitationPath($id).'/response', ['response' => 'accepted'], $link)->assertStatus(400)->assertJsonPath('error.fields.dateOfBirth', 'Give your date of birth to accept.');
+        $this->callOperationFromRead('PUT', $this->invitationPath($id).'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-01-01', 'unusedPart' => 'refund'], $link)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $this->invitationPath($id).'/response', ['response' => 'accepted'], $link)->assertStatus(400)->assertJsonPath('error.fields.dateOfBirth', 'Give your date of birth to accept.');
     }
 
     public function test_the_invitation_goes_to_the_address_with_its_link_and_carries_nothing_the_payer_typed(): void
@@ -64,13 +64,13 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertStringNotContainsString('Robin', $words, 'An address nobody proved is sent nothing a person typed.');
         $this->assertSame(1, preg_match('#https://members\.example\.org/membershipInvitation\?link=([^\s&]+)#', $words, $found));
         $secret = rawurldecode($found[1] ?? '');
-        $exchanged = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $exchanged = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
         $this->callOperation('GET', $this->invitationPath($id), headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(200)->assertJsonPath('state', 'pending');
 
-        $this->callOperation('DELETE', $this->invitationPath($id), null, $as)->assertStatus(204);
+        $this->cancelInvitation($id, $as)->assertStatus(204);
         $this->sendNotices($id);
         $this->assertCount(1, $notifier->to(PlanPeopleNotices::INVITED, $email), 'An invitation canceled before its notice went is not sent.');
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
     public function test_accepting_makes_a_new_person_with_the_address_confirmed_and_their_link_asked_for_and_tells_the_payer(): void
@@ -238,6 +238,6 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
      */
     private function respond(string $id, array $body, array $link): TestResponse
     {
-        return $this->callOperation('PUT', $this->invitationPath($id).'/response', $body, $link);
+        return $this->callOperationFromRead('PUT', $this->invitationPath($id).'/response', $body, $link);
     }
 }

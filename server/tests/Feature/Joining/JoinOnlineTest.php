@@ -248,7 +248,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $body = $this->visitor();
         [$id, $secret] = $this->joined($plan, $body);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/cancellation', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/cancellation', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
 
         $this->assertSame(PurchaseState::Canceled, $this->app->make(Purchases::class)->stateOf($this->purchase($id)));
         $this->callOperation('GET', '/api/v1/purchases/'.$id.'?secret='.rawurlencode($secret))->assertStatus(200)->assertJsonPath('state', 'canceled');

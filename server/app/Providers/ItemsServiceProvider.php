@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Items\UnitOccupancy;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Services\Items\ItemPathResolver;
 use App\Services\Items\ItemPicturePathResolver;
 use App\Services\Items\ItemPictures;
 use App\Services\Items\ItemQuotes;
+use App\Services\Items\ItemRecordAnswer;
 use App\Services\Items\ItemUnitPathResolver;
 use App\Support\Api\PathRecords;
 use App\Support\Files\FilePurposes;
@@ -57,6 +59,7 @@ final class ItemsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('itemId', fn (): PathRecordResolver => $this->app->make(ItemPathResolver::class));
+        $paths->registerAnswer(ItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemRecordAnswer::class));
         $paths->register('itemPictureId', fn (): PathRecordResolver => $this->app->make(ItemPicturePathResolver::class));
         $paths->register('itemUnitId', fn (): PathRecordResolver => $this->app->make(ItemUnitPathResolver::class));
     }

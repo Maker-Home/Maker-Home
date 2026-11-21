@@ -416,14 +416,61 @@ final readonly class MembershipInvitations
      */
     private function holdBoth(Membership $membership, Person $accepting): void
     {
-        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $payer = $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
+        $payer = $this->payerOf($membership);
         $people = [$payer->id => $payer, $accepting->id => $accepting];
         ksort($people);
         $this->ledger->lockLedgersOf([], array_keys($people));
         foreach ($people as $person) {
             $this->standing->hold($person);
         }
+    }
+
+    /**
+     * Take the locks a write of an invitation takes before it reads it, in the ledger's one order, inside the
+     * transaction: the ledger locks of the plan's payer and of the person who signs in with its address, as an
+     * accept takes them; then each of those and the person who acts, held as a person written about is held, in
+     * the order of their keys; then the membership's row, under which every write of its invitations is made
+     * ({@see MembershipService::heldForPeople()}). An accept, a decline and a cancellation then take these again at no cost. What
+     * the check of their `If-Match` takes first (docs/design.md API-26).
+     *
+     * @param  MembershipInvitation  $invitation  The invitation.
+     * @param  ?Person  $by  The person who acts; null for none.
+     *
+     * @throws RecordGone When one of them was merged into another person.
+     * @throws \RuntimeException When another write holds a ledger lock for longer than the wait.
+     */
+    public function holdToChange(MembershipInvitation $invitation, ?Person $by): void
+    {
+        $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
+        $payer = $this->payerOf($membership);
+        $accepting = $this->signIns->holderOf($invitation->email);
+        $ledgered = [$payer->id => $payer];
+        if ($accepting !== null) {
+            $ledgered[$accepting->id] = $accepting;
+        }
+        ksort($ledgered);
+        $this->ledger->lockLedgersOf([], array_keys($ledgered));
+        $people = $ledgered;
+        if ($by !== null) {
+            $people[$by->id] = $by;
+        }
+        ksort($people);
+        foreach ($people as $person) {
+            $this->standing->hold($person);
+        }
+        Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Who pays for a plan now: its household's payer, or its own.
+     *
+     * @param  Membership  $membership  The plan's membership.
+     */
+    private function payerOf(Membership $membership): Person
+    {
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+
+        return $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
     }
 
     /**

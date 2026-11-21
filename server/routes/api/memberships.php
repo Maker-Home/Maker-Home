@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Memberships\AddMembershipPerson;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
 use App\Http\Controllers\Api\Memberships\CancelMembership;
@@ -46,6 +47,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Support\Joining\JoiningSettings;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +65,7 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // One read for every audience (R581): to a caller without members.plan.view, a plan not joined online is
 // answered as one that does not exist.
@@ -86,6 +89,7 @@ Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__inv
     DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::PaymentUnderWay),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPlanManage),
@@ -93,6 +97,7 @@ Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::StillDependedOn),
+    RequireIfMatch::of('planId'),
 ]);
 Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipList),
@@ -112,6 +117,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     // One to be paid raises an invoice, which a repeat sent without a key would raise twice (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipView),
@@ -133,6 +139,7 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
+    RequireIfMatch::of('membershipId'),
 ]);
 // Extending the grace of one membership (PAY-26): an admin working a case of a failed payment moves the day
 // it lapses, with a reason, and names themselves or the key on it; a clearing puts the plan's grace back.
@@ -142,6 +149,7 @@ Route::put('/memberships/{membershipId}/graceExtension', [ExtendGrace::class, '_
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::MembershipEnded, RefusalCode::NotInGrace, RefusalCode::OwnRecord, RefusalCode::Unavailable),
+    RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/graceExtension', [ClearGraceExtension::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyRecoveryWork),
@@ -149,6 +157,7 @@ Route::delete('/memberships/{membershipId}/graceExtension', [ClearGraceExtension
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NoGraceExtension, RefusalCode::MembershipEnded, RefusalCode::OwnRecord, RefusalCode::Unavailable),
+    RequireIfMatch::of('membershipId'),
 ]);
 // Canceling and keeping a membership (MEM-9): its payer, or an admin acting for them, who alone is asked a
 // recent reauthentication. Another adult on the account reaches it not, and is answered not found (PRM-15).
@@ -158,6 +167,7 @@ Route::put('/memberships/{membershipId}/cancellation', [CancelMembership::class,
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::Unavailable),
+    RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipChange),
@@ -165,6 +175,7 @@ Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership:
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded),
+    RequireIfMatch::of('membershipId'),
 ]);
 // Changing plan (MEM-7, PAY-38 to PAY-44, D306): the payer moves up, or an admin acting for them moves up or
 // down, and the admin alone is asked a recent reauthentication to make the change. A move down made now that
@@ -178,6 +189,7 @@ Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembership
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipChange),
@@ -192,6 +204,7 @@ Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::cl
     // A repeat sent without a key would change the plan, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::of('membershipPlanChange'),
 ]);
 Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveMembershipPlanChange::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipChange),
@@ -199,6 +212,7 @@ Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveM
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::PaymentUnderWay),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // A plan's other people (MEM-2, D271): its payer, or an admin acting for them, who alone is asked a recent
 // reauthentication, adds a child, invites an adult, asks for a set-up link again and takes a person off.
@@ -211,6 +225,7 @@ Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::AgeBandUnknown, RefusalCode::HouseholdFull, RefusalCode::HouseholdConflict, RefusalCode::GuardianNotAdult, RefusalCode::OverLimit, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembershipPerson::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersHouseholdManage),
@@ -219,6 +234,7 @@ Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembership
     CheckScope::using(TokenScope::Everything),
     // notFound is for a person who is not on the plan, answered as one not on file.
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::StillDependedOn),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersHouseholdManage),
@@ -227,6 +243,7 @@ Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMem
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotFound, RefusalCode::OverLimit),
     KeepIdempotency::class,
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembershipInvitation::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersHouseholdManage),
@@ -234,6 +251,7 @@ Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembersh
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    RequireIfMatch::of('membershipInvitationId'),
 ]);
 // An invitation's link reaches that one invitation: read, and accepted or declined once (SEC-32).
 Route::get('/membershipInvitations/{membershipInvitationId}', [ReadMembershipInvitation::class, '__invoke'])->middleware([
@@ -250,6 +268,7 @@ Route::put('/membershipInvitations/{membershipInvitationId}/response', [SetMembe
     // paymentUnderWay and refundUnderWay hold the accept while the person's own membership's money moves; refundTooLarge,
     // paymentDisputed, partRefundNotOffered, pluginNotOffered and notFound are the refund's of what is left of it (MEM-2, PAY-41).
     DeclareRefusals::using(RefusalCode::LinkRefused, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict, RefusalCode::HouseholdConflict, RefusalCode::AlreadyMember, RefusalCode::HouseholdFull, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::RefundUnderWay, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed, RefusalCode::PartRefundNotOffered, RefusalCode::PluginNotOffered, RefusalCode::NotFound),
+    RequireIfMatch::of('membershipInvitationId'),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([

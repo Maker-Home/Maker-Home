@@ -7,6 +7,7 @@ namespace App\Http\Resources\Pricing;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -45,13 +46,13 @@ final readonly class DiscountCodeWithClaims
         public ?string $forPersonId,
         public ?int $usesAllowed,
         public ?int $usesPerPerson,
-        public int $uses,
+        #[Derived] public int $uses,
         #[Format(StringFormat::Date)] public string $startsOn,
         #[Format(StringFormat::Date)] public ?string $endsOn,
         public ?\DateTimeInterface $endedAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        public array $claims,
+        #[Derived] public array $claims,
     ) {}
 
     /**

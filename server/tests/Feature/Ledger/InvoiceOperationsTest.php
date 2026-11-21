@@ -35,7 +35,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $payer = $this->people->person();
         $this->quotes->tax($payer->public_id, [new LineTax('Sales tax', 70000, $this->ledgerRows->money(105))]);
 
-        $response = $this->callOperation('POST', '/api/v1/invoices', [
+        $response = $this->callOperationFromRead('POST', '/api/v1/invoices', [
             'personId' => $payer->public_id,
             'lines' => [['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]]],
             'reason' => 'The blade broken in the shop.',
@@ -65,8 +65,8 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
         $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A lost key', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'A key not given back.'];
 
-        $first = $this->callOperation('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
+        $first = $this->callOperationFromRead('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
+        $again = $this->callOperationFromRead('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $again->json('id'));
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
@@ -82,19 +82,19 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $body = ['personId' => $payer->public_id, 'lines' => [$line], 'reason' => 'A fee.'];
         $before = $this->stored(Invoice::class)->count();
 
-        $this->callOperation('POST', '/api/v1/invoices', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'personId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'type' => 'membershipTerm']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.type']]]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/invoices', [...$body, 'personId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'type' => 'membershipTerm']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.type']]]);
         foreach (['noShowFee', 'noSuchType'] as $unknown) {
-            $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'type' => $unknown]]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.type']]]);
+            $this->callOperationFromRead('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'type' => $unknown]]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.type']]]);
         }
-        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'total' => 900], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['total']]]);
-        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'blocksRegistrations' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['blocksRegistrations']]]);
-        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'amount' => ['amount' => 900, 'currency' => 'EUR']]]], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperationFromRead('POST', '/api/v1/invoices', [...$body, 'total' => 900], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['total']]]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices', [...$body, 'blocksRegistrations' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['blocksRegistrations']]]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'amount' => ['amount' => 900, 'currency' => 'EUR']]]], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
         $this->quotes->refuseWith(RefusalCode::PriceUnavailable);
-        $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertStatus(503)->assertJsonPath('error.code', 'priceUnavailable');
+        $this->callOperationFromRead('POST', '/api/v1/invoices', $body, $as)->assertStatus(503)->assertJsonPath('error.code', 'priceUnavailable');
         $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/invoices', $body, $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame($before, $this->stored(Invoice::class)->count());
     }
@@ -178,7 +178,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MoneyAccountView]);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'], KeysAlone::headers($made))
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'], KeysAlone::headers($made))
             ->assertStatus(201)->assertJsonPath('owed.amount', 750);
 
         $adjustment = $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->sole();
@@ -195,16 +195,16 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $body = ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
         $headers = [...$as, 'Idempotency-Key' => 'adjust-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)
             ->assertJsonPath('owed.amount', 350)->assertJsonPath('lines.0.adjusted.amount', 250)->assertJsonPath('lines.0.adjustments.0.type', 'waive');
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)->assertJsonPath('owed.amount', 350);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)->assertJsonPath('owed.amount', 350);
         $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count(), 'A repeat adjusts nothing twice.');
         $this->assertSame($admin->id, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->sole()->made_by_person_id);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 351, 'currency' => self::CURRENCY]], $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
-        $this->callOperation('POST', '/api/v1/invoices/'.$other->public_id.'/adjustments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 10, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'type' => 'erase'], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 351, 'currency' => self::CURRENCY]], $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$other->public_id.'/adjustments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 10, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'type' => 'erase'], $as)->assertStatus(400);
         $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());
     }
 }

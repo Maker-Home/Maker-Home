@@ -77,7 +77,7 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
      */
     protected function start(Invoice $invoice, InstalledPlugin $plugin, array $headers, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/checkouts', ['invoiceIds' => [$invoice->public_id], 'pluginId' => $plugin->id->value, ...$more], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$invoice->public_id], 'pluginId' => $plugin->id->value, ...$more], $headers);
     }
 
     /**
@@ -91,7 +91,7 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
      */
     protected function complete(string $checkoutId, string $secret, string $outcome = 'succeeded', array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => $secret, 'entry' => $this->entryOf($checkoutId, $outcome, $more)]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => $secret, 'entry' => $this->entryOf($checkoutId, $outcome, $more)]);
     }
 
     /**

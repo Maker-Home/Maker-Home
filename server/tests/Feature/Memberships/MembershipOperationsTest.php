@@ -44,7 +44,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $holder = $this->people->person();
         $plan = $this->fixture->plan();
 
-        $response = $this->callOperation('POST', '/api/v1/memberships', [
+        $response = $this->callOperationFromRead('POST', '/api/v1/memberships', [
             'personId' => $holder->public_id,
             'planId' => $plan->public_id,
             'withoutCharge' => true,
@@ -74,9 +74,9 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $body = ['personId' => $this->people->person()->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
         $before = DB::table('memberships')->count();
 
-        $this->callOperation('POST', '/api/v1/memberships', $body, $this->keyed($plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $this->keyed($plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/memberships', $body, $this->keyed($as))->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $this->keyed($as))->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame($before, DB::table('memberships')->count());
     }
 
@@ -87,9 +87,9 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
 
-        $first = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
-        $this->callOperation('POST', '/api/v1/memberships', [...$body, 'reason' => 'Another reason.'], $headers)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
+        $first = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
+        $again = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/memberships', [...$body, 'reason' => 'Another reason.'], $headers)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
 
         $this->assertSame($first->json('id'), $again->json('id'));
         $this->assertSame([(string) $first->json('id')], $this->stored(Membership::class)->where('person_id', $holder->id)->pluck('public_id')->all(), 'The person holds one membership, announced once.');
@@ -123,15 +123,15 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $person = $this->people->person();
         $before = DB::table('memberships')->count();
 
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $this->unknownId()->value, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'Nobody.'], $this->keyed($as))
+        $this->callOperationFromRead('POST', '/api/v1/memberships', ['personId' => $this->unknownId()->value, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'Nobody.'], $this->keyed($as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $this->unknownId()->value, 'withoutCharge' => true, 'reason' => 'No plan.'], $this->keyed($as))
+        $this->callOperationFromRead('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $this->unknownId()->value, 'withoutCharge' => true, 'reason' => 'No plan.'], $this->keyed($as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['planId']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'Late.', 'endsOn' => $this->fixture->day(-1)], $this->keyed($as))
+        $this->callOperationFromRead('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'Late.', 'endsOn' => $this->fixture->day(-1)], $this->keyed($as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => 'yes', 'reason' => 'Not a yes or no.'], $this->keyed($as))
+        $this->callOperationFromRead('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => 'yes', 'reason' => 'Not a yes or no.'], $this->keyed($as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['withoutCharge']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'Extra.', 'price' => 0], $this->keyed($as))
+        $this->callOperationFromRead('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'Extra.', 'price' => 0], $this->keyed($as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['price']]]);
         $this->assertSame($before, DB::table('memberships')->count());
     }

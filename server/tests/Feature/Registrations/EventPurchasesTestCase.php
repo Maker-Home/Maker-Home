@@ -170,7 +170,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
         $checkout = $this->stored(Checkout::class)->where('public_id', $checkoutId)->sole();
         $this->assertInstanceOf(Checkout::class, $checkout);
 
-        return $this->callOperation('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => $secret, 'entry' => ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => $outcome]]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => $secret, 'entry' => ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => $outcome]]);
     }
 
     /**

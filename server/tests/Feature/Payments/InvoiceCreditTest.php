@@ -174,7 +174,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
     {
         $body = $shown === null ? null : ['expectedTotal' => ['amount' => $shown, 'currency' => $this->reader()->currency()]];
 
-        return $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', $body, $headers);
     }
 
     /**

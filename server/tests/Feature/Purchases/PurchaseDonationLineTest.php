@@ -114,12 +114,12 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
         $this->donate($id, $secret, $this->oncePrice($chosen), null)->assertStatus(400)->assertJsonPath('error.fields.amount', 'Needed for this donation.');
         $this->donate($id, $secret, $this->oncePrice($fixed), 900)->assertStatus(400)->assertJsonPath('error.fields.amount', 'Not for this donation.');
         $this->donate($id, $secret, $this->oncePrice($chosen), 1000, 'EUR')->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
-        $this->callOperation('PUT', '/api/v1/purchases/'.$id.'/donation', ['secret' => $secret, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$id.'/donation', ['secret' => $secret, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
         $this->assertSame(4000, $this->stored(Purchase::class)->where('public_id', $id)->value('total_amount'), 'Nothing refused changed the price.');
 
         $this->donate($id, $secret, $this->oncePrice($fixed), null)->assertStatus(200)->assertJsonPath('price.total.amount', 4500);
 
-        $given = $this->callOperation('POST', '/api/v1/items/'.$chosen->public_id.'/purchases', ['itemPriceId' => $this->oncePrice($chosen), 'amount' => 800, 'name' => 'Sample Giver', 'email' => 'giver-'.bin2hex(random_bytes(4)).'@example.org'])->assertStatus(201);
+        $given = $this->callOperationFromRead('POST', '/api/v1/items/'.$chosen->public_id.'/purchases', ['itemPriceId' => $this->oncePrice($chosen), 'amount' => 800, 'name' => 'Sample Giver', 'email' => 'giver-'.bin2hex(random_bytes(4)).'@example.org'])->assertStatus(201);
         $this->donate((string) $given->json('purchase.id'), (string) $given->json('secret'), $this->oncePrice($fixed), null)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
@@ -129,14 +129,14 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
         $fixed = $this->items->donation(once: 500);
         $forMembers = $this->items->donation(once: 500, takenBy: ItemTakenBy::MembersInGoodStanding);
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen), 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen), 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]])->assertStatus(200)
             ->assertJsonPath('total.amount', 1200)->assertJsonPath('lines.0.type', 'donation');
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->items->term($chosen, ItemPriceTerm::Monthly)->public_id, 'amount' => ['amount' => 2500, 'currency' => self::CURRENCY]])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->items->term($chosen, ItemPriceTerm::Monthly)->public_id, 'amount' => ['amount' => 2500, 'currency' => self::CURRENCY]])->assertStatus(200)
             ->assertJsonPath('total.amount', 2500);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed)])->assertStatus(200)->assertJsonPath('total.amount', 500);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen)])->assertStatus(422);
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($forMembers)])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed)])->assertStatus(200)->assertJsonPath('total.amount', 500);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen)])->assertStatus(422);
+        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($forMembers)])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
     /**
@@ -151,7 +151,7 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
      */
     private function donate(string $purchaseId, string $secret, string $itemPriceId, ?int $amount, string $currency = self::CURRENCY): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/purchases/'.$purchaseId.'/donation', [
+        return $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$purchaseId.'/donation', [
             'secret' => $secret,
             'itemPriceId' => $itemPriceId,
             ...($amount === null ? [] : ['amount' => ['amount' => $amount, 'currency' => $currency]]),

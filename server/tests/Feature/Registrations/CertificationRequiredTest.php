@@ -199,7 +199,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
         $this->app->make(CourseCertifications::class)->setRequired($course, [$safety]);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $class->id)->count(), 'Nobody is seated.');
     }
@@ -282,7 +282,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
         $held = $this->buy($free, [], $as)->assertStatus(201);
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
-        $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $free->id)->count());
     }

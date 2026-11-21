@@ -790,6 +790,23 @@ final readonly class MembershipPlanChanges
     }
 
     /**
+     * Take the locks a change of a membership's plan takes before it reads anything, in the ledger's one
+     * order ({@see held()}): the payer's payment-methods lock, the ledger locks of every payer of the lines that
+     * may pay for today's term and of the membership's payer, the holder's row and those payers', then the
+     * membership's. What the check of the change's `If-Match` takes first (docs/design.md API-26).
+     *
+     * @param  Membership  $membership  The membership as the caller holds it.
+     * @return Membership The membership as stored, its row locked.
+     *
+     * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
+     * @throws \RuntimeException When another write holds a ledger lock past the wait.
+     */
+    public function holdToChange(Membership $membership): Membership
+    {
+        return $this->held($membership, true);
+    }
+
+    /**
      * Who pays for a membership now: its household's payer, or its own.
      *
      * @param  Membership  $membership  The membership.

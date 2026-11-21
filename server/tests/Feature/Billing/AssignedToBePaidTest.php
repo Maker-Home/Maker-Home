@@ -106,7 +106,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $invoice = $this->firstInvoice($membership);
         [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)->assertStatus(201);
 
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
@@ -154,7 +154,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
 
         $this->travel(1)->days();
         [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $this->runVoids();
         $this->runVoids();
@@ -255,7 +255,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->assertInstanceOf(Membership::class, $memberships->cancel($canceled, ActedBy::person($canceledHolder)));
         [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
         foreach ([$ended, $canceled] as $membership) {
-            $this->callOperation('POST', '/api/v1/invoices/'.$this->firstInvoice($membership)->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
+            $this->callOperationFromRead('POST', '/api/v1/invoices/'.$this->firstInvoice($membership)->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
                 ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         }
         $this->travel(1)->days();
@@ -323,11 +323,11 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
             'endsOn' => [...$body, 'withoutCharge' => false, 'endsOn' => $this->fixture->day(30)],
             'withoutCharge' => $body,
         ] as $field => $sent) {
-            $this->callOperation('POST', '/api/v1/memberships', $sent, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperationFromRead('POST', '/api/v1/memberships', $sent, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
-        $this->callOperation('POST', '/api/v1/memberships', [...$body, 'withoutCharge' => true], $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A sponsored membership says why.');
+        $this->callOperationFromRead('POST', '/api/v1/memberships', [...$body, 'withoutCharge' => true], $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A sponsored membership says why.');
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', '/api/v1/memberships', [...$body, 'withoutCharge' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/memberships', [...$body, 'withoutCharge' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
         $this->assertSame($before, $this->stored(Membership::class)->count());
     }
@@ -339,8 +339,8 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => false];
 
-        $first = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
+        $first = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
+        $again = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->getContent(), $again->getContent());
         $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $holder->id)->count());
@@ -391,7 +391,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
     {
         $body = ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => $withoutCharge];
 
-        return $this->callOperation('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
     }
 
     /**

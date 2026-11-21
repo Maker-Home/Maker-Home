@@ -96,7 +96,7 @@ abstract class PurchasesTestCase extends CheckoutsTestCase
      */
     protected function startCheckout(StartedPurchase $started, array $more = [], array $headers = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/checkouts', ['secret' => $started->secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->view->purchase->public_id), ...$more], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/checkouts', ['secret' => $started->secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->view->purchase->public_id), ...$more], $headers);
     }
 
     /**

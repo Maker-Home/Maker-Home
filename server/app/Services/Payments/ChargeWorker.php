@@ -240,6 +240,18 @@ final readonly class ChargeWorker
     }
 
     /**
+     * Take the lock the worker works a charge under, for the open transaction, as settling it by hand takes it
+     * first: what the check of that write's `If-Match` takes first too (docs/design.md API-26).
+     *
+     * @param  Charge  $charge  The charge.
+     * @return bool Whether it was taken; false while the worker holds it past the wait.
+     */
+    public function lockToSettle(Charge $charge): bool
+    {
+        return $this->locks->takeForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS);
+    }
+
+    /**
      * Settle a stuck charge by hand, as an admin states the payment company's own records show it
      * (PAY-16): taken, with the company's reference for it and the day, is recorded exactly
      * as the worker records a charge that succeeded; not taken is recorded as failed, which frees its
@@ -267,7 +279,7 @@ final readonly class ChargeWorker
             throw new \LogicException('A charge taken is settled with its company\'s reference and its day, and one not taken with neither.');
         }
         $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled manually.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
-        if (! $this->locks->takeForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->lockToSettle($charge)) {
             return $notStuck;
         }
         if ($companyReference !== null) {

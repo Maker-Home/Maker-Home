@@ -151,12 +151,12 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $body = ['pluginId' => $this->plugin->id->value, 'membershipId' => $membership->public_id, 'companyReference' => 'I-SUB-MADE', 'payerEmail' => 'other-'.$this->ids->next()->value.'@example.org', 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'intervalMonths' => 1];
         $headers = [...$as, 'Idempotency-Key' => 'make-'.$this->unknownId()->value];
 
-        $made = $this->callOperation('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
+        $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('linkedBy', 'admin')->assertJsonPath('person.id', $person->public_id)->assertJsonPath('amount.amount', 2000)->assertJsonPath('status', 'active');
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
         $this->assertSame(1, $this->stored(LegacySubscription::class)->where('company_reference', 'I-SUB-MADE')->count());
         $this->assertContains(['recent', 'createLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
 
         $this->send($this->paymentReport('I-SUB-MADE', 'PAY-MADE-1', 2000, null));
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-MADE-1'))->count(), 'The payment matches the subscription by its id.');
@@ -171,15 +171,15 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $body = ['pluginId' => $this->plugin->id->value, 'membershipId' => $membership->public_id];
         $before = $this->stored(LegacySubscription::class)->where('membership_id', $membership->id)->count();
 
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', [...$body, 'pluginId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', [...$body, 'membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', $body, $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', [...$body, 'moved' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', [...$body, 'companyReference' => '4111 1111 1111 1111'], $as)->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', [...$body, 'amount' => ['amount' => -1, 'currency' => self::CURRENCY]], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', [...$body, 'pluginId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', [...$body, 'membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', [...$body, 'moved' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', [...$body, 'companyReference' => '4111 1111 1111 1111'], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', [...$body, 'amount' => ['amount' => -1, 'currency' => self::CURRENCY]], $as)->assertStatus(400);
         $ended = $this->endedMembership();
-        $this->callOperation('POST', '/api/v1/legacySubscriptions', [...$body, 'membershipId' => $ended->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
+        $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', [...$body, 'membershipId' => $ended->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
 
         $this->assertSame($before, $this->stored(LegacySubscription::class)->where('membership_id', $membership->id)->count());
     }
@@ -194,12 +194,12 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $path = '/api/v1/legacySubscriptions/'.$subscription->public_id.'/membership';
         $before = (string) $this->paidThrough($other);
 
-        $this->callOperation('PUT', $path, ['membershipId' => $other->public_id], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $this->callOperationFromRead('PUT', $path, ['membershipId' => $other->public_id], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('membershipId', $other->public_id)->assertJsonPath('person.id', $second->public_id)->assertJsonPath('linkedBy', 'admin');
-        $this->callOperation('PUT', $path, ['membershipId' => $other->public_id], $as)->assertStatus(200)->assertJsonPath('membershipId', $other->public_id);
+        $this->callOperationFromRead('PUT', $path, ['membershipId' => $other->public_id], $as)->assertStatus(200)->assertJsonPath('membershipId', $other->public_id);
         $this->assertContains(['recent', 'setLegacySubscriptionMembership'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
-        $this->callOperation('PUT', $path, ['membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PUT', $path, ['membershipId' => $first->public_id, 'note' => 'x'], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', $path, ['membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PUT', $path, ['membershipId' => $first->public_id, 'note' => 'x'], $as)->assertStatus(400);
 
         $this->send($this->paymentReport('I-SUB-RELINK', 'PAY-RELINK-2', 2500, $email));
         $this->assertGreaterThan($before, (string) $this->paidThrough($other), 'The next payment pays the membership it is linked to now.');
@@ -220,14 +220,14 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $told = count($this->notifier->sent);
         $messages = DB::table('messages')->where('person_id', $person->id)->count();
 
-        $this->callOperation('PUT', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $member)->assertStatus(403);
-        $this->callOperation('PUT', $path, ['endedOn' => MembershipTermDays::after($days->today(), 1), 'note' => 'Tomorrow.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $path, ['endedOn' => MembershipTermDays::after($days->today(), -5), 'note' => 'Too early.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'paidAfterEnd');
-        $this->callOperation('PUT', $path, ['endedOn' => $yesterday], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $member)->assertStatus(403);
+        $this->callOperationFromRead('PUT', $path, ['endedOn' => MembershipTermDays::after($days->today(), 1), 'note' => 'Tomorrow.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['endedOn' => MembershipTermDays::after($days->today(), -5), 'note' => 'Too early.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'paidAfterEnd');
+        $this->callOperationFromRead('PUT', $path, ['endedOn' => $yesterday], $as)->assertStatus(400);
 
-        $ended = $this->callOperation('PUT', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $ended = $this->callOperationFromRead('PUT', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('status', 'ended')->assertJsonPath('canceledAtCompanyOn', $yesterday)->assertJsonPath('endNote', 'Seen canceled at the company.');
-        $this->callOperation('PUT', $path, ['endedOn' => $days->today(), 'note' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('endedAt', $ended->json('endedAt'))->assertJsonPath('canceledAtCompanyOn', $yesterday);
+        $this->callOperationFromRead('PUT', $path, ['endedOn' => $days->today(), 'note' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('endedAt', $ended->json('endedAt'))->assertJsonPath('canceledAtCompanyOn', $yesterday);
         $this->assertContains(['recent', 'endLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
         $this->assertSame($told, count($this->notifier->sent), 'No notice is sent at the end.');
@@ -249,13 +249,13 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('id', $held->public_id)->assertJsonPath('paymentReference', 'PAY-HELD-1')->assertJsonPath('reason', 'matchesNobody')
             ->assertJsonPath('amount.amount', 2500)->assertJsonPath('assignment', null)->assertJsonPath('givenBackAt', null);
         $this->callOperation('GET', '/api/v1/heldPayments/'.$this->unknownId()->value, headers: $viewer)->assertStatus(404);
-        $this->callOperation('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.heldPayment.assign');
+        $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.heldPayment.assign');
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
 
-        $assigned = $this->callOperation('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $assigned = $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('assignment.membershipId', $membership->public_id);
-        $this->callOperation('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertJsonPath('assignment.paymentId', $assigned->json('assignment.paymentId'));
-        $this->callOperation('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
+        $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertJsonPath('assignment.paymentId', $assigned->json('assignment.paymentId'));
+        $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
         $this->assertContains(['recent', 'assignHeldPayment'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
 
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-HELD-1'))->count(), 'It is recorded once.');
@@ -278,10 +278,10 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $ended = $this->endedMembership();
         $path = '/api/v1/heldPayments/'.$held->public_id.'/assignments';
 
-        $this->callOperation('POST', $path, ['membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $path, ['membershipId' => $membership->public_id], $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $path, ['membershipId' => $ended->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
-        $this->callOperation('POST', $path, ['membershipId' => $membership->public_id, 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', $path, ['membershipId' => $membership->public_id], $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', $path, ['membershipId' => $ended->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
+        $this->callOperationFromRead('POST', $path, ['membershipId' => $membership->public_id, 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertTrue($this->stored(HeldPayment::class)->whereKey($held->id)->sole()->isHeld());
     }

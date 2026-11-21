@@ -39,21 +39,21 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $payer = $this->stored(Person::class)->whereKey($invoice->payer_person_id)->sole();
         $cash = ['method' => 'cash', 'amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
         [, $recorder] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $cash, [...$recorder, ...$this->key()])->assertStatus(201);
-        $second = (string) $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $cash, [...$recorder, ...$this->key()])->assertStatus(201)->json('id');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $cash, [...$recorder, ...$this->key()])->assertStatus(201);
+        $second = (string) $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $cash, [...$recorder, ...$this->key()])->assertStatus(201)->json('id');
         $this->assertSame(200, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount);
         $headers = [...$as, ...$this->key()];
         $body = ['amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'The same cash was recorded twice.'];
 
-        $made = $this->callOperation('POST', $this->path($second), $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
+        $made = $this->callOperationFromRead('POST', $this->path($second), $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('amount.amount', 600)->assertJsonPath('givenBackOn', $this->ledgerRows->day(0))->assertJsonPath('disputeId', null)->assertJsonPath('unappliedAmount.amount', 0);
-        $this->callOperation('POST', $this->path($second), $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
+        $this->callOperationFromRead('POST', $this->path($second), $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
 
         $refund = $this->stored(Refund::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $refund->payment_id)->count(), 'A repeat records no second refund.');
         $this->assertSame([200, 400], [(int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'), (int) $this->stored(RefundLine::class)->where('refund_id', $refund->id)->sum('amount')]);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount, 'No credit is left to spend.');
-        $this->callOperation('POST', $this->path($second), [...$body, 'amount' => ['amount' => 1, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->path($second), [...$body, 'amount' => ['amount' => 1, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'refundTooLarge');
     }
 
     public function test_a_refund_naming_its_lines_comes_off_those_lines_alone_and_no_more_than_is_left_of_each(): void
@@ -67,17 +67,17 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $path = $this->path($paid['payment']->public_id);
         $body = fn (InvoiceLine $line, int $amount): array => ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => [['lineId' => $line->public_id, 'amount' => $amount]]];
 
-        $this->callOperation('POST', $path, $body($first, 800), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge')->assertJsonStructure(['error' => ['fields' => ['lines.0.amount']]]);
-        $this->callOperation('POST', $path, $body($elsewhere, 500), [...$as, ...$this->key()])->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lines.0.lineId']]]);
-        $this->callOperation('POST', $path, [...$body($second, 800), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertStatus(400);
+        $this->callOperationFromRead('POST', $path, $body($first, 800), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge')->assertJsonStructure(['error' => ['fields' => ['lines.0.amount']]]);
+        $this->callOperationFromRead('POST', $path, $body($elsewhere, 500), [...$as, ...$this->key()])->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lines.0.lineId']]]);
+        $this->callOperationFromRead('POST', $path, [...$body($second, 800), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertStatus(400);
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count(), 'Nothing refused is recorded.');
 
-        $made = $this->callOperation('POST', $path, $body($second, 800), [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('unappliedAmount.amount', 0);
+        $made = $this->callOperationFromRead('POST', $path, $body($second, 800), [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('unappliedAmount.amount', 0);
         $refund = $this->stored(Refund::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame([$second->id => 800], $this->stored(RefundLine::class)->where('refund_id', $refund->id)->pluck('amount', 'invoice_line_id')->map(static fn (mixed $amount): int => (int) $amount)->all(), 'It comes off the line named alone.');
         $this->assertSame(0, (int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'));
         $this->assertSame([$first->id => 700, $second->id => 0], $this->orders()->leftOf($this->stored(Payment::class)->whereKey($paid['payment']->id)->sole()), 'The first line keeps what the order does not hold.');
-        $this->callOperation('POST', $path, $body($first, 700), [...$as, ...$this->key()])->assertStatus(201);
+        $this->callOperationFromRead('POST', $path, $body($first, 700), [...$as, ...$this->key()])->assertStatus(201);
     }
 
     public function test_a_refund_names_the_dispute_of_its_own_payment_and_no_other(): void
@@ -89,9 +89,9 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         [, $as] = $this->refunder();
         $body = ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(-1), 'reason' => 'The chargeback was taken at the bank.', 'disputeId' => $dispute->public_id];
 
-        $this->callOperation('POST', $this->path($other['payment']->public_id), [...$body, 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', $this->path($other['payment']->public_id), [...$body, 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $other['payment']->id)->count());
-        $this->callOperation('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('disputeId', $dispute->public_id);
+        $this->callOperationFromRead('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('disputeId', $dispute->public_id);
 
         $this->assertSame($dispute->id, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->sole()->dispute_id);
     }
@@ -104,13 +104,13 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Back.'];
         $path = $this->path($paid['payment']->public_id);
 
-        $this->callOperation('POST', $path, $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
-        $this->callOperation('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()])->assertStatus(404);
-        $this->callOperation('POST', $path, [...$body, 'amount' => ['amount' => 100, 'currency' => 'EUR']], [...$as, ...$this->key()])->assertJsonPath('error.code', 'currencyRefused');
-        $this->callOperation('POST', $path, [...$body, 'givenBackOn' => $this->ledgerRows->day(1)], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['givenBackOn']]]);
-        $this->callOperation('POST', $path, [...$body, 'lines' => []], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
+        $this->callOperationFromRead('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperationFromRead('POST', $path, [...$body, 'amount' => ['amount' => 100, 'currency' => 'EUR']], [...$as, ...$this->key()])->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperationFromRead('POST', $path, [...$body, 'givenBackOn' => $this->ledgerRows->day(1)], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['givenBackOn']]]);
+        $this->callOperationFromRead('POST', $path, [...$body, 'lines' => []], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
     }
@@ -126,8 +126,8 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
             $this->app->instance(PermissionAnswer::class, $hiding);
             $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Back.'];
 
-            $made = $this->callOperation('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()]);
-            $unknown = $this->callOperation('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()]);
+            $made = $this->callOperationFromRead('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()]);
+            $unknown = $this->callOperationFromRead('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()]);
 
             $this->assertSame($unknown->assertStatus(404)->getContent(), $made->getContent(), $class->value);
             $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());

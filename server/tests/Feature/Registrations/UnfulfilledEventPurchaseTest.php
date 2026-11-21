@@ -38,7 +38,7 @@ final class UnfulfilledEventPurchaseTest extends EventPurchasesTestCase
         });
         [, $settler] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $this->reauthentications->given = true;
-        $this->callOperation('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => 'fake-ch-'.$charge->public_id, 'takenOn' => $this->ledgerRows->day(0)], [...$settler, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => 'fake-ch-'.$charge->public_id, 'takenOn' => $this->ledgerRows->day(0)], [...$settler, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
         [, $admin] = $this->signedIn([Permission::EventsRegistrationViewAll]);
         $list = '/api/v1/events/'.$event->public_id.'/purchases?state=unfulfilled';

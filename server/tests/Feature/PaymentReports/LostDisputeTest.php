@@ -96,7 +96,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
         $refused = $this->orders()->order($paid['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::PaymentDisputed, $refused->code);
-        $this->callOperation('POST', '/api/v1/payments/'.$paid['payment']->public_id.'/refundOrders', ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'], [...$as, ...$this->key()])
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$paid['payment']->public_id.'/refundOrders', ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'], [...$as, ...$this->key()])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentDisputed');
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count());
 

@@ -209,7 +209,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
         $this->plan ??= $this->fixture->plan();
         $body = ['personId' => $person->public_id, 'planId' => $this->plan->public_id, 'withoutCharge' => $withoutCharge];
 
-        return $this->callOperation('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, ['Idempotency-Key' => 'assign-'.$this->unknownId()->value, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, ['Idempotency-Key' => 'assign-'.$this->unknownId()->value, ...$headers]);
     }
 
     /**
@@ -221,7 +221,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
      */
     private function cancel(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $headers);
+        return $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $headers);
     }
 
     /**
@@ -233,7 +233,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
      */
     private function reactivate(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $headers);
+        return $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $headers);
     }
 
     /**
@@ -245,7 +245,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
      */
     private function end(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Asked to stop.'], $headers);
+        return $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Asked to stop.'], $headers);
     }
 
     /**

@@ -66,7 +66,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
      */
     protected function add(Membership $membership, array $body, array $as): TestResponse
     {
-        return $this->callOperation('POST', $this->peoplePath($membership), $body, $as);
+        return $this->callOperationFromRead('POST', $this->peoplePath($membership), $body, $as);
     }
 
     /**
@@ -104,6 +104,23 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
     }
 
     /**
+     * Cancel an invitation through the operation, as the payer or an admin does it from the membership's
+     * read, which gives them its invitations: with the tag the invitation carries there (docs/design.md
+     * API-26), where the caller is given it.
+     *
+     * @param  string  $invitationId  The invitation's id.
+     * @param  array<string, string>  $headers  Who cancels it.
+     * @return TestResponse<Response>
+     */
+    protected function cancelInvitation(string $invitationId, array $headers): TestResponse
+    {
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(MembershipInvitation::class)->where('public_id', $invitationId)->value('membership_id'))->first();
+        $tagged = $membership === null ? $headers : $this->withTagFoundIn('/api/v1/memberships/'.$membership->public_id, $invitationId, $headers);
+
+        return $this->callOperation('DELETE', $this->invitationPath($invitationId), null, $tagged);
+    }
+
+    /**
      * A new address of this test's own.
      */
     protected function address(): string
@@ -123,7 +140,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

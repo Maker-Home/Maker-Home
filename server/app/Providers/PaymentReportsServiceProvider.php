@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Ledger\RefundsUnderWay;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
@@ -25,6 +26,7 @@ use App\Services\PaymentReports\RefundedTerms;
 use App\Services\PaymentReports\RefundHolds;
 use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrderPathResolver;
+use App\Services\PaymentReports\RefundOrderRecordAnswer;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundReauthenticationWords;
 use App\Services\PaymentReports\RefundSettling;
@@ -91,6 +93,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('refundOrderId', fn (): PathRecordResolver => $this->app->make(RefundOrderPathResolver::class));
+        $paths->registerAnswer(RefundOrderRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RefundOrderRecordAnswer::class));
         $paths->register('disputeId', fn (): PathRecordResolver => $this->app->make(DisputePathResolver::class));
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Disputes, 'Disputes', [QueueKey::Disputes->startingRole()], fn (): QueueReader => $this->app->make(DisputesQueue::class)));

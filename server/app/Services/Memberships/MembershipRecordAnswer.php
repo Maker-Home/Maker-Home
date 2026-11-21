@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Memberships;
+
+use App\Contracts\PathRecordAnswer;
+use App\Http\Controllers\Api\Memberships\ReadMembership;
+use App\Http\Resources\Memberships\Membership as MembershipAnswer;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Services\Ledger\Ledger;
+use App\Services\People\StandingPeople;
+use App\Support\Api\Caller;
+use App\Support\Api\ReadPermission;
+use App\Support\Api\ResolvedPath;
+use App\Support\Audit\RecordGone;
+
+/**
+ * A membership as its read gives it to the caller, built again under the locks its writes take, in the
+ * ledger's one order ({@see Ledger}), for the check of a write's `If-Match`
+ * (docs/design.md API-26, MEM-6, MEM-9, PAY-26): what {@see ReadMembership} answers, and nothing to a caller
+ * the read's permission does not reach for that membership ({@see ReadPermission}), who so drew no version.
+ *
+ * The check is the first act of the write's transaction, so it takes the rows its writers take, in their
+ * order: the people first, then the membership, the order a merge takes them in. Its holder is held as the
+ * person written about and the caller's own person beside them, as a cancellation, its taking back and an end
+ * hold them, through {@see StandingPeople::hold()} in row-key order; then the membership's row `FOR UPDATE`,
+ * the lock every write of it takes, an extension of its grace and a change of how it renews among them, which
+ * take no person. A change of its plan is answered under its own name, `membershipPlanChange`, and takes what
+ * that change takes before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's payment-methods
+ * lock and the ledger locks, then the people, then the membership.
+ */
+final readonly class MembershipRecordAnswer implements PathRecordAnswer
+{
+    /** The path parameter that names a membership. */
+    public const string PARAMETER = 'membershipId';
+
+    /** The name a membership is answered under for a change of its plan. */
+    public const string PLAN_CHANGE = 'membershipPlanChange';
+
+    /**
+     * @param  MembershipService  $memberships  The read's view of the membership.
+     * @param  MembershipPlanChanges  $changes  The locks a change of plan takes.
+     * @param  StandingPeople  $people  The people part's one lock of people's rows, in their key order.
+     * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
+     * @param  bool  $toChangePlan  Whether the locks are those of a change of its plan.
+     */
+    public function __construct(
+        private MembershipService $memberships,
+        private MembershipPlanChanges $changes,
+        private StandingPeople $people,
+        private ReadPermission $reads,
+        private bool $toChangePlan = false,
+    ) {}
+
+    /**
+     * Take the membership's locks, and answer it as its read would; nothing where the read would refuse.
+     *
+     * @param  ResolvedPath  $path  The path's records, the membership among them.
+     * @param  Caller  $caller  Who is calling.
+     *
+     * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
+     * @throws \RuntimeException When another write holds a ledger lock past the wait.
+     */
+    #[\Override]
+    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?MembershipAnswer
+    {
+        $named = $path->records[self::PARAMETER] ?? null;
+        if (! $named instanceof Membership || ! $this->reads->holdsFor($caller, ReadMembership::class, $named)) {
+            return null;
+        }
+        $locked = $this->toChangePlan ? $this->changes->holdToChange($named) : $this->held($named, $caller);
+
+        return MembershipAnswer::of($this->memberships->views([$locked])[0]);
+    }
+
+    /**
+     * The membership's holder and the caller's own person held, then its row locked.
+     *
+     * @param  Membership  $membership  The membership the path names.
+     * @param  Caller  $caller  Who is calling.
+     *
+     * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
+     */
+    private function held(Membership $membership, Caller $caller): Membership
+    {
+        $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
+        $holder = Person::query()->whereKey($holderId)->firstOrFail();
+        $own = $caller->personId === null || $caller->personId->value === $holder->public_id ? null : Person::query()->where('public_id', $caller->personId->value)->first();
+        $this->people->hold($holder, ...($own === null ? [] : [$own]));
+        $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+        if ($stored->person_id !== $holder->id) {
+            throw new RecordGone('The membership was moved to another person while it was being changed.');
+        }
+
+        return $stored;
+    }
+}

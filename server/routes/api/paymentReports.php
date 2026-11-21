@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
 use App\Http\Controllers\Api\PaymentReports\ConfirmRefundOrder;
 use App\Http\Controllers\Api\PaymentReports\ListDisputes;
@@ -31,6 +32,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // The payment company's id for the charge of a payment the old system took, read from the company and held
@@ -41,6 +43,7 @@ Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
+    RequireIfMatch::of('paymentId'),
 ]);
 Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
@@ -52,6 +55,7 @@ Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke
     // A repeat sent without a key would order the refund twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/refundOrders', [ListRefundOrders::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentList),
@@ -75,6 +79,7 @@ Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::
     // A repeat sent without a key would be asked of the payment company again (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::of('refundOrderId'),
 ]);
 Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
@@ -85,6 +90,7 @@ Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand
     KeepIdempotency::class,
     // A repeat sent without a key could record the money twice (PAY-16).
     RequireIdempotencyKey::class,
+    RequireIfMatch::of('refundOrderId'),
 ]);
 Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDisputeView),
@@ -108,4 +114,5 @@ Route::post('/disputes/{disputeId}/notes', [AddDisputeNote::class, '__invoke'])-
     // A repeat sent without a key would write the note twice.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

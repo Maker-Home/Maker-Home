@@ -125,7 +125,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $this->setCode($started, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($code, new DiscountCodeChange([], endsNow: true)));
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
         $purchase = $this->stand($started);
         $this->assertSame([$code->id, 0, null], [$purchase->discount_code_id, $purchase->total_amount, $purchase->completed_at], 'Nothing is written.');
@@ -158,9 +158,9 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/checkouts';
         $body = ['secret' => $started->secret, 'pluginId' => $this->plugin->id->value];
 
-        $this->callOperation('POST', $path, $body)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
-        $this->callOperation('POST', $path, [...$body, 'expectedTotal' => ['amount' => '1200', 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', $path, [...$body, 'expectedTotal' => ['amount' => 1200, 'currency' => 'usd']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, $body)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $this->callOperationFromRead('POST', $path, [...$body, 'expectedTotal' => ['amount' => '1200', 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, [...$body, 'expectedTotal' => ['amount' => 1200, 'currency' => 'usd']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $started->view->purchase->id)->count());
     }
 
@@ -189,6 +189,9 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
                 return $this->inner->quote($request);
             }
         };
+        // Counted from before the first call: a route keeps the controller it made first, and a write reads its purchase.
+        $this->app->instance(PriceQuotes::class, $quotes);
+        $this->app->forgetInstance(Purchases::class);
         $code = $this->pricing->shareCode();
         $live = $this->purchases->made([2000]);
         $dead = $this->purchases->made([2000]);
@@ -196,8 +199,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $ending = $this->pricing->shareCode();
         $this->setCode($dead, $ending->code)->assertStatus(200);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($ending, new DiscountCodeChange([], endsNow: true)));
-        $this->app->instance(PriceQuotes::class, $quotes);
-        $this->app->forgetInstance(Purchases::class);
+        $quotes->quoted = 0;
 
         $withLive = $this->statementsOf(fn (): TestResponse => $this->read($live)->assertStatus(200)->assertJsonPath('discountCodeApplied', true));
         $this->assertSame(0, $quotes->quoted, 'A code that holds is answered as kept.');
@@ -265,7 +267,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
      */
     private function setCode(StartedPurchase $started, string $code): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode', ['secret' => $started->secret, 'code' => $code]);
+        return $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode', ['secret' => $started->secret, 'code' => $code]);
     }
 
     /**
@@ -277,7 +279,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
      */
     private function setDonation(StartedPurchase $started, int $amount): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => $amount, 'currency' => self::CURRENCY]]);
+        return $this->callOperationFromRead('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => $amount, 'currency' => self::CURRENCY]]);
     }
 
     /**
@@ -288,7 +290,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
      */
     private function clearDonation(StartedPurchase $started): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation?secret='.urlencode($started->secret));
+        return $this->callOperationFromRead('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation?secret='.urlencode($started->secret));
     }
 
     /**

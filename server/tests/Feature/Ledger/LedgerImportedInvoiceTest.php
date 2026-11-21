@@ -96,7 +96,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
 
         [, $as] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $body = ['method' => 'cash', 'amount' => ['amount' => 5000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->assertSame(0, $payments());
     }
 

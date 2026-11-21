@@ -18,6 +18,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Payments\ListCharges;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\Payments\PayInvoiceWithSavedMethod;
@@ -33,6 +34,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -47,6 +49,7 @@ Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaym
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
     // Its answer may hold no charge, so it names the payer the charge's fields are seen for.
@@ -60,6 +63,7 @@ Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMeth
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::of('invoiceId'),
 ]);
 Route::get('/charges', [ListCharges::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentList),
@@ -82,6 +86,7 @@ Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '
     KeepIdempotency::class,
     // A repeat sent without a key could record the money twice (PAY-16).
     RequireIdempotencyKey::class,
+    RequireIfMatch::of('chargeId'),
 ]);
 Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneySwitchManage),
@@ -90,4 +95,5 @@ Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMet
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PluginNotOffered),
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

@@ -67,17 +67,17 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         [$admin, $as] = $this->admin();
         $key = $this->key();
 
-        $first = $this->callOperation('POST', $this->orderPath($imported['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'Paid twice before the move.'], [...$as, ...$key])
+        $first = $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'Paid twice before the move.'], [...$as, ...$key])
             ->assertStatus(201)->assertJsonPath('state', 'awaitingConfirmation')->assertJsonPath('movesPaidThroughBack', false)->assertHeader('Cache-Control', 'no-store');
-        $again = $this->callOperation('POST', $this->orderPath($imported['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'Paid twice before the move.'], [...$as, ...$key])->assertStatus(201);
+        $again = $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'Paid twice before the move.'], [...$as, ...$key])->assertStatus(201);
         $this->assertSame($first->json('id'), $again->json('id'), 'The same press sent again orders one refund.');
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $imported['payment']->id)->count());
         $order = $this->stored(RefundOrder::class)->where('public_id', (string) $first->json('id'))->sole();
         $this->assertSame([null, $imported['companyReference'], $this->plugin->recordId], [$order->charge_id, $order->charge_company_reference, $order->plugin_id]);
 
         $confirm = [...$as, ...$this->key()];
-        $this->callOperation('POST', $this->confirmPath($order->public_id), null, $confirm)->assertStatus(202)->assertJsonPath('state', 'ordered');
-        $this->callOperation('POST', $this->confirmPath($order->public_id), null, $confirm)->assertStatus(202);
+        $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, $confirm)->assertStatus(202)->assertJsonPath('state', 'ordered');
+        $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, $confirm)->assertStatus(202);
         $this->work();
         $this->work();
 
@@ -94,16 +94,16 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $body = static fn (int $amount): array => ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
-        $this->callOperation('POST', $this->orderPath($imported['payment']), $body(1801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body(1801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $this->confirmed($imported['payment'], 1000);
         $this->work();
-        $this->callOperation('POST', $this->orderPath($imported['payment']), $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $this->confirmed($imported['payment'], 800);
         $this->work();
 
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $imported['payment']->id))->sum('amount'));
         $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['companyReference']]), 'The company gave back the part, then the rest.');
-        $this->callOperation('POST', $this->orderPath($imported['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
     }
 
     public function test_an_imported_payment_with_no_company_id_of_a_source_not_named_or_through_a_plugin_that_cannot_is_refused(): void
@@ -113,15 +113,15 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $noId = $this->imported(500, withCompanyId: false)['payment'];
         $named = $this->imported(500)['payment'];
 
-        $this->callOperation('POST', $this->orderPath($noId), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere')
+        $this->callOperationFromRead('POST', $this->orderPath($noId), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere')
             ->assertJsonPath('error.message', 'This payment was not charged through this system, so it is refunded where it was made.');
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, []);
-        $this->callOperation('POST', $this->orderPath($named), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
+        $this->callOperationFromRead('POST', $this->orderPath($named), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$this->source->name() => $cannot->id->value]);
         $this->forgetWorkers();
-        $this->callOperation('POST', $this->orderPath($named), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
+        $this->callOperationFromRead('POST', $this->orderPath($named), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
 
         $this->assertSame(0, $this->stored(RefundOrder::class)->whereIn('payment_id', [$noId->id, $named->id])->count());
     }
@@ -135,8 +135,8 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->app->instance(PermissionAnswer::class, $hiding);
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
-        $orderIt = $this->callOperation('POST', $this->orderPath($imported['payment']), $body, [...$as, ...$this->key()]);
-        $unknown = $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
+        $orderIt = $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body, [...$as, ...$this->key()]);
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $orderIt->getContent());
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $imported['payment']->id)->count());

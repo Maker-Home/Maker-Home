@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
+use App\Http\Resources\Pricing\DiscountCodeWithClaims;
+use App\Models\Pricing\DiscountCode;
+use App\Services\Pricing\DiscountCodeAnswers;
 use App\Services\Pricing\DiscountCodeClaimPathResolver;
 use App\Services\Pricing\DiscountCodePathResolver;
 use App\Services\Pricing\DiscountCodeRule;
@@ -17,9 +22,13 @@ use App\Services\Pricing\LineTypePathResolver;
 use App\Services\Pricing\PlanQuotes;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TableTaxRule;
+use App\Services\Pricing\TaxClassAnswer;
 use App\Services\Pricing\TaxClassPathResolver;
 use App\Services\Pricing\TaxTable;
+use App\Services\Pricing\TaxTableRecordAnswer;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Ledger\DueItem;
 use App\Support\People\PersonReferenceHolders;
@@ -39,8 +48,9 @@ use Illuminate\Support\ServiceProvider;
  * discount code, then the tax table. It registers a membership plan in {@see QuotableThings}, which the
  * parts that sell other things add to; holds {@see ClaimingOrders}, where each part that claims codes
  * registers how its type of order answers whether an order is live; resolves and declares the path
- * parameters `discountCodeId`, `discountCodeClaimId`, `taxClassKey` and `lineType`; and registers its
- * holder of references to people for a merge.
+ * parameters `discountCodeId`, `discountCodeClaimId`, `taxClassKey` and `lineType`, and answers the records
+ * a code and a class name, and the tax table, for the check of a write's `If-Match`; and registers its holder of
+ * references to people for a merge.
  */
 final class PricingServiceProvider extends ServiceProvider
 {
@@ -74,6 +84,9 @@ final class PricingServiceProvider extends ServiceProvider
         $paths->register('discountCodeClaimId', fn (): PathRecordResolver => $this->app->make(DiscountCodeClaimPathResolver::class));
         $paths->register('taxClassKey', fn (): PathRecordResolver => $this->app->make(TaxClassPathResolver::class));
         $paths->register('lineType', fn (): PathRecordResolver => $this->app->make(LineTypePathResolver::class));
+        $paths->registerAnswer('discountCodeId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeWithClaims => $this->app->make(DiscountCodeAnswers::class)->one($code)));
+        $paths->registerAnswer(TaxClassAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(TaxClassAnswer::class));
+        $paths->registerAnswer(TaxTableRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TaxTableRecordAnswer::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('taxClassKey', 'The tax class\'s key.', pattern: TaxClassPathResolver::KEY_PATTERN, maxLength: TaxClassPathResolver::KEY_MAX_LENGTH);
         $schemas->declare('lineType', 'A type of invoice line.', enum: InvoiceLineType::class);

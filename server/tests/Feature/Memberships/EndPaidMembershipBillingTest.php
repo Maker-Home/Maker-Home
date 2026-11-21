@@ -55,7 +55,7 @@ final class EndPaidMembershipBillingTest extends BillingTestCase
         $ledger = $this->ledgerRows();
         $charges = $this->stored(Charge::class)->where('person_id', $payer->id)->count();
 
-        $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Not coming back.'], $as)->assertStatus(200)
+        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Not coming back.'], $as)->assertStatus(200)
             ->assertJsonPath('standing', 'ended')->assertJsonPath('endReason', 'Not coming back.')->assertJsonPath('renewalHoldReasons', []);
         $this->assertSame($ledger, $this->ledgerRows(), 'Ending writes no row on the ledger.');
 
@@ -74,7 +74,7 @@ final class EndPaidMembershipBillingTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $membership = $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         [, $as] = $this->signedIn(self::ADMIN);
-        $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Ended for cause.'], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
+        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Ended for cause.'], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
 
         $this->onDay($billingDay->monthsAfter($today, 1));
         $this->runHour();

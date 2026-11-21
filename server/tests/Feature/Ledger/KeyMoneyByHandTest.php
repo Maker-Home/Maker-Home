@@ -214,7 +214,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function recordPayment(Invoice $invoice, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['method' => 'cash', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['method' => 'cash', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)], $headers);
     }
 
     /**
@@ -226,7 +226,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function recordRefund(Payment $payment, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/payments/'.$payment->public_id.'/outsideRefunds', ['amount' => ['amount' => 400, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/outsideRefunds', ['amount' => ['amount' => 400, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.'], $headers);
     }
 
     /**
@@ -238,6 +238,6 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function raise(Person $payer, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/invoices', ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'The blade broken in the shop.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices', ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'The blade broken in the shop.'], $headers);
     }
 }
