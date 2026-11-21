@@ -305,15 +305,19 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
     }
 
     /**
-     * Move the clock to the tenth of a month long ago, at noon, in a month no other test of the run
-     * started in, so the days a test reads hold only what it wrote.
+     * Move the clock to the tenth of a month some years ago, at noon, in a month no other test of the run
+     * started in, so the days a test reads hold only what it wrote. The month is counted back from the
+     * present moment, the clock put back first, so a test that starts afresh twice stays as near; and it is
+     * never so far back that a later test reading the whole ledger from its earliest payment, the payment
+     * plugins' transactions among them, reads decades of it.
      *
      * @return string The day it is then, `Y-m-d`.
      */
     private function startAfresh(): string
     {
+        $this->travelBack();
         do {
-            $moment = CarbonImmutable::now()->subDays(random_int(9100, 12000))->setDay(10)->setTime(12, 0);
+            $moment = CarbonImmutable::now()->subDays(random_int(1500, 4000))->setDay(10)->setTime(12, 0);
         } while (! $this->claim($moment->format('Y-m')));
         $this->travelTo($moment);
 

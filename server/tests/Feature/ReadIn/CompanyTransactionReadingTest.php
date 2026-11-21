@@ -216,7 +216,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
 
         $this->runJob();
         $this->assertSame($start->getTimestamp() + 2 * $halfYear, $marks->readUntil($this->key($plugin), ReadInType::Transactions)?->getTimestamp(), 'The next run goes on from the mark.');
-        for ($runs = 0; $runs < 40 && ($marks->readUntil($this->key($plugin), ReadInType::Transactions) ?? $start) < $this->now(); $runs++) {
+        for ($runs = 0, $most = $this->runsToNowFrom($start); $runs < $most && ($marks->readUntil($this->key($plugin), ReadInType::Transactions) ?? $start) < $this->now(); $runs++) {
             $this->runJob();
         }
 
@@ -254,7 +254,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $this->assertSame($earlierDay->getTimestamp(), $marks->readFrom($this->key($plugin), ReadInType::Transactions)?->getTimestamp(), 'The reading starts again from the earlier payment\'s day.');
         $this->assertNotNull($transactions->find($this->key($plugin), 'tx-long-ago'));
         $this->assertTrue($this->log->has('info', 'The ledger holds a payment from before a payment plugin\'s transactions were read from, so they are read again from its day'));
-        for ($runs = 0; $runs < 40 && ($marks->readUntil($this->key($plugin), ReadInType::Transactions) ?? $earlierDay) < $this->now(); $runs++) {
+        for ($runs = 0, $most = $this->runsToNowFrom($earlierDay); $runs < $most && ($marks->readUntil($this->key($plugin), ReadInType::Transactions) ?? $earlierDay) < $this->now(); $runs++) {
             $this->runJob();
         }
         $this->assertSame($this->now()->getTimestamp(), $marks->readUntil($this->key($plugin), ReadInType::Transactions)?->getTimestamp());
@@ -386,6 +386,20 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     private function runJob(): void
     {
         $this->app->call([new ReadCompanyTransactions, 'handle']);
+    }
+
+    /**
+     * How many runs of half a year each reach now from a moment, and one more: the most a reading from
+     * there may need. The ledger's earliest payment may be another test's, so the history is as long as
+     * the run's database makes it.
+     *
+     * @param  \DateTimeImmutable  $from  Where the reading starts.
+     */
+    private function runsToNowFrom(\DateTimeImmutable $from): int
+    {
+        $halfYear = CompanyTransactionReading::MOST_PERIODS * CompanyTransactionReading::PERIOD_SECONDS;
+
+        return intdiv(max(0, $this->now()->getTimestamp() - $from->getTimestamp()), $halfYear) + 2;
     }
 
     /**

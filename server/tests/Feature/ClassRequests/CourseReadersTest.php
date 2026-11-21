@@ -206,9 +206,12 @@ final class CourseReadersTest extends ClassRequestsTestCase
     {
         [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
         [$person, $as] = $this->signedIn();
+        // The twelve share a word of their own, and the pages are searched by it, so they hold this test's
+        // courses alone whatever courses other tests of the run left, and none of them leads another's list.
+        $word = $this->unknownId()->value;
         for ($made = 0; $made < 12; $made++) {
             $course = $this->course();
-            $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => sprintf('0000 %02d %s', $made, $this->unknownId()->value)], $admin)->assertStatus(200);
+            $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => sprintf('Course %02d %s', $made, $word)], $admin)->assertStatus(200);
             if ($made % 3 === 0) {
                 $this->classOf($course, 3 + $made);
             } elseif ($made % 3 === 1) {
@@ -216,9 +219,9 @@ final class CourseReadersTest extends ClassRequestsTestCase
             }
         }
 
-        $three = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=3', headers: $as)->assertStatus(200));
-        $ten = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=10', headers: $as)->assertStatus(200));
-        $page = (array) $this->callOperation('GET', '/api/v1/courses?limit=10', headers: $as)->json('items');
+        $three = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=3&search='.$word, headers: $as)->assertStatus(200));
+        $ten = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=10&search='.$word, headers: $as)->assertStatus(200));
+        $page = (array) $this->callOperation('GET', '/api/v1/courses?limit=10&search='.$word, headers: $as)->json('items');
 
         $this->assertCount(10, $page);
         $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && $item['nextClass'] !== null)));

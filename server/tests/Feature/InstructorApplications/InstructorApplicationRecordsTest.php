@@ -78,15 +78,17 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->freezeTime();
         [$person, $as] = $this->member();
         $courses = [];
+        // The three share a word of their own and the page is searched by it, so all three are on it both
+        // times whatever courses other tests of the run left: a page that shows none of the caller's
+        // applications is read in fewer statements.
+        $word = $this->unknownId()->value;
         for ($made = 0; $made < 3; $made++) {
-            // Named to sort before every course earlier tests of the run left, so all three are on the page
-            // both times: a page that shows none of the caller's applications is read in fewer statements.
             $course = $this->neededCourse();
-            $course->name = '0 Course to teach '.$made;
+            $course->name = 'Course to teach '.$word.' '.$made;
             DB::transaction(static fn (): bool => $course->save());
             $courses[] = $course;
         }
-        $path = '/api/v1/courses?limit=20';
+        $path = '/api/v1/courses?limit=20&search='.$word;
         $count = function () use ($path, $as, $courses): array {
             $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
             DB::flushQueryLog();
