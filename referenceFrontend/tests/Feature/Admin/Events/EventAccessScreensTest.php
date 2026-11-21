@@ -492,6 +492,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'area' => $area,
             'hardware' => ['id' => A::id('reader'), 'etag' => '"rd0549e97ad831df27b442c27abe9df42"', 'name' => 'Sample reader'],
             'eventRegistrationId' => A::id('registration'),
+            'ruleRefusal' => null,
         ];
     }
 }

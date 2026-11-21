@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Access\AccessRules;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\PaymentReports;
@@ -20,6 +21,7 @@ use App\Jobs\Integrations\PurgePluginFaults;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\LaravelMailers;
+use App\Services\Integrations\PluginAccessRules;
 use App\Services\Integrations\PluginClaims;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Integrations\PluginFaults;
@@ -98,7 +100,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bind the registry and the folders it reads, the lists of what depends on a plugin and of what
+     * Bind the registry and the folders it reads, the rules plugins add to the access decision, the lists of what depends on a plugin and of what
      * goes on once it is handed out again, the mailers a plugin may build, the calls to the services the
      * environment names as the system's own, and the stand-in takers of
      * delivery reports, payment reports and subscription reports until the parts that take them bind
@@ -115,6 +117,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
             return new PluginFolders([$app->basePath('plugins'), ...$development], $app->make(LoggerInterface::class), $development);
         });
         $this->app->singleton(PluginRegistry::class);
+        $this->app->bind(AccessRules::class, PluginAccessRules::class);
         // The registry keeps this for the life of a process, and a worker gets a new Context for each job.
         $this->app->bind(PluginFaults::class, static fn (Application $app): PluginFaults => new PluginFaults(
             $app->make(WorkingStore::class),

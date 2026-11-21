@@ -31,7 +31,9 @@ use App\Services\Access\AccessDecision;
  * soon. The waiver not signed says to sign it on the phone, and one not set up to ask an admin; an age
  * the place does not let in says from what age it does, or to ask an admin where no age does or the date of
  * birth is missing; a guardian not present says the guardian scans first, or to ask an admin where none is
- * on record. A tool in use says so, naming nobody, and to try again later. A scan that ends a session at a
+ * on record. A tool in use says so, naming nobody, and to try again later. A plugin's rule that refused
+ * says the person is not allowed now, and one that could not answer that it can't check now, each to ask
+ * an admin, and neither says the rule's code or words, which are for the log. A scan that ends a session at a
  * tool, answered `sessionEnded` and never allowed, says the session ended, and how long it ran: hours and
  * minutes, minutes alone below an hour, and under a minute below one, so it is worded by
  * {@see sessionEnded()} alone, which knows the length. It decides nothing: it words what the decider
@@ -168,6 +170,8 @@ final readonly class AccessWords
             AccessReason::GuardianRequired => new AccessLines('Guardian needed', $noGuardianOnRecord ? 'Ask an admin' : 'Guardian scans first'),
             AccessReason::CertificationMissing => new AccessLines(self::needed($shortfall) ?? 'Not certified', self::missing($shortfall)),
             AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherCourse?->name) ?? 'Renew to use this'),
+            AccessReason::RuleDenied => new AccessLines('Not allowed now', 'Ask an admin'),
+            AccessReason::RuleFailed => new AccessLines("Can't check now", 'Ask an admin'),
             AccessReason::SessionEnded => throw new \LogicException('A scan off is worded with how long the session ran, by sessionEnded().'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };

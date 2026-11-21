@@ -44,11 +44,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $area_id The area the hardware that asked was located at then; null where it was not, or nothing located asked.
  * @property ?int $class_pass_id The class pass shown, which names its registration (EVT-37); null for every other credential.
  * @property bool $waiver_not_asked Whether the waiver was not asked, of a member who came from the import before the day they are asked for it (MIG-24); false for every other check.
+ * @property ?string $rule_plugin The name of the plugin whose rule refused the check first, denying or failing (ACC-2 step 8); null where no rule refused it.
+ * @property ?string $rule_code That rule's own reason code; null where it failed, and where no rule refused the check.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'waiver_not_asked'])]
+#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'waiver_not_asked', 'rule_plugin', 'rule_code'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -83,6 +85,8 @@ final class AccessRecord extends Model implements AuditedRecord
             'area_id' => AuditClass::Sensitive,
             'class_pass_id' => AuditClass::Sensitive,
             'waiver_not_asked' => AuditClass::Ordinary,
+            'rule_plugin' => AuditClass::Ordinary,
+            'rule_code' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * One entry of the access record, as the API gives it (docs/design.md ACC-13, SEC-8): one access check
  * made with start, allowed or refused, with the moment, the answer, the reason, the type of credential,
  * and the person, the tool, the area and the hardware it names, and for a class pass the registration it
- * is for. It never holds what was scanned. Each
+ * is for, and the plugin's rule that refused it first. It never holds what was scanned. Each
  * record it names is given only to a caller who may be given that record, and is otherwise null, as for
  * none.
  */
@@ -32,6 +32,7 @@ final readonly class AccessRecord
      * @param  ?AreaSummary  $area  The area the hardware that asked was located at then; null where it was at none, or the caller may not see that area (`access.area.view`).
      * @param  ?HardwareSummary  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
      * @param  ?PublicId  $eventRegistrationId  The registration whose class pass was shown; null for every other credential, and where the caller may not see that registration.
+     * @param  ?AccessRuleRefusal  $ruleRefusal  The plugin's rule that refused the check first, with its own code, none where it could not answer; null where no rule refused it.
      */
     public function __construct(
         public PublicId $id,
@@ -44,5 +45,6 @@ final readonly class AccessRecord
         public ?AreaSummary $area,
         public ?HardwareSummary $hardware,
         public ?PublicId $eventRegistrationId,
+        public ?AccessRuleRefusal $ruleRefusal,
     ) {}
 }

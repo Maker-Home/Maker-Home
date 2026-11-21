@@ -10,6 +10,7 @@ use App\Contracts\Access\AccessHours;
 use App\Contracts\Access\AccessImports;
 use App\Contracts\Access\AccessPlans;
 use App\Contracts\Access\AccessPresence;
+use App\Contracts\Access\AccessRules;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
@@ -23,8 +24,8 @@ use Tests\Support\StaticSettings;
 /**
  * What the decider reads for the waiver and age, and of plans and areas' hours, for a unit test of it:
  * everyone current in the waiver, every band alone, no band and no guardian, nobody from the import, the
- * settings at their defaults, the organization's days in UTC, and a plan of every area at every hour with no
- * area's hours, each as a test changes it.
+ * settings at their defaults, the organization's days in UTC, a plan of every area at every hour with no
+ * area's hours, and no plugin's rule, each as a test changes it.
  */
 final readonly class ScriptedStepsFiveAndSix
 {
@@ -48,6 +49,8 @@ final readonly class ScriptedStepsFiveAndSix
 
     public ScriptedAccessHours $hours;
 
+    public ScriptedAccessRules $rules;
+
     /**
      * Everything passing.
      */
@@ -67,15 +70,16 @@ final readonly class ScriptedStepsFiveAndSix
         $this->days = new MembershipDays(new StoppedClock(new \DateTimeImmutable('@0')), $this->settings);
         $this->plans = new ScriptedAccessPlans;
         $this->hours = new ScriptedAccessHours;
+        $this->rules = new ScriptedAccessRules;
     }
 
     /**
      * The decider's last arguments, in its order.
      *
-     * @return array{0: AccessAgreements, 1: AccessAgeLines, 2: PersonAges, 3: Guardianships, 4: AccessPresence, 5: SettingsReader, 6: AccessImports, 7: MembershipDays, 8: AccessPlans, 9: AccessHours}
+     * @return array{0: AccessAgreements, 1: AccessAgeLines, 2: PersonAges, 3: Guardianships, 4: AccessPresence, 5: SettingsReader, 6: AccessImports, 7: MembershipDays, 8: AccessPlans, 9: AccessHours, 10: AccessRules}
      */
     public function parts(): array
     {
-        return [$this->agreements, $this->ageLines, $this->ages, $this->guardians, $this->presence, $this->settings, $this->imports, $this->days, $this->plans, $this->hours];
+        return [$this->agreements, $this->ageLines, $this->ages, $this->guardians, $this->presence, $this->settings, $this->imports, $this->days, $this->plans, $this->hours, $this->rules];
     }
 }

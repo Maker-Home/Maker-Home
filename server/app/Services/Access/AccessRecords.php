@@ -13,6 +13,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Access\AccessRecord as AccessRecordAnswer;
+use App\Http\Resources\Access\AccessRuleRefusal;
 use App\Http\Resources\Access\HardwareSummary;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
@@ -240,6 +241,7 @@ final readonly class AccessRecords
                 $area !== null && self::reaches($areaReach, $area->id) ? AreaSummary::of($area) : null,
                 $piece !== null && self::reaches($hardwareReach, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id) ? HardwareSummary::of($piece) : null,
                 $record->class_pass_id === null || $person === null || ! ($seesRegistrations || $caller->personId?->value === $person->public_id) ? null : $registrationIds[$record->class_pass_id] ?? null,
+                AccessRuleRefusal::of($record),
             );
         }
         foreach ($shown as $person) {

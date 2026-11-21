@@ -49,14 +49,16 @@ final class AccessWordsTest extends TestCase
             'guardianRequired' => ['Guardian needed', 'Guardian scans first'],
             'certificationMissing' => ['Not certified', 'Ask an admin'],
             'certificationExpired' => ['Cert expired', 'Renew to use this'],
+            'ruleDenied' => ['Not allowed now', 'Ask an admin'],
+            'ruleFailed' => ["Can't check now", 'Ask an admin'],
         ];
         // A scan off is worded with how long the session ran, by its own test below.
         $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()), static fn (string $reason): bool => ! in_array($reason, ['', 'sessionEnded'], true))));
 
         foreach ($expected as $reason => [$line1, $line2]) {
             $refusal = AccessReason::from($reason);
-            // A certification reason comes with what lacks, whose lines its own test holds; here, none is known.
-            $lines = in_array($refusal, [AccessReason::CertificationMissing, AccessReason::CertificationExpired], true)
+            // A certification reason comes with what lacks, whose lines its own test holds, and a rule's with its rule; here, none is known.
+            $lines = in_array($refusal, [AccessReason::CertificationMissing, AccessReason::CertificationExpired, AccessReason::RuleDenied, AccessReason::RuleFailed], true)
                 ? AccessWords::refusal($refusal)
                 : AccessWords::of(AccessAnswer::refused($refusal), 'Sample Member One');
 

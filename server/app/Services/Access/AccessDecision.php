@@ -13,6 +13,8 @@ use App\Contracts\Access\AccessImports;
 use App\Contracts\Access\AccessPlans;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Access\AccessRegistrations;
+use App\Contracts\Access\AccessRules;
+use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
@@ -24,6 +26,7 @@ use App\Enums\Access\WaiverStatus;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
+use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Memberships\Standing;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
@@ -40,6 +43,7 @@ use App\Support\Access\HoursAtMoment;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\PlanGrant;
 use App\Support\Access\RegistrationAccess;
+use App\Support\Access\RuleVerdict;
 use App\Support\Areas\AreaChain;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Memberships\PersonStanding;
@@ -127,6 +131,16 @@ use App\Support\Memberships\PersonStanding;
  * class pass, which reads its registration alone, and is passed where a registration let the person in
  * at step 4, or holds at the place now; the step is taken otherwise, the membership's refusal or not.
  *
+ * Step 8, the rules plugins add (INT-10), read through {@see AccessRules}, which the integrations part
+ * implements, so nothing here names a plugin (P3). It is asked for any credential once the person is known
+ * and is not suspended, after steps 5 to 7, or for a class pass after the pass's own steps and steps 5
+ * and 6, whatever they found, so every reason is collected; never where the answer ended before it. A rule
+ * is handed public ids alone: the person, the place's type and id, the areas of its chain nearest first,
+ * the moment in UTC and the type of the credential, and never what was scanned. A rule that allows or has
+ * no opinion changes nothing, so no rule lets in anyone an earlier step refused; one that denies adds
+ * `ruleDenied`, and one that failed, could not be made, does not fit or ran past its time adds
+ * `ruleFailed`, each with its plugin's name, in the rules' order, after every reason of steps 3 to 7.
+ *
  * For any credential but a class pass, every reason is collected from the out-of-service step on (ACC-3):
  * a reader shows the first, and the portal all of them: out of service first, then in use. Steps 5 and 6 are taken whatever steps 4 and 7
  * find. For a class pass whose registration is found, steps 5 and 6 are taken after the pass's own steps,
@@ -154,6 +168,7 @@ final readonly class AccessDecision
      * @param  MembershipDays  $days  The organization's day of a moment, and its time zone.
      * @param  AccessPlans  $plans  What each membership in good standing or grace that covers a person grants them.
      * @param  AccessHours  $hours  The hours of each area of a place's chain.
+     * @param  AccessRules  $rules  The answers of the rules plugins add.
      */
     public function __construct(
         private MembershipStandings $standings,
@@ -170,6 +185,7 @@ final readonly class AccessDecision
         private MembershipDays $days,
         private AccessPlans $plans,
         private AccessHours $hours,
+        private AccessRules $rules,
     ) {}
 
     /**
@@ -211,7 +227,7 @@ final readonly class AccessDecision
         $waiver = $this->waiver($question->person, $question->at, $standing);
         $age = $this->aged($question->person, $question);
         [$shortfalls, $due] = $entry->allowed && ! $membership->allowed ? [[], false] : $this->certified($question->person, $question, $membership->allowed);
-        $answer = self::collected($closed, $entry, $waiver, $age, $shortfalls);
+        $answer = self::collected($closed, $entry, $waiver, $age, $shortfalls)->afterRules($this->ruled($question->person, $question));
 
         if ($answer->allowed && $answer->notice === null && $due) {
             $soon = AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon);
@@ -630,7 +646,39 @@ final readonly class AccessDecision
             return AccessAnswer::refused(AccessReason::CredentialUnknown);
         }
 
-        return self::collected([], $this->passSteps($registration, $question), $this->waiver($question->person, $question->at, $standing), $this->aged($question->person, $question), []);
+        return self::collected([], $this->passSteps($registration, $question), $this->waiver($question->person, $question->at, $standing), $this->aged($question->person, $question), [])
+            ->afterRules($this->ruled($question->person, $question));
+    }
+
+    /**
+     * Step 8: each plugin's rule's answer, asked with public ids alone, the moment in UTC. Where no rule may
+     * be asked, nothing is built or read. The place's chain is the one the asker read, and read here only
+     * where it read none.
+     *
+     * @param  Person  $person  The person, known and not suspended.
+     * @param  AccessQuestion  $question  The question.
+     * @return list<RuleVerdict>
+     */
+    private function ruled(Person $person, AccessQuestion $question): array
+    {
+        if (! $this->rules->hasRules()) {
+            return [];
+        }
+        $place = $question->place;
+        $chain = $place === null ? [] : ($question->chain ?? self::chainOf($place))->areas;
+
+        return $this->rules->verdictsFor(new AccessRuleRequest(
+            $person->public_id,
+            match (true) {
+                $place instanceof Tool => HardwareLocationType::Tool,
+                $place instanceof Area => HardwareLocationType::Area,
+                default => null,
+            },
+            $place?->public_id,
+            array_map(static fn (Area $area): string => $area->public_id, $chain),
+            $question->at->setTimezone(new \DateTimeZone('UTC')),
+            $question->credentialType,
+        ));
     }
 
     /**

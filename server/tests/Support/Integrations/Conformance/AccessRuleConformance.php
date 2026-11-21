@@ -16,6 +16,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Seams\RuleCalls;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
@@ -105,8 +106,8 @@ abstract class AccessRuleConformance extends TestCase
         $alone = $this->ask($rule, $this->request(HardwareLocationType::Tool));
         $inside = DB::transaction(fn (): AccessRuleVerdict => $this->ask($rule, $this->request(HardwareLocationType::Area)));
 
-        $this->assertFalse($inside->isFailed(), 'Inside a caller\'s transaction its write is rolled back, and it answers.');
-        $this->assertSame(AccessRuleVerdict::class, $alone::class, 'With no caller\'s transaction its write is refused: it may have failed, and it answers a verdict all the same.');
+        $this->assertSame(AccessRuleVerdict::class, $inside::class, 'Inside a caller\'s transaction its write is refused: it may have failed, and it answers a verdict all the same.');
+        $this->assertSame(AccessRuleVerdict::class, $alone::class, 'With no caller\'s transaction its write is refused as well.');
         $this->assertEquals($kept, DB::table('plugin_store_entries')->where('plugin_id', $recordId)->orderBy('key')->get(['key', 'value'])->all(), 'Its own store is as it was.');
         $this->assertSame(0, DB::transactionLevel());
     }
@@ -158,7 +159,7 @@ abstract class AccessRuleConformance extends TestCase
      */
     private function ask(GuardedAccessRule $rule, AccessRuleRequest $request): AccessRuleVerdict
     {
-        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): AccessRuleVerdict => $rule->check($request));
+        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): AccessRuleVerdict => $rule->check($request, IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS));
     }
 
     /**

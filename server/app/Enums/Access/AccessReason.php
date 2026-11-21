@@ -100,6 +100,12 @@ enum AccessReason: string
     /** A certification the place asks for has expired, and can still be renewed (CERT-6, CERT-7). */
     case CertificationExpired = 'certificationExpired';
 
+    /** A plugin's access rule refused, with a reason code of its own (INT-10, ACC-2 step 8). */
+    case RuleDenied = 'ruleDenied';
+
+    /** A plugin's access rule could not answer: it threw, ran past its time, answered nonsense or could not be made, which counts as a denial (INT-10, INT-11, ACC-2 step 8). */
+    case RuleFailed = 'ruleFailed';
+
     /**
      * Whether the reason is one a credential that belongs to a person gives by itself, whoever the person
      * is: the first step of ACC-2, which the one decider answers.
@@ -111,7 +117,7 @@ enum AccessReason: string
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
             self::MembershipLapsed, self::PlanNotValidHere, self::OutsideHours, self::KeyInDemonstration, self::OutOfService, self::InUse, self::SessionEnded, self::PassNotValidNow, self::PassNotValidHere,
             self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::AgreementMissing,
-            self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired => false,
+            self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired, self::RuleDenied, self::RuleFailed => false,
         };
     }
 }

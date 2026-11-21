@@ -33,4 +33,6 @@ enum ListAccessRecordsReason: string
     case GuardianRequired = 'guardianRequired';
     case CertificationMissing = 'certificationMissing';
     case CertificationExpired = 'certificationExpired';
+    case RuleDenied = 'ruleDenied';
+    case RuleFailed = 'ruleFailed';
 }

@@ -38,6 +38,8 @@ final readonly class AccessRecordWords
         'guardianRequired' => 'Guardian needed',
         'certificationMissing' => 'Certification missing',
         'certificationExpired' => 'Certification expired',
+        'ruleDenied' => 'Refused by a rule',
+        'ruleFailed' => 'Rule could not answer',
     ];
 
     /** The type of a credential, in words, by the type's value. */

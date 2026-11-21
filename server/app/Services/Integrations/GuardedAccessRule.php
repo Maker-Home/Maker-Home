@@ -42,9 +42,10 @@ final readonly class GuardedAccessRule
      * Ask the rule, guarded.
      *
      * @param  AccessRuleRequest  $request  Who, where, when and by what.
+     * @param  float  $seconds  The time it is given from now, as {@see RuleCalls::access()} takes it.
      */
-    public function check(AccessRuleRequest $request): AccessRuleVerdict
+    public function check(AccessRuleRequest $request, float $seconds): AccessRuleVerdict
     {
-        return $this->calls->access($this->plugin, $this->make, $request);
+        return $this->calls->access($this->plugin, $this->make, $request, $seconds);
     }
 }

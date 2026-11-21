@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\Pricing\PriceRule;
 use App\Contracts\Pricing\PriceVerdict;
@@ -26,6 +27,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -53,12 +55,16 @@ use Psr\Log\LoggerInterface;
  * logged at error and answered with this class's own failure.
  *
  * A plugin's access rule is asked the same way, under a transaction of this class's own that is rolled
- * back whatever it answers, READ ONLY where the caller has none open ({@see readOnly()}), made and then
- * asked inside it through the plugin's guard ({@see PluginGuard::call()}, the
- * action {@see ACCESS_RULE_CHECK}, the limit `pluginCallSeconds`), so a throw, a call past its limit or an
- * answer that is not a verdict is a fault the guard records. A rule that changes the level of transactions,
- * leaves the transaction it was asked in, or answers {@see AccessRuleVerdict::failed()} itself, has failed
- * too, and its fault is recorded here.
+ * back whatever it answers, made and then asked inside it through the plugin's guard
+ * ({@see PluginGuard::call()}, the action {@see ACCESS_RULE_CHECK}, the limit `pluginCallSeconds`), so a
+ * throw, a call past its limit or an answer that is not a verdict is a fault the guard records. Each part
+ * of the call, the making and the check, runs under a savepoint of its own that is READ ONLY, whether the
+ * caller has a transaction open or not ({@see readOnly()}), so the database refuses any write, and a rule
+ * that writes, or that answers after one of its statements was refused, has failed. Inside that savepoint
+ * a statement, and a wait for a lock, may take no longer than what is left of the time the rule is given,
+ * and never less than {@see LEAST_WAIT_MILLISECONDS}: a rule the database stops for it has timed out. A
+ * rule that changes the level of transactions, leaves the transaction it was asked in, or answers
+ * {@see AccessRuleVerdict::failed()} itself, has failed too, and its fault is recorded here.
  * Each fault outlasts the rollback ({@see PluginFaults}). A rule that failed is answered this class's own
  * failure, which counts as a denial, and is logged at error by its plugin's name and the class of what it
  * threw, never its message.
@@ -72,16 +78,27 @@ final readonly class RuleCalls
     private const string CALL_MARK = 'mh.rule_call';
 
     /**
+     * The least time, in milliseconds, a statement of an access rule, or its wait for a lock, is given,
+     * however little of its time is left: enough for a rule that reads a row or two by its key.
+     */
+    public const int LEAST_WAIT_MILLISECONDS = 100;
+
+    /** The SQLSTATEs of a statement the database stopped for its time: canceled by `statement_timeout`, and a lock not granted within `lock_timeout`. */
+    private const array STOPPED_FOR_TIME = ['57014', '55P03'];
+
+    /**
      * @param  LoggerInterface  $log  Where a rule's fault is written.
      * @param  ConnectionResolverInterface  $connections  The connection each rule is given a transaction of its own on. Its default connection is asked at each call.
      * @param  PluginGuard  $guard  The boundary of each call to a plugin's access rule.
      * @param  PluginFaults  $faults  Records a plugin's access rule that failed past its guard.
+     * @param  ClockInterface  $clock  Measures what is left of an access rule's time.
      */
     public function __construct(
         private LoggerInterface $log,
         private ConnectionResolverInterface $connections,
         private PluginGuard $guard,
         private PluginFaults $faults,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -92,9 +109,11 @@ final readonly class RuleCalls
      * @param  InstalledPlugin  $plugin  The plugin whose rule it is, which is on.
      * @param  \Closure(\Closure(\Closure(): mixed): mixed, \Closure(string): void): (AccessRule|Refusal)  $make  Makes the rule inside the guard, the making wrapped in the first closure given and a fault's id told to the second; a refusal where it does not fit or could not be made.
      * @param  AccessRuleRequest  $request  Who, where, when and by what.
+     * @param  float  $seconds  The time the rule is given from now, making included: what is left of the time the rules of the check share.
      */
-    public function access(InstalledPlugin $plugin, \Closure $make, AccessRuleRequest $request): AccessRuleVerdict
+    public function access(InstalledPlugin $plugin, \Closure $make, AccessRuleRequest $request, float $seconds): AccessRuleVerdict
     {
+        $deadline = $this->seconds() + $seconds;
         $before = $this->connections->connection()->transactionLevel();
         $readOnly = $before === 0;
         $this->connections->connection()->beginTransaction();
@@ -102,7 +121,7 @@ final readonly class RuleCalls
         $faulted = static function (string $id) use (&$faultId): void {
             $faultId = $id;
         };
-        $rule = $make(fn (\Closure $call): mixed => $this->readOnly($readOnly, $call), $faulted);
+        $rule = $make(fn (\Closure $call): mixed => $this->readOnly($readOnly, $call, $deadline), $faulted);
         if (! $rule instanceof AccessRule) {
             $this->rollBackTo($before);
 
@@ -120,7 +139,7 @@ final readonly class RuleCalls
             $plugin,
             self::ACCESS_RULE_CHECK,
             // A closure, not an arrow function, so the levels and the throw it sees reach $seen and not a copy of it.
-            function () use ($readOnly, $rule, $request, $connections, &$seen): mixed {
+            function () use ($readOnly, $rule, $request, $connections, $deadline, &$seen): mixed {
                 return $this->readOnly($readOnly, static function () use ($rule, $request, $connections, &$seen): AccessRuleVerdict {
                     $seen['found'] = $connections->connection()->transactionLevel();
                     try {
@@ -132,7 +151,7 @@ final readonly class RuleCalls
                     } finally {
                         $seen['left'] = $connections->connection()->transactionLevel();
                     }
-                });
+                }, $deadline);
             },
             static fn (mixed $answer): bool => $answer instanceof AccessRuleVerdict,
             IntegrationSettings::CALL_SECONDS,
@@ -161,30 +180,39 @@ final readonly class RuleCalls
     }
 
     /**
-     * Run a part of an access rule's call where no transaction of the caller's is open, under a savepoint
-     * of its own that is READ ONLY, for the database to refuse any write, and that is rolled back whatever
-     * the call answers, so it leaves nothing set for what follows, a fault's record among it. The default for
-     * new transactions is read only too while it runs, so a rule that commits its way out of every
-     * transaction still writes nothing. On every way out the default is read from the database and put back
-     * where it differs from what it was, whatever the levels say. A call that left the transaction it was
-     * run in, by committing out of it, whether or not it then opened transactions of its own back up to the
-     * same level, is rolled back to no transaction at all, so the caller finds the level changed and fails
-     * it. That is found by a setting local to the transaction the call was run in, which no other
-     * transaction carries. A call that answered after the database refused one of its statements is
-     * nonsense. Inside a caller's transaction the call is run as it is.
+     * Run a part of an access rule's call under a savepoint of its own that is READ ONLY, for the database
+     * to refuse any write, with a statement and a wait for a lock limited to what is left of the rule's
+     * time ({@see limit()}), and that is rolled back whatever the call answers, so it leaves nothing set
+     * for what follows, a fault's record and the caller's own writes among it. A call that answered after
+     * the database refused one of its statements is nonsense, and one the database stopped for its time
+     * has timed out.
+     *
+     * Inside a caller's transaction, where the call closed levels below its savepoint, the read only setting
+     * ends when the caller rolls back to the savepoint of its own below it ({@see access()}), before the
+     * fault is recorded. A rule written on purpose to commit or roll back past that one is what is left.
+     *
+     * Where no transaction of the caller's is open, the default for new transactions is read only too
+     * while it runs, so a rule that commits its way out of every transaction still writes nothing. On every
+     * way out the default is read from the database and put back where it differs from what it was,
+     * whatever the levels say. A call that left the transaction it was run in, by committing out of it,
+     * whether or not it then opened transactions of its own back up to the same level, is rolled back to
+     * no transaction at all, so the caller finds the level changed and fails it. That is found by a setting
+     * local to the transaction the call was run in, which no other transaction carries.
      *
      * @template TResult
      *
      * @param  bool  $applies  Whether no transaction of the caller's is open.
      * @param  \Closure(): TResult  $call  The part of the call.
+     * @param  float  $deadline  The moment, in seconds on the clock, the rule's time ends.
      * @return TResult
      *
      * @throws PluginNonsense When the call answered after the database refused one of its statements.
+     * @throws PluginTimedOut When the database stopped one of its statements, or its wait for a lock, for its time.
      */
-    private function readOnly(bool $applies, \Closure $call): mixed
+    private function readOnly(bool $applies, \Closure $call, float $deadline): mixed
     {
         if (! $applies) {
-            return $call();
+            return $this->readOnlyInside($call, $deadline);
         }
         $connection = $this->connections->connection();
         $wasDefault = $this->readOnlyDefault();
@@ -192,17 +220,13 @@ final readonly class RuleCalls
         $connection->statement('SET LOCAL '.self::CALL_MARK." = '{$mark}'");
         $connection->beginTransaction();
         $level = $connection->transactionLevel();
-        $connection->statement('SET LOCAL transaction_read_only = on');
+        $this->limit($deadline);
         $connection->statement('SET default_transaction_read_only = on');
         $refused = false;
         try {
-            $result = $call();
+            $result = self::stoppedForTime($call);
             if ($connection->transactionLevel() >= $level) {
-                try {
-                    $connection->selectOne('SELECT 1');
-                } catch (QueryException) {
-                    $refused = true;
-                }
+                $refused = ! $this->answers();
             }
         } finally {
             $left = $connection->transactionLevel() < $level;
@@ -226,6 +250,107 @@ final readonly class RuleCalls
         }
 
         return $result;
+    }
+
+    /**
+     * Run a part of an access rule's call inside a caller's transaction, as {@see readOnly()} says.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $call  The part of the call.
+     * @param  float  $deadline  The moment, in seconds on the clock, the rule's time ends.
+     * @return TResult
+     *
+     * @throws PluginNonsense When the call answered after the database refused one of its statements.
+     * @throws PluginTimedOut When the database stopped one of its statements, or its wait for a lock, for its time.
+     */
+    private function readOnlyInside(\Closure $call, float $deadline): mixed
+    {
+        $connection = $this->connections->connection();
+        $connection->beginTransaction();
+        $level = $connection->transactionLevel();
+        $refused = false;
+        try {
+            $this->limit($deadline);
+            $result = self::stoppedForTime($call);
+            if ($connection->transactionLevel() >= $level) {
+                $refused = ! $this->answers();
+            }
+        } finally {
+            // A call that closed levels below its savepoint is one that committed or rolled back past it: the
+            // caller rolls back to its own savepoint, below this one, before anything is written.
+            $this->rollBackTo($level - 1);
+        }
+        if ($refused) {
+            throw new PluginNonsense('The database refused one of its statements, and it answered all the same.');
+        }
+
+        return $result;
+    }
+
+    /**
+     * Make the transaction read only from here to the end of the savepoint it is in, and limit each
+     * statement, and each wait for a lock, to what is left of the rule's time, never less than
+     * {@see LEAST_WAIT_MILLISECONDS}. Each setting ends with the savepoint.
+     *
+     * @param  float  $deadline  The moment, in seconds on the clock, the rule's time ends.
+     */
+    private function limit(float $deadline): void
+    {
+        $milliseconds = (string) max(self::LEAST_WAIT_MILLISECONDS, (int) ceil(($deadline - $this->seconds()) * 1000));
+        $this->connections->connection()->selectOne(
+            "SELECT set_config('transaction_read_only', 'on', true), set_config('statement_timeout', ?, true), set_config('lock_timeout', ?, true)",
+            [$milliseconds, $milliseconds],
+        );
+    }
+
+    /**
+     * Whether the transaction a call was run in still answers, which it does not where the database
+     * refused one of the call's statements and the call went on.
+     */
+    private function answers(): bool
+    {
+        try {
+            $this->connections->connection()->selectOne('SELECT 1');
+        } catch (QueryException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Run a call, and answer a statement the database stopped for its time as the call having timed out.
+     * Nothing of the statement, its message or its values, is carried on.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $call  The call.
+     * @return TResult
+     *
+     * @throws PluginTimedOut When the database stopped one of its statements, or its wait for a lock, for its time.
+     */
+    private static function stoppedForTime(\Closure $call): mixed
+    {
+        try {
+            return $call();
+        } catch (\Throwable $thrown) {
+            for ($cause = $thrown; $cause !== null; $cause = $cause->getPrevious()) {
+                if (($cause instanceof QueryException || $cause instanceof \PDOException) && in_array((string) $cause->getCode(), self::STOPPED_FOR_TIME, true)) {
+                    throw new PluginTimedOut('The database stopped one of its statements, or its wait for a lock, past the time the rules of the check may take.');
+                }
+            }
+
+            throw $thrown;
+        }
+    }
+
+    /**
+     * The clock's moment, in seconds.
+     */
+    private function seconds(): float
+    {
+        return (float) $this->clock->now()->format('U.u');
     }
 
     /**

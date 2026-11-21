@@ -18,7 +18,9 @@ use App\Enums\Access\AccessReason;
  * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11). One
  * refused for the waiver says whether none is set up; one refused for age, whether the date of birth is
  * missing or from what age the place lets people in; one refused for a guardian, whether none is on record
- * (ACC-2 steps 5 and 6). Any answer says whether the waiver was not asked (MIG-24).
+ * (ACC-2 steps 5 and 6). One refused by a plugin's rule says, for each rule that denied or failed, its
+ * plugin's name, its own code and its words for the log (ACC-2 step 8). Any answer says whether the waiver
+ * was not asked (MIG-24).
  */
 final readonly class AccessAnswer
 {
@@ -52,6 +54,8 @@ final readonly class AccessAnswer
      * @param  bool  $registrationRefunded  For a first reason `registrationCanceled`, whether it is because
      *                                      everything paid for the registration went back, the registration
      *                                      and its class standing; false for every other answer.
+     * @param  list<RuleVerdict>  $ruleRefusals  Each plugin's rule that denied or failed, one for each `ruleDenied` and
+     *                                           `ruleFailed`, in the order of the reasons; empty when allowed.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -69,6 +73,7 @@ final readonly class AccessAnswer
         public bool $waiverNotAsked = false,
         public bool $noReaderToScan = false,
         public bool $registrationRefunded = false,
+        public array $ruleRefusals = [],
     ) {
         if ($allowed !== ($reasons === []) || in_array(AccessReason::None, $reasons, true)) {
             throw new \InvalidArgumentException('An answer that allows holds no reason, and one that refuses holds a reason that is not empty.');
@@ -106,6 +111,10 @@ final readonly class AccessAnswer
         $ofCertifications = array_values(array_filter($reasons, static fn (AccessReason $reason): bool => in_array($reason, [AccessReason::CertificationMissing, AccessReason::CertificationExpired], true)));
         if ($ofCertifications !== array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls)) {
             throw new \InvalidArgumentException('Each certification reason has what lacks, in its order.');
+        }
+        $ofRules = array_values(array_filter($reasons, static fn (AccessReason $reason): bool => in_array($reason, [AccessReason::RuleDenied, AccessReason::RuleFailed], true)));
+        if ($ofRules !== array_map(static fn (RuleVerdict $refusal): ?AccessReason => $refusal->reason(), $ruleRefusals)) {
+            throw new \InvalidArgumentException('Each reason of a plugin\'s rule has the rule that denied or failed, in its order.');
         }
     }
 
@@ -207,7 +216,37 @@ final readonly class AccessAnswer
      */
     public function withWaiverNotAsked(): self
     {
-        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded);
+        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded, $this->ruleRefusals);
+    }
+
+    /**
+     * The same answer after step 8 (ACC-2, INT-10): each rule that denied or failed adds its reason, in the
+     * rules' order, after every reason found before, so an answer that allowed is refused by one of them, and
+     * one that refused stays refused, whatever the rules said. A rule that allowed or had no opinion
+     * changes nothing.
+     *
+     * @param  list<RuleVerdict>  $verdicts  Each rule's answer, in the rules' order.
+     */
+    public function afterRules(array $verdicts): self
+    {
+        $refusals = array_values(array_filter($verdicts, static fn (RuleVerdict $verdict): bool => $verdict->reason() !== null));
+        if ($refusals === []) {
+            return $this;
+        }
+        $reasons = [...$this->reasons, ...array_map(static fn (RuleVerdict $refusal): AccessReason => $refusal->reason() ?? AccessReason::RuleFailed, $refusals)];
+        if ($this->allowed) {
+            return new self(false, $reasons, null, ruleRefusals: $refusals);
+        }
+
+        return new self(false, $reasons, null, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, false, $this->noReaderToScan, $this->registrationRefunded, [...$this->ruleRefusals, ...$refusals]);
+    }
+
+    /**
+     * The first plugin's rule that refused; null where none did.
+     */
+    public function firstRuleRefusal(): ?RuleVerdict
+    {
+        return $this->ruleRefusals[0] ?? null;
     }
 
     /**
