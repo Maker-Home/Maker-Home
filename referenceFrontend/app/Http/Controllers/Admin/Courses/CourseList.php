@@ -19,13 +19,19 @@ use App\Support\Admin\Lists\ListQuery;
  * person, under Add filter. The two of demand and the instructor are shown with the permission the
  * contract names for their fields; the API takes the caller's own person as the instructor from anyone,
  * and another person only from a caller who sees the instructors of every course. It has no orders, since
- * the operation takes no `sort`, no built-in views, no report and no stepping. It asks the API for a page
- * of the list with the query as the list's reader kept it.
+ * the operation takes no `sort`, no built-in views and no stepping. Its report, `courseList`, takes its
+ * search and its filters by the same names, so its Views menu holds the person's own saved views and those
+ * others share, and Export runs it; a saved view or an Export that holds a filter the person may not use
+ * is refused by the API, and the page draws the refusal above the bar. It asks the API for a page of the
+ * list with the query as the list's reader kept it.
  */
 final readonly class CourseList
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.courses.index';
+
+    /** The report of this list, which takes its search and its filters by the same names. */
+    public const string REPORT = 'courseList';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -44,6 +50,7 @@ final readonly class CourseList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: 'listCourses',
+            report: self::REPORT,
             search: ListFilter::text('search', 'Name'),
             filters: [
                 ListFilter::yesOrNo('scheduled', 'Scheduled')->shownFromStart(),

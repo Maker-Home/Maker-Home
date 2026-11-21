@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -23,6 +24,8 @@ use Illuminate\Http\Response;
  * person who may manage courses. Over the list stands the list's bar ({@see ListBars}), drawn from what
  * the list declares ({@see CourseList}): its address is read by the list's reader, which keeps what the
  * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
+ * Its Views holds the saved views of the report `courseList`, and the open one is kept from the address
+ * while the bar names it; Export of the report stands in the page's header.
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ListCourses
@@ -57,11 +60,16 @@ final readonly class ListCourses
         }
         $list = $this->lists->named(CourseList::ROUTE);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
-        $mended = $this->bars->mended($list, $request->query->all(), $query, null);
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
-        $bar = $this->bars->bar($list, $query);
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
         $courses = $this->courses->page($query);
         if ($courses instanceof Refusal) {
             return $this->pages->refusedPage($courses, 'listCourses', 'Courses');

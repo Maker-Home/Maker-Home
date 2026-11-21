@@ -11,9 +11,9 @@ use Tests\Support\InPlace;
 /**
  * The Courses page's list bar (docs/design.md ADM-1, EVT-1), with the client faked: the search, Scheduled
  * and Needs a teacher from the start and Not meeting demand and Needs more instructors under Add filter,
- * with no Views, no Sort and no Export; the search and each filter sent to listCourses by its name from
- * the address; the two of demand kept only for a person shown them; and Apply redrawing the bar and the
- * results in place.
+ * with no Sort (its Views and Export are ListReportsOnScreensTest's); the search and each filter sent to
+ * listCourses by its name from the address; the two of demand kept only for a person shown them; and Apply
+ * redrawing the bar and the results in place.
  */
 final class CourseListBarTest extends AdminScreenTestCase
 {
@@ -23,7 +23,7 @@ final class CourseListBarTest extends AdminScreenTestCase
     /** Who sees every field of the list. */
     private const array SEES_ALL = ['events.course.view', 'events.demand.view'];
 
-    public function test_the_bar_offers_the_search_and_the_filters_with_no_views_sort_or_export_and_sends_nothing_unset(): void
+    public function test_the_bar_offers_the_search_and_the_filters_with_no_sort_and_sends_nothing_unset(): void
     {
         $this->signInHolding(self::SEES_ALL);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
@@ -39,7 +39,7 @@ final class CourseListBarTest extends AdminScreenTestCase
         $this->assertLessThan(strpos($form, 'pill-needsTeacher'), strpos($form, 'pill-scheduled'));
         $more = self::between($form, 'data-testid="addFilter"', 'data-testid="apply"');
         $this->assertLessThan(strpos($more, 'more-needsMoreInstructors'), strpos($more, 'more-notMeetingDemand'));
-        foreach (['data-testid="views"', 'data-testid="sort"', 'id="'.ListBar::EXPORT.'"', 'data-testid="clearAll"'] as $none) {
+        foreach (['data-testid="sort"', 'data-testid="clearAll"'] as $none) {
             $this->assertStringNotContainsString($none, $html);
         }
         $this->assertStringContainsString('data-testid="noCourses"', $html);

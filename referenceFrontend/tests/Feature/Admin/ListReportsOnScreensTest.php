@@ -6,6 +6,8 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\AccessRecords\AccessRecordList;
 use App\Http\Controllers\Admin\BillingSwitch\StorageAtTheStoreList;
+use App\Http\Controllers\Admin\Certifications\CertificationList;
+use App\Http\Controllers\Admin\Courses\CourseList;
 use App\Http\Controllers\Admin\Events\EventList;
 use App\Http\Controllers\Admin\Keys\IntegrationKeyList;
 use App\Http\Controllers\Admin\Places\ToolList;
@@ -19,15 +21,15 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Views and Export on the lists whose report the server has (docs/design.md REP-3, ADM-1, REP-7): the
- * admin's events, the access record, the tools, the integration keys and the storage billed at the store,
- * each through the whole frontend with the API faked. Each registers its declaration with its report; for
+ * admin's events, the access record, the tools, the integration keys, the storage billed at the store, the
+ * certifications and the courses, each through the whole frontend with the API faked. Each registers its declaration with its report; for
  * a person who may run reports the bar's Views holds the saved views of that report with Save as new
  * view, and Export in the header runs the report with the list's filters as its parameters, by the same
  * names; for one who may not, Export is drawn disabled, never left out. Whether Export may be pressed is
  * what the API's catalogue of the reports the person may run says: drawn disabled, with no form, where it
  * leaves the report out (a steward kept to some areas), and drawn as the permission alone says where the
  * catalogue is refused; the catalogue is not read for a person who may not run reports, and is read once
- * in a request. The storage the page fixes to the store keeps who bills it in a view saved there and in
+ * in a request. A refusal of Export is drawn above the bar. The storage the page fixes to the store keeps who bills it in a view saved there and in
  * Export.
  */
 final class ListReportsOnScreensTest extends AdminScreenTestCase
@@ -49,6 +51,8 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
             'tools' => [ToolList::declaration(), '/admin/tools?inService=no', ['access.tool.view'], '/api/v1/tools', 'toolList', ['inService' => 'false']],
             'keys' => [IntegrationKeyList::declaration(), '/admin/keys?revoked=no&quiet=yes', ['system.integrationKey.view'], '/api/v1/integrationKeys', 'integrationKeyList', ['revoked' => 'false', 'quiet' => 'true']],
             'storage' => [StorageAtTheStoreList::declaration(), '/admin/billingSwitch/storage?state=active', ['money.switch.view', 'members.recurringItem.list', 'members.membership.view'], '/api/v1/recurringItems', 'recurringItemList', ['state' => 'active', 'billedBy' => 'importSource']],
+            'certifications' => [CertificationList::declaration(), '/admin/certifications?search=laser&requiredToEnter=yes', ['certifications.certification.view'], '/api/v1/certifications', 'certificationList', ['search' => 'laser', 'requiredToEnter' => 'true']],
+            'courses' => [CourseList::declaration(), '/admin/courses?search=laser&needsMoreInstructors=yes', ['events.course.view'], '/api/v1/courses', 'courseList', ['search' => 'laser', 'needsMoreInstructors' => 'true']],
         ];
     }
 
@@ -136,6 +140,41 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/reports'));
         $this->assertStringContainsString('<form method="post" action="http://localhost/admin/reports/toolList/export"', $html, 'A refusal of the export itself is shown above the list.');
+    }
+
+    /**
+     * The lists whose refusal of Export the page draws above its bar: its page, what opens it, the API's
+     * list it reads and its report.
+     *
+     * @return array<string, array{string, list<string>, string, string}>
+     */
+    public static function refusedExports(): array
+    {
+        return [
+            'certifications' => ['/admin/certifications', ['certifications.certification.view'], '/api/v1/certifications', 'certificationList'],
+            'courses' => ['/admin/courses', ['events.course.view'], '/api/v1/courses', 'courseList'],
+        ];
+    }
+
+    /**
+     * @param  string  $page  The list's page.
+     * @param  list<string>  $opens  The permissions that open it.
+     * @param  string  $listPath  The API's list it reads.
+     * @param  string  $report  Its report's key.
+     */
+    #[DataProvider('refusedExports')]
+    public function test_a_refusal_of_export_is_drawn_above_the_bar(string $page, array $opens, string $listPath, string $report): void
+    {
+        $this->signInHolding([...$opens, self::RUN]);
+        $this->api->answer('POST', '/api/v1/reports/'.$report.'/runs', 403, A::refusal('permissionMissing', 'You don\'t have permission to filter this report by that.'));
+        $this->api->fallback('GET', $listPath, 200, A::list([]));
+
+        $this->post('/admin/reports/'.$report.'/export', ['list' => $page])->assertRedirect($page);
+        $html = (string) $this->get($page)->assertOk()->getContent();
+
+        $words = strpos($html, 'You don&#039;t have permission to filter this report by that.');
+        $this->assertNotFalse($words, 'The page draws the refusal.');
+        $this->assertLessThan(strpos($html, 'data-testid="listBar"'), $words, 'The refusal is drawn above the bar.');
     }
 
     public function test_the_catalogue_is_read_once_in_a_request(): void

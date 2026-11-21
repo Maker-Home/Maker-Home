@@ -11,15 +11,15 @@ use Tests\Support\InPlace;
 /**
  * The Certifications page's list bar (docs/design.md ADM-1, CERT-1), with the client faked: the search,
  * Required to enter and Carries permissions from the start and Requires an ID check under Add filter, with
- * no Views, no Sort and no Export; the search and each filter sent to listCertifications by its name from
- * the address; and Apply redrawing the bar and the results in place.
+ * no Sort (its Views and Export are ListReportsOnScreensTest's); the search and each filter sent to
+ * listCertifications by its name from the address; and Apply redrawing the bar and the results in place.
  */
 final class CertificationListBarTest extends AdminScreenTestCase
 {
     /** The list's address. */
     private const string LIST = 'http://localhost/admin/certifications';
 
-    public function test_the_bar_offers_the_search_and_the_filters_with_no_views_sort_or_export_and_sends_nothing_unset(): void
+    public function test_the_bar_offers_the_search_and_the_filters_with_no_sort_and_sends_nothing_unset(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
@@ -34,7 +34,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
         }
         $this->assertLessThan(strpos($form, 'pill-carriesPermissions'), strpos($form, 'pill-requiredToEnter'));
         $this->assertStringContainsString('data-testid="more-requiresIdentityCheck"', self::between($form, 'data-testid="addFilter"', 'data-testid="apply"'));
-        foreach (['data-testid="views"', 'data-testid="sort"', 'id="'.ListBar::EXPORT.'"', 'data-testid="clearAll"'] as $none) {
+        foreach (['data-testid="sort"', 'data-testid="clearAll"'] as $none) {
             $this->assertStringNotContainsString($none, $html);
         }
         $this->assertStringContainsString('data-testid="noCertifications"', $html);
