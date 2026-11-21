@@ -37,9 +37,9 @@ use App\Support\Refusal;
  * the core then holds the outcome as unknown and asks again with the same key, or reads the charge by its
  * reference, and never takes it as not done.
  *
- * The core is handed a plugin only through its guarded wrapper, which keeps a late answer of a call
- * that acted, answers an outcome that is not known as {@see PaymentOutcomeUnknown}, and asks a plugin
- * that is history only nothing but to refund and to read a charge.
+ * The core is handed a plugin only through its guarded wrapper, and only while the plugin is on. The
+ * wrapper keeps a late answer of a call that acted, and answers an outcome that is not known as
+ * {@see PaymentOutcomeUnknown}.
  */
 interface PaymentInterface extends PluginInterface
 {

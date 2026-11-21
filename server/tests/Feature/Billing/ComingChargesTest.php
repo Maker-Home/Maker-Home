@@ -12,6 +12,7 @@ use App\Enums\Payments\PaymentsMethodEnd;
 use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
 use App\Jobs\Billing\SendBillingNotice;
+use App\Models\Integrations\PluginRecord;
 use App\Services\Billing\BillingNotices;
 use App\Services\Billing\ComingCharges;
 use App\Services\Billing\RenewalsByInvoice;
@@ -144,7 +145,14 @@ final class ComingChargesTest extends BillingTestCase
         $stopped = $this->fakePlugin();
         $unchargeable = $this->payer(null);
         $kept = $this->payments->savedMethod($unchargeable, $stopped, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
-        $this->enable($stopped->name(), PluginState::HistoryOnly);
+        // Switched off while it keeps a method, as no admin can: written straight to its row, and the plugins
+        // read again.
+        DB::transaction(function () use ($stopped): void {
+            $record = $this->stored(PluginRecord::class)->whereKey($stopped->recordId)->sole();
+            $record->state = PluginState::Off;
+            $record->save();
+        });
+        $this->fakePlugin();
         $this->paidMembership($unchargeable, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
 
         $this->announce();

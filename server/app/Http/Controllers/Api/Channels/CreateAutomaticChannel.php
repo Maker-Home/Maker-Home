@@ -34,7 +34,7 @@ final readonly class CreateAutomaticChannel
      *
      * @param  CreateAutomaticChannelRequest  $request  The channel.
      * @return AutomaticChannel|Refusal A refusal with code `unknownReference` for a plugin, a set or a plan or
-     *                                  role not on record; `chatTransportWindingDown` for a plugin not in
+     *                                  role not on record; `chatTransportOff` for a plugin not in
      *                                  use; `noWorkingChannel` for a plugin that does not keep channels'
      *                                  members, or a channel it does not keep or may not join, or a name
      *                                  it may not make; `channelAlreadyAutomatic`; `channelNameTaken`;

@@ -79,7 +79,7 @@ final readonly class ImportedChatAccounts
         if ($answer instanceof Refusal) {
             return [false, false, match ($answer->code) {
                 RefusalCode::ChatAccountTaken => 'Its chat account is linked to another person here, so it is not linked to this one.',
-                RefusalCode::ChatTransportWindingDown => 'Its chat account is not linked: the chat transport named for this source\'s chat accounts is being wound down, or is off after it was in use.',
+                RefusalCode::ChatTransportOff => 'Its chat account is not linked: the chat transport named for this source\'s chat accounts is off after it was on.',
                 default => 'Its chat account is not linked: the plugin named for this source\'s chat accounts is not a chat transport.',
             }];
         }

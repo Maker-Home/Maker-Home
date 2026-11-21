@@ -35,8 +35,9 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 /**
  * The saved methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
  * time for a person, saved where none is, replaced in one step with the old one's removal at its own
- * payment company ordered and carried out by the worker; a plugin that is closing saves nothing new and
- * still charges what it has; a plugin that keeps one is not switched off; methods handed over between
+ * payment company ordered and carried out by the worker; a plugin with every column of the payment
+ * settings at No still charges what it keeps, and one that is off saves nothing; a plugin that keeps one
+ * is not switched off; methods handed over between
  * companies become the saved ones once the new company says it holds them; a merge leaves the person kept
  * one; and the development plugin's saved method is charged through the worker.
  *
@@ -103,14 +104,15 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $this->assertSame(RefusalCode::NoSavedMethod, $refused->code);
     }
 
-    public function test_a_closing_plugin_saves_nothing_new_and_still_charges_what_it_has(): void
+    public function test_a_plugin_with_every_column_at_no_still_charges_what_it_keeps_and_one_that_is_off_saves_nothing(): void
     {
         $plugin = $this->fakePlugin();
         $person = $this->people->person();
         $this->savedFake($person, $plugin);
-        $closing = $this->enable($plugin->name(), PluginState::Closing);
+        GivenPaymentPluginUses::remove($this->settings, $plugin);
+        $off = $this->fakePlugin([], PluginState::Off);
 
-        $refused = $this->app->make(PaymentMethods::class)->save($this->people->person(), $closing, $this->fakeMethod());
+        $refused = $this->app->make(PaymentMethods::class)->save($this->people->person(), $off, $this->fakeMethod());
         $charge = $this->payments->charge($this->ledgerRows->invoice($person, [1000]));
         $this->work();
 

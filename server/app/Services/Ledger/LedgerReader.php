@@ -743,9 +743,9 @@ final readonly class LedgerReader
      * Whether an invoice was brought by an import and is still billed at its source (docs/design.md MIG-14,
      * MIG-23): the one answer to it, which every write that takes money for an invoice asks, the ledger's
      * own and the charger's. It is so while the source that brought it, named by the import's key for it
-     * ({@see MoneyImport::invoiceKey()}), is in use or closing; a source kept for its history only, or off,
-     * bills nothing, and an invoice whose key names no source on record is billed at none. Nothing is
-     * stored: the source's state is read when asked.
+     * ({@see MoneyImport::invoiceKey()}), is on; a source that is off bills nothing, and an invoice whose
+     * key names no source on record is billed at none. Nothing is stored: the source's state is read when
+     * asked.
      *
      * @param  Invoice  $invoice  The invoice.
      */
@@ -755,7 +755,7 @@ final readonly class LedgerReader
             return false;
         }
 
-        return PluginRecord::query()->where('public_id', $match[1])->whereIn('state', [PluginState::InUse->value, PluginState::Closing->value])->exists();
+        return PluginRecord::query()->where('public_id', $match[1])->where('state', PluginState::InUse->value)->exists();
     }
 
     /**

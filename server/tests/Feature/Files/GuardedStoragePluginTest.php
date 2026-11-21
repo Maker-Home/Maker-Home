@@ -8,8 +8,6 @@ use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageObject;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\GuardedStoragePlugin;
 use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\PluginRegistry;
@@ -23,9 +21,8 @@ use Tests\Support\Files\ScriptedStoragePlugin;
 /**
  * A storage plugin as the core is handed it (docs/design.md INT-11, INT-15): the registry hands one out
  * for the capability, guarded; putting and opening a file are held to the files' own limit and every
- * other call to the ordinary one; an answer to a put that is not what was put is nonsense; a plugin kept
- * for history is refused a put and still removes; and a call to listing is never made of a plugin that
- * does not declare it.
+ * other call to the ordinary one; an answer to a put that is not what was put is nonsense; and a call to
+ * listing is never made of a plugin that does not declare it.
  */
 final class GuardedStoragePluginTest extends FilesTestCase
 {
@@ -73,30 +70,6 @@ final class GuardedStoragePluginTest extends FilesTestCase
 
         $this->assertInstanceOf(Refusal::class, $put);
         $this->assertSame(RefusalCode::Unavailable, $put->code);
-    }
-
-    public function test_a_plugin_kept_for_history_is_refused_a_put_and_still_removes(): void
-    {
-        $second = $this->placeStorage($this->newFolder('second'));
-        $this->settings->set(FilesSettings::PLUGIN, $second->id->value);
-        $entry = DB::transaction(fn (): StorageEntry|Refusal => $this->guarded(static function (): void {})->put($this->object('ab/kept', 'bytes')));
-        $this->assertInstanceOf(StorageEntry::class, $entry);
-        $historyOnly = $this->changeState($this->storage, PluginState::HistoryOnly);
-        $this->assertInstanceOf(InstalledPlugin::class, $historyOnly);
-        $inner = new ScriptedStoragePlugin(static function (): void {});
-        $this->assertInstanceOf(StorageEntry::class, $inner->put($this->object('ab/kept', 'bytes')));
-        $guarded = new GuardedStoragePlugin($this->app->make(PluginGuard::class), $historyOnly, $inner);
-
-        $put = $guarded->put($this->object('ab/new', 'bytes'));
-        $removed = $guarded->remove($entry);
-        $handedForNew = $this->app->make(PluginRegistry::class)->storagePlugin($historyOnly);
-        $handedForThePast = $this->app->make(PluginRegistry::class)->storagePlugin($historyOnly, PluginWork::Past);
-
-        $this->assertInstanceOf(Refusal::class, $put);
-        $this->assertStringContainsString('history only', $put->message);
-        $this->assertTrue($removed);
-        $this->assertInstanceOf(Refusal::class, $handedForNew);
-        $this->assertInstanceOf(GuardedStoragePlugin::class, $handedForThePast);
     }
 
     public function test_listing_is_never_asked_of_a_plugin_that_does_not_declare_it(): void

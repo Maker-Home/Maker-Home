@@ -9,7 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
@@ -58,8 +58,8 @@ use Psr\Log\LoggerInterface;
  * amount and what goes back of each line, and confirmed by a second call, which the reauthentication is given
  * for, since a reauthentication names an operation and the ids in its path and the amount is in neither. Nothing
  * moves at the order. The confirmation pushes the worker's job on the queue of calls to a payment company
- * ({@see RefundWorker}), which gives the money back through the plugin that took the payment, even one that
- * is history only, and records the refund on the ledger once it went back.
+ * ({@see RefundWorker}), which gives the money back through the plugin that took the payment, while it is
+ * on, whatever the payment settings offer at checkout, and records the refund on the ledger once it went back.
  *
  * A payment a plugin took here, through a charge that succeeded, is given back through that plugin. A
  * payment that the import brought and that carries the payment company's own id for its charge is given
@@ -841,7 +841,7 @@ final readonly class RefundOrders
     {
         $publicId = PluginRecord::query()->whereKey($pluginRecordId)->value('public_id');
         $installed = is_string($publicId) ? $this->registry->find($publicId) : null;
-        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, PluginWork::Past);
+        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed);
         if ($installed === null || $handed instanceof Refusal) {
             return new Refusal(RefusalCode::PluginNotOffered, 'The payment company this payment was charged through cannot be asked to refund it now.', 'A refund goes through the plugin that took the payment, while it is installed and not switched off (PAY-50).');
         }
@@ -889,7 +889,7 @@ final readonly class RefundOrders
         $recordId = $charge !== null ? $charge->plugin_id : $this->importedPaymentsPlugin($payment)?->recordId;
         $record = $recordId === null ? null : PluginRecord::query()->whereKey($recordId)->first();
 
-        return $record === null || ! PluginWork::Past->allowedIn($record->state);
+        return $record === null || $record->state !== PluginState::InUse;
     }
 
     /**

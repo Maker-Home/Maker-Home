@@ -7,6 +7,7 @@ namespace App\Services\PaymentReports;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentPluginUses;
 use App\Support\Integrations\InstalledPlugin;
@@ -83,7 +84,7 @@ final readonly class ImportedPaymentsPlugins
      */
     public static function refusalOf(InstalledPlugin $plugin): ?string
     {
-        if (! $plugin->state->isHanded()) {
+        if ($plugin->state !== PluginState::InUse) {
             return PaymentPluginUses::OFF_REASON;
         }
         if ($plugin->fits() !== true) {

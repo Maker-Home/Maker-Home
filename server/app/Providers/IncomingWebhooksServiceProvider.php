@@ -69,7 +69,7 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             $unfinished = $plugin->recordId === null ? 0 : $this->app->make(IncomingWebhookRows::class)->unfinished($plugin->recordId);
 
-            return $unfinished === 0 ? null : "{$unfinished} of its incoming calls are still waiting or failed on the webhook queue.";
+            return $unfinished === 0 ? null : "It has {$unfinished} incoming calls waiting or failed on the webhook queue; disable it once they are settled.";
         });
         $this->app->make(PluginResumption::class)->add(function (InstalledPlugin $plugin): void {
             if ($plugin->recordId === null || ! $plugin->hasAddress()) {

@@ -67,7 +67,7 @@ final readonly class PeopleList implements NeighborsRead
                 ListFilter::choice('savedMethod', 'Saved payment method', [
                     SavedMethodFilter::None->value => 'None that can be charged',
                     SavedMethodFilter::Chargeable->value => 'Can be charged',
-                    SavedMethodFilter::AtClosingPlugin->value => 'Its plugin is closing',
+                    SavedMethodFilter::NotOfferedAtCheckout->value => 'At a company not offered at checkout',
                 ], PermissionKey::MoneyPaymentMethodView),
                 ListFilter::yesOrNo('holdsCertificationsToEnter', 'Holds what entering requires', PermissionKey::CertificationsHoldingView),
             ],

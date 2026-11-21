@@ -18,7 +18,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -104,7 +103,7 @@ use Psr\Log\LoggerInterface;
  * A charge ordered with what a payer's entry gave at a checkout names no saved method: it is sent by
  * completing its checkout at the checkout's plugin, with the entry kept for it ({@see CheckoutEntries}),
  * under the same reference and a key made from it, and settled by reading it with that completion, so a
- * completion asked twice charges once. Its plugin is asked as for new work. Where the checkout saves the
+ * completion asked twice charges once. Its plugin is asked while it is on. Where the checkout saves the
  * method entered, a charge that succeeded saves it as the payer's saved method, or in place of the saved
  * one, in the transaction that records the payment; a method the plugin saved and that cannot be saved
  * here is said at warning, and never undoes the payment. The entry is cleared in the transaction that
@@ -439,7 +438,7 @@ final readonly class ChargeWorker
 
             return;
         }
-        $payments = $this->plugin($charge, self::sendingWork($charge));
+        $payments = $this->plugin($charge);
         if ($payments === null) {
             return;
         }
@@ -504,7 +503,7 @@ final readonly class ChargeWorker
      */
     private function settle(Charge $charge, bool $sendWhenNone): void
     {
-        $payments = $this->plugin($charge, PluginWork::Past);
+        $payments = $this->plugin($charge);
         if ($payments === null) {
             return;
         }
@@ -539,7 +538,7 @@ final readonly class ChargeWorker
      */
     private function sendAgain(Charge $charge): void
     {
-        $again = $this->plugin($charge, self::sendingWork($charge));
+        $again = $this->plugin($charge);
         if ($again === null) {
             return;
         }
@@ -941,17 +940,6 @@ final readonly class ChargeWorker
     }
 
     /**
-     * What a charge's plugin is asked for when it is sent: a saved method's charge is ongoing work, and a
-     * checkout's completion is new.
-     *
-     * @param  Charge  $charge  The charge.
-     */
-    private static function sendingWork(Charge $charge): PluginWork
-    {
-        return $charge->payment_method_id === null ? PluginWork::New : PluginWork::Ongoing;
-    }
-
-    /**
      * The person a payer was merged into, following each merge; null for a payer who still stands.
      *
      * @param  Person  $payer  The payer.
@@ -1038,16 +1026,14 @@ final readonly class ChargeWorker
     }
 
     /**
-     * The charge's plugin, guarded, for the work; null where it is not handed out now, which leaves the
-     * charge as it is.
+     * The charge's plugin, guarded; null where it is not handed out now, which leaves the charge as it is.
      *
      * @param  Charge  $charge  The charge.
-     * @param  PluginWork  $work  What it is wanted for.
      */
-    private function plugin(Charge $charge, PluginWork $work): ?GuardedPaymentPlugin
+    private function plugin(Charge $charge): ?GuardedPaymentPlugin
     {
         $installed = $this->methods->installedPlugin($charge->plugin_id);
-        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, $work);
+        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed);
         if (! $handed instanceof GuardedPaymentPlugin) {
             $this->log->warning('A charge\'s plugin is not handed out now, and the charge waits', ['chargeId' => $charge->public_id, 'state' => $charge->state->value]);
 

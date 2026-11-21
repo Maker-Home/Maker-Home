@@ -218,7 +218,7 @@ final class StoredFilesTest extends FilesTestCase
         $this->assertSame([$file->public_id => $bytes], $opened->read);
     }
 
-    public function test_no_file_is_kept_while_the_named_plugin_is_not_in_use_or_none_is_named_among_several(): void
+    public function test_no_file_is_kept_while_the_named_plugin_is_off_or_none_is_named_among_several(): void
     {
         $person = $this->people->person();
         $second = $this->placeStorage($this->newFolder('second'));
@@ -227,21 +227,21 @@ final class StoredFilesTest extends FilesTestCase
         $several = $this->keep(self::PICTURES, $person, $this->picture());
         $this->settings->set(FilesSettings::PLUGIN, $this->storage->id->value);
         $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($second, PluginState::Off));
-        $closed = $this->changeState($this->storage, PluginState::Closing);
+        $closed = $this->changeState($this->storage, PluginState::Off);
         $this->settings->set(FilesSettings::PLUGIN, $second->id->value);
         $named = $this->keep(self::PICTURES, $person, $this->picture());
 
         $this->assertInstanceOf(Refusal::class, $several);
         $this->assertSame(RefusalCode::Unavailable, $several->code);
         $this->assertStringContainsString('More than one storage plugin is in use', $several->message);
-        $this->assertInstanceOf(Refusal::class, $closed, 'The plugin the setting names is not wound down.');
+        $this->assertInstanceOf(Refusal::class, $closed, 'The plugin the setting names is not switched off.');
         $this->assertSame(RefusalCode::StillDependedOn, $closed->code);
         $this->assertInstanceOf(Refusal::class, $named);
         $this->assertSame(RefusalCode::Unavailable, $named->code);
         $this->assertSame([], $this->folderFiles());
     }
 
-    public function test_a_plugin_that_keeps_a_file_is_not_switched_off_and_its_files_still_open_while_it_winds_down(): void
+    public function test_a_plugin_that_keeps_a_file_is_not_switched_off_until_it_keeps_none(): void
     {
         $person = $this->people->person();
         $file = $this->kept(self::PICTURES, $person, $this->picture());
@@ -249,19 +249,17 @@ final class StoredFilesTest extends FilesTestCase
         $this->settings->set(FilesSettings::PLUGIN, $second->id->value);
         $files = $this->app->make(StoredFiles::class);
 
-        $historyOnly = $this->changeState($this->storage, PluginState::HistoryOnly);
         $opened = $this->app->make(StoredFiles::class)->open(self::PICTURES, $person, $file->public_id);
         $off = $this->changeState($this->storage, PluginState::Off);
         DB::transaction(static fn (): true|Refusal => $files->remove(self::PICTURES, $person, $file->public_id));
         $this->workAll();
         $offOnceEmpty = $this->changeState($this->storage, PluginState::Off);
 
-        $this->assertInstanceOf(InstalledPlugin::class, $historyOnly);
-        $this->assertInstanceOf(OpenedFile::class, $opened, 'A plugin kept for history still gives its files back.');
+        $this->assertInstanceOf(OpenedFile::class, $opened, 'A plugin that is on gives its files back though new files go elsewhere.');
         $this->assertInstanceOf(Refusal::class, $off);
         $this->assertSame(RefusalCode::StillDependedOn, $off->code);
-        $this->assertStringContainsString('It keeps 1 stored files', $off->message);
-        $this->assertSame([], $this->folderFiles(), 'A plugin kept for history still lets a removed file go.');
+        $this->assertSame("The {$this->storage->name()} plugin cannot be disabled yet: It keeps 1 stored files, which are opened there.", $off->message);
+        $this->assertSame([], $this->folderFiles(), 'A removed file leaves the plugin that kept it.');
         $this->assertInstanceOf(InstalledPlugin::class, $offOnceEmpty);
     }
 

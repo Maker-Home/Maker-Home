@@ -16,7 +16,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\PluginRecords;
@@ -29,11 +28,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Psr\Clock\ClockInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\Greedy\GreedyTransport;
+use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
  * What the registry hands out, and to whom (docs/design.md INT-11, INT-15, SEC-25, INT-6): a plugin
  * that faults is rolled back to the call before its fault is kept, a database error it caused included;
- * a plugin being wound down is handed only the work its state takes; a plugin that takes more than
+ * a plugin that is off is handed to nothing and has no address for incoming calls; a plugin that takes more than
  * its manifest names, or than any plugin may be given, is never made; a plugin whose manifest an update
  * changed is handed out as before, with no act of an admin, and the change is in the audit trail once, by
  * the system; and two first changes of one plugin at once answer a refusal, not a failure.
@@ -74,37 +74,26 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertSame([], DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->pluck('key')->all());
     }
 
-    public function test_a_closing_plugin_takes_on_nothing_new_and_goes_on_with_what_it_has(): void
+    public function test_a_plugin_that_is_off_is_handed_to_nothing_and_its_incoming_calls_have_no_address(): void
     {
-        $plugin = $this->enable($this->placePlugin(), PluginState::Closing);
+        $this->enable($this->placePlugin());
+        $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'off-secret']);
+        $plugin = $this->enable($plugin->name(), PluginState::Off);
         $registry = $this->app->make(PluginRegistry::class);
+        $body = (string) json_encode(['record' => 'r1', 'id' => 'off']);
 
-        $new = $registry->messageTransport($plugin);
-        $ongoing = $registry->messageTransport($plugin, PluginWork::Ongoing);
+        $transport = $registry->messageTransport($plugin);
+        $receiver = $registry->webhookReceiver($plugin);
+        $call = $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'off-secret')]);
 
         $this->assertNotContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface)));
-        $this->assertContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface, PluginWork::Ongoing)));
-        $this->assertInstanceOf(Refusal::class, $new);
-        $this->assertSame(RefusalCode::Unavailable, $new->code);
-        $this->assertInstanceOf(MessageTransportInterface::class, $ongoing);
-        $this->assertInstanceOf(SentMessage::class, $this->send($ongoing));
-    }
-
-    public function test_a_history_only_plugin_is_asked_about_the_past_and_nothing_that_acts(): void
-    {
-        $plugin = $this->enable($this->placePlugin(), PluginState::HistoryOnly);
-        $registry = $this->app->make(PluginRegistry::class);
-
-        $past = $registry->messageTransport($plugin, PluginWork::Past);
-
-        $this->assertInstanceOf(Refusal::class, $registry->messageTransport($plugin, PluginWork::Ongoing));
-        $this->assertNotContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface, PluginWork::Ongoing)));
-        $this->assertContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface, PluginWork::Past)));
-        $this->assertInstanceOf(MessageTransportInterface::class, $past);
-        $sent = $this->send($past);
-        $this->assertInstanceOf(Refusal::class, $sent);
-        $this->assertStringContainsString('history only', $sent->message);
-        $this->assertSame([], $this->script->processed[$plugin->name()] ?? []);
+        $this->assertInstanceOf(Refusal::class, $transport);
+        $this->assertSame(RefusalCode::Unavailable, $transport->code);
+        $this->assertSame("The {$plugin->name()} plugin is off.", $transport->message);
+        $this->assertInstanceOf(Refusal::class, $receiver);
+        $this->assertFalse($plugin->hasAddress());
+        $call->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame([], $this->script->processed[$plugin->name()] ?? [], 'The plugin was never asked.');
     }
 
     public function test_a_plugin_that_takes_more_than_its_manifest_names_or_any_plugin_may_be_given_is_never_made(): void

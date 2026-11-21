@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\LegacySubscriptions;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\Memberships\MembershipBiller;
@@ -124,7 +124,7 @@ final readonly class LegacySubscriptionEnds
         $method = $this->methods->savedFor($payer);
         $plugin = $method === null ? null : $this->methods->pluginOf($method);
 
-        return $plugin !== null && $plugin->fits() === true && PluginWork::Ongoing->allowedIn($plugin->state) ? $method : null;
+        return $plugin !== null && $plugin->fits() === true && $plugin->state === PluginState::InUse ? $method : null;
     }
 
     /**

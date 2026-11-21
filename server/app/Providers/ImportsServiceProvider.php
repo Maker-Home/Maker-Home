@@ -96,7 +96,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->make(SchedulableJobs::class)->register(AskImportedMembers::class);
         // A source with a run under way is still at work (INT-15).
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $plugin->recordId !== null && $this->app->make(ImportRuns::class)->underWay($plugin->recordId)
-            ? 'An import run from it is waiting or running; let it end first.'
+            ? 'It has import runs waiting or running; disable it once they are settled.'
             : null);
         // An import source's page says how its runs stand, and holds them (R575).
         $this->app->make(PluginPageSources::class)->add(Capability::ImportSourceInterface, fn (): PluginPageSource => $this->app->make(ImportSourcePage::class));

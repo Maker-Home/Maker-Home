@@ -43,9 +43,9 @@ use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
  * The sample set's saved cards (docs/design.md PAY-9, OPS-6): on a machine whose registry lists the
- * development payment plugin, as a developer's machine's does, a load puts it in use where no other
- * payment plugin is, and gives the sample member and each sample member who pays by the month a saved
- * card, which the operation that lists a person's methods reads as a card ending 4242; registering her
+ * development payment plugin, as a developer's machine's does, a load switches it on where no other
+ * payment plugin has a yes in a column of the payment settings, and gives the sample member and each
+ * sample member who pays by the month a saved card at it alone, which the operation that lists a person's methods reads as a card ending 4242; registering her
  * for a priced class through the API charges it, and the charge confirms her; a second load saves no
  * card and makes no registration. Three of those members' card payments are disputed, one of them for a
  * seat in a class, and a payment the plugin took for a subscription that matched nobody is held; a
@@ -76,7 +76,7 @@ final class SampleCardsTest extends ApiTestCase
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
         $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
-        $this->windDownOtherPaymentPlugins();
+        $this->offerOnlyTheSamplePaymentPlugin();
         $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
@@ -138,6 +138,16 @@ final class SampleCardsTest extends ApiTestCase
         $sampleHeld = DB::table('held_payments')->where('payment_reference', 'sample-subpay-unmatched')->value('public_id');
         $held = array_filter($this->items(QueueKey::PaymentsWithNoMember), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::HeldPayment && $fact->recordId->value === $sampleHeld);
         $this->assertCount(1, $held, 'The payment that matched nobody is held.');
+    }
+
+    public function test_every_sample_card_is_saved_at_the_development_payment_plugin_alone(): void
+    {
+        $plugin = DB::table('plugins')->where('name', 'SamplePayments')->first(['id', 'state']);
+        $this->assertNotNull($plugin, 'The development payment plugin is on record.');
+        $at = DB::table('payment_methods')->whereIn('person_id', $this->samplePeople())->whereNull('ended_at')->distinct()->pluck('plugin_id')->all();
+
+        $this->assertSame([(int) $plugin->id], array_map(static fn (mixed $key): int => (int) $key, $at), 'The set\'s cards are at the development payment plugin and nowhere else.');
+        $this->assertSame(PluginState::InUse->value, $plugin->state);
     }
 
     public function test_a_second_load_saves_no_card_and_makes_no_registration(): void

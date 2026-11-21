@@ -14,7 +14,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\LegacySubscriptions\LegacySubscriptionComparisonMeasure;
 use App\Enums\LegacySubscriptions\LegacySubscriptionDifferenceType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
@@ -105,11 +104,11 @@ final readonly class LegacySubscriptionComparison
         $until = $this->days->now();
         $from = $until->modify('-'.(self::PERIODS * self::PERIOD_DAYS).' days');
         $items = [];
-        foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::New) as $plugin) {
+        foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
             if ($plugin->recordId === null || ! $plugin->can(PaymentAbility::ReadsSubscriptionPayments)) {
                 continue;
             }
-            $handed = $this->registry->paymentPlugin($plugin, PluginWork::New);
+            $handed = $this->registry->paymentPlugin($plugin);
             $read = $handed instanceof GuardedPaymentPlugin ? $this->read($handed, $from, $until) : $handed;
             $items[] = $read instanceof Refusal
                 ? new LegacySubscriptionComparisonItem($plugin->id, $from, $until, new LegacySubscriptionComparisonRefusal($read->code, $read->message), [], [], 0)

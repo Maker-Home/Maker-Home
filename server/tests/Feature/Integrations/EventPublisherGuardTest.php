@@ -12,8 +12,6 @@ use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\GuardedEventPublisherPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
@@ -27,7 +25,7 @@ use Tests\Support\Integrations\ScriptedEventPublisher;
  * registry hands a publisher only inside its guard; a publisher that throws, answers nonsense or runs past
  * its time is a fault recorded with what it was asked, answered as `unavailable`; a refusal of its own
  * passes through; a post that ran past its time is still answered as posted, and a change that did is asked
- * again; one kept for history only is asked to do nothing; and one of another version is handed to nothing.
+ * again; and one of another version is handed to nothing.
  */
 final class EventPublisherGuardTest extends IntegrationsTestCase
 {
@@ -103,39 +101,6 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $this->assertInstanceOf(Refusal::class, $canceled, 'A cancellation asked again does no harm, so a late one is not used.');
         $this->assertSame(RefusalCode::Unavailable, $canceled->code);
         $this->assertSame(['timedOut', 'timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
-    }
-
-    public function test_a_publisher_kept_for_history_only_is_asked_to_post_change_or_cancel_nothing(): void
-    {
-        $plugin = $this->enable($this->placePublisher(), PluginState::HistoryOnly);
-        $registry = $this->app->make(PluginRegistry::class);
-        $listing = $this->listing();
-
-        $new = $registry->eventPublisher($plugin);
-        $past = $registry->eventPublisher($plugin, PluginWork::Past);
-        $this->assertInstanceOf(EventPublisherInterface::class, $past);
-        $answers = [$past->post($listing), $past->change('scripted-one', $listing), $past->cancel('scripted-one', $listing)];
-
-        $this->assertInstanceOf(Refusal::class, $new);
-        $this->assertSame(RefusalCode::Unavailable, $new->code);
-        foreach ($answers as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertStringContainsString('history only', $answer->message);
-        }
-        $this->assertSame([], $this->script->processed[$plugin->name()] ?? [], 'The plugin was never asked.');
-    }
-
-    public function test_a_closing_publisher_changes_and_cancels_what_it_posted_and_posts_nothing_new(): void
-    {
-        $plugin = $this->enable($this->placePublisher(), PluginState::Closing);
-        $registry = $this->app->make(PluginRegistry::class);
-
-        $new = $registry->eventPublisher($plugin);
-        $ongoing = $registry->eventPublisher($plugin, PluginWork::Ongoing);
-
-        $this->assertInstanceOf(Refusal::class, $new);
-        $this->assertInstanceOf(EventPublisherInterface::class, $ongoing);
-        $this->assertTrue($ongoing->change('scripted-one', $this->listing()));
     }
 
     public function test_a_publisher_built_for_another_version_or_of_another_type_is_handed_to_nothing(): void

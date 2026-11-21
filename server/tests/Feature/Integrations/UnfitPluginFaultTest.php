@@ -131,7 +131,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $this->lookFor($this->registryLogging());
         $first = $this->lines($plugin->name());
         $this->updateManifest($plugin->name(), ['contractVersion' => MessageTransportInterface::VERSION]);
-        $this->enable($plugin->name(), PluginState::Closing);
+        $this->enable($plugin->name(), PluginState::Off);
         $this->enable($plugin->name());
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         $this->travel(UnfitPluginReports::CLAIM_SECONDS + 1)->seconds();

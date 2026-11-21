@@ -1,6 +1,6 @@
 {{--
     The plugins (App\Http\Controllers\Admin\Plugins\ShowPlugins): each with what it is used for, its one
-    status word (On, Winding down, Past records only, Off, or, where it is not used here, No dev mode for
+    status word (On or Off, or, where it is not used here, No dev mode for
     one held back on a development site and Not used for any other reason, the server's reason on hover;
     the plugin's page says it whole) and its problems in the last day, filtered by status
     with plain choices that are links, a page at a time. The choices and Show all redraw the choices,

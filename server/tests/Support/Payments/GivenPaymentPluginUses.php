@@ -13,8 +13,8 @@ use Tests\Support\StaticSettings;
 
 /**
  * The payment settings' matrix as a test gives it (docs/design.md PAY-4), for every test base that enables
- * a payment plugin: a plugin put in use is given a yes in every column, after those named already, and one
- * wound down or switched off is taken out of each first, as an admin would, so the tests of other things
+ * a payment plugin: a plugin switched on is given a yes in every column, after those named already, and one
+ * switched off is taken out of each first, as an admin would, so the tests of other things
  * pay through it as before. A test of the matrix itself sets it as it needs.
  */
 final readonly class GivenPaymentPluginUses
@@ -38,7 +38,7 @@ final readonly class GivenPaymentPluginUses
     }
 
     /**
-     * Give every payment plugin in use a yes in every column, for a run in a process of its own that reads
+     * Give every payment plugin that is on a yes in every column, for a run in a process of its own that reads
      * its settings from the declared defaults, as the test's own process gives its plugins theirs.
      *
      * @param  StaticSettings  $settings  The run's settings.

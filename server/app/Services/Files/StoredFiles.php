@@ -13,7 +13,6 @@ use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\Integrations\StorageAbility;
 use App\Jobs\Files\RemoveKeptFile;
 use App\Models\Files\StoredFile;
@@ -392,7 +391,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     public function removeKept(int $pluginRecordId, StorageEntry $entry): true|Refusal
     {
-        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
+        $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -418,7 +417,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     public function openKept(int $pluginRecordId, StorageEntry $entry): \SplFileObject|Refusal
     {
-        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
+        $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -436,7 +435,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     public function holdsKept(int $pluginRecordId, StorageEntry $entry): bool|Refusal
     {
-        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
+        $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -447,9 +446,8 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * Put a file back at the plugin its record names, as a backup holds it, for a restore. Its record
-     * is not changed: the caller checks that the plugin keeps it where the record says. It is work on
-     * what the plugin already keeps, so a plugin wound down to history only, which still keeps files,
-     * is given its files back; only one that is off is not asked (INT-15).
+     * is not changed: the caller checks that the plugin keeps it where the record says. A plugin
+     * that is off is not asked (INT-15).
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageObject  $object  The file as it is kept, under the location its record names.
@@ -457,7 +455,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     public function putKept(int $pluginRecordId, StorageObject $object): StorageEntry|Refusal
     {
-        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
+        $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -479,7 +477,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($plugin->recordId === null || ! $plugin->can(StorageAbility::Lists)) {
             return $this->unavailable('That storage plugin does not list what it holds, so nothing can be compared with the records.');
         }
-        $storage = $this->keeping($plugin->recordId, PluginWork::Past);
+        $storage = $this->keeping($plugin->recordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -710,19 +708,19 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * The storage plugin that keeps a file, by its record, guarded, for some work, with its name.
+     * The storage plugin that keeps a file, by its record, guarded, with its name: one that is on, since
+     * a file is opened where it is kept (INT-15).
      *
      * @param  int  $pluginRecordId  The plugin's record.
-     * @param  PluginWork  $work  What it is wanted for.
      * @return array{0: string, 1: GuardedStoragePlugin}|Refusal A refusal with code `unavailable` when it
      *                                                           is no longer installed, is off, or cannot
      *                                                           be made.
      */
-    private function keeping(int $pluginRecordId, PluginWork $work): array|Refusal
+    private function keeping(int $pluginRecordId): array|Refusal
     {
         foreach ($this->registry->installed() as $plugin) {
             if ($plugin->recordId === $pluginRecordId) {
-                $storage = $this->registry->storagePlugin($plugin, $work);
+                $storage = $this->registry->storagePlugin($plugin);
 
                 return $storage instanceof Refusal ? $this->refusedBy($plugin->name(), 'make', $storage, 'The storage plugin that keeps the file cannot be used now.') : [$plugin->name(), $storage];
             }

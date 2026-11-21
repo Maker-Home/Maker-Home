@@ -6,6 +6,7 @@ namespace App\Services\Queues\Facts;
 
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Queues\QueueRecordType;
 use App\Enums\System\LogLevel;
 use App\Enums\WorkingTable;
@@ -292,7 +293,7 @@ final readonly class SystemFaults implements QueueReader
     {
         $lines = [];
         foreach ($this->plugins->installed() as $plugin) {
-            if ($plugin->unfit === null || ! $plugin->state->isHanded()) {
+            if ($plugin->unfit === null || $plugin->state !== PluginState::InUse) {
                 continue;
             }
             $line = $this->unfitReports->newest($plugin->name());

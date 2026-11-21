@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A transport a queue posts to still takes on the queue's posts (docs/design.md INT-15, QUE-4, R213): while
- * a queue that posts has a place at it, it is neither wound down nor switched off, since a transport
- * that takes on no new work posts nothing; once the queue posts elsewhere, or nothing, it may go.
+ * a queue that posts has a place at it, it is not switched off, since a transport that is off posts
+ * nothing; once the queue posts elsewhere, or nothing, it may go.
  */
 final class QueuePlaceDependentsTest extends QueuesTestCase
 {
-    public function test_a_transport_a_queue_posts_to_is_neither_wound_down_nor_switched_off_until_the_queue_posts_elsewhere(): void
+    public function test_a_transport_a_queue_posts_to_is_not_switched_off_until_the_queue_posts_elsewhere(): void
     {
         $manager = $this->manager();
         $transport = $this->transport();
@@ -28,19 +28,17 @@ final class QueuePlaceDependentsTest extends QueuesTestCase
         ], $manager['headers'])->assertStatus(200);
 
         try {
-            $refusals = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($transport, $state), [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off]);
+            $refused = $this->changeState($transport, PluginState::Off);
         } finally {
             $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers'])->assertStatus(200);
         }
-        $closing = $this->changeState($transport, PluginState::Closing);
+        $off = $this->changeState($transport, PluginState::Off);
 
-        foreach ($refusals as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-            $this->assertStringContainsString('post to places at it', $refused->message);
-        }
-        $this->assertInstanceOf(InstalledPlugin::class, $closing, 'A queue that posts nothing leaves nothing at it.');
-        $this->assertSame(PluginState::Closing, $closing->state);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+        $this->assertStringContainsString('The queues Gone quiet post to places at it; change where they post first.', $refused->message);
+        $this->assertInstanceOf(InstalledPlugin::class, $off, 'A queue that posts nothing leaves nothing at it.');
+        $this->assertSame(PluginState::Off, $off->state);
     }
 
     /**

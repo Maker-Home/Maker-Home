@@ -186,8 +186,8 @@ final class SystemServiceProvider extends ServiceProvider
                 ? fn (string|int|bool|array $value): ?string => $check($value) ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel) : null)
                 : $check);
         }
-        // Alerts go by the transport the setting names, so it takes on new work while it does (INT-15, R213).
-        $this->app->make(PluginDependents::class)->addChosenWork(fn (InstalledPlugin $plugin): ?string => $this->app->make(SettingsReader::class)->storedText(SystemSettings::ALERT_TRANSPORT) === $plugin->id->value
+        // Alerts go by the transport the setting names, so it cannot be disabled while the setting names it (INT-15, R213).
+        $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $this->app->make(SettingsReader::class)->storedText(SystemSettings::ALERT_TRANSPORT) === $plugin->id->value
             ? 'Alerts are posted at it; change the setting '.SystemSettings::ALERT_TRANSPORT.' first.' : null);
         $this->app->make(PluginDependents::class)->choosingSetting(SystemSettings::ALERT_TRANSPORT, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel)));
 

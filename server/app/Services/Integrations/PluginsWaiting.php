@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
+use App\Enums\Integrations\PluginState;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Integrations\WaitingPlugin;
 
@@ -34,7 +35,7 @@ final readonly class PluginsWaiting
     {
         $waiting = [];
         foreach ($this->registry->installed() as $plugin) {
-            if ($plugin->unfit !== null && $plugin->state->isHanded()) {
+            if ($plugin->unfit !== null && $plugin->state === PluginState::InUse) {
                 $waiting[] = new WaitingPlugin($plugin->name(), $plugin->state, $plugin->unfit);
             }
         }

@@ -99,8 +99,8 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, fn (string|int|bool|array $value): ?string => $this->app->make(ImportedPaymentsPlugins::class)->problem($value));
         $dependents = $this->app->make(PluginDependents::class);
         $dependents->choosingSetting(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, fn (string|int|bool|array $value): ?string => $this->app->make(ImportedPaymentsPlugins::class)->problem($value));
-        // A plugin named to refund an import source's payments is not wound down or switched off under it.
-        $dependents->addChosenWork(function (InstalledPlugin $plugin): ?string {
+        // A plugin named to refund an import source's payments is not switched off under it.
+        $dependents->add(function (InstalledPlugin $plugin): ?string {
             $sources = $plugin->manifest->capability === Capability::PaymentInterface ? $this->app->make(ImportedPaymentsPlugins::class)->sourcesNaming($plugin) : [];
 
             return $sources === [] ? null : implode(' ', array_map(static fn (string $source): string => "It refunds {$source}'s imported payments; choose another in Payment settings first.", $sources));
@@ -129,7 +129,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
             }
             $refunds = $this->app->make(RefundSettling::class)->waitingAt($plugin);
 
-            return $refunds === 0 ? null : "It has {$refunds} refunds not yet settled; keep it until they are settled, and disable it then.";
+            return $refunds === 0 ? null : "It has {$refunds} refunds not yet settled; disable it once they are settled.";
         });
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PaymentReportsReferenceHolder::class));

@@ -10,7 +10,6 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\Payments\PaymentsRemovalState;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
@@ -34,8 +33,8 @@ use Psr\Log\LoggerInterface;
  * token. An outcome that is not known leaves it in `sending`, and it is sent again later, since removing a
  * token a payment company no longer holds answers the same. A refusal says nothing was done and puts it back as
  * ordered; one for any reason but `unavailable` is logged at error, for an admin, since it will not
- * clear by itself. A plugin that takes no further removal, being history only or off, leaves it waiting,
- * and so is not switched off while it waits: a plugin is kept closing until its removals are done.
+ * clear by itself. A plugin that is off is handed nothing and leaves it waiting, so a removal not yet done
+ * refuses Disable (INT-15): the plugin stays on until its removals are done.
  *
  * A method handed over that its new company does not hold yet waits, and is read again on each run of the
  * settling job, since the company may still be bringing its methods in; it is given up, at error, only
@@ -84,7 +83,7 @@ final readonly class MethodWorker
             if ($method === null && $removal->plugin_id === null) {
                 return;
             }
-            $payments = $this->handed($installed, PluginWork::Ongoing, ['methodRemovalId' => $removal->public_id]);
+            $payments = $this->handed($installed, ['methodRemovalId' => $removal->public_id]);
             if ($payments === null) {
                 return;
             }
@@ -135,7 +134,7 @@ final readonly class MethodWorker
             if ($waiting === null || $waiting->saved_at !== null || $waiting->ended_at !== null) {
                 return;
             }
-            $payments = $this->plugin($waiting, PluginWork::New);
+            $payments = $this->plugin($waiting);
             if ($payments === null || ! $payments->plugin()->can(PaymentAbility::ReceivesHandedOverMethods)) {
                 return;
             }
@@ -185,26 +184,24 @@ final readonly class MethodWorker
     }
 
     /**
-     * A method's plugin, guarded, for the work; null where it is not handed out now.
+     * A method's plugin, guarded; null where it is not handed out now.
      *
      * @param  PaymentMethod  $method  The method.
-     * @param  PluginWork  $work  What it is wanted for.
      */
-    private function plugin(PaymentMethod $method, PluginWork $work): ?GuardedPaymentPlugin
+    private function plugin(PaymentMethod $method): ?GuardedPaymentPlugin
     {
-        return $this->handed($this->methods->pluginOf($method), $work, ['paymentMethodId' => $method->public_id]);
+        return $this->handed($this->methods->pluginOf($method), ['paymentMethodId' => $method->public_id]);
     }
 
     /**
-     * An installed plugin, guarded, for some work; null, logged, where it is not handed out now.
+     * An installed plugin, guarded; null, logged, where it is not handed out now.
      *
      * @param  ?InstalledPlugin  $installed  The plugin; null where it is no longer installed.
-     * @param  PluginWork  $work  The work.
      * @param  array<string, string>  $context  What the work is for, for the log.
      */
-    private function handed(?InstalledPlugin $installed, PluginWork $work, array $context): ?GuardedPaymentPlugin
+    private function handed(?InstalledPlugin $installed, array $context): ?GuardedPaymentPlugin
     {
-        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, $work);
+        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed);
         if (! $handed instanceof GuardedPaymentPlugin) {
             $this->log->warning('A payment method\'s plugin is not handed out now, and its work waits', [...$context, 'code' => $handed instanceof Refusal ? $handed->code->value : RefusalCode::NotFound->value]);
 

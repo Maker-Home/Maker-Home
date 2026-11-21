@@ -13,6 +13,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
+use App\Enums\Integrations\PluginState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\GuardedWebhookReceiver;
 use App\Services\Integrations\PluginAdministration;
@@ -122,7 +123,7 @@ final readonly class IncomingWebhookDoor
     public function receive(InstalledPlugin $plugin, IncomingCall $call, string $callerAddress): true|CallAnswer|Refusal|RefusalResponse
     {
         if (! $plugin->hasAddress() || $plugin->recordId === null) {
-            if ($plugin->receivesCalls() && $plugin->unfit !== null && $plugin->state->isHanded()) {
+            if ($plugin->receivesCalls() && $plugin->unfit !== null && $plugin->state === PluginState::InUse) {
                 $this->unfit->report($plugin);
             }
 
@@ -165,7 +166,7 @@ final readonly class IncomingWebhookDoor
         if (! $this->locks->takeForTransaction(PluginAdministration::storingCallsLock($plugin->recordId), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'The plugin\'s state was still being changed.');
         }
-        if ($this->records->stateNow($plugin->recordId)?->isHanded() !== true) {
+        if ($this->records->stateNow($plugin->recordId) !== PluginState::InUse) {
             $this->log->info('Incoming call not stored: its plugin was switched off as it arrived', ['plugin' => $plugin->name()]);
 
             return StandardRefusals::notFound();

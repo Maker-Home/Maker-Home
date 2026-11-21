@@ -29,8 +29,7 @@ use App\Support\Refusal;
  *
  * The calls of the ability to keep a place's members ({@see PlaceMemberKeeper}, SLK-4) go through the
  * guard too, and only to a transport that declares the ability and implements its calls: the core asks
- * before it relies on one, and a call to one that does not is a fault of the core's, which throws. A call
- * that changes a place is refused, before the plugin is asked, of a transport that is history only. A
+ * before it relies on one, and a call to one that does not is a fault of the core's, which throws. A
  * place created is kept when the call ran past its time, since creating it again would fail on its name;
  * an addition answers exactly the accounts asked for, or is nonsense.
  */
@@ -72,7 +71,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
             );
         }
 
-        return $this->guard->refuseActing($this->plugin, 'messageTransportInterface.send') ?? $this->guard->call($this->plugin, 'messageTransportInterface.send', fn (): SentMessage|Refusal => $this->inner->send($message), static fn (mixed $answer): bool => $answer instanceof SentMessage, keepLateAnswer: true);
+        return $this->guard->call($this->plugin, 'messageTransportInterface.send', fn (): SentMessage|Refusal => $this->inner->send($message), static fn (mixed $answer): bool => $answer instanceof SentMessage, keepLateAnswer: true);
     }
 
     /**
@@ -107,7 +106,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
-     * Create a place, guarded; refused of a transport that is history only.
+     * Create a place, guarded.
      *
      * @param  string  $name  Its name, as a person typed it.
      * @param  bool  $private  Whether only its members see it.
@@ -118,7 +117,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     {
         $keeper = $this->keeper();
 
-        return $this->guard->refuseActing($this->plugin, 'messageTransportInterface.createPlace') ?? $this->guard->call(
+        return $this->guard->call(
             $this->plugin,
             'messageTransportInterface.createPlace',
             static fn (): MessagePlace|PlaceNotCreated|Refusal => $keeper->createPlace($name, $private),
@@ -128,8 +127,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
-     * Make the transport's own account a member of a place, guarded; refused of a transport that is
-     * history only.
+     * Make the transport's own account a member of a place, guarded.
      *
      * @param  string  $place  The place's id.
      *
@@ -139,7 +137,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     {
         $keeper = $this->keeper();
 
-        return $this->guard->refuseActing($this->plugin, 'messageTransportInterface.joinPlace') ?? $this->guard->call($this->plugin, 'messageTransportInterface.joinPlace', static fn (): PlaceMemberChange|Refusal => $keeper->joinPlace($place), static fn (mixed $answer): bool => $answer instanceof PlaceMemberChange);
+        return $this->guard->call($this->plugin, 'messageTransportInterface.joinPlace', static fn (): PlaceMemberChange|Refusal => $keeper->joinPlace($place), static fn (mixed $answer): bool => $answer instanceof PlaceMemberChange);
     }
 
     /**
@@ -158,8 +156,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
-     * Add accounts to a place, guarded; refused of a transport that is history only. An answer that does
-     * not name exactly the accounts asked for is nonsense.
+     * Add accounts to a place, guarded. An answer that does not name exactly the accounts asked for is nonsense.
      *
      * @param  string  $place  The place's id.
      * @param  list<string>  $accounts  The accounts' addresses, each once, at most {@see PlaceAdditions::MOST}.
@@ -174,7 +171,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
             throw new \LogicException('An addition names 1 to '.PlaceAdditions::MOST.' accounts, each once.');
         }
 
-        return $this->guard->refuseActing($this->plugin, 'messageTransportInterface.addPlaceMembers') ?? $this->guard->call(
+        return $this->guard->call(
             $this->plugin,
             'messageTransportInterface.addPlaceMembers',
             static fn (): PlaceAdditions|Refusal => $keeper->addPlaceMembers($place, $accounts),
@@ -183,7 +180,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
-     * Remove one account from a place, guarded; refused of a transport that is history only.
+     * Remove one account from a place, guarded.
      *
      * @param  string  $place  The place's id.
      * @param  string  $account  The account's address.
@@ -194,7 +191,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     {
         $keeper = $this->keeper();
 
-        return $this->guard->refuseActing($this->plugin, 'messageTransportInterface.removePlaceMember') ?? $this->guard->call($this->plugin, 'messageTransportInterface.removePlaceMember', static fn (): PlaceMemberChange|Refusal => $keeper->removePlaceMember($place, $account), static fn (mixed $answer): bool => $answer instanceof PlaceMemberChange);
+        return $this->guard->call($this->plugin, 'messageTransportInterface.removePlaceMember', static fn (): PlaceMemberChange|Refusal => $keeper->removePlaceMember($place, $account), static fn (mixed $answer): bool => $answer instanceof PlaceMemberChange);
     }
 
     /**

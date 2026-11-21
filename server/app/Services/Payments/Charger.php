@@ -6,7 +6,7 @@ namespace App\Services\Payments;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
@@ -147,8 +147,8 @@ final readonly class Charger
             return new Refusal(RefusalCode::NoSavedMethod, 'There is no saved payment method to charge.', 'The payer has no saved method (PAY-3).');
         }
         $plugin = $this->methods->pluginOf($method);
-        if ($plugin === null || $plugin->fits() !== true || ! PluginWork::Ongoing->allowedIn($plugin->state)) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'The saved payment method cannot be charged now.', 'The saved method\'s plugin is not installed, does not fit, or charges nothing in its state (INT-15).');
+        if ($plugin === null || $plugin->fits() !== true || $plugin->state !== PluginState::InUse) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'The saved payment method cannot be charged now.', 'The saved method\'s plugin is not installed, does not fit, or is off (INT-15).');
         }
         // An admin, or an integration key, charges for someone else only at a company the payment settings
         // allow it at (PAY-4); the payer's own payment and the system's own renewal are not asked.
@@ -184,8 +184,8 @@ final readonly class Charger
      * @param  EntryChargeOrder  $order  The order.
      * @return Charge|Refusal A refusal with code `currencyRefused`, `inChargeElsewhere`, `termEnded` or
      *                        `notFound` as for an order of a saved method; `nothingOwed` where a line owes less than its
-     *                        part now; `pluginNotOffered` where the checkout's plugin takes no new
-     *                        payment now. An order made before answers its charge; one of a line another
+     *                        part now; `pluginNotOffered` where the checkout's plugin is off or does
+     *                        not fit. An order made before answers its charge; one of a line another
      *                        open charge pays answers that charge.
      *
      * @throws \LogicException Outside a transaction, or for a line that is not on an invoice the payer pays.
@@ -216,8 +216,8 @@ final readonly class Charger
             }
         }
         $plugin = $order->plugin;
-        if ($plugin->recordId === null || $plugin->fits() !== true || ! PluginWork::New->allowedIn($plugin->state)) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is not installed, does not fit, or takes no new payment in its state (INT-15).');
+        if ($plugin->recordId === null || $plugin->fits() !== true || $plugin->state !== PluginState::InUse) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is not installed, does not fit, or is off (INT-15).');
         }
         $charge = new Charge([
             'person_id' => $order->payer->id,
@@ -243,7 +243,7 @@ final readonly class Charger
      * checkout (PAY-2, PAY-16): the charge takes the id the checkout was begun under and names no line, and
      * where the buyer is not on record yet it names no payer, so the worker places the purchase when it
      * succeeds. It takes the buyer's lock where one is on record, and refuses another currency and a plugin
-     * that takes no new payment now. An order made before under the same origin key answers its charge.
+     * that is off or does not fit. An order made before under the same origin key answers its charge.
      *
      * @param  PurchaseChargeOrder  $order  The order.
      * @return Charge|Refusal A refusal with code `currencyRefused`; `pluginNotOffered`; `notFound` for a buyer
@@ -265,8 +265,8 @@ final readonly class Charger
             return new Refusal(RefusalCode::CurrencyRefused, 'This is not in the currency the organization charges in, so it is not charged here.', "A purchase in {$order->amount->currency} is never charged while the organization charges in {$currency} (PAY-5).");
         }
         $plugin = $order->plugin;
-        if ($plugin->recordId === null || $plugin->fits() !== true || ! PluginWork::New->allowedIn($plugin->state)) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is not installed, does not fit, or takes no new payment in its state (INT-15).');
+        if ($plugin->recordId === null || $plugin->fits() !== true || $plugin->state !== PluginState::InUse) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is not installed, does not fit, or is off (INT-15).');
         }
         $charge = new Charge([
             'person_id' => $order->payer?->id,

@@ -22,7 +22,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Notifications\MatchChatAccounts;
@@ -190,13 +189,6 @@ final class NotificationsServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class, UntiedChatAccount::class);
-        // A chat transport people's accounts are tied to still serves them (INT-15), until it is history
-        // only, when its ties are about the past.
-        $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
-            $tied = $plugin->recordId === null || $plugin->state === PluginState::HistoryOnly ? 0 : $this->app->make(ChatAccountService::class)->countAt($plugin->recordId);
-
-            return $tied === 0 ? null : "{$tied} people's chat accounts are linked to it; unlink them, or wind it down to history only, first.";
-        });
         // The transport email goes by still serves sign-in links and every notice (INT-13, INT-15): the one
         // the setting names, or, while it names none, the one transport in use that carries email.
         $this->app->make(PluginDependents::class)->namedBySetting(

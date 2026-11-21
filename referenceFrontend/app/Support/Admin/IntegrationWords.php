@@ -117,7 +117,7 @@ final readonly class IntegrationWords
     }
 
     /**
-     * A plugin's state (INT-15).
+     * A plugin's state, On or Off (INT-15).
      *
      * @param  PluginState|string  $state  The state, or a value the client does not know.
      */
@@ -125,25 +125,21 @@ final readonly class IntegrationWords
     {
         return match ($state) {
             PluginState::InUse => 'On',
-            PluginState::Closing => 'Winding down',
-            PluginState::HistoryOnly => 'Past records only',
             PluginState::Off => 'Off',
             default => Words::of($state),
         };
     }
 
     /**
-     * What a plugin's state means, for the person choosing it (INT-15).
+     * What a plugin's state means, for the person switching it to that state (INT-15).
      *
      * @param  PluginState  $state  The state.
      */
     public static function pluginStateMeaning(PluginState $state): string
     {
         return match ($state) {
-            PluginState::InUse => 'Does its work and takes new work.',
-            PluginState::Closing => 'Takes nothing new. Goes on with what it already has.',
-            PluginState::HistoryOnly => 'Does nothing new. Still answers about the past: a refund, a dispute, a delivery record.',
-            PluginState::Off => 'Does nothing. Possible only once nothing else still needs it.',
+            PluginState::InUse => 'It does its work and takes calls.',
+            PluginState::Off => 'It stops at once: nothing is sent to it and it takes no calls. Its settings and records are kept.',
         };
     }
 
@@ -156,8 +152,6 @@ final readonly class IntegrationWords
     {
         return match ($state) {
             PluginState::InUse => 'The plugin is now on.',
-            PluginState::Closing => 'The plugin is now winding down.',
-            PluginState::HistoryOnly => 'The plugin now keeps past records only.',
             PluginState::Off => 'The plugin is now off.',
         };
     }
@@ -254,7 +248,6 @@ final readonly class IntegrationWords
     {
         return match ($state) {
             PluginState::InUse => 'bg-success-lt',
-            PluginState::Closing, PluginState::HistoryOnly => 'bg-warning-lt',
             default => 'bg-secondary-lt',
         };
     }

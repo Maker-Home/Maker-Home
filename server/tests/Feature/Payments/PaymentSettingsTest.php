@@ -120,13 +120,14 @@ final class PaymentSettingsTest extends PaymentsTestCase
         $checks = $this->app->make(SettingChecks::class);
         $source = $this->importSource();
         $refunds = $this->fakePlugin();
-        $historyOnly = $this->fakePlugin([], PluginState::HistoryOnly);
+        $refundsOnly = $this->fakePlugin([], PluginState::InUse);
+        GivenPaymentPluginUses::remove($this->settings, $refundsOnly);
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->fakePlugin([], PluginState::Off);
 
         $this->assertNull($checks->problem(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$source->name() => $refunds->id->value]));
-        $this->assertNull($checks->problem(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$source->name() => $historyOnly->id->value]), 'A plugin that is on refunds whatever the matrix says of it.');
+        $this->assertNull($checks->problem(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$source->name() => $refundsOnly->id->value]), 'A plugin that is on refunds with a no in every column.');
         $this->assertNull($checks->problem(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, []), 'A source named by nothing is not refunded here.');
         foreach ([$cannot, $off, $source] as $refused) {
             $this->assertSame(ImportedPaymentsPlugins::CANNOT_REFUND, $checks->problem(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$source->name() => $refused->id->value]));

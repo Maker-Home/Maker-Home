@@ -27,7 +27,7 @@ use Tests\Support\Files\WatchingStoragePlugin;
  * record deleted or merged before its change, a record holding a file is not deleted however quietly,
  * what the file passes through on its way to the plugin has no name a killed process could leave
  * behind, a copy a killed put left at the plugin is named by the comparison with the records, and a
- * plugin wound down to history only, which still keeps files, is given them back by a restore.
+ * plugin that is on and keeps files, though new files go elsewhere, is given them back by a restore.
  */
 final class StoredFilesKeepingTest extends FilesTestCase
 {
@@ -106,21 +106,19 @@ final class StoredFilesKeepingTest extends FilesTestCase
         $this->assertSame(['ab/cd/.0123abcd.0123456789ab.partial'], $this->app->make(StoredFiles::class)->unrecorded($this->storage));
     }
 
-    public function test_a_plugin_wound_down_to_history_only_is_given_its_files_back_and_one_that_is_off_is_not(): void
+    public function test_a_plugin_that_is_on_is_given_its_files_back_though_new_files_go_elsewhere_and_one_that_is_off_is_not(): void
     {
         $bytes = $this->picture();
         $file = $this->kept(self::PICTURES, $this->people->person(), $bytes);
         $this->settings->set(FilesSettings::PLUGIN, '');
         $inUse = $this->placeStorage($this->newFolder('files'));
         $this->settings->set(FilesSettings::PLUGIN, $inUse->id->value);
-        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($this->storage, PluginState::Closing));
-        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($this->installed($this->storage->name()), PluginState::HistoryOnly));
         unlink($this->folder.'/'.$file->location);
         $files = $this->app->make(StoredFiles::class);
 
         $put = $files->putKept($file->plugin_id, new StorageObject($file->location, $this->stream($bytes), $file->kept_size_bytes, $file->kept_sha256));
 
-        $this->assertInstanceOf(StorageEntry::class, $put, 'A lost disk\'s files go back to the plugin that keeps them, wound down or not.');
+        $this->assertInstanceOf(StorageEntry::class, $put, 'A lost disk\'s files go back to the plugin that keeps them.');
         $this->assertSame($bytes, file_get_contents($this->folder.'/'.$file->location));
 
         $other = $this->placeStorage($this->newFolder('files'));

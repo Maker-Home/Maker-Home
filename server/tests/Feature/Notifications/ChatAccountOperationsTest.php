@@ -209,17 +209,17 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->assertFalse($accounts->wasUntiedByHand($keeper, (int) $chat->recordId, $shared), 'The moved mark would stand against the kept person\'s own account, so it is gone.');
     }
 
-    public function test_a_tie_at_a_transport_being_wound_down_is_refused_by_a_rule_of_its_own(): void
+    public function test_a_tie_at_a_transport_that_was_on_and_is_now_off_is_refused_by_a_rule_of_its_own(): void
     {
         $chat = $this->transport(['carriesChat']);
-        $this->changeState($chat, PluginState::Closing);
+        $this->changeState($chat, PluginState::Off);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
 
         $response = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U1WINDING'], $as);
 
-        $response->assertStatus(422)->assertJsonPath('error.code', 'chatTransportWindingDown');
+        $response->assertStatus(422)->assertJsonPath('error.code', 'chatTransportOff');
         $this->assertSame([], $this->app->make(ChatAccounts::class)->of($person));
     }
 
@@ -227,15 +227,14 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $accounts = $this->app->make(ChatAccounts::class);
         $retired = $this->transport(['carriesChat']);
-        $this->changeState($retired, PluginState::HistoryOnly);
-        $this->changeState($this->plugin($retired->name()), PluginState::Off);
+        $this->changeState($retired, PluginState::Off);
         $neverOff = $this->transport(['carriesChat'], PluginState::Off);
         $person = $this->people->person();
 
         $refused = DB::transaction(fn (): mixed => $accounts->tie($person, $this->plugin($retired->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::ChatTransportWindingDown, $refused->code);
+        $this->assertSame(RefusalCode::ChatTransportOff, $refused->code);
         $this->assertSame([], $accounts->of($person));
         $this->assertSame(PluginState::Off, $neverOff->state);
         $this->assertInstanceOf(ChatAccountTie::class, DB::transaction(static fn (): mixed => $accounts->tie($person, $neverOff, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand)), 'A transport never yet in use takes a tie, as the import makes before it is put in use.');
@@ -245,8 +244,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $email = $this->transport(['carriesEmail']);
         $chat = $this->transport(['carriesChat', 'findsAccountByEmail']);
-        $closing = $this->transport(['carriesChat']);
-        $this->changeState($closing, PluginState::Closing);
+        $off = $this->transport(['carriesChat']);
+        $this->changeState($off, PluginState::Off);
         [, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
         [, $plain] = $this->signedIn([Permission::SystemPluginView]);
 
@@ -261,7 +260,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         }
         $this->assertArrayNotHasKey($email->id->value, $listed, 'A transport that carries no chat is not listed.');
         $this->assertSame(['pluginId' => $chat->id->value, 'name' => $chat->name(), 'state' => 'inUse', 'takesTies' => true, 'findsAccounts' => true], ApiTestCase::withoutTags($listed[$chat->id->value]));
-        $this->assertSame(['closing', false, false], [$listed[$closing->id->value]['state'], $listed[$closing->id->value]['takesTies'], $listed[$closing->id->value]['findsAccounts']]);
+        $this->assertSame(['off', false, false], [$listed[$off->id->value]['state'], $listed[$off->id->value]['takesTies'], $listed[$off->id->value]['findsAccounts']]);
         $this->assertArrayNotHasKey('settings', $listed[$chat->id->value], 'Nothing of a transport\'s settings is told.');
         $this->callOperation('GET', '/api/v1/chatTransports', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/chatTransports?state=inUse', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);

@@ -126,7 +126,7 @@ final class BackupsServiceProvider extends ServiceProvider
         }
 
         // Every backup to come goes to the destination the setting chooses, new work it takes on (INT-15, R213).
-        $this->app->make(PluginDependents::class)->addChosenWork(fn (InstalledPlugin $plugin): ?string => $this->app->make(BackupDestinations::class)->dependsOn($plugin)
+        $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $this->app->make(BackupDestinations::class)->dependsOn($plugin)
             ? 'Backups go to it; name another destination in the setting '.BackupSettings::DESTINATION.' first.'
             : null);
         // The setting names only a destination in use, so no backup stops with nothing saying so (INT-15).

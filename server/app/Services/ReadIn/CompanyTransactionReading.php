@@ -10,7 +10,6 @@ use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\ReadIn\ReadInType;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Payment;
@@ -25,9 +24,9 @@ use Psr\Log\LoggerInterface;
 /**
  * Reads the charges and refunds, one by one, of every payment plugin that reports them (docs/design.md
  * PAY-14, SEC-45, INT-15, P8), so the ledger can be set beside each payment company's own list where the
- * company reports no payout. A read is a question about the past, so a plugin kept for history alone is
- * read as well as one in use. For each, it reads from its mark up to now a period at a time, each period a
- * page at a time, writes each transaction once ({@see CompanyTransactions}), and moves the mark when a
+ * company reports no payout. Every plugin that is on is read, whatever the payment settings offer at
+ * checkout, so one kept for refunds alone is read too. For each, it reads from its mark up to now a
+ * period at a time, each period a page at a time, writes each transaction once ({@see CompanyTransactions}), and moves the mark when a
  * period is read whole ({@see ReadInMarks}). A transaction listed on two pages of a period is counted once.
  *
  * A plugin never read whole is read from the earlier of when it was installed and the start, in the
@@ -82,7 +81,7 @@ final readonly class CompanyTransactionReading
     ) {}
 
     /**
-     * The run: read every payment plugin handed for the past that reports its transactions, in the
+     * The run: read every payment plugin that is on and reports its transactions, in the
      * registry's order.
      *
      * @return ?array<string, ?int> How many transactions were written for each plugin, by its name, or null
@@ -103,7 +102,7 @@ final readonly class CompanyTransactionReading
         }
         try {
             $read = [];
-            foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::Past) as $plugin) {
+            foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
                 if ($plugin->recordId !== null && $plugin->can(PaymentAbility::ReportsTransactions)) {
                     $read[$plugin->name()] = $this->readPlugin($plugin, $plugin->recordId);
                 }
@@ -124,7 +123,7 @@ final readonly class CompanyTransactionReading
      */
     private function readPlugin(InstalledPlugin $plugin, int $pluginKey): ?int
     {
-        $handed = $this->registry->paymentPlugin($plugin, PluginWork::Past);
+        $handed = $this->registry->paymentPlugin($plugin);
         if (! $handed instanceof GuardedPaymentPlugin) {
             $this->stopped($plugin, $handed);
 

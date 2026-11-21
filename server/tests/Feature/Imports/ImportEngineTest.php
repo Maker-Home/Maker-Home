@@ -345,12 +345,9 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertFalse($charge->isInChargeElsewhere($neverImported));
         $linked = $this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class);
         $administration = $this->app->make(PluginAdministration::class);
-        foreach ([[PluginState::Closing, true], [PluginState::HistoryOnly, false]] as [$state, $inCharge]) {
-            $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, $state)));
-            $this->assertInstanceOf(InstalledPlugin::class, $changed);
-            $source = $changed;
-            $this->assertSame($inCharge, $charge->isInChargeElsewhere($linked), "A source {$state->value} is in charge only while it is in use or closing.");
-        }
+        $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, PluginState::Off)));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
+        $this->assertFalse($charge->isInChargeElsewhere($linked), 'A source that is off is in charge of nobody.');
     }
 
     public function test_two_runs_of_one_source_at_once_are_refused_and_a_run_is_worked_once(): void

@@ -21,13 +21,13 @@ use Psr\Log\LoggerInterface;
  * What an admin changes about a plugin (docs/design.md ADM-4, INT-6, INT-12, INT-15, SEC-25): its
  * settings, its state and running its test. Each is made inside the operation's transaction, with the
  * admin as the actor, and the first of them makes the plugin's record, so installing a plugin is in
- * the audit trail. Giving a plugin a state it is handed in lets the work that waited for it go on
+ * the audit trail. Enabling a plugin lets the work that waited for it go on
  * ({@see PluginResumption}). An update placed in its folder waits for nobody: the registry keeps it in
  * the audit trail by itself ({@see PluginRecords::keepManifest()}).
  *
  * Changes of state go one after another, under one named lock released with the transaction: each reads
- * what depends on the other plugins after the change before it has committed, so two admins winding
- * down the two transports that carry email at one moment cannot each see the other in use. A change of
+ * what depends on the other plugins after the change before it has committed, so two admins disabling
+ * the two transports that carry email at one moment cannot each see the other on. A change of
  * a plugin that has a record also holds that plugin's lock on storing calls, which the door takes
  * before it stores one ({@see storingCallsLock()}), so a call is never stored waiting for a plugin
  * that was switched off around it.
@@ -139,24 +139,21 @@ final readonly class PluginAdministration
     }
 
     /**
-     * Give a plugin a state (R213). Whether it fits is asked only of in use, the one state that takes on
-     * new work: a plugin that does not fit is handed to nothing in any state, so it may always be wound
-     * down and switched off. Whether every setting its manifest marks as needed is set is asked of every
-     * state in which a plugin is handed out, in use, closing and history only, since a plugin kept for
-     * history still calls its company (N5); off is never refused for it. The same holds for every plugin
-     * alike, whatever its manifest marks. What would be left without it is
-     * asked as {@see PluginDependents} says.
+     * Enable or disable a plugin (R213, INT-15). Enable asks that the plugin fits and that every setting
+     * its manifest marks as needed is set, and lets what waited for it go on. Disable asks what still
+     * depends on it, as {@see PluginDependents} says, and nothing of a plugin that does not fit, so an
+     * admin always has a way out of a broken one. The same holds for every plugin alike, whatever its
+     * manifest marks.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginState  $state  The state.
+     * @param  PluginState  $state  On or off.
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code
      *                                 `interfaceVersionMismatch` or `realSystemInDevelopment` for one
-     *                                 that does not fit and is given in use, `settingsNeeded`, naming
-     *                                 each, for one given a state in which it is handed out while a
-     *                                 setting its manifest marks as needed is unset or empty, `stillDependedOn` for one
-     *                                 given a state that takes on no new work while something depends on
-     *                                 it, `unavailable` when another first change of it, or another
-     *                                 change of state, is being made past the wait.
+     *                                 that does not fit and is enabled, `settingsNeeded`, naming each,
+     *                                 for one enabled while a setting its manifest marks as needed is
+     *                                 unset or empty, `stillDependedOn` for one disabled while
+     *                                 something depends on it, `unavailable` when another first change
+     *                                 of it, or another change of state, is being made past the wait.
      */
     public function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin|Refusal
     {
@@ -164,13 +161,11 @@ final readonly class PluginAdministration
             || ($plugin->recordId !== null && ! $this->locks->takeForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS))) {
             return new Refusal(RefusalCode::Unavailable, "Another change of a plugin's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
         }
-        if ($state->takesOnNew()) {
+        if ($state === PluginState::InUse) {
             $fits = $plugin->fits();
             if ($fits instanceof Refusal) {
                 return $fits;
             }
-        }
-        if ($state->isHanded()) {
             $unset = $this->neededUnset($plugin);
             if ($unset !== []) {
                 return new Refusal(
@@ -181,9 +176,11 @@ final readonly class PluginAdministration
                 );
             }
         }
-        $free = $this->dependents->nothingDependsOn($plugin, $state);
-        if ($free instanceof Refusal) {
-            return $free;
+        if ($state === PluginState::Off && $plugin->state === PluginState::InUse) {
+            $free = $this->dependents->nothingDependsOn($plugin);
+            if ($free instanceof Refusal) {
+                return $free;
+            }
         }
         $record = $this->records->ensure($plugin);
         if ($record instanceof Refusal) {
@@ -194,7 +191,7 @@ final readonly class PluginAdministration
             $this->log->info('Plugin state changed', ['plugin' => $plugin->name(), 'state' => $state->value, 'version' => $plugin->manifest->version]);
         }
         $changed = $plugin->withRecord($record->state, $record->id);
-        if ($state->isHanded()) {
+        if ($state === PluginState::InUse) {
             $this->resumption->resume($changed);
         }
 

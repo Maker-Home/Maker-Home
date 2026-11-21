@@ -160,7 +160,7 @@ final readonly class PluginRecords
     public function changeState(PluginRecord $record, PluginState $state, InstalledPlugin $plugin): bool
     {
         $record->state = $state;
-        if ($state->isHanded() && $record->manifest_hash === null) {
+        if ($state === PluginState::InUse && $record->manifest_hash === null) {
             self::keep($record, $plugin->manifest, $plugin->manifestHash);
         }
         if (! $record->isDirty()) {

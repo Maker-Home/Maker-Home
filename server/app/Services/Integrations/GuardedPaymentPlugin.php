@@ -39,7 +39,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
-use App\Enums\Integrations\PluginWork;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
@@ -62,9 +61,7 @@ use Psr\Log\LoggerInterface;
  * so a late answer to it is not used, a fault there is the core's `unavailable`, and a checkout begun at
  * the payment company runs out there.
  *
- * Of a plugin that is history only it lets through a refund and every read, and refuses every other
- * call that acts (INT-15, PAY-50); of one that is closing, it refuses what would save a new method
- * (PAY-49). It refuses before the plugin is asked what its manifest does not let it do: a charge to a
+ * It refuses before the plugin is asked what its manifest does not let it do: a charge to a
  * saved method without {@see PaymentAbility::ChargesSavedMethod}, a part refund without
  * {@see PaymentAbility::RefundsInPart}, a refund of a charge made elsewhere without
  * {@see PaymentAbility::RefundsChargesMadeElsewhere}, a checkout that sends the payer away and gives no way
@@ -128,10 +125,6 @@ final readonly class GuardedPaymentPlugin
      */
     public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
     {
-        $refused = $this->refuseNew('paymentInterface.beginCheckout', $request->saveMethod);
-        if ($refused !== null) {
-            return $refused;
-        }
         $presents = $this->plugin->manifest->presents;
         if ($presents === PaymentPresentationType::Redirect && ! $request->givesReturn()) {
             return new Refusal(RefusalCode::Malformed, "The {$this->plugin->name()} plugin sends the payer away, and was given no address to send them back to.", 'A checkout of a plugin that presents redirect gives its return and cancel addresses and its state.');
@@ -152,10 +145,6 @@ final readonly class GuardedPaymentPlugin
      */
     public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|PaymentOutcomeUnknown|Refusal
     {
-        $refused = $this->refuseNew('paymentInterface.completeCheckout', $completion->saveMethod);
-        if ($refused !== null) {
-            return $refused;
-        }
         $entryRefused = PaymentCheckoutCompletion::refusalOfEntry($completion->entry);
         if ($entryRefused !== null) {
             $this->log->warning('A payer\'s entry that holds what could be a card number was refused', ['plugin' => $this->plugin->name(), 'reference' => $completion->reference]);
@@ -188,7 +177,7 @@ final readonly class GuardedPaymentPlugin
         }
 
         /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
-        return $this->guard->refuseActing($this->plugin, 'paymentInterface.chargeSavedMethod') ?? $this->acting(
+        return $this->acting(
             'paymentInterface.chargeSavedMethod',
             fn (): PaymentCharge|Refusal => $this->inner->chargeSavedMethod($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentCharge && self::takes($answer, $request->reference, $request),
@@ -196,8 +185,8 @@ final readonly class GuardedPaymentPlugin
     }
 
     /**
-     * Give back all or part of a charge, guarded, of a plugin that is history only too: one made
-     * elsewhere only of a plugin that declares it refunds such a charge. Its late answer is kept.
+     * Give back all or part of a charge, guarded: one made elsewhere only of a plugin that declares it
+     * refunds such a charge. Its late answer is kept.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      */
@@ -230,7 +219,7 @@ final readonly class GuardedPaymentPlugin
         }
 
         /** @var true|PaymentOutcomeUnknown|Refusal */
-        return $this->guard->refuseActing($this->plugin, 'paymentInterface.removeMethod') ?? $this->acting(
+        return $this->acting(
             'paymentInterface.removeMethod',
             fn (): true|Refusal => $this->inner->removeMethod($token),
             static fn (mixed $answer): bool => $answer === true,
@@ -238,7 +227,7 @@ final readonly class GuardedPaymentPlugin
     }
 
     /**
-     * Read a charge by the system's own id, guarded, of a plugin that is history only too.
+     * Read a charge by the system's own id, guarded.
      *
      * @param  string  $reference  The system's own id for the charge.
      */
@@ -257,10 +246,9 @@ final readonly class GuardedPaymentPlugin
     }
 
     /**
-     * Read the charge of a call whose outcome is not known, to settle it (PAY-16), guarded, of a plugin
-     * that is history only too. The charge read is held to what was asked as the call's own answer is:
-     * one under the same reference for another amount, or a checkout's charge only held, settles nothing,
-     * and is answered as not known again, with its fault recorded.
+     * Read the charge of a call whose outcome is not known, to settle it (PAY-16), guarded. The charge
+     * read is held to what was asked as the call's own answer is: one under the same reference for
+     * another amount, or a checkout's charge only held, settles nothing, and is answered as not known again, with its fault recorded.
      *
      * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $asked  The charge or the completion whose outcome is not known.
      * @return PaymentCharge|PaymentOutcomeUnknown|Refusal|null The charge as it stands; null when the payment company
@@ -314,7 +302,7 @@ final readonly class GuardedPaymentPlugin
         $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
 
         /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
-        return $this->guard->refuseActing($this->plugin, 'paymentInterface.authorize') ?? $this->acting(
+        return $this->acting(
             'paymentInterface.authorize',
             static fn (): PaymentCharge|Refusal => $inner->authorize($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentCharge && ($answer->outcome === PaymentOutcome::Failed || ! $answer->captured)
@@ -334,7 +322,7 @@ final readonly class GuardedPaymentPlugin
         $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
 
         /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
-        return $this->guard->refuseActing($this->plugin, 'paymentInterface.capture') ?? $this->acting(
+        return $this->acting(
             'paymentInterface.capture',
             static fn (): PaymentCharge|Refusal => $inner->capture($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentCharge && $answer->captured && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
@@ -360,7 +348,7 @@ final readonly class GuardedPaymentPlugin
         }
 
         /** @var true|PaymentOutcomeUnknown|Refusal */
-        return $this->guard->refuseActing($this->plugin, 'paymentInterface.release') ?? $this->acting(
+        return $this->acting(
             'paymentInterface.release',
             static fn (): true|Refusal => $inner->release($reference, $companyReference),
             static fn (mixed $answer): bool => $answer === true,
@@ -429,7 +417,7 @@ final readonly class GuardedPaymentPlugin
 
     /**
      * Read a page of the charges and refunds a payment company made, one by one, guarded. It is handed as
-     * every read is, to a plugin kept for history alone.
+     * every read is, to the plugin that holds the records while it is on.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      *
@@ -449,7 +437,7 @@ final readonly class GuardedPaymentPlugin
 
     /**
      * Read a page of the payments a payment company took for the subscriptions it runs itself, guarded. It
-     * is handed as every read is, to a plugin kept for history alone.
+     * is handed as every read is, to the plugin that holds the records while it is on.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      *
@@ -469,7 +457,7 @@ final readonly class GuardedPaymentPlugin
 
     /**
      * Read a charge the payment company made before this system, by the company's own id, guarded. It is
-     * handed as a refund is, to a plugin kept for history alone.
+     * handed as a refund is, to the plugin of the company that made the charge, while it is on.
      *
      * @param  string  $companyReference  The payment company's own id for the charge.
      *
@@ -499,7 +487,7 @@ final readonly class GuardedPaymentPlugin
         $inner = $this->demand(PaymentAbility::EndsSubscriptions, PaymentSubscriptionEnder::class);
 
         /** @var true|PaymentOutcomeUnknown|Refusal */
-        return $this->guard->refuseActing($this->plugin, 'paymentInterface.endSubscription') ?? $this->acting(
+        return $this->acting(
             'paymentInterface.endSubscription',
             static fn (): true|Refusal => $inner->endSubscription($subscriptionKey),
             static fn (mixed $answer): bool => $answer === true,
@@ -620,27 +608,6 @@ final readonly class GuardedPaymentPlugin
 
             return $answer;
         };
-    }
-
-    /**
-     * The refusal of a checkout call that a plugin in its state may not be asked: anything that acts,
-     * of one that is history only, and saving a new method, of one that is closing too (PAY-49).
-     *
-     * @param  string  $action  What it would be asked to do.
-     * @param  bool  $savesMethod  Whether the call would save a new method.
-     */
-    private function refuseNew(string $action, bool $savesMethod): ?Refusal
-    {
-        $acting = $this->guard->refuseActing($this->plugin, $action);
-        if ($acting !== null || ! $savesMethod || PluginWork::New->allowedIn($this->plugin->state)) {
-            return $acting;
-        }
-
-        return new Refusal(
-            RefusalCode::Unavailable,
-            "The {$this->plugin->name()} plugin is being wound down and saves no new method.",
-            "A plugin that is {$this->plugin->state->value} goes on charging what it has and saves nothing new (INT-15).",
-        );
     }
 
     /**

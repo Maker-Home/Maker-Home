@@ -11,7 +11,7 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
@@ -229,7 +229,7 @@ final readonly class BillingSchedule
         $byInvoice = $this->byInvoiceOf($items);
         $method = $this->methods->savedFor($payer);
         $plugin = $method === null ? null : $this->methods->pluginOf($method);
-        $chargeable = $plugin !== null && $plugin->fits() === true && PluginWork::Ongoing->allowedIn($plugin->state);
+        $chargeable = $plugin !== null && $plugin->fits() === true && $plugin->state === PluginState::InUse;
         $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::Renewal, $priced, $onDay, originKey: $key, chargeOrdered: $chargeable && $byInvoice === []));
         if ($invoice instanceof Refusal) {
             throw new RenewalNotRaised($invoice);

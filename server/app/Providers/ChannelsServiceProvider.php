@@ -6,7 +6,6 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Enums\Integrations\PluginState;
 use App\Jobs\Channels\SyncAutomaticChannels;
 use App\Services\Channels\AutomaticChannelPathResolver;
 use App\Services\Channels\AutomaticChannels;
@@ -58,10 +57,9 @@ final class ChannelsServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ChannelsReferenceHolder::class));
 
-        // A chat plugin's automatic channels are what it already serves (INT-15): they go on being kept
-        // while it is wound down, and it is switched off only once none is left.
+        // An automatic channel at a chat plugin sends it work (INT-15), so it is switched off only once none is left.
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
-            $count = $plugin->recordId === null || $plugin->state === PluginState::HistoryOnly ? 0 : $this->app->make(AutomaticChannels::class)->countAt($plugin->recordId);
+            $count = $plugin->recordId === null ? 0 : $this->app->make(AutomaticChannels::class)->countAt($plugin->recordId);
 
             return $count === 0 ? null : "{$count} automatic channels add and remove people at it; delete them first.";
         });

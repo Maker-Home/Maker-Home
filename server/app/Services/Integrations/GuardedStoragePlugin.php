@@ -18,11 +18,6 @@ use App\Support\Refusal;
  * guard, and an optional call the plugin does not declare is never made. Putting a file and opening one
  * move a whole file, so they are held to the files' own limit, `fileTransferSeconds`, and not to the
  * limit of an ordinary call.
- *
- * Putting an object acts, so a plugin that is history only is refused it; putting one back for a restore
- * is not ({@see putBack()}), since it gives the plugin again only what it already kept. Removing one is not refused
- * there: it carries out the core's own decision that a file is gone, and a plugin winding down must
- * still let a removed file go, or it would keep what a person had removed.
  */
 final readonly class GuardedStoragePlugin implements StorageInterface
 {
@@ -54,7 +49,7 @@ final readonly class GuardedStoragePlugin implements StorageInterface
     #[\Override]
     public function put(StorageObject $object): StorageEntry|Refusal
     {
-        return $this->guard->refuseActing($this->plugin, 'storageInterface.put') ?? $this->guard->call(
+        return $this->guard->call(
             $this->plugin,
             'storageInterface.put',
             fn (): StorageEntry|Refusal => $this->inner->put($object),
@@ -65,8 +60,7 @@ final readonly class GuardedStoragePlugin implements StorageInterface
 
     /**
      * Put back an object the plugin already kept, under the location its record names, for a restore,
-     * guarded as a put is. A plugin that is history only is not refused it, since it is given again only
-     * what it kept before (INT-15); the registry still hands out no plugin that is off.
+     * guarded as a put is.
      *
      * @param  StorageObject  $object  The object, as a backup holds it.
      */

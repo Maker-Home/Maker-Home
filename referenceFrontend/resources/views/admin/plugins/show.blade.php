@@ -4,11 +4,10 @@
     action and no setting.
 
     Where the settings are shown, its actions lead, in the page's header, each drawn disabled, with the
-    kit's sentence, where $mayManage says the person lacks the permission to manage plugins. Its state is one plain control: Enable where it is not in use, and Disable behind an "are
-    you sure" where it is. Test it now where it can
-    run. Wind it down, for a plugin not off, offers the two states between on and off with what each
-    means. Its one status word stands under the title: the status, or, where the plugin is not used here,
-    No dev mode available for one held back only because this is a development site and Not used for any
+    kit's sentence, where $mayManage says the person lacks the permission to manage plugins. Its state is
+    On or Off, with one plain control: Enable where it is off, and Disable behind an "are you sure" where
+    it is on, refused in place in the server's words. Test it now where it can run. Its one status word
+    stands under the title: the status, or, where the plugin is not used here, No dev mode available for one held back only because this is a development site and Not used for any
     other reason, with the server's reason in a notice above everything else. Each acts in place: a change
     of state redraws the head, the notice and what it is (ShowPlugin::STATE), and Test it now the head and
     the recent problems (ShowPlugin::TEST).
@@ -66,22 +65,6 @@
                                 <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
                                 <button type="submit" class="btn btn-outline-secondary">Test it now</button>
                             </form>
-                        </x-permitted-action>
-                    @endif
-                    @if ($settings->state !== PluginState::Off)
-                        <x-permitted-action :when="$mayManage" label="Wind it down" testid="windDownForm">
-                            <x-confirm-action id="windDown" testid="windDownForm" tone="secondary" label="Wind it down" :title="'Wind '.$plugin->name.' down'" confirm="Save" :action="$stateRoute" method="put" :target="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE">
-                                <fieldset>
-                                    <legend class="form-label">Set it to</legend>
-                                    @foreach ([PluginState::Closing, PluginState::HistoryOnly] as $case)
-                                        <label class="form-check">
-                                            <input class="form-check-input" type="radio" name="state" value="{{ $case->value }}" @checked($settings->state === $case || ($settings->state === PluginState::InUse && $loop->first))>
-                                            <span class="form-check-label">{{ IntegrationWords::pluginState($case) }}: {{ IntegrationWords::pluginStateMeaning($case) }}</span>
-                                        </label>
-                                    @endforeach
-                                </fieldset>
-                                <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
-                            </x-confirm-action>
                         </x-permitted-action>
                     @endif
                 @endif

@@ -44,7 +44,7 @@ Route::post('/automaticChannels', [CreateAutomaticChannel::class, '__invoke'])->
     ...$admin(Permission::MessagesChannelManage, Reauthentication::Recent),
     DeclareRefusals::using(
         RefusalCode::UnknownReference,
-        RefusalCode::ChatTransportWindingDown,
+        RefusalCode::ChatTransportOff,
         RefusalCode::NoWorkingChannel,
         RefusalCode::ChannelAlreadyAutomatic,
         RefusalCode::ChannelNameTaken,

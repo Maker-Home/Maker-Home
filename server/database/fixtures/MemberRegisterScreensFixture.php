@@ -10,7 +10,6 @@ use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
@@ -143,7 +142,7 @@ final readonly class MemberRegisterScreensFixture
     private function saveCard(Person $person): bool
     {
         $plugin = $this->plugin();
-        $handed = $plugin === null ? null : $this->registry->paymentPlugin($plugin, PluginWork::New);
+        $handed = $plugin === null ? null : $this->registry->paymentPlugin($plugin);
         if ($plugin === null || ! $handed instanceof GuardedPaymentPlugin) {
             return false;
         }

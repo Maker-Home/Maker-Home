@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the seam
  * {@see CheckoutGuard} with {@see CountingCheckoutGuard}, which replaces the default that pauses every
  * checkout, and declares the guard's settings, among them the challenge plugin checkouts are asked
- * through, which is not wound down while it names one ({@see PluginDependents::namedBySetting()}) and is
+ * through, which is not switched off while it names one ({@see PluginDependents::namedBySetting()}) and is
  * checked as it is saved. It schedules the purge of the counts the guard has done with.
  */
 final class CheckoutGuardServiceProvider extends ServiceProvider

@@ -63,7 +63,7 @@ final class RefusalCodes
         'chatAccountTaken' => 409,
         'noSecondFactor' => 409,
         'endOnlyEarlier' => 422,
-        'chatTransportWindingDown' => 422,
+        'chatTransportOff' => 422,
         'undoPending' => 409,
         'wordingDropsParameter' => 422,
         'keyedSetting' => 422,

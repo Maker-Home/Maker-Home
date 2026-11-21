@@ -18,10 +18,10 @@ final class IntegrationWordsTest extends TestCase
 {
     public function test_each_status_has_its_word_its_meaning_and_its_sentence_once_changed(): void
     {
-        $this->assertSame(['On', 'Winding down', 'Past records only', 'Off'], array_map(IntegrationWords::pluginState(...), PluginState::cases()));
-        $this->assertSame('The plugin now keeps past records only.', IntegrationWords::pluginStateDone(PluginState::HistoryOnly));
-        $this->assertSame('The plugin is now on.', IntegrationWords::pluginStateDone(PluginState::InUse));
-        $this->assertSame('Takes nothing new. Goes on with what it already has.', IntegrationWords::pluginStateMeaning(PluginState::Closing));
+        $this->assertSame(['On', 'Off'], array_map(IntegrationWords::pluginState(...), PluginState::cases()));
+        $this->assertSame(['bg-success-lt', 'bg-secondary-lt'], array_map(IntegrationWords::pluginStateBadge(...), PluginState::cases()));
+        $this->assertSame(['The plugin is now on.', 'The plugin is now off.'], array_map(IntegrationWords::pluginStateDone(...), PluginState::cases()));
+        $this->assertSame('It stops at once: nothing is sent to it and it takes no calls. Its settings and records are kept.', IntegrationWords::pluginStateMeaning(PluginState::Off));
     }
 
     public function test_a_type_status_or_problem_this_client_does_not_know_reads_as_words_and_never_as_its_code(): void

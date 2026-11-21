@@ -11,7 +11,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PluginWork;
 use App\Jobs\Checkouts\CompleteMethodCheckout;
 use App\Models\Checkouts\Checkout;
 use App\Models\Payments\PaymentMethod;
@@ -153,7 +152,7 @@ final readonly class MethodCheckoutWorker
             return;
         }
         $installed = $this->methods->installedPlugin($checkout->plugin_id);
-        $payments = $installed === null ? null : $this->registry->paymentPlugin($installed, PluginWork::New);
+        $payments = $installed === null ? null : $this->registry->paymentPlugin($installed);
         $completion = $this->entries->completionOf($checkout);
         if (! $payments instanceof GuardedPaymentPlugin || $completion === null) {
             $this->log->warning('A checkout that saves a method cannot be sent now, and waits', ['checkoutId' => $checkoutId]);

@@ -104,7 +104,7 @@ final class JobQueueServiceProvider extends ServiceProvider
             return $this->app->make(QueuePayloads::class)->additions($payload);
         });
         // Before any other listener of the job's start: a worker lives up to an hour, and a setting changed
-        // in that time (the transport email goes by, named again before the old one is wound down) is what
+        // in that time (the transport email goes by, named again before the old one is switched off) is what
         // the next job must run on.
         Event::listen(JobProcessing::class, function (): void {
             $this->app->make(StoredSettings::class)->refresh();

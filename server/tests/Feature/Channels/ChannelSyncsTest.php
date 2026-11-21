@@ -16,7 +16,6 @@ use App\Services\Channels\ChannelSyncMarks;
 use App\Services\Integrations\PluginAdministration;
 use App\Support\Channels\ChannelNotices;
 use App\Support\Channels\ChannelSettings;
-use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
@@ -245,26 +244,18 @@ final class ChannelSyncsTest extends ChannelsTestCase
         $this->assertSame(0, $this->kept->removals + $this->kept->additionCalls);
     }
 
-    public function test_a_transport_with_an_automatic_channel_goes_on_keeping_it_while_wound_down_and_is_not_switched_off(): void
+    public function test_a_transport_with_an_automatic_channel_is_not_switched_off(): void
     {
         $chat = $this->keeper();
         $role = $this->role();
-        $person = $this->people->person();
-        $this->give($person, $role);
-        $account = $this->tieChat($person, $chat);
-        $place = $this->place();
-        $channel = $this->automatic($chat, $place, $role);
+        $this->automatic($chat, $this->place(), $role);
         $administration = $this->app->make(PluginAdministration::class);
-        $closing = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($chat, PluginState::Closing)));
-        $this->assertInstanceOf(InstalledPlugin::class, $closing);
 
-        $this->syncOnce($channel);
-        $this->assertContains($account, $this->membersOf($place), 'A transport being wound down still keeps its channels.');
+        $off = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($chat, PluginState::Off)));
 
-        $off = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($closing, PluginState::Off)));
         $this->assertInstanceOf(Refusal::class, $off);
         $this->assertSame(RefusalCode::StillDependedOn, $off->code);
-        $this->assertStringContainsString('automatic channels', $off->message);
+        $this->assertSame("The {$chat->name()} plugin cannot be disabled yet: 1 automatic channels add and remove people at it; delete them first.", $off->message);
     }
 
     public function test_the_job_is_scheduled_every_ten_minutes_and_may_be_scheduled_by_a_person(): void

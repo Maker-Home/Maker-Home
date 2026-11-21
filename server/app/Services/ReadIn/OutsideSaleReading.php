@@ -10,7 +10,6 @@ use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\ReadIn\ReadInType;
 use App\Models\Integrations\PluginRecord;
 use App\Models\ReadIn\OutsideSale;
@@ -89,7 +88,7 @@ final readonly class OutsideSaleReading
         }
         try {
             $read = [];
-            foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::New) as $plugin) {
+            foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
                 if ($plugin->recordId !== null && $plugin->can(PaymentAbility::ReportsOutsidePayments)) {
                     $read[$plugin->name()] = $this->readPlugin($plugin, $plugin->recordId);
                 }
@@ -110,7 +109,7 @@ final readonly class OutsideSaleReading
      */
     private function readPlugin(InstalledPlugin $plugin, int $pluginKey): ?array
     {
-        $handed = $this->registry->paymentPlugin($plugin, PluginWork::New);
+        $handed = $this->registry->paymentPlugin($plugin);
         if (! $handed instanceof GuardedPaymentPlugin) {
             $this->stopped($plugin, $handed);
 

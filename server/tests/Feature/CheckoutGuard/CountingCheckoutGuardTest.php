@@ -444,7 +444,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertNull($challenges()->settingProblem($this->challengePlugin->id->value));
     }
 
-    public function test_the_challenge_plugin_the_setting_names_is_not_wound_down_under_it(): void
+    public function test_the_challenge_plugin_the_setting_names_is_not_switched_off_under_it(): void
     {
         $administration = $this->app->make(PluginAdministration::class);
         $changed = $this->asAdmin(fn (): InstalledPlugin|Refusal => $administration->changeState($this->challengePlugin, PluginState::Off));

@@ -47,7 +47,7 @@ use Illuminate\Support\ServiceProvider;
  * on a queue (its roles and where it posts) and what they leave on an item (notes and takes); resolves
  * `queueKey` and `queueItemId`; declares its settings and the summary it posts; marks the report of a
  * queued job's failed try so that the job shows once ({@see ReportedFaults}); moves its takes and notes
- * in a merge; says which transports its posts go by, so none is wound down under them (INT-15); and
+ * in a merge; says which transports its posts go by, so none is switched off under them (INT-15); and
  * schedules the summaries, tried each hour and posted once a day, and the posts of new
  * items.
  */
@@ -95,7 +95,7 @@ final class QueuesServiceProvider extends ServiceProvider
         });
 
         // Each post goes to the places people set on a queue, new work their transport takes on (INT-15, R213).
-        $this->app->make(PluginDependents::class)->addChosenWork(function (InstalledPlugin $plugin): ?string {
+        $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             $queues = $plugin->recordId === null ? [] : $this->app->make(QueueSettings::class)->postingAt($plugin->recordId);
 
             return $queues === [] ? null : 'The queues '.implode(', ', $queues).' post to places at it; change where they post first.';

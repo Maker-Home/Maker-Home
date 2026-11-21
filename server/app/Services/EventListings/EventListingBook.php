@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventListings\EventListingDue;
 use App\Enums\EventListings\EventListingStatus;
 use App\Enums\Events\EventState;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -36,8 +36,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * What is due is worked out from the row, the run and what the listing says now: a post where nothing
  * was posted; a change where what was posted differs; a cancel where something was posted and the run is
  * canceled, or the place is switched off for it.
- * Nothing is due of a run that is over, of a plugin that takes no work on what it has, and no new post of
- * one closing down (INT-15). A listing waits for a person where something is due and its place takes it
+ * Nothing is due of a run that is over, or at a plugin that is off (INT-15). A listing waits for a person where something is due and its place takes it
  * only by hand.
  */
 final readonly class EventListingBook
@@ -311,14 +310,14 @@ final readonly class EventListingBook
      */
     private function dueOf(EventListing $listing, ListingRun $run, ?string $digest, EventListingPlace $place): ?EventListingDue
     {
-        if ($listing->canceled_at !== null || $run->over || ! PluginWork::Ongoing->allowedIn($place->plugin->state)) {
+        if ($listing->canceled_at !== null || $run->over || $place->plugin->state !== PluginState::InUse) {
             return null;
         }
         if ($run->canceled() || ! $this->options->postsTo($run->head, $place)) {
             return $listing->posted_at === null ? null : EventListingDue::Cancel;
         }
         if ($listing->posted_digest === null) {
-            return PluginWork::New->allowedIn($place->plugin->state) ? EventListingDue::Post : null;
+            return EventListingDue::Post;
         }
 
         return $digest !== null && $digest !== $listing->posted_digest ? EventListingDue::Change : null;

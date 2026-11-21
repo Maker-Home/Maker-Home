@@ -15,6 +15,7 @@ use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\People\SavedMethodFilter;
 use App\Jobs\Billing\SendBillingNotice;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Billing\BillingNotices;
@@ -37,6 +38,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * Billing's reads and the notice of a missing method (docs/design.md PAY-20, PAY-32, PAY-33, PAY-49,
@@ -117,14 +119,23 @@ final class BillingReadsTest extends BillingTestCase
         $none = $this->people->person(name: "Sample {$tag} None");
         $chargeable = $this->people->person(name: "Sample {$tag} Chargeable");
         $this->savedFake($chargeable, $this->plugin);
-        $closingPlugin = $this->fakePlugin();
-        $closing = $this->people->person(name: "Sample {$tag} Closing");
-        $this->savedFake($closing, $closingPlugin);
-        $this->enable($closingPlugin->name(), PluginState::Closing);
-        $historyPlugin = $this->fakePlugin();
-        $history = $this->people->person(name: "Sample {$tag} History");
-        $this->savedFake($history, $historyPlugin);
-        $this->enable($historyPlugin->name(), PluginState::HistoryOnly);
+        // Its row says No in every column of the payment settings, so no customer is offered it.
+        $notOfferedPlugin = $this->fakePlugin();
+        $notOffered = $this->people->person(name: "Sample {$tag} NotOffered");
+        $this->savedFake($notOffered, $notOfferedPlugin);
+        GivenPaymentPluginUses::remove($this->settings, $notOfferedPlugin);
+        // Switched off while it keeps a method, as no admin can: written straight to its row, and the plugins
+        // read again.
+        $offPlugin = $this->fakePlugin();
+        $off = $this->people->person(name: "Sample {$tag} Off");
+        $this->savedFake($off, $offPlugin);
+        GivenPaymentPluginUses::remove($this->settings, $offPlugin);
+        DB::transaction(function () use ($offPlugin): void {
+            $record = $this->stored(PluginRecord::class)->whereKey($offPlugin->recordId)->sole();
+            $record->state = PluginState::Off;
+            $record->save();
+        });
+        $this->fakePlugin();
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MoneyPaymentMethodView]);
         [, $blind] = $this->signedIn([Permission::MembersPersonView]);
         $ids = function (string $value) use ($tag, $as): array {
@@ -142,9 +153,9 @@ final class BillingReadsTest extends BillingTestCase
             return $found;
         };
 
-        $this->assertSame($sorted($none, $history), $ids('none'), 'A method whose plugin cannot charge it counts as none.');
-        $this->assertSame($sorted($chargeable, $closing), $ids('chargeable'), 'A closing plugin still charges what it keeps.');
-        $this->assertSame([$closing->public_id], $ids('atClosingPlugin'));
+        $this->assertSame($sorted($none, $off), $ids('none'), 'A method whose plugin is off counts as none.');
+        $this->assertSame($sorted($chargeable, $notOffered), $ids('chargeable'), 'A plugin no column offers still charges what it keeps.');
+        $this->assertSame($sorted($notOffered, $off), $ids('notOfferedAtCheckout'), 'Only a method at a plugin no customer column names, one that is off included.');
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?search='.$tag.'&savedMethod=none', headers: $as)->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod=none', headers: $blind)->assertStatus(403)

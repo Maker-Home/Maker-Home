@@ -47,7 +47,7 @@ final readonly class GuardedChallengePlugin implements ChallengeInterface
     #[\Override]
     public function issue(ChallengeRequest $request): Challenge|Refusal
     {
-        return $this->guard->refuseActing($this->plugin, 'challengeInterface.issue') ?? $this->guard->call($this->plugin, 'challengeInterface.issue', fn (): Challenge|Refusal => $this->inner->issue($request), static fn (mixed $answer): bool => $answer instanceof Challenge);
+        return $this->guard->call($this->plugin, 'challengeInterface.issue', fn (): Challenge|Refusal => $this->inner->issue($request), static fn (mixed $answer): bool => $answer instanceof Challenge);
     }
 
     /**

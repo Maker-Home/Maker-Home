@@ -121,6 +121,22 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('2 on', $set);
     }
 
+    public function test_the_saved_payment_method_filter_offers_its_three_choices_and_sends_the_one_chosen(): void
+    {
+        $this->holding(...self::SEES_ALL);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+
+        $more = self::menu((string) $this->get('/admin/people')->assertOk()->getContent(), 'addFilter');
+        $this->get('/admin/people?savedMethod=notOfferedAtCheckout')->assertOk();
+
+        $group = self::between($more, 'data-testid="more-savedMethod"', '</div>'."\n".'                                            </div>');
+        preg_match_all('#name="savedMethod" value="([^"]*)"\s*>\s*<span>([^<]*)</span>#', $group, $choices);
+        $this->assertSame(['none', 'chargeable', 'notOfferedAtCheckout'], $choices[1]);
+        $this->assertSame(['None that can be charged', 'Can be charged', 'At a company not offered at checkout'], $choices[2]);
+        $this->assertSame(['savedMethod' => 'notOfferedAtCheckout'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+    }
+
     public function test_clear_all_clears_every_filter_the_search_and_the_view_and_keeps_the_order(): void
     {
         $this->holding(...self::SEES_ALL);

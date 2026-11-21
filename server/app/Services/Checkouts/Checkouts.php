@@ -13,7 +13,6 @@ use App\Contracts\RandomSource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Checkouts\CheckoutsState;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -179,7 +178,7 @@ final readonly class Checkouts
      *                                 elsewhere, or of an invoice an import brought that its source still
      *                                 bills; `nothingOwed` where the invoices owe nothing; `termEnded` where
      *                                 what a line still owed on is for has ended; `pluginNotOffered`
-     *                                 where the plugin takes no new checkout, or saves no method and one is
+     *                                 where the plugin is off or does not fit, or saves no method and one is
      *                                 to be saved; `malformed` for a redirect the plugin was given no way back
      *                                 from; `unavailable` when the plugin cannot begin one now.
      */
@@ -570,9 +569,9 @@ final readonly class Checkouts
      */
     private function handed(InstalledPlugin $plugin): GuardedPaymentPlugin|Refusal
     {
-        $handed = $plugin->fits() === true ? $this->registry->paymentPlugin($plugin, PluginWork::New) : null;
+        $handed = $plugin->fits() === true ? $this->registry->paymentPlugin($plugin) : null;
         if (! $handed instanceof GuardedPaymentPlugin) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The plugin does not fit, or takes no new checkout in its state (INT-15).');
+            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The plugin does not fit, or is off (INT-15).');
         }
 
         return $handed;

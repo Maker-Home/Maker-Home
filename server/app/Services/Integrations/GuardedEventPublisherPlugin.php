@@ -13,8 +13,7 @@ use App\Support\Refusal;
 
 /**
  * An event publisher as the core is handed it (docs/design.md INT-11, EVT-13): every call goes through the
- * guard, and a publisher kept for history only is asked to post, change or cancel nothing. A listing the
- * publisher posted is answered as posted even when the call ran past its time, since it would be posted
+ * guard. A listing the publisher posted is answered as posted even when the call ran past its time, since it would be posted
  * twice if it were posted again and the place's id for the first would be lost. A change or a cancellation
  * asked again does no harm, so a late one is asked again.
  */
@@ -48,7 +47,7 @@ final readonly class GuardedEventPublisherPlugin implements EventPublisherInterf
     #[\Override]
     public function post(EventListingRequest $listing): PostedEventListing|Refusal
     {
-        return $this->guard->refuseActing($this->plugin, 'eventPublisherInterface.post') ?? $this->guard->call($this->plugin, 'eventPublisherInterface.post', fn (): PostedEventListing|Refusal => $this->inner->post($listing), static fn (mixed $answer): bool => $answer instanceof PostedEventListing, keepLateAnswer: true);
+        return $this->guard->call($this->plugin, 'eventPublisherInterface.post', fn (): PostedEventListing|Refusal => $this->inner->post($listing), static fn (mixed $answer): bool => $answer instanceof PostedEventListing, keepLateAnswer: true);
     }
 
     /**
@@ -60,7 +59,7 @@ final readonly class GuardedEventPublisherPlugin implements EventPublisherInterf
     #[\Override]
     public function change(string $outsideId, EventListingRequest $listing): true|Refusal
     {
-        return $this->guard->refuseActing($this->plugin, 'eventPublisherInterface.change') ?? $this->guard->call($this->plugin, 'eventPublisherInterface.change', fn (): true|Refusal => $this->inner->change($outsideId, $listing), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'eventPublisherInterface.change', fn (): true|Refusal => $this->inner->change($outsideId, $listing), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
@@ -72,6 +71,6 @@ final readonly class GuardedEventPublisherPlugin implements EventPublisherInterf
     #[\Override]
     public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
     {
-        return $this->guard->refuseActing($this->plugin, 'eventPublisherInterface.cancel') ?? $this->guard->call($this->plugin, 'eventPublisherInterface.cancel', fn (): true|Refusal => $this->inner->cancel($outsideId, $listing), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'eventPublisherInterface.cancel', fn (): true|Refusal => $this->inner->cancel($outsideId, $listing), static fn (mixed $answer): bool => $answer === true);
     }
 }

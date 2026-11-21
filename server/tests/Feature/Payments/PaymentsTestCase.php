@@ -14,7 +14,6 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Payments\RecordHandedOverMethodsRequest;
 use App\Jobs\Payments\SettlePendingCharges;
@@ -152,19 +151,19 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * Give a plugin a state, and settings first, as an admin would. A plugin put in use is given a yes in
-     * every column of the payment settings, unless the test says otherwise, so the tests of other things pay
-     * through it; one wound down or switched off is taken out of the matrix first, as an admin would.
+     * Switch a plugin on or off, and give it settings first, as an admin would. A plugin switched on is given
+     * a yes in every column of the payment settings, unless the test says otherwise, so the tests of other
+     * things pay through it; one switched off is taken out of the matrix first, as an admin would.
      *
      * @param  string  $name  The plugin's name.
      * @param  PluginState  $state  Its state.
      * @param  array<string, string|int|float|bool|null>  $settings  Its settings.
-     * @param  bool  $everyUse  Whether a plugin put in use is given a yes in every column.
+     * @param  bool  $everyUse  Whether a plugin switched on is given a yes in every column.
      */
     protected function enable(string $name, PluginState $state = PluginState::InUse, array $settings = [], bool $everyUse = true): InstalledPlugin
     {
         $administration = $this->app->make(PluginAdministration::class);
-        if (! $state->takesOnNew()) {
+        if ($state !== PluginState::InUse) {
             GivenPaymentPluginUses::remove($this->settings, $this->installed($name));
         }
 
@@ -177,7 +176,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
 
             return $changed;
         });
-        if ($state->takesOnNew() && $everyUse && $changed->manifest->capability === Capability::PaymentInterface) {
+        if ($state === PluginState::InUse && $everyUse && $changed->manifest->capability === Capability::PaymentInterface) {
             GivenPaymentPluginUses::give($this->settings, $changed);
         }
 
@@ -206,7 +205,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
      */
     protected function handed(InstalledPlugin $plugin): GuardedPaymentPlugin
     {
-        $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($plugin, PluginWork::New);
+        $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($plugin);
         $this->assertInstanceOf(GuardedPaymentPlugin::class, $handed);
 
         return $handed;

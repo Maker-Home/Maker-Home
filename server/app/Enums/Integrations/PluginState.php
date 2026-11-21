@@ -5,36 +5,15 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * How far a plugin is in use (docs/design.md INT-15). A plugin whose folder is in place and that no
- * admin has enabled is off.
+ * Whether a plugin is on or off (docs/design.md INT-15), and nothing else is its state. What a plugin
+ * still has to do is worked out from the records. A plugin whose folder is in place and that no admin
+ * has enabled is off.
  */
 enum PluginState: string
 {
-    /** In use. */
+    /** On: the core is handed it, and it has an address for incoming calls. */
     case InUse = 'inUse';
-
-    /** It takes on nothing new and goes on serving what it already has. */
-    case Closing = 'closing';
-
-    /** It does nothing new and can still be asked about the past: a refund, a dispute, a delivery record. */
-    case HistoryOnly = 'historyOnly';
 
     /** Off: the core is never handed it, and it has no address for incoming calls. */
     case Off = 'off';
-
-    /**
-     * Whether the core may give it something new to do.
-     */
-    public function takesOnNew(): bool
-    {
-        return $this === self::InUse;
-    }
-
-    /**
-     * Whether the core is handed it at all.
-     */
-    public function isHanded(): bool
-    {
-        return $this !== self::Off;
-    }
 }

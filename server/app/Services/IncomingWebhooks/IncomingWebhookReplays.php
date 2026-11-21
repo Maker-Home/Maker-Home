@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
+use App\Enums\Integrations\PluginState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRecords;
@@ -83,7 +84,7 @@ final readonly class IncomingWebhookReplays
         if (! $this->locks->takeForTransaction(PluginAdministration::storingCallsLock($row->pluginRecordId), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be retried just now. Try again shortly.', 'The plugin\'s state was still being changed.');
         }
-        if ($this->records->stateNow($row->pluginRecordId)?->isHanded() !== true) {
+        if ($this->records->stateNow($row->pluginRecordId) !== PluginState::InUse) {
             return new Refusal(
                 RefusalCode::PluginSwitchedOff,
                 'The plugin this call is for is disabled, so nothing would work the call. Give the plugin a state it works in first.',

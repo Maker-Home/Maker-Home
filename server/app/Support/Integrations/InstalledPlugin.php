@@ -103,11 +103,11 @@ final readonly class InstalledPlugin
     }
 
     /**
-     * Whether it has an address for incoming calls now: it receives calls, it fits, and it is not off.
+     * Whether it has an address for incoming calls now: it receives calls, it fits, and it is on.
      */
     public function hasAddress(): bool
     {
-        return $this->receivesCalls() && $this->unfit === null && $this->state->isHanded();
+        return $this->receivesCalls() && $this->unfit === null && $this->state === PluginState::InUse;
     }
 
     /**

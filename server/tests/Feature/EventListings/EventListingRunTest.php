@@ -42,8 +42,7 @@ use Tests\Support\FakeActorContext;
  * a private event; to the places in use when it was published and no others; a run of repeats as one
  * listing; once though a job runs twice; changed only where what it says changed; canceled when it is; a
  * place that is down tried again, one that takes it only by hand waiting in the queue, and a throw holding
- * nothing back; a plugin closing down changing and canceling and posting nothing new, one out of use asked
- * nothing; an event for members in the short form, and nothing of a person in any listing; and a plugin
+ * nothing back; a plugin that is off asked nothing; an event for members in the short form, and nothing of a person in any listing; and a plugin
  * held on a developer's machine no place.
  *
  * Repeating an event 52 times and working each repeat's jobs takes seconds, so that test is in the group
@@ -266,32 +265,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->assertSame(EventListingStatus::Posted, $this->viewAt($event, $working)->status);
     }
 
-    public function test_a_plugin_closing_down_changes_and_cancels_and_posts_nothing_new(): void
-    {
-        $publisher = $this->publisher();
-        $posted = $this->event();
-        $this->announce(HookName::EventPublished, $posted);
-        $this->work([$posted]);
-        $waiting = $this->event('Intro to sewing');
-        $this->announce(HookName::EventPublished, $waiting);
-        $this->given($publisher->name(), PluginState::Closing);
-
-        $this->work([$waiting]);
-        $this->change($posted, new EventInput(sent: ['title'], title: 'Intro to soldering, moved'));
-        $this->announce(HookName::EventChanged, $posted, ['title']);
-        $this->work([$posted]);
-        $this->app->make(EventBook::class)->cancel($posted, 'The teacher is ill.');
-        $this->announce(HookName::EventCanceled, $posted);
-        $this->work([$posted]);
-
-        $this->assertSame(1, $this->callsOf($publisher, 'post'), 'Nothing new is posted.');
-        $this->assertSame(1, $this->callsOf($publisher, 'change'));
-        $this->assertSame(1, $this->callsOf($publisher, 'cancel'));
-        $this->assertNotContains($this->listing($waiting, $publisher)->public_id, array_map(static fn (string $call): string => explode('.', substr($call, strlen('post:')))[0], $this->calls($publisher)));
-        $this->assertNotContains($publisher->id->value, array_map(static fn (EventListingPlace $place): string => $place->id()->value, $this->app->make(EventListingPlaces::class)->all()), 'A plugin closing down is no place of a new event.');
-    }
-
-    public function test_a_plugin_out_of_use_is_asked_nothing_and_its_listings_stay_as_they_stand(): void
+    public function test_a_plugin_that_is_off_is_asked_nothing_and_its_listings_stay_as_they_stand(): void
     {
         $publisher = $this->publisher();
         $event = $this->event();

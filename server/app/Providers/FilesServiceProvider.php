@@ -30,7 +30,7 @@ use Illuminate\Support\ServiceProvider;
  * and belonging to one record of that purpose's type. The part declares no purpose and no operation of
  * its own: each part that keeps files declares its purposes, and the operations that take or give them.
  *
- * It declares its settings, the storage plugin new files go to among them, which is not wound down
+ * It declares its settings, the storage plugin new files go to among them, which is not switched off
  * while it names one ({@see PluginDependents::namedBySetting()}); a plugin that keeps a file is not
  * switched off. The files' own keys are a re-encryptable store, and the part moves a merged person's
  * files to the person kept. A record of a type some purpose names is not deleted while it holds a file:
@@ -72,20 +72,20 @@ final class FilesServiceProvider extends ServiceProvider
         }
 
         $dependents = $this->app->make(PluginDependents::class);
-        // New files go to the plugin the setting names, or the one in use (INT-15, R213).
+        // New files go to the plugin the setting names, or the one that is on (INT-15, R213).
         $dependents->namedBySetting(
             FilesSettings::PLUGIN,
             static fn (InstalledPlugin $plugin): bool => $plugin->manifest->capability === Capability::StorageInterface,
             'that new files are kept at',
         );
-        // The setting names only a storage plugin in use that fits, so no upload stops with nothing saying so (INT-13, INT-15).
+        // The setting names only a storage plugin that is on and fits, so no upload stops with nothing saying so (INT-13, INT-15).
         $checks->add(FilesSettings::PLUGIN, fn (string|int|bool|array $value): ?string => is_string($value) ? $this->app->make(StoragePluginSetting::class)->problem($value) : 'This is a storage plugin\'s id, or empty.');
         $dependents->choosingSetting(FilesSettings::PLUGIN, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(StoragePluginSetting::class)->problem($value)));
         // The files it keeps are opened there, so it is not switched off while it keeps one.
         $dependents->add(function (InstalledPlugin $plugin): ?string {
             $kept = $plugin->manifest->capability === Capability::StorageInterface ? $this->app->make(StoredFiles::class)->keptAt($plugin) : 0;
 
-            return $kept === 0 ? null : "It keeps {$kept} stored files, which are opened there; wind it down to history only, and disable it once it keeps none.";
+            return $kept === 0 ? null : "It keeps {$kept} stored files, which are opened there.";
         });
 
         // Added once every part has booted, so the settings' own store stays first in the list.

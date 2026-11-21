@@ -90,7 +90,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
         [, $as] = $this->signedIn([Permission::MessagesChannelManage]);
         $chat = $this->keeper();
         $poster = $this->keeper(['carriesChat', 'toSharedPlace']);
-        $closing = $this->keeper(state: PluginState::Closing);
+        $off = $this->keeper(state: PluginState::Off);
         $place = $this->place();
         $set = ['set' => 'goodStandingOrGrace'];
         $before = DB::table('automatic_channels')->count();
@@ -98,7 +98,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $this->made($as, ['pluginId' => $this->unknownId()->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'roleHolders', 'recordId' => $this->unknownId()->value], 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->made($as, ['pluginId' => $poster->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
-        $this->made($as, ['pluginId' => $closing->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'chatTransportWindingDown');
+        $this->made($as, ['pluginId' => $off->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'chatTransportOff');
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => 'Cnotlisted'])->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
         $this->fake->down = true;
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');

@@ -20,38 +20,35 @@ use Plugins\FolderBackup\FolderBackupDestination;
 use Tests\Support\FakeActorContext;
 
 /**
- * The destination backups go to still depends on being there (docs/design.md INT-15, OPS-34): it is
- * neither wound down nor switched off while the setting names it, or names none and it is the one
- * destination in use, one an update changed included, since an update pauses nothing; and the setting
- * names only a destination in use.
+ * The destination backups go to still depends on being there (docs/design.md INT-15, OPS-34): it is not
+ * switched off while the setting names it, or names none and it is the one destination that is on, one
+ * an update changed included, since an update pauses nothing; and the setting names only a destination
+ * that is on.
  */
 final class BackupDestinationDependentsTest extends BackupsTestCase
 {
-    public function test_the_destination_backups_go_to_is_neither_wound_down_nor_switched_off_until_they_go_elsewhere(): void
+    public function test_the_destination_backups_go_to_is_not_switched_off_until_they_go_elsewhere(): void
     {
         $other = $this->newFolder('other');
         touch($other.'/'.FolderBackupDestination::MARKER);
         $second = $this->placeDestination($other);
 
-        $named = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($this->destination, $state), [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off]);
+        $refused = $this->changeState($this->destination, PluginState::Off);
         $this->settings->set(BackupSettings::DESTINATION, $second);
         $elsewhere = $this->changeState($this->destination, PluginState::Off);
         $this->settings->set(BackupSettings::DESTINATION, '');
         $theOneLeft = $this->changeState($second, PluginState::Off);
 
-        foreach ($named as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-            $this->assertStringContainsString('Backups go to it', $refused->message);
-            $this->assertStringContainsString(BackupSettings::DESTINATION, $refused->message);
-        }
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+        $this->assertStringContainsString('Backups go to it; name another destination in the setting '.BackupSettings::DESTINATION.' first.', $refused->message);
         $this->assertInstanceOf(InstalledPlugin::class, $elsewhere);
         $this->assertSame(PluginState::Off, $elsewhere->state);
-        $this->assertInstanceOf(Refusal::class, $theOneLeft, 'With no destination named, the one in use is where backups go.');
+        $this->assertInstanceOf(Refusal::class, $theOneLeft, 'With no destination named, the one that is on is where backups go.');
         $this->assertSame(RefusalCode::StillDependedOn, $theOneLeft->code);
     }
 
-    public function test_the_one_destination_an_update_changed_is_neither_wound_down_nor_switched_off_while_no_destination_is_named(): void
+    public function test_the_one_destination_an_update_changed_is_not_switched_off_while_no_destination_is_named(): void
     {
         $this->settings->set(BackupSettings::DESTINATION, '');
         $manifest = $this->pluginRoot.'/'.$this->destination.'/manifest.json';
@@ -60,32 +57,25 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(BackupDestinations::class);
 
-        $refused = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($this->destination, $state), [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off]);
+        $refusal = $this->changeState($this->destination, PluginState::Off);
 
-        foreach ($refused as $refusal) {
-            $this->assertInstanceOf(Refusal::class, $refusal, 'The update pauses nothing, so backups still go to it.');
-            $this->assertSame(RefusalCode::StillDependedOn, $refusal->code);
-            $this->assertStringContainsString(BackupSettings::DESTINATION, $refusal->message);
-        }
+        $this->assertInstanceOf(Refusal::class, $refusal, 'The update pauses nothing, so backups still go to it.');
+        $this->assertSame(RefusalCode::StillDependedOn, $refusal->code);
+        $this->assertStringContainsString(BackupSettings::DESTINATION, $refusal->message);
     }
 
-    public function test_the_setting_takes_only_a_destination_in_use(): void
+    public function test_the_setting_takes_only_a_destination_that_is_on(): void
     {
         $checks = $this->app->make(SettingChecks::class);
-        $folders = [];
-        foreach ([PluginState::Closing, PluginState::Off] as $state) {
-            $folder = $this->newFolder('other');
-            touch($folder.'/'.FolderBackupDestination::MARKER);
-            $name = $this->placeDestination($folder);
-            $this->settings->set(BackupSettings::DESTINATION, $this->destination);
-            $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($name, $state));
-            $folders[$state->value] = $name;
-        }
+        $folder = $this->newFolder('other');
+        touch($folder.'/'.FolderBackupDestination::MARKER);
+        $off = $this->placeDestination($folder);
+        $this->settings->set(BackupSettings::DESTINATION, $this->destination);
+        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($off, PluginState::Off));
 
         $this->assertNull($checks->problem(BackupSettings::DESTINATION, ''));
         $this->assertNull($checks->problem(BackupSettings::DESTINATION, $this->destination));
-        $this->assertStringContainsString('is in use', (string) $checks->problem(BackupSettings::DESTINATION, $folders['closing']));
-        $this->assertNotNull($checks->problem(BackupSettings::DESTINATION, $folders['off']));
+        $this->assertStringContainsString('is in use', (string) $checks->problem(BackupSettings::DESTINATION, $off));
         $this->assertNotNull($checks->problem(BackupSettings::DESTINATION, 'NoSuchDestination'));
     }
 

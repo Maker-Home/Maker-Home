@@ -40,7 +40,7 @@ use Illuminate\Http\Response;
  * each time the page is drawn, but after a test whose outcome is not known, where it is the one that was
  * sent, so a test sent twice is run once (API-4).
  *
- * Its presses act in place (public/assets/parts.js): Enable, Disable and Wind it down redraw the head,
+ * Its presses act in place (public/assets/parts.js): Enable and Disable redraw the head,
  * with the status and the actions that now apply, the notice that it is not used here, and what it is
  * ({@see self::STATE}); Test it now redraws the head, with a new key, and its recent problems
  * ({@see self::TEST}). Start a dry run goes on to the run's page, a page of its own.

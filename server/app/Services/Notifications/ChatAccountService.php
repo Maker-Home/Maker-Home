@@ -7,7 +7,7 @@ namespace App\Services\Notifications;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Integrations\PluginRecord;
@@ -27,9 +27,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * People's accounts at chat transports (docs/design.md SLK-2, D149, R78, R206, R212, R243, INT-15). A
  * transport is one that declares it carries chat and has a record, which a plugin an admin has never
  * changed lacks. One that is off takes a tie only while it was never in use, which its record tells: no
- * manifest was ever accepted for it, so an account can be tied before the transport is first put in use.
- * One being wound down, closing or history only, or one that was in use and is now off, takes no new
- * tie, since its ties are then about the past; that is refused with code `chatTransportWindingDown`.
+ * manifest was ever accepted for it, so an account can be tied before the transport is first enabled.
+ * One that was on and is now off takes no new tie; that is refused with code `chatTransportOff`.
+ * The ties it has stay, and work again once it is on.
  *
  * An account belongs to one person. What a tie may replace is decided here, under the locks, and
  * nowhere else: a tie holds the person's row first, so it never lands on a record a merge has just
@@ -93,17 +93,6 @@ final readonly class ChatAccountService implements ChatAccounts
     }
 
     /**
-     * How many people have an account tied at one transport: while any has, the transport still has
-     * something to serve and is not switched off (INT-15).
-     *
-     * @param  int  $pluginRecordId  The transport's row key.
-     */
-    public function countAt(int $pluginRecordId): int
-    {
-        return ChatAccount::query()->where('plugin_id', $pluginRecordId)->count();
-    }
-
-    /**
      * The person's account at one transport, by the row key of its record.
      *
      * @param  Person  $person  The person.
@@ -124,7 +113,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @return ChatAccountTie|Refusal The person's tie there, and whether it was taken from another; for a
      *                                match where the person's tie was made by hand or by an import, or an
      *                                import's where it was made by hand, that tie, unchanged. A refusal
-     *                                with code `notFound`, `chatAccountTaken` or `chatTransportWindingDown`,
+     *                                with code `notFound`, `chatAccountTaken` or `chatTransportOff`,
      *                                as the contract says.
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
@@ -153,7 +142,7 @@ final readonly class ChatAccountService implements ChatAccounts
     }
 
     /**
-     * Whether a chat transport takes a new tie: one that takes on new work, or one that is off and was
+     * Whether a chat transport takes a new tie: one that is on, or one that is off and was
      * never in use, which no manifest kept on its record tells (INT-15, R212). The one answer, for
      * the tie and for the list of chat transports alike. Whether the transport's code fits its contract
      * does not count: a tie calls nothing at the transport, and is in place once the code is put right.
@@ -162,8 +151,8 @@ final readonly class ChatAccountService implements ChatAccounts
      */
     public function takesTies(InstalledPlugin $plugin): bool
     {
-        if ($plugin->state->isHanded()) {
-            return PluginWork::New->allowedIn($plugin->state);
+        if ($plugin->state === PluginState::InUse) {
+            return true;
         }
 
         return $plugin->recordId !== null && ! PluginRecord::query()->whereKey($plugin->recordId)->whereNotNull('manifest_hash')->exists();
@@ -221,7 +210,7 @@ final readonly class ChatAccountService implements ChatAccounts
             return StandardRefusals::notFound();
         }
         if (! $this->takesTies($plugin)) {
-            return new Refusal(RefusalCode::ChatTransportWindingDown, "The {$plugin->name()} plugin is being wound down, or was in use and is now off, and takes no new chat account.", "A transport that is {$plugin->state->value} after it was in use takes on nothing new (INT-15, R212), and a tie is new work.");
+            return new Refusal(RefusalCode::ChatTransportOff, "The {$plugin->name()} plugin is off, so it takes no new chat account.", 'A transport that is off after it was on is handed nothing (INT-15, R212), and a tie is new work.');
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccountTie|Refusal {

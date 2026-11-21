@@ -62,7 +62,7 @@ enum RefusalCode: string
     case ChatAccountTaken = 'chatAccountTaken';
     case NoSecondFactor = 'noSecondFactor';
     case EndOnlyEarlier = 'endOnlyEarlier';
-    case ChatTransportWindingDown = 'chatTransportWindingDown';
+    case ChatTransportOff = 'chatTransportOff';
     case UndoPending = 'undoPending';
     case WordingDropsParameter = 'wordingDropsParameter';
     case KeyedSetting = 'keyedSetting';

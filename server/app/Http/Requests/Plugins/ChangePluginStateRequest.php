@@ -9,7 +9,7 @@ use App\Http\Requests\ApiRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a plugin's state (docs/design.md INT-15): the state.
+ * The input of changing a plugin's state (docs/design.md INT-15): on or off.
  */
 final class ChangePluginStateRequest extends ApiRequest
 {

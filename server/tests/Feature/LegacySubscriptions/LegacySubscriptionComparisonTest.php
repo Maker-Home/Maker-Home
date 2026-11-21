@@ -33,11 +33,13 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The legacy subscriptions on record set beside the payments their payment company took (docs/design.md
  * MIG-35, PAY-52, P6) through the real route, the clock stopped and the fake payment company answering:
- * records that match give equal lines and no difference; each type of difference is found; a subscription
+ * records that match give equal lines and no difference, at a plugin with every column of the payment
+ * settings at No as at any other, where one is made by hand too; each type of difference is found; a subscription
  * is live up to its interval and the late days and no day more, by its own interval, the record's, or a
  * year; the lines count by amount and by interval; thirteen periods of thirty days are asked, contiguous
  * and oldest first, each page by page and at most a hundred; a plugin refused, failing or slow is answered
@@ -89,6 +91,32 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         ], self::lines($item));
         $this->assertSame([[], 0], [$item['differences'], $item['differencesNotShown']], 'A subscription that matches is no difference.');
         $this->assertSame($person->id, $this->subscription('I-MATCH0000001')->person_id, 'The record the report made is the one compared.');
+    }
+
+    public function test_a_subscription_at_a_plugin_with_every_column_at_no_is_made_read_and_compared_as_before(): void
+    {
+        GivenPaymentPluginUses::remove($this->settings, $this->plugin);
+        ['person' => $person, 'email' => $email] = $this->member();
+        ['person' => $otherPerson, 'membership' => $other] = $this->member();
+        $this->send($this->paymentReport('I-NOUSE0000001', 'PAY-NOUSE-1', 2500, $email, $this->now()->modify('-1 hour')));
+        $this->paid('I-NOUSE0000001', 31, 2500, $email);
+        $this->paid('I-NOUSE0000001', 0, 2500, $email, '-1 hour');
+        [, $admin] = $this->signedIn(self::ADMIN);
+        [, $manager] = $this->signedIn([Permission::MoneyLegacySubscriptionManage, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView]);
+
+        $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
+        $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', ['pluginId' => $this->plugin->id->value, 'membershipId' => $other->public_id, 'intervalMonths' => 1], [...$manager, 'Idempotency-Key' => 'make-'.$this->unknownId()->value]);
+
+        $this->assertNull($item['readRefused']);
+        $this->assertSame([
+            ['subscriptions', null, null, 1, 1],
+            ['noCompanyId', null, null, 0, 0],
+            ['byAmount', ['amount' => 2500, 'currency' => self::CURRENCY], null, 1, 1],
+            ['byInterval', null, 1, 1, 1],
+        ], self::lines($item));
+        $this->assertSame([[], 0], [$item['differences'], $item['differencesNotShown']]);
+        $this->assertSame($person->id, $this->subscription('I-NOUSE0000001')->person_id, 'The report read at the plugin made the record.');
+        $made->assertStatus(201)->assertJsonPath('person.id', $otherPerson->public_id);
     }
 
     public function test_each_type_of_difference_is_found_and_the_lines_count_by_amount_and_by_interval(): void

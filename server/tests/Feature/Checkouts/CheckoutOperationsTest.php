@@ -7,20 +7,27 @@ namespace Tests\Feature\Checkouts;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Payments\PaymentsMethodEnd;
 use App\Models\Checkouts\Checkout;
 use App\Models\Checkouts\CheckoutLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SignIn\ClientService;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsSettings;
+use App\Support\Refusal;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
@@ -246,6 +253,28 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->callOperation('GET', '/api/v1/checkouts/'.$id.'?secret='.urlencode($secret))->assertJsonPath('state', 'succeeded');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+    }
+
+    public function test_a_checkout_that_saves_a_method_not_yet_settled_refuses_disable_until_it_is_settled(): void
+    {
+        $plugin = $this->fakePlugin();
+        [$person, $as] = $this->signedIn();
+        $started = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(201);
+        $this->complete((string) $started->json('checkout.id'), (string) $started->json('secret'))->assertStatus(202);
+        GivenPaymentPluginUses::remove($this->settings, $plugin);
+        $disable = fn (): InstalledPlugin|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->installed($plugin->name()), PluginState::Off)));
+
+        $refused = $disable();
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame("The {$plugin->name()} plugin cannot be disabled yet: It has 1 checkouts that save a payment method not yet settled; disable it once they are settled.", $refused->message);
+
+        $this->work();
+        $saved = $this->app->make(PaymentMethods::class)->savedFor($person);
+        $this->assertInstanceOf(PaymentMethod::class, $saved);
+        DB::transaction(function () use ($saved): void {
+            $this->app->make(PaymentMethods::class)->end($saved, PaymentsMethodEnd::Removed);
+        });
+        $this->assertInstanceOf(InstalledPlugin::class, $disable(), 'Once settled, and its method ended, nothing depends on it.');
     }
 
     public function test_a_method_is_saved_through_a_checkout_that_charges_nothing_and_replaced_with_a_reauthentication(): void

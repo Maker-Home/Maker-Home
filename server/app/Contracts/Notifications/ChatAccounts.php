@@ -42,8 +42,8 @@ interface ChatAccounts
      *                                person's match. A refusal with code `notFound` for a plugin that is not a chat
      *                                transport the system can use; `chatAccountTaken` when another person
      *                                holds the account there, which does not say who (R78);
-     *                                `chatTransportWindingDown` for a transport being wound down, closing
-     *                                or history only, or off after it was in use, which takes no new tie
+     *                                `chatTransportOff` for a transport that is off after it was
+     *                                on, which takes no new tie
      *                                (INT-15, R212).
      *
      * @throws RecordGone When the person was merged into another meanwhile.

@@ -40,7 +40,7 @@ use Tests\Support\MemoryLogger;
  * The charges and refunds read one by one from the payment plugins that list them (docs/design.md PAY-14,
  * SEC-45, INT-15, P7, P8): the daily job writes each transaction once however often it runs, a transaction
  * listed on two pages or in two periods once, and keeps a row reported again with other values as it was,
- * with one warning; it reads a plugin kept for history alone and not one that is off, starts a first read
+ * with one warning; it reads a plugin that is on whatever the payment settings say, and not one that is off, starts a first read
  * at the day of the earliest payment on the ledger where that is before the plugin was installed, starts
  * again from an earlier payment's day once the ledger holds one, reads at
  * most half a year a run and goes on at the next, leaves the mark at a refused page, stops at one plugin's
@@ -165,9 +165,10 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         }
     }
 
-    public function test_a_plugin_kept_for_history_alone_is_read_and_one_that_is_off_or_does_not_list_them_is_not(): void
+    public function test_a_plugin_that_is_on_is_read_whatever_the_payment_settings_say_and_one_that_is_off_or_does_not_list_them_is_not(): void
     {
-        $history = $this->payments(state: PluginState::HistoryOnly);
+        // The payment settings give it no yes: it is on for its refunds and its past alone.
+        $history = $this->payments(state: PluginState::InUse);
         $off = $this->payments(state: PluginState::Off, marked: false);
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsTransactions));
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)], marked: false);
@@ -179,7 +180,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
 
         $transactions = $this->app->make(CompanyTransactions::class);
         $marks = $this->app->make(ReadInMarks::class);
-        $this->assertSame(1, $transactions->countOf($this->key($history)), 'A read is a question about the past.');
+        $this->assertSame(1, $transactions->countOf($this->key($history)), 'A plugin that is on is read.');
         foreach ([$off, $silent] as $plugin) {
             $this->assertSame(0, $transactions->countOf($this->key($plugin)));
             $this->assertNull($marks->readUntil($this->key($plugin), ReadInType::Transactions));

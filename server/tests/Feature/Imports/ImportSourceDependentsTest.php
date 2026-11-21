@@ -35,7 +35,7 @@ final class ImportSourceDependentsTest extends ImportsTestCase
 
         $this->assertInstanceOf(Refusal::class, $waiting);
         $this->assertSame(RefusalCode::StillDependedOn, $waiting->code);
-        $this->assertStringContainsString('An import run from it is waiting or running', $waiting->message);
+        $this->assertStringContainsString('It has import runs waiting or running; disable it once they are settled.', $waiting->message);
         $this->assertInstanceOf(InstalledPlugin::class, $ended);
         $this->assertSame(PluginState::Off, $ended->state);
     }

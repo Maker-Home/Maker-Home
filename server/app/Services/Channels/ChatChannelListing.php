@@ -7,7 +7,7 @@ namespace App\Services\Channels;
 use App\Contracts\Capabilities\MessagePlace;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Http\Resources\Channels\ChatChannel;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
@@ -106,7 +106,7 @@ final readonly class ChatChannelListing
         $keeps = static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null && $plugin->can(MessageTransportAbility::KeepsPlaceMembers);
         if ($pluginId !== null) {
             $plugin = $this->registry->find($pluginId);
-            if ($plugin === null || $plugin->manifest->capability !== Capability::MessageTransportInterface || ! PluginWork::New->allowedIn($plugin->state) || ! $keeps($plugin)) {
+            if ($plugin === null || $plugin->manifest->capability !== Capability::MessageTransportInterface || $plugin->state !== PluginState::InUse || ! $keeps($plugin)) {
                 return AutomaticChannels::unknownReference('pluginId', 'No chat plugin in use that keeps channels has that id.');
             }
 

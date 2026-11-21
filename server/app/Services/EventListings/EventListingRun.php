@@ -9,7 +9,6 @@ use App\Contracts\NamedLock;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventListings\EventListingDue;
-use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\QueuedJobTries;
 use App\Support\EventListings\EventListingPlace;
@@ -127,7 +126,7 @@ final readonly class EventListingRun
      */
     private function publish(EventListingView $view, EventListingPlace $place, EventListingDue $due, PreparedListing $prepared, string $digest, string $key): void
     {
-        $publisher = $this->registry->eventPublisher($place->plugin, $due === EventListingDue::Post ? PluginWork::New : PluginWork::Ongoing);
+        $publisher = $this->registry->eventPublisher($place->plugin);
         if ($publisher instanceof Refusal) {
             $this->refused($view, $publisher);
 

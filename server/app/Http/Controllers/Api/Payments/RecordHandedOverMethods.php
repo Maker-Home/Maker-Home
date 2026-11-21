@@ -34,7 +34,7 @@ final readonly class RecordHandedOverMethods
      * @param  InstalledPlugin  $pluginId  The plugin the path named, which the methods were handed to.
      * @return PaymentsHandOver|Refusal A refusal with code `pluginNotOffered` for a plugin that is not a
      *                                  payment plugin, does not declare that it receives handed-over
-     *                                  methods, or takes on nothing new.
+     *                                  methods, or is off or does not fit.
      */
     public function __invoke(RecordHandedOverMethodsRequest $request, InstalledPlugin $pluginId): PaymentsHandOver|Refusal
     {

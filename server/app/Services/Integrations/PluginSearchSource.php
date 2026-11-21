@@ -222,8 +222,6 @@ final readonly class PluginSearchSource implements SearchSource
     {
         return match ($state) {
             PluginState::InUse => 'On',
-            PluginState::Closing => 'Closing: it takes on nothing new',
-            PluginState::HistoryOnly => 'Kept for its history',
             PluginState::Off => 'Off',
         };
     }

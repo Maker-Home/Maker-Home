@@ -14,18 +14,18 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ConcurrentPluginWork;
 
 /**
- * Naming a transport for email and winding that transport down, released together by two admins
+ * Naming a transport for email and switching that transport off, released together by two admins
  * (docs/design.md INT-13, INT-15, R213): each runs in a process of its own, released from one gate. The
  * save of the setting takes the lock every change of a plugin's state holds before its check, and the
- * wind down reads the setting as stored under it, so one of the two is refused and the setting never
- * names a transport that takes on nothing new. Neither is answered with a database error.
+ * switch-off reads the setting as stored under it, so one of the two is refused and the setting never
+ * names a transport that is off. Neither is answered with a database error.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
-final class NamedAndWoundDownTogetherTest extends NotificationsTestCase
+final class NamedAndSwitchedOffTogetherTest extends NotificationsTestCase
 {
-    public function test_naming_a_transport_and_winding_it_down_at_once_never_leave_the_setting_naming_one_wound_down(): void
+    public function test_naming_a_transport_and_switching_it_off_at_once_never_leave_the_setting_naming_one_that_is_off(): void
     {
         $named = $this->transport(['carriesEmail']);
         $this->transport(['carriesEmail']);
@@ -33,7 +33,7 @@ final class NamedAndWoundDownTogetherTest extends NotificationsTestCase
         $declaration = $store->declared(NotificationSettings::EMAIL_TRANSPORT);
         $this->assertNotNull($declaration);
         $before = $store->view($declaration);
-        $gate = 'test.gate:namedAndWoundDown-'.bin2hex(random_bytes(4));
+        $gate = 'test.gate:namedAndSwitchedOff-'.bin2hex(random_bytes(4));
         $folders = [$this->folders->root];
         $gatekeeper = new \PDO(
             'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
@@ -45,7 +45,7 @@ final class NamedAndWoundDownTogetherTest extends NotificationsTestCase
         $works = [];
         foreach ([
             ['work' => 'setting', 'gate' => $gate, 'folders' => $folders, 'pluginId' => $named->id->value, 'setting' => NotificationSettings::EMAIL_TRANSPORT, 'value' => $named->id->value],
-            ['work' => 'state', 'gate' => $gate, 'folders' => $folders, 'pluginId' => $named->id->value, 'state' => PluginState::Closing->value],
+            ['work' => 'state', 'gate' => $gate, 'folders' => $folders, 'pluginId' => $named->id->value, 'state' => PluginState::Off->value],
         ] as $work) {
             $process = proc_open([PHP_BINARY, '-r', ConcurrentPluginWork::command($work)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
@@ -69,6 +69,6 @@ final class NamedAndWoundDownTogetherTest extends NotificationsTestCase
         $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $before->isSet && is_string($before->value) ? $store->set($declaration, $before->value) : $store->unset($declaration)));
 
         $this->assertContains($outcomes, [['stored', 'stillDependedOn'], ['malformed', 'changed']], 'One goes first, and the other is refused.');
-        $this->assertFalse($stored === $named->id->value && $state !== PluginState::InUse, 'The setting never names a transport that takes on nothing new.');
+        $this->assertFalse($stored === $named->id->value && $state !== PluginState::InUse, 'The setting never names a transport that is off.');
     }
 }

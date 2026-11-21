@@ -11,7 +11,6 @@ use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginFaultType;
-use App\Enums\Integrations\PluginWork;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
@@ -130,26 +129,6 @@ final readonly class PluginGuard
         }
 
         return $answer;
-    }
-
-    /**
-     * The refusal of a call that acts, made of a plugin that is history only: it is asked about the
-     * past and nothing more (INT-15). Null when the call may be made.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin as it was handed out.
-     * @param  string  $action  What it would be asked to do, as `<capability>.<method>`.
-     */
-    public function refuseActing(InstalledPlugin $plugin, string $action): ?Refusal
-    {
-        if (PluginWork::Ongoing->allowedIn($plugin->state)) {
-            return null;
-        }
-
-        return new Refusal(
-            RefusalCode::Unavailable,
-            "The {$plugin->name()} plugin is kept for history only and does nothing new.",
-            "A plugin that is {$plugin->state->value} is asked only about the past, not {$action} (INT-15).",
-        );
     }
 
     /**

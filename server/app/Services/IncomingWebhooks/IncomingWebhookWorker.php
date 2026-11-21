@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\CallProofVerdict;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PaymentReportHandOver;
@@ -133,7 +134,7 @@ final readonly class IncomingWebhookWorker
         }
         if (! $plugin->hasAddress()) {
             $this->log->info('Incoming calls wait until their plugin is handed out again', ['plugin' => $plugin->name()]);
-            if ($plugin->unfit !== null && $plugin->state->isHanded()) {
+            if ($plugin->unfit !== null && $plugin->state === PluginState::InUse) {
                 $this->unfit->report($plugin);
             }
 

@@ -49,7 +49,7 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
     #[\Override]
     public function store(BackupObject $backup): StoredBackup|Refusal
     {
-        return $this->guard->refuseActing($this->plugin, 'backupDestinationInterface.store') ?? $this->guard->call($this->plugin, 'backupDestinationInterface.store', fn (): StoredBackup|Refusal => $this->inner->store($backup), static fn (mixed $answer): bool => $answer instanceof StoredBackup, BackupSettings::TRANSFER_SECONDS);
+        return $this->guard->call($this->plugin, 'backupDestinationInterface.store', fn (): StoredBackup|Refusal => $this->inner->store($backup), static fn (mixed $answer): bool => $answer instanceof StoredBackup, BackupSettings::TRANSFER_SECONDS);
     }
 
     /**
@@ -100,7 +100,7 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
     {
         $this->demand(BackupDestinationAbility::Removes);
 
-        return $this->guard->refuseActing($this->plugin, 'backupDestinationInterface.remove') ?? $this->guard->call($this->plugin, 'backupDestinationInterface.remove', fn (): true|Refusal => $this->inner->remove($backup), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'backupDestinationInterface.remove', fn (): true|Refusal => $this->inner->remove($backup), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**

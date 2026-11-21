@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Payments;
 
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Resources\Payments\PaymentsSettings;
 use App\Http\Resources\Payments\PaymentsSettingsChoice;
@@ -54,7 +55,7 @@ final readonly class ReadPaymentSettings
         usort($payments, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()));
         $rows = [];
         foreach ($payments as $plugin) {
-            if ($plugin->state->isHanded()) {
+            if ($plugin->state === PluginState::InUse) {
                 $rows[] = self::rowOf($plugin, self::valueOf($uses));
             }
         }

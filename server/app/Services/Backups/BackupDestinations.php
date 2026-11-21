@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\BackupDestinationAbility;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\ChosenDestination;
@@ -33,11 +33,9 @@ final readonly class BackupDestinations
     ) {}
 
     /**
-     * Whether backups go to a plugin: the setting names it, or names none and it is in a state that takes
-     * on new work while no other destination is handed out. While they do, it is neither wound down nor
-     * switched off (INT-15). The plugin's state is asked, not whether it is handed out now: one whose
-     * update waits is handed nothing until a change of state accepts the folder, and winding it down is
-     * such a change. The setting is read as stored, under the lock of the plugins' states.
+     * Whether backups go to a plugin: the setting names it, or names none and it is on while no other
+     * destination is handed out. While they do, it is not switched off (INT-15). The setting is read as
+     * stored, under the lock of the plugins' states.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */
@@ -50,7 +48,7 @@ final readonly class BackupDestinations
         if ($named !== '') {
             return $named === $plugin->name();
         }
-        if (! PluginWork::New->allowedIn($plugin->state)) {
+        if ($plugin->state !== PluginState::InUse) {
             return false;
         }
         foreach ($this->registry->ofCapability(Capability::BackupDestinationInterface) as $other) {
@@ -64,8 +62,8 @@ final readonly class BackupDestinations
 
     /**
      * What is wrong with a value of the setting that names the destination (OPS-34, INT-15): it is empty,
-     * or the name of a backup destination the registry hands new work, in use and fitting. One that is
-     * off, wound down or does not fit takes no backup, so naming it would stop every backup.
+     * or the name of a backup destination the registry hands out, on and fitting. One that is off or
+     * does not fit takes no backup, so naming it would stop every backup.
      *
      * @param  string  $value  The setting's value.
      * @return ?string Null when the value may be stored, or is stored and backups still go.
@@ -82,7 +80,7 @@ final readonly class BackupDestinations
             }
         }
 
-        return "No backup destination named {$named} is in use, so no backup would be created; put it in use first, then name it.";
+        return "No backup destination named {$named} is in use, so no backup would be created; enable it first, then name it.";
     }
 
     /**

@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Whether an import source is still in charge of a person's details (docs/design.md MIG-25, INT-15): while
- * the person is linked from a source that is in use or closing, by a link that has not ended, and has
- * set no password here. A source switched off, or kept for its history only, is in charge of nobody. A
+ * the person is linked from a source that is on, by a link that has not ended, and has set no password
+ * here. A source switched off is in charge of nobody. A
  * person who has set a password signs in here and is in charge of their own details, and the import
  * leaves them, so this answers what the import does. A sign-in address alone does not: the import gives
  * one to each person it brings (D286).
@@ -69,7 +69,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
     }
 
     /**
-     * The person's links from a source that is in use or closing.
+     * The person's links from a source that is on.
      *
      * @param  Person  $person  The person.
      * @return Builder<ImportLink>
@@ -77,6 +77,6 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
     private function links(Person $person): Builder
     {
         return $this->columns->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->where('person_id', $person->id)
-            ->whereIn('plugin_id', PluginRecord::query()->select('id')->whereIn('state', [PluginState::InUse->value, PluginState::Closing->value]));
+            ->whereIn('plugin_id', PluginRecord::query()->select('id')->where('state', PluginState::InUse->value));
     }
 }

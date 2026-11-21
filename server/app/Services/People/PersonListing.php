@@ -58,7 +58,7 @@ final readonly class PersonListing
      * @param  PossibleDuplicates  $duplicates  Whom a person looks like.
      * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
-     * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a closing plugin.
+     * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a plugin not offered at checkout.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today.
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter.
      */
@@ -185,7 +185,7 @@ final readonly class PersonListing
             match ($filter->savedMethod) {
                 SavedMethodFilter::None => $query->whereNotIn('id', $this->chargeable->holders()),
                 SavedMethodFilter::Chargeable => $query->whereIn('id', $this->chargeable->holders()),
-                SavedMethodFilter::AtClosingPlugin => $query->whereIn('id', $this->chargeable->holdersAtClosing()),
+                SavedMethodFilter::NotOfferedAtCheckout => $query->whereIn('id', $this->chargeable->holdersNotOffered()),
             };
         }
         if ($filter->holdsCertificationsToEnter !== null) {

@@ -25,15 +25,15 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A worker reads the settings afresh as each job begins (docs/design.md OPS-16, INT-13, INT-15, R213): an
- * admin names another transport for email and then winds the old one down, as the refusal of the wind
- * down tells them to, and a worker that read the old name before either change still sends the next
+ * admin names another transport for email and then switches the old one off, as the refusal of the
+ * switch-off tells them to, and a worker that read the old name before either change still sends the next
  * link by the new one, with no restart; and a check of what depends on a transport reads the setting as
  * stored, not as the process first read it. The settings are the stored ones here, read through the one
  * reader, as a worker reads them.
  */
 final class SettingsReadForEachJobTest extends NotificationsTestCase
 {
-    public function test_a_link_is_sent_by_the_transport_named_since_the_worker_read_its_settings_with_the_old_one_wound_down(): void
+    public function test_a_link_is_sent_by_the_transport_named_since_the_worker_read_its_settings_with_the_old_one_off(): void
     {
         $reader = $this->app->make(StoredSettings::class);
         $this->app->instance(SettingsReader::class, $reader);
@@ -49,8 +49,8 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new SendUndoAddressLink($changeId))->onQueue($queue)));
 
         $this->store($new->id->value);
-        $woundDown = $this->actors->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($old->name()), PluginState::Closing)));
-        $this->assertInstanceOf(InstalledPlugin::class, $woundDown, 'The old transport may be wound down once the setting names another.');
+        $switchedOff = $this->actors->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($old->name()), PluginState::Off)));
+        $this->assertInstanceOf(InstalledPlugin::class, $switchedOff, 'The old transport may be switched off once the setting names another.');
         $this->assertSame($old->id->value, $reader->text(NotificationSettings::EMAIL_TRANSPORT), 'Until a job begins, the worker still holds what it read.');
         [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $queue, '--once' => true, '--sleep' => 0, '--tries' => 1]);
         $this->actors->actAs(FakeActorContext::person());
@@ -63,7 +63,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
         $this->assertStringContainsString('/signIn/links?secret=', $carried[0]['message']->text);
     }
 
-    public function test_a_wind_down_is_refused_while_the_stored_setting_names_the_transport_though_the_process_read_it_before(): void
+    public function test_a_switch_off_is_refused_while_the_stored_setting_names_the_transport_though_the_process_read_it_before(): void
     {
         $reader = $this->app->make(StoredSettings::class);
         $this->app->instance(SettingsReader::class, $reader);
@@ -75,7 +75,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
         $readBefore = $reader->text(NotificationSettings::EMAIL_TRANSPORT);
         $this->store($named->id->value);
 
-        $refused = $this->actors->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($named->name()), PluginState::Closing)));
+        $refused = $this->actors->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($named->name()), PluginState::Off)));
         $this->restore($before);
 
         $this->assertNotSame($named->id->value, $readBefore, 'The process read the setting before it named the transport.');

@@ -26,7 +26,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_a_plugin_is_read_with_its_settings_and_no_secret(): void
     {
         $name = $this->placePlugin();
-        $plugin = $this->enable($name, PluginState::HistoryOnly, ['signingSecret' => 'read-secret-value', 'retries' => 3]);
+        $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'read-secret-value', 'retries' => 3]);
         [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
         $this->permissions->reach($adminId, $plugin->id);
 
@@ -36,7 +36,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $response->assertStatus(200)->assertJsonPath('name', $name)->assertJsonPath('capability', 'messageTransportInterface')
             ->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings')
             ->assertJsonPath('sections.0.facts', null)->assertJsonPath('sections.0.importRuns', null)
-            ->assertJsonPath('sections.0.settings.state', 'historyOnly')
+            ->assertJsonPath('sections.0.settings.state', 'off')
             ->assertJsonPath('sections.0.settings.fits', true)->assertJsonPath('sections.0.settings.unfitReason', null)
             ->assertJsonPath('sections.0.settings.settings.0.isSet', true)->assertJsonPath('sections.0.settings.settings.0.value', null)->assertJsonPath('sections.0.settings.settings.3.value', 3)
             ->assertJsonPath('sections.0.settings.settings.3.type', 'integer')->assertJsonPath('sections.0.settings.settings.3.description', 'How often it tries.')

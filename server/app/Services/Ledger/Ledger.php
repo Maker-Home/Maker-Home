@@ -2158,7 +2158,7 @@ final readonly class Ledger
      */
     private static function billedAtSourceRefusal(): Refusal
     {
-        return new Refusal(RefusalCode::InChargeElsewhere, 'This invoice is billed by the system it was brought from, so it is paid there, not here.', 'An invoice an import brought takes no payment and no credit here while its source is in use or closing (MIG-14).');
+        return new Refusal(RefusalCode::InChargeElsewhere, 'This invoice is billed by the system it was brought from, so it is paid there, not here.', 'An invoice an import brought takes no payment and no credit here while its source is on (MIG-14).');
     }
 
     /**

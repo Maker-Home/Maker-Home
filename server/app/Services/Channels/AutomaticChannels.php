@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PlaceMemberChange;
 use App\Enums\Integrations\PlaceNotCreated;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Channels\AutomaticChannel;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
@@ -177,8 +177,8 @@ final readonly class AutomaticChannels
      * @param  AutomaticChannelWriting  $writing  What is asked for.
      * @return AutomaticChannel|Refusal A refusal with code `unknownReference` naming `pluginId` for a
      *                                  transport that is not an installed chat transport, or `peopleSet` for
-     *                                  a set that cannot be chosen; `chatTransportWindingDown` for one that
-     *                                  is not in use; `noWorkingChannel` for one that does not keep its
+     *                                  a set that cannot be chosen; `chatTransportOff` for one that
+     *                                  is off; `noWorkingChannel` for one that does not keep its
      *                                  channels' members, a channel it does not list, or one it may not
      *                                  join; `channelAlreadyAutomatic` for a channel that is automatic
      *                                  already; `channelNameTaken` for a name a channel there has;
@@ -190,8 +190,8 @@ final readonly class AutomaticChannels
         if ($plugin === null || $plugin->recordId === null || $plugin->manifest->capability !== Capability::MessageTransportInterface) {
             return self::unknownReference('pluginId', 'No chat plugin has that id.');
         }
-        if (! PluginWork::New->allowedIn($plugin->state)) {
-            return new Refusal(RefusalCode::ChatTransportWindingDown, "The {$plugin->name()} plugin is being wound down, or is off, and takes no new automatic channel.", 'A plugin that is not in use takes on nothing new (INT-15), and an automatic channel is new work.');
+        if ($plugin->state !== PluginState::InUse) {
+            return new Refusal(RefusalCode::ChatTransportOff, "The {$plugin->name()} plugin is off, so it takes no new automatic channel.", 'A plugin that is off is handed nothing (INT-15), and an automatic channel is new work.');
         }
         if (! $this->sets->choosable($writing->peopleSet)) {
             return self::unknownReference('peopleSet', 'That set of people, or the plan or role it names, is not on record.');

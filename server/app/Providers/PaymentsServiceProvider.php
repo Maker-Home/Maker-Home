@@ -54,7 +54,7 @@ use Illuminate\Support\ServiceProvider;
  * to which it adds memberships), what follows a charge's outcome by its origin ({@see ChargeFollowUps}),
  * and what follows a method becoming the saved one ({@see SavedMethodFollowUps}). It resolves `chargeId`
  * and `paymentMethodId`, declares its settings, the matrix of what each payment plugin is used for with its
- * check, keeps a plugin the matrix gives a yes from being wound down or switched off, keeps a plugin of a
+ * check, keeps a plugin the matrix gives a yes from being switched off, keeps a plugin of a
  * payment company that keeps a saved method, or one that has work not yet settled, from being switched off, registers the tokens as a re-encryptable store, and moves a merged
  * person's methods and charges to the person kept.
  */
@@ -98,8 +98,8 @@ final class PaymentsServiceProvider extends ServiceProvider
         $checks->add(PaymentsSettings::PLUGIN_USES, fn (string|int|bool|array $value): ?string => $this->app->make(PaymentPluginUses::class)->problem($value));
         $dependents = $this->app->make(PluginDependents::class);
         $dependents->choosingSetting(PaymentsSettings::PLUGIN_USES, fn (string|int|bool|array $value): ?string => $this->app->make(PaymentPluginUses::class)->problem($value));
-        // A plugin the matrix gives a yes is not wound down or switched off under it (INT-15).
-        $dependents->addChosenWork(function (InstalledPlugin $plugin): ?string {
+        // A plugin the matrix gives a yes is not switched off under it (INT-15).
+        $dependents->add(function (InstalledPlugin $plugin): ?string {
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;
             }
@@ -107,7 +107,7 @@ final class PaymentsServiceProvider extends ServiceProvider
 
             return array_any($uses, static fn (PaymentPluginUse $use): bool => $use->isCustomers()) ? 'It is offered at checkout; remove it in Payment settings first.' : null;
         });
-        $dependents->addChosenWork(function (InstalledPlugin $plugin): ?string {
+        $dependents->add(function (InstalledPlugin $plugin): ?string {
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;
             }
@@ -128,15 +128,28 @@ final class PaymentsServiceProvider extends ServiceProvider
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;
             }
-            $methods = $this->app->make(PaymentMethods::class);
-            $kept = $methods->keptAt($plugin);
-            $charges = $this->app->make(ChargeSettling::class)->chargesWaitingAt($plugin);
-            $removals = $methods->removalsWaitingAt($plugin);
-            if ($kept + $charges + $removals === 0) {
+            $kept = $this->app->make(PaymentMethods::class)->keptAt($plugin);
+
+            return $kept === 0 ? null : "It keeps {$kept} saved payment methods; those members save one at another company first.";
+        });
+        $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
+            if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;
             }
+            $methods = $this->app->make(PaymentMethods::class);
+            $counts = array_filter([
+                'charges' => $this->app->make(ChargeSettling::class)->chargesWaitingAt($plugin),
+                'removals of a saved method' => $methods->removalsWaitingAt($plugin),
+                'hand-overs' => $methods->handOversWaitingAt($plugin),
+            ], static fn (int $count): bool => $count > 0);
+            if ($counts === []) {
+                return null;
+            }
+            $parts = array_map(static fn (string $what, int $count): string => "{$count} {$what}", array_keys($counts), array_values($counts));
+            $last = array_pop($parts);
+            $listed = $parts === [] ? $last : implode(', ', $parts).' and '.$last;
 
-            return "It keeps {$kept} saved payment methods and has {$charges} charges and {$removals} removals of a method not yet settled; keep it closing until its members have saved methods elsewhere and its charges and removals are settled, since one that is history only removes nothing, and disable it then.";
+            return "It has {$listed} not yet settled; disable it once they are settled.";
         });
 
         // Added once every part has booted, so the settings' own store stays first in the list.

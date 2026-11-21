@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
+use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Payments\PaymentPluginUses;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Whether a payer's saved method can be charged now (docs/design.md PAY-20, PAY-49, R669): its payment
- * company's plugin is installed, fits and takes ongoing work, as the billing schedule asks before it
- * charges one, so a plugin that is closing still charges what it keeps. It answers that for one payer, and
- * as a query of the people with such a method, read in a fixed number of statements whatever the number
+ * Whether a payer's saved method can be charged now (docs/design.md PAY-20, PAY-46, PAY-49, R669): its
+ * payment company's plugin is installed, fits and is on, as the billing schedule asks before it charges
+ * one, whatever the payment settings offer at checkout. It answers that for one payer, and as a query of
+ * the people with such a method, and of the people whose method is at a plugin no customer column offers, read in a fixed number of statements whatever the number
  * of people. It reads and writes nothing else.
  */
 final readonly class ChargeableMethods
@@ -25,10 +27,12 @@ final readonly class ChargeableMethods
     /**
      * @param  PaymentMethods  $methods  Each payer's saved method and its plugin.
      * @param  PluginRegistry  $registry  The plugins installed.
+     * @param  PaymentPluginUses  $uses  Which plugins the payment settings offer at checkout.
      */
     public function __construct(
         private PaymentMethods $methods,
         private PluginRegistry $registry,
+        private PaymentPluginUses $uses,
     ) {}
 
     /**
@@ -67,14 +71,20 @@ final readonly class ChargeableMethods
     }
 
     /**
-     * The row keys of the people whose saved method is kept by a payment company whose plugin is closing,
-     * as a query to filter by.
+     * The row keys of the people whose saved method is kept by a payment plugin that neither customer
+     * column of the payment settings names, as a query to filter by: those who have not moved to a
+     * payment company that is offered (PAY-49).
      *
      * @return Builder<PaymentMethod>
      */
-    public function holdersAtClosing(): Builder
+    public function holdersNotOffered(): Builder
     {
-        return $this->savedAt(array_values(array_filter($this->registry->installed(), static fn (InstalledPlugin $plugin): bool => $plugin->state === PluginState::Closing)));
+        return $this->savedAt(array_values(array_filter(
+            $this->registry->installed(),
+            fn (InstalledPlugin $plugin): bool => $plugin->manifest->capability === Capability::PaymentInterface
+                && ! $this->uses->allows($plugin, PaymentPluginUse::RecurringCharges)
+                && ! $this->uses->allows($plugin, PaymentPluginUse::SinglePayments),
+        )));
     }
 
     /**
@@ -84,7 +94,7 @@ final readonly class ChargeableMethods
      */
     private static function charges(InstalledPlugin $plugin): bool
     {
-        return $plugin->fits() === true && PluginWork::Ongoing->allowedIn($plugin->state);
+        return $plugin->fits() === true && $plugin->state === PluginState::InUse;
     }
 
     /**

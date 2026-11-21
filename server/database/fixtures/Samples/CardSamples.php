@@ -11,12 +11,12 @@ use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Models\People\Person;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Payments\PaymentPluginUses;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -30,8 +30,9 @@ use Illuminate\Database\ConnectionInterface;
  * PAY-9, OPS-6). Each card is given by the development payment plugin through a checkout that charges
  * nothing, as a person's own would be, and saved through the payments part's own way of saving a method a
  * plugin gave. It runs only where the registry lists the development payment plugin, which it does on a
- * developer's machine alone, and only where no other payment plugin is in use; it puts the development
- * plugin in use where it is not. A person who has a saved method is left as they are, so a load after the
+ * developer's machine alone, and only where no other payment plugin has a yes in a column of the payment
+ * settings (PAY-4); it switches the development plugin on where it is off, and gives it a yes in every
+ * column. A person who has a saved method is left as they are, so a load after the
  * first saves nothing. What it did is said in one line of the load's output.
  */
 final class CardSamples implements SampleChapterOutside
@@ -44,11 +45,12 @@ final class CardSamples implements SampleChapterOutside
 
     /**
      * @param  PluginRegistry  $registry  The plugins on this machine.
-     * @param  PluginAdministration  $administration  Puts the development plugin in use.
+     * @param  PluginAdministration  $administration  Switches the development plugin on.
      * @param  PaymentMethods  $methods  Saves each card.
      * @param  SettingsReader  $settings  The organization's currency.
-     * @param  ConnectionInterface  $database  The transaction that puts the plugin in use.
+     * @param  ConnectionInterface  $database  The transaction that switches the plugin on.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
+     * @param  PaymentPluginUses  $matrix  Whether another payment plugin has a yes in a column.
      */
     public function __construct(
         private readonly PluginRegistry $registry,
@@ -57,6 +59,7 @@ final class CardSamples implements SampleChapterOutside
         private readonly SettingsReader $settings,
         private readonly ConnectionInterface $database,
         private readonly PaymentPluginUsesFixture $uses,
+        private readonly PaymentPluginUses $matrix,
     ) {}
 
     /**
@@ -125,7 +128,7 @@ final class CardSamples implements SampleChapterOutside
         if ($plugin === null) {
             return 0;
         }
-        $handed = $this->registry->paymentPlugin($plugin, PluginWork::New);
+        $handed = $this->registry->paymentPlugin($plugin);
         if (! $handed instanceof GuardedPaymentPlugin) {
             $this->did = 'cards: none saved, since the development payment plugin could not be asked';
 
@@ -142,8 +145,9 @@ final class CardSamples implements SampleChapterOutside
     }
 
     /**
-     * The development payment plugin in use, put in use where it is not, with a yes in every column of the
-     * payment settings; null where it is not on this machine, or another payment plugin is in use.
+     * The development payment plugin, switched on where it is off, with a yes in every column of the
+     * payment settings; null where it is not on this machine, or another payment plugin has a yes in a
+     * column of the payment settings.
      */
     private function plugin(): ?InstalledPlugin
     {
@@ -154,8 +158,8 @@ final class CardSamples implements SampleChapterOutside
             }
             if ($plugin->manifest->name === self::PLUGIN) {
                 $found = $plugin;
-            } elseif ($plugin->state === PluginState::InUse) {
-                $this->did = 'cards: none saved, since another payment plugin is in use';
+            } elseif ($this->matrix->storedUsesOf($plugin) !== []) {
+                $this->did = 'cards: none saved, since the payment settings offer another payment plugin';
 
                 return null;
             }
@@ -164,18 +168,18 @@ final class CardSamples implements SampleChapterOutside
             return null;
         }
         if ($found->state === PluginState::InUse) {
-            $this->did = 'cards saved through the development payment plugin, in use for payments on this machine';
+            $this->did = 'cards saved through the development payment plugin, on for payments on this machine';
             $this->uses->giveEveryYes($found);
 
             return $found;
         }
         $changed = $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($found, PluginState::InUse));
         if (! $changed instanceof InstalledPlugin) {
-            $this->did = 'cards: none saved, since the development payment plugin could not be put in use';
+            $this->did = 'cards: none saved, since the development payment plugin could not be switched on';
 
             return null;
         }
-        $this->did = 'cards saved through the development payment plugin, which this load put in use for payments on this machine';
+        $this->did = 'cards saved through the development payment plugin, which this load switched on for payments on this machine';
         $this->uses->giveEveryYes($changed);
 
         return $changed;

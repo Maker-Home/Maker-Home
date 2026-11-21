@@ -12,16 +12,12 @@ use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentMethodPage;
 use App\Contracts\Capabilities\PaymentOutcomeUnknown;
-use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentPageRequest;
-use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
-use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
@@ -31,7 +27,6 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PaymentPluginWords;
@@ -60,8 +55,8 @@ use Tests\Support\MemoryLogger;
  * A payment plugin as the registry hands it out (docs/design.md INT-11, INT-15, PAY-16, section 8.2):
  * only inside its guarded wrapper, which keeps the late answer of every call that acts and drops the
  * late answer of one that does not; answers a fault after the plugin was asked as an outcome not known,
- * apart from every refusal made before asking; asks a plugin that is history only only to refund and
- * to read, and one that is closing to save nothing new; refuses before the plugin is asked what its
+ * apart from every refusal made before asking; hands a plugin that is off to nothing, and one switched
+ * on again charges what it keeps; refuses before the plugin is asked what its
  * manifest does not declare, a redirect with no way back and an entry that holds a card number; holds
  * every answer to what was asked, and a plugin's own words to plain text. The application boots with
  * both report takers bound in place of their refusing defaults, no plugin is handed either, and a report a plugin's
@@ -192,8 +187,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $read = $payments->readCharge($completion->reference);
         $begun = $payments->beginCheckout($this->checkout($this->reference('thrown-begin'), 900));
         $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count();
-        $past = $this->handed($this->enable($name, PluginState::HistoryOnly), PluginWork::Past);
-        $refusedFirst = $past->chargeSavedMethod($this->chargeRequest('before-asking', $token));
+        $charged = $payments->chargeSavedMethod($this->chargeRequest('after-faults', $token));
 
         $this->assertInstanceOf(PaymentOutcomeUnknown::class, $thrown, 'The plugin was asked and threw: money may have moved.');
         $this->assertSame('paymentInterface.completeCheckout', $thrown->action);
@@ -202,10 +196,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
             $this->assertInstanceOf(Refusal::class, $refused, 'A call that moves nothing answers a fault as the core\'s unavailable.');
             $this->assertSame(RefusalCode::Unavailable, $refused->code);
         }
-        $this->assertInstanceOf(Refusal::class, $refusedFirst, 'A call refused before the plugin is asked is a refusal.');
-        $this->assertSame(RefusalCode::Unavailable, $refusedFirst->code);
         $this->assertSame(4, $faults);
-        $this->assertSame(4, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count(), 'A refusal before asking records no fault.');
+        $this->assertInstanceOf(PaymentCharge::class, $charged, 'A call that is answered records no fault.');
+        $this->assertSame(4, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count());
     }
 
     public function test_a_plugin_s_own_words_reach_no_record_unless_they_are_plain_and_its_own_refusal_passes_as_itself(): void
@@ -344,68 +337,22 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertSame([['action' => 'paymentInterface.selfTest', 'summary' => PaymentPluginWords::HELD_BACK]], ApiTestCase::withoutTags($faults), 'A payment company\'s own words never reach the fault record unheld, from its own test either.');
     }
 
-    public function test_a_history_only_plugin_refunds_and_reads_and_is_refused_every_other_call_that_acts(): void
-    {
-        $name = $this->placePayments();
-        $payments = $this->handed($this->enable($name));
-        $token = $this->savedToken($payments);
-        $charge = $this->chargedBy($payments, $token);
-        $hold = $payments->authorize($this->chargeRequest('held-before-history', $token));
-        $this->assertInstanceOf(PaymentCharge::class, $hold);
-        $past = $this->handed($this->enable($name, PluginState::HistoryOnly), PluginWork::Past);
-        $period = new PaymentPeriodRequest(new \DateTimeImmutable('@1700000000'), new \DateTimeImmutable('@1900000000'));
-        $faults = DB::table('plugin_faults')->count();
-
-        $refund = $past->refund($this->refundRequest($charge, 'refund-history', 1800));
-        $reads = [$past->readCharge($charge->reference), $past->listSavedMethods(new PaymentPageRequest), $past->readSettlements($period), $past->readOutsidePayments($period), $past->readHandedOverMethod('tok-handed-over')];
-        $refused = [
-            $past->chargeSavedMethod($this->chargeRequest('after-history', $token)),
-            $past->beginCheckout($this->checkout($this->reference('begun-history'), 100)),
-            $past->completeCheckout(new PaymentCheckoutCompletion($this->reference('completed-history'), $this->reference('key-completed-history'), new Money(100, 'USD'), false, 'Dues', ['testOutcome' => 'succeeded'])),
-            $past->removeMethod($token),
-            $past->authorize($this->chargeRequest('held-history', $token)),
-            $past->capture(new PaymentCaptureRequest($hold->reference, $this->reference('key-capture-history'), (string) $hold->companyReference, $hold->amount, $hold->amount)),
-            $past->release($hold->reference, (string) $hold->companyReference),
-            $past->endSubscription($this->company->subscriptions[0]),
-        ];
-
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PluginRegistry::class)->paymentPlugin($this->plugin($name), PluginWork::Ongoing));
-        $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $this->assertSame(PaymentOutcome::Succeeded, $refund->outcome);
-        $this->assertInstanceOf(PaymentCharge::class, $reads[0]);
-        $this->assertInstanceOf(PaymentMethodPage::class, $reads[1]);
-        $this->assertInstanceOf(PaymentSettlementPage::class, $reads[2]);
-        $this->assertInstanceOf(PaymentOutsidePage::class, $reads[3]);
-        $this->assertNull($reads[4]);
-        foreach ($refused as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
-        }
-        $this->assertSame($faults, DB::table('plugin_faults')->count(), 'Each was refused before the plugin was asked.');
-        $this->assertArrayNotHasKey('after-history', $this->company->taken);
-        $this->assertSame([], array_filter(array_keys($this->company->checkouts), static fn (string $reference): bool => str_starts_with($reference, 'begun-history')));
-        $this->assertArrayHasKey($token, $this->company->methods);
-        $this->assertSame([false, false], [$this->company->charges[$hold->reference]->captured, $this->company->charges[$hold->reference]->released]);
-        $this->assertSame([], $this->company->endedSubscriptions);
-    }
-
-    public function test_a_closing_plugin_saves_no_new_method_and_goes_on_charging_what_it_has(): void
+    public function test_a_plugin_switched_off_is_handed_to_nothing_and_charges_what_it_keeps_once_it_is_on_again(): void
     {
         $name = $this->placePayments();
         $token = $this->savedToken($this->handed($this->enable($name)));
-        $this->enable($name, PluginState::Closing);
-        $ongoing = $this->handed($this->plugin($name), PluginWork::Ongoing);
-        $saving = new PaymentCheckoutCompletion($this->reference('closing-save'), $this->reference('key-closing-save'), new Money(1000, 'USD'), true, 'Dues', ['testOutcome' => 'succeeded']);
+        $this->enable($name, PluginState::Off);
+        $faults = DB::table('plugin_faults')->count();
 
-        $new = $this->app->make(PluginRegistry::class)->paymentPlugin($this->plugin($name));
-        $saved = $ongoing->completeCheckout($saving);
-        $charged = $ongoing->chargeSavedMethod($this->chargeRequest('closing-charge', $token));
+        $refused = $this->app->make(PluginRegistry::class)->paymentPlugin($this->plugin($name));
+        $listed = array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $this->app->make(PluginRegistry::class)->ofCapability(Capability::PaymentInterface));
+        $charged = $this->handed($this->enable($name))->chargeSavedMethod($this->chargeRequest('on-again', $token));
 
-        $this->assertInstanceOf(Refusal::class, $new);
-        $this->assertInstanceOf(Refusal::class, $saved);
-        $this->assertSame(RefusalCode::Unavailable, $saved->code);
-        $this->assertInstanceOf(PaymentCharge::class, $charged);
-        $this->assertArrayNotHasKey($saving->reference, $this->company->taken);
+        $this->assertInstanceOf(Refusal::class, $refused, 'A plugin that is off is handed nothing.');
+        $this->assertNotContains($name, $listed, 'Nor is it listed among the payment plugins handed out.');
+        $this->assertSame($faults, DB::table('plugin_faults')->count());
+        $this->assertInstanceOf(PaymentCharge::class, $charged, 'Once it is on, the method it keeps is charged again.');
+        $this->assertSame(PaymentOutcome::Succeeded, $charged->outcome);
     }
 
     public function test_an_answer_that_is_not_what_was_asked_is_nonsense_recorded_as_a_fault(): void
@@ -676,11 +623,10 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
      * The plugin as the registry hands it, failing the test where it is refused.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for.
      */
-    private function handed(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedPaymentPlugin
+    private function handed(InstalledPlugin $plugin): GuardedPaymentPlugin
     {
-        $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($plugin, $work);
+        $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($plugin);
         $this->assertInstanceOf(GuardedPaymentPlugin::class, $handed);
 
         return $handed;

@@ -12,7 +12,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
@@ -456,7 +455,7 @@ final readonly class RefundWorker
     {
         $publicId = PluginRecord::query()->whereKey($order->plugin_id)->value('public_id');
         $installed = is_string($publicId) ? $this->registry->find($publicId) : null;
-        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, PluginWork::Past);
+        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed);
         if (! $handed instanceof GuardedPaymentPlugin) {
             $this->log->warning('A refund\'s plugin is not handed out now, and the refund waits', ['refundOrderId' => $order->public_id, 'state' => $order->state->value]);
 

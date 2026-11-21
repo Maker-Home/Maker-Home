@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Channels\AutomaticChannelProblem;
 use App\Enums\Channels\ChannelChange;
 use App\Enums\Integrations\PlaceMemberChange;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Jobs\Channels\SendChannelNotice;
 use App\Models\Channels\AutomaticChannel;
 use App\Models\Notifications\ChatAccount;
@@ -147,10 +147,10 @@ final readonly class ChannelSyncs
     private function work(AutomaticChannel $channel): ?AutomaticChannelProblem
     {
         $plugin = $this->channels->pluginOf($channel);
-        if ($plugin === null || $plugin->recordId === null || ! PluginWork::Ongoing->allowedIn($plugin->state)) {
+        if ($plugin === null || $plugin->recordId === null || $plugin->state !== PluginState::InUse) {
             return AutomaticChannelProblem::NotKept;
         }
-        $transport = $this->registry->messageTransport($plugin, PluginWork::Ongoing);
+        $transport = $this->registry->messageTransport($plugin);
         if ($transport instanceof Refusal) {
             return $transport->code === RefusalCode::Unavailable && $plugin->unfit === null ? AutomaticChannelProblem::Unavailable : AutomaticChannelProblem::NotKept;
         }

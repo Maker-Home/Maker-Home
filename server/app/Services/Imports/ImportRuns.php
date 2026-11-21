@@ -14,6 +14,7 @@ use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginState;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
@@ -147,7 +148,7 @@ final readonly class ImportRuns
     public function start(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true, ?IntegrationKey $startedByKey = null): ImportRunRecord|Refusal
     {
         $pluginId = $plugin->recordId;
-        if ($pluginId === null || $plugin->manifest->capability !== Capability::ImportSourceInterface || ! $plugin->state->isHanded() || $plugin->unfit !== null) {
+        if ($pluginId === null || $plugin->manifest->capability !== Capability::ImportSourceInterface || $plugin->state !== PluginState::InUse || $plugin->unfit !== null) {
             return self::notASource();
         }
 

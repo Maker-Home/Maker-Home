@@ -180,7 +180,7 @@ final class ChannelsScreensTest extends AdminScreenTestCase
             [409, 'channelAlreadyAutomatic', 'That channel is automatic already.'],
             [409, 'channelNameTaken', 'A channel by that name is there already. Choose another name.'],
             [422, 'unknownReference', 'That plan is not on record.'],
-            [422, 'chatTransportWindingDown', 'The chat service is being taken out of use. Choose a channel at another.'],
+            [422, 'chatTransportOff', 'The chat service is being taken out of use. Choose a channel at another.'],
             [422, 'noWorkingChannel', 'The chat service cannot add people to that channel now. Try again later.'],
             [503, 'unavailable', 'The member system is busy. Try again in a moment.'],
         ];

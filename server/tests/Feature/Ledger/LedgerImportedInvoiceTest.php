@@ -41,9 +41,9 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * An invoice an import brought (docs/design.md MIG-14, MIG-22, MIG-23): while its source is in use or
- * closing it is billed there, so it takes no payment recorded by hand here and has no credit spent on it,
- * as the ledger's one answer to that says; once the source is history only it can be paid or waived here,
+ * An invoice an import brought (docs/design.md MIG-14, MIG-22, MIG-23): while its source is on it is
+ * billed there, so it takes no payment recorded by hand here and has no credit spent on it, as the
+ * ledger's one answer to that says; once the source is off it can be paid or waived here,
  * and a line of it paid in full that way runs no handler, since a line an import brought names no record
  * of this system's.
  */
@@ -59,7 +59,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $this->app->instance(HeldRecords::class, new HeldRecords);
     }
 
-    public function test_an_imported_invoice_is_billed_at_its_source_while_the_source_is_in_use_or_closing(): void
+    public function test_an_imported_invoice_is_billed_at_its_source_while_the_source_is_on(): void
     {
         $source = $this->source();
         $invoice = $this->imported($source, $this->people->person());
@@ -68,10 +68,8 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
 
         $this->assertTrue($reader->billedAtSource($invoice));
         $this->assertFalse($reader->billedAtSource($raisedHere), 'An invoice raised here is billed here.');
-        $this->changeState($source, PluginState::Closing);
-        $this->assertTrue($reader->billedAtSource($invoice), 'A closing source goes on serving what it has.');
-        $this->changeState($source, PluginState::HistoryOnly);
-        $this->assertFalse($reader->billedAtSource($invoice), 'A source kept for its history bills nothing.');
+        $this->changeState($source, PluginState::Off);
+        $this->assertFalse($reader->billedAtSource($invoice), 'A source that is off bills nothing.');
     }
 
     public function test_while_its_source_bills_it_an_imported_invoice_takes_no_payment_by_hand_and_no_credit(): void
@@ -100,7 +98,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $this->assertSame(0, $payments());
     }
 
-    public function test_once_its_source_is_history_an_imported_line_paid_in_full_here_runs_no_handler(): void
+    public function test_once_its_source_is_off_an_imported_line_paid_in_full_here_runs_no_handler(): void
     {
         $handler = $this->handlerOf(InvoiceLineType::MembershipTerm);
         $source = $this->source();
@@ -108,7 +106,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $paid = $this->imported($source, $payer);
         $waived = $this->imported($source, $payer);
         $voided = $this->imported($source, $payer);
-        $this->changeState($source, PluginState::HistoryOnly);
+        $this->changeState($source, PluginState::Off);
         $reader = $this->app->make(LedgerReader::class);
         $stateOf = static fn (Invoice $invoice): LedgerLineState => $reader->figures([$reader->linesOf($invoice)[0]->id])[$reader->linesOf($invoice)[0]->id]->state();
 
@@ -122,7 +120,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
     }
 
     /**
-     * An import source placed in a folder of the test's own and put in use.
+     * An import source placed in a folder of the test's own and switched on.
      */
     private function source(): InstalledPlugin
     {
@@ -150,7 +148,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
     }
 
     /**
-     * Give a source another state, as an admin does.
+     * Switch a source on or off, as an admin does.
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  PluginState  $state  Its new state.

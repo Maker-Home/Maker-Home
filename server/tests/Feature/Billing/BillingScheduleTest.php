@@ -48,13 +48,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The billing schedule through the whole of its run (docs/design.md PAY-6, PAY-7, PAY-8, PAY-13, PAY-33,
  * PAY-41, MEM-11, MIG-14, MIG-27; decisions 30 and 31 of the plan), with the clock moved and never waited
  * for: a year of monthly renewals on the right days, the 31st included; dues and a tote in one charge
  * and one receipt; a yearly member's tote charged alone in the other eleven months; a day the job missed
- * billed once by the next run; the same run made twice moving money once; a membership the import source
+ * billed once by the next run; a saved method at a plugin with every column of the payment settings at No
+ * charged by the run and its membership renewed; the same run made twice moving money once; a membership the import source
  * bills, one assigned without charge and one whose last term is unpaid never invoiced; one held and one
  * renewing by invoice; credit spent before the payment company is asked; and a refused price leaving no
  * invoice, no job and no hook.
@@ -160,6 +162,26 @@ final class BillingScheduleTest extends BillingTestCase
         $this->assertCount(1, $renewals);
         $this->assertSame($due, $this->linesOf($renewals[0])[0]->term_starts_on, 'The term starts on the billing day it was due, not the day it was billed.');
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+    }
+
+    public function test_a_saved_method_at_a_plugin_with_every_column_at_no_is_charged_by_the_run_and_the_membership_renews(): void
+    {
+        $today = $this->billingToday();
+        $this->onDay($today);
+        $payer = $this->payer();
+        $billingDay = new BillingDay($today);
+        $membership = $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
+        GivenPaymentPluginUses::remove($this->settings, $this->plugin);
+        $due = $billingDay->monthsAfter($today, 1);
+
+        $this->onDay($due);
+        $this->runHour();
+
+        $renewals = $this->renewals($payer);
+        $this->assertCount(1, $renewals);
+        $charge = $this->stored(Charge::class)->where('person_id', $payer->id)->sole();
+        $this->assertSame([PaymentsChargeOrigin::Renewal, PaymentsChargeState::Succeeded, $this->plugin->recordId], [$charge->origin, $charge->state, $charge->plugin_id], 'The method is charged at the plugin that keeps it.');
+        $this->assertSame(1, $this->hooksAbout('membership.renewed', 'membershipId', $membership->public_id), 'The membership renews.');
     }
 
     public function test_nothing_is_charged_before_the_hour_the_setting_gives(): void

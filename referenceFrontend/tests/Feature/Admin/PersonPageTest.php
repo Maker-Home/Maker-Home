@@ -356,7 +356,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/chatTransports', 200, self::page([
             self::chatTransport('OtherChatOtherChatOt01', 'Another chat', true),
             self::chatTransport(self::TRANSPORT, 'Sample chat', true),
-            self::chatTransport('WindWindWindWindWind01', 'Winding down chat', false),
+            self::chatTransport('OffChatOffChatOffCha01', 'Disabled chat', false),
         ]));
         $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 409, self::refusal('chatAccountTaken', 'Another person already holds that chat account.'));
@@ -372,7 +372,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/chatTransports')[0]['query']);
         $page->assertSee('data-mh-modal-body', false)->assertSee('Chat service')->assertSee('Account ID')->assertSee('>Link</button>', false);
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*>Sample chat, replacing U0SAMPLE01</option>#', (string) $page->getContent());
-        $page->assertSee('>Another chat</option>', false)->assertDontSee('Winding down chat');
+        $page->assertSee('>Another chat</option>', false)->assertDontSee('Disabled chat');
         $again->assertSee('Another person already holds that chat account.')->assertSee('value="U0SAMPLE02"', false);
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*selected#', (string) $again->getContent());
         $this->assertSame(['account' => 'U0SAMPLE01'], $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT)[0]['body']);
@@ -737,7 +737,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatTransport(string $id, string $name, bool $takesTies): array
     {
-        return ['etag' => '"r8583f71f709addd882b01a24673a9768"', 'pluginId' => $id, 'name' => $name, 'state' => $takesTies ? 'inUse' : 'closing', 'takesTies' => $takesTies, 'findsAccounts' => true];
+        return ['etag' => '"r8583f71f709addd882b01a24673a9768"', 'pluginId' => $id, 'name' => $name, 'state' => $takesTies ? 'inUse' : 'off', 'takesTies' => $takesTies, 'findsAccounts' => true];
     }
 
     /**

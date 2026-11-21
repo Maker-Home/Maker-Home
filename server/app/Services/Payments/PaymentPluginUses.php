@@ -6,7 +6,7 @@ namespace App\Services\Payments;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
@@ -50,8 +50,8 @@ final readonly class PaymentPluginUses
     ) {}
 
     /**
-     * The plugins with a yes for a use, in that column's order, among those the registry hands out for new
-     * work now.
+     * The plugins with a yes for a use, in that column's order, among those the registry hands out now: on
+     * and fitting.
      *
      * @param  PaymentPluginUse  $use  The use.
      * @return list<InstalledPlugin>
@@ -59,7 +59,7 @@ final readonly class PaymentPluginUses
     public function pluginsOf(PaymentPluginUse $use): array
     {
         $handed = [];
-        foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::New) as $plugin) {
+        foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
             $handed[$plugin->id->value] = $plugin;
         }
         $plugins = [];
@@ -155,7 +155,7 @@ final readonly class PaymentPluginUses
      */
     public static function refusalOf(InstalledPlugin $plugin, PaymentPluginUse $use): ?string
     {
-        if (! $plugin->state->isHanded()) {
+        if ($plugin->state !== PluginState::InUse) {
             return self::OFF_REASON;
         }
         if ($plugin->fits() !== true) {

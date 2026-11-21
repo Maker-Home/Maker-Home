@@ -14,6 +14,7 @@ use App\Enums\BillingSwitch\SourceRollWriteOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportSourceAbility;
+use App\Enums\Integrations\PluginState;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
@@ -112,7 +113,7 @@ final readonly class SourceRollWrites
     {
         $tally = ['written' => 0, 'unchanged' => 0, 'skipped' => 0, 'refused' => 0, 'wouldWrite' => 0, 'stopped' => 0];
         foreach ($this->runs->sources() as $source) {
-            if ($source->recordId === null || ! $source->state->isHanded() || $source->unfit !== null || ! $source->can(ImportSourceAbility::WritesMemberships)) {
+            if ($source->recordId === null || $source->state !== PluginState::InUse || $source->unfit !== null || ! $source->can(ImportSourceAbility::WritesMemberships)) {
                 continue;
             }
             $this->workSource($source, $tally);

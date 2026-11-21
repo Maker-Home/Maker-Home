@@ -11,7 +11,6 @@ use App\Contracts\Capabilities\ChallengeVerdict;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PluginWork;
 use App\Http\Resources\CheckoutGuard\CheckoutChallenge;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\CheckoutGuard\CheckoutChallengeAnswer;
@@ -119,7 +118,7 @@ final readonly class CheckoutChallenges
             }
         }
 
-        return 'No challenge plugin with this id is in use, so no checkout could be asked a challenge and public checkout would pause once one is asked; put it in use first, then name it.';
+        return 'No challenge plugin with this id is in use, so no checkout could be asked a challenge and public checkout would pause once one is asked; enable it first, then name it.';
     }
 
     /**
@@ -156,6 +155,6 @@ final readonly class CheckoutChallenges
             );
         }
 
-        return $this->registry->challengePlugin($chosen, PluginWork::New);
+        return $this->registry->challengePlugin($chosen);
     }
 }

@@ -592,10 +592,8 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $administration = $this->app->make(PluginAdministration::class);
         // Taken out of the payment settings first, as an admin would, so only what it still serves is asked.
         GivenPaymentPluginUses::remove($this->settings, $this->plugin);
-        foreach ([PluginState::HistoryOnly, PluginState::Off] as $state) {
-            $changed = DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($this->installed($this->plugin->name()), $state));
-            $this->assertInstanceOf(InstalledPlugin::class, $changed);
-        }
+        $changed = DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($this->installed($this->plugin->name()), PluginState::Off));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
         $this->forgetCancels();
     }
 

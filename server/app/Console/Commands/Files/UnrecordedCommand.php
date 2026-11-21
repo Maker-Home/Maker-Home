@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Files;
 
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\StorageAbility;
 use App\Services\Files\StoredFiles;
 use App\Services\Integrations\PluginRegistry;
@@ -43,7 +44,7 @@ final class UnrecordedCommand extends Command
         $found = 0;
         $uncompared = 0;
         foreach ($registry->installed() as $plugin) {
-            if ($plugin->manifest->capability !== Capability::StorageInterface || $plugin->recordId === null || ! $plugin->state->isHanded()) {
+            if ($plugin->manifest->capability !== Capability::StorageInterface || $plugin->recordId === null || $plugin->state !== PluginState::InUse) {
                 continue;
             }
             if (! $plugin->can(StorageAbility::Lists)) {

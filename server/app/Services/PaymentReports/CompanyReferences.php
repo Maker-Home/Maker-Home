@@ -9,7 +9,6 @@ use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Ledger\Payment;
@@ -28,8 +27,8 @@ use Psr\Log\LoggerInterface;
 /**
  * The payment company's own id for the charge of a payment (docs/design.md PAY-10, PAY-50, D217): the
  * charge's own for a payment taken here, and, for one the import brought, the id an admin gives once,
- * copied from the company's dashboard, so the payment can be given back through the plugin kept for its
- * source. The id is held to the payment before it is kept: the plugin reads that charge from the company,
+ * copied from the company's dashboard, so the payment can be given back through the plugin the setting
+ * names for its source. The id is held to the payment before it is kept: the plugin reads that charge from the company,
  * and it must have been taken, not be voided, carry none of the system's ids, take the payment's amount in
  * its currency, be taken within a day of the payment, and, where both give them, on a card of the same
  * last four digits. Nothing the company answered is kept but the id, where the import would have put it;
@@ -49,7 +48,7 @@ final readonly class CompanyReferences
     /**
      * @param  RefundOrders  $refunds  The charge of a payment taken here, and the plugin named for an import's source.
      * @param  ImportedPaymentDetails  $imported  What the import kept of a payment, and where the id is kept.
-     * @param  PluginRegistry  $registry  Hands the plugin out for past work.
+     * @param  PluginRegistry  $registry  Hands the plugin out while it is on.
      * @param  NamedLock  $locks  The lock of an id, and the payer's ledger lock.
      * @param  MembershipDays  $days  A moment's day in the organization's time zone.
      * @param  LoggerInterface  $log  The log.
@@ -101,9 +100,9 @@ final readonly class CompanyReferences
         if ($named === null || ! $named->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
             return new Refusal(RefusalCode::NotRefundableHere, 'The payment company this payment was charged through is not set up here to refund payments.', 'No plugin is named for the payment\'s import source, or the one named does not refund a charge made elsewhere (PAY-50, D217).');
         }
-        $plugin = $this->registry->paymentPlugin($named, PluginWork::Past);
+        $plugin = $this->registry->paymentPlugin($named);
         if (! $plugin instanceof GuardedPaymentPlugin) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'The payment company that took this payment cannot be asked about it now.', 'The plugin named for the payment\'s import source is not handed out for past work (PAY-50).');
+            return new Refusal(RefusalCode::PluginNotOffered, 'The payment company that took this payment cannot be asked about it now.', 'The plugin named for the payment\'s import source is off or does not fit (PAY-50).');
         }
         if (! $this->locks->takeForTransaction('paymentReports.companyReference.'.hash('sha256', $companyReference), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'Another check of this charge is being made. Try again shortly.', 'Another write of the same id held its lock past the wait.');

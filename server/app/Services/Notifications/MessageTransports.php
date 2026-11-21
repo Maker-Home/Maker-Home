@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Channel;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
@@ -101,10 +101,10 @@ final readonly class MessageTransports
 
     /**
      * What is wrong with the value of a setting that names the transport one channel goes by (INT-13,
-     * LOG-5, INT-15): it is empty, or the id of a message transport in use, fitting, that declares it
-     * carries the channel. One that is off, wound down or does not fit takes on no new work, so naming it
-     * would stop every message the setting sends with nothing to say so: a transport is put in use
-     * first and named after, and two in use at once is normal.
+     * LOG-5, INT-15): it is empty, or the id of a message transport that is on, fits, and declares it
+     * carries the channel. One that is off or does not fit is handed nothing, so naming it would stop
+     * every message the setting sends with nothing to say so: a transport is enabled first and named
+     * after, and two on at once is normal.
      *
      * @param  string  $value  The setting's value, already of an id's shape or empty.
      * @param  Channel  $channel  The channel the setting sends on.
@@ -121,11 +121,11 @@ final readonly class MessageTransports
             return 'No installed message transport with this id '.($channel->isShared() ? 'posts to a shared place' : 'carries '.$channel->value).'.';
         }
         if ($plugin->unfit !== null) {
-            return "The transport {$plugin->name()} does not fit, so it takes on nothing: {$plugin->unfit}";
+            return "The {$plugin->name()} plugin does not fit: {$plugin->unfit}";
         }
 
-        return PluginWork::New->allowedIn($plugin->state)
-            ? null : "The transport {$plugin->name()} is {$plugin->state->value}, so it takes on nothing new; put it in use first, then name it.";
+        return $plugin->state === PluginState::InUse
+            ? null : "The {$plugin->name()} plugin is off. Enable it first, then name it.";
     }
 
     /**

@@ -93,7 +93,7 @@ final class TestPluginFolders
     }
 
     /**
-     * Switch off each plugin record in a state the core is handed whose folder the folders a test reads
+     * Switch off each plugin record that is on whose folder the folders a test reads
      * do not find, each saved through its audited model as an admin's change is. The run's one database
      * keeps the records every earlier test made, whose folders this test does not read, and a check of
      * every plugin in use would list each as gone; switched off, the check reads this test's plugins
@@ -112,7 +112,7 @@ final class TestPluginFolders
         $actors->actingAs(FakeActorContext::person(), static function () use ($found, $records): void {
             DB::transaction(static function () use ($found, $records): void {
                 foreach ($records->byName() as $name => $record) {
-                    if (isset($found[$name]) || ! $record->state->isHanded()) {
+                    if (isset($found[$name]) || $record->state !== PluginState::InUse) {
                         continue;
                     }
                     $record->state = PluginState::Off;

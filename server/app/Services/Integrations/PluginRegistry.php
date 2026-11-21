@@ -23,7 +23,6 @@ use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\PluginWork;
 use App\Models\Integrations\PluginRecord;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Database\RuntimeEnvironment;
@@ -42,18 +41,17 @@ use Psr\Log\LoggerInterface;
  * the plugins of a capability, reads what each declares, and is handed one by what it found.
  *
  * Installed plugins are the folders {@see PluginFolders} reads, each with its record if it has one.
- * The core is handed a plugin only when it fits the contracts this server has, only when its state takes
- * the work asked for ({@see PluginWork},
- * INT-15: new work to one in use, work on what it has to one closing too, questions about the past to one
- * history only too), and only inside the guard for its contract, which turns any failure into a recorded
- * fault and a refusal. The plugin is made afresh for each hand-out, by the container, with its context:
- * its settings as saved, secrets decrypted, and its own store; the log and Laravel's HTTP client it is
- * given are its own, with no way to the container. Its own test can be run in any state, so an
- * admin can test it before enabling it. A plugin's incoming calls are taken in any state but off, since
- * a call about the past is one a plugin winding down still answers.
+ * A plugin is on or off, and nothing else is its state (INT-15). The core is handed a plugin only when it
+ * is on, only when it fits the contracts this server has, and only inside the guard for its contract,
+ * which turns any failure into a recorded fault and a refusal. A plugin that is off is handed to nothing
+ * and has no address for incoming calls. Which of several plugins that are on takes new work is its
+ * area's setting or a record (INT-13), never the registry's to say. The plugin is made afresh for each
+ * hand-out, by the container, with its context: its settings as saved, secrets decrypted, and its own
+ * store; the log and Laravel's HTTP client it is given are its own, with no way to the container. Its own
+ * test and what it says of itself can be asked in any state, so an admin can test it before enabling it.
  *
- * An update that changes a plugin's folder waits for nobody: the plugin is handed out as before, in the
- * state, with the settings and to the work it had. The first time the registry meets a manifest other
+ * An update that changes a plugin's folder waits for nobody: the plugin is handed out as before, in its
+ * state and with its settings. The first time the registry meets a manifest other
  * than the one the plugin's record keeps, the record keeps the new one, by the system, so the change is in
  * the audit trail once (SEC-25, {@see PluginRecords::keepManifest()}).
  *
@@ -148,9 +146,9 @@ final readonly class PluginRegistry
 
     /**
      * The plugin folders as this process read them, read again first where the records say what they
-     * do not: a plugin an admin gave a state it is handed in whose folder was not read, or whose folder
+     * do not: a plugin an admin switched on whose folder was not read, or whose folder
      * was read with another manifest than the one its record keeps. So a long-running process, a worker
-     * above all, that read the folders before an admin placed a plugin or put it in use, or before an
+     * above all, that read the folders before an admin placed a plugin or switched it on, or before an
      * update placed in its folder was met in another process, goes by the folders as they are now, at its
      * next question, with no restart (INT-2). The folders are read again once for each change of the
      * records ({@see PluginFolders::readAgainFor()}): where they still disagree, the plugin is missing, or
@@ -171,7 +169,7 @@ final readonly class PluginRegistry
         $said = [];
         foreach ($records as $name => $record) {
             $said[] = $name.':'.$record->state->value.':'.($record->manifest_hash ?? '');
-            $disagree = $disagree || ($record->state->isHanded() && (! isset($read[$name]) || ($record->manifest_hash !== null && $record->manifest_hash !== $read[$name])));
+            $disagree = $disagree || ($record->state === PluginState::InUse && (! isset($read[$name]) || ($record->manifest_hash !== null && $record->manifest_hash !== $read[$name])));
         }
         if (! $disagree) {
             return $found;
@@ -183,7 +181,7 @@ final readonly class PluginRegistry
     }
 
     /**
-     * Each plugin an admin gave a state it is handed in whose folder is not found, because an update
+     * Each plugin an admin switched on whose folder is not found, because an update
      * removed it or its manifest no longer reads (INT-12, R220). Each is reported, once while it holds,
      * as a plugin that does not fit is ({@see UnfitPluginReports::reportMissing()}), since what it was
      * given has stopped with nothing else to say so.
@@ -200,7 +198,7 @@ final readonly class PluginRegistry
         ksort($records, SORT_STRING);
         $missing = [];
         foreach ($records as $name => $record) {
-            if (isset($found[$name]) || ! $record->state->isHanded()) {
+            if (isset($found[$name]) || $record->state !== PluginState::InUse) {
                 continue;
             }
             $plugin = new MissingPlugin($name, $record->publicId(), $record->state, $record->id);
@@ -234,19 +232,17 @@ final readonly class PluginRegistry
     }
 
     /**
-     * The plugins of a capability the core may be handed now for some work: those that fit and whose
-     * state takes it. One whose state takes it and that does not fit is left out and reported, once while
-     * it holds ({@see UnfitPluginReports}).
+     * The plugins of a capability the core may be handed now: those that are on and fit. One that is on
+     * and does not fit is left out and reported, once while it holds ({@see UnfitPluginReports}).
      *
      * @param  Capability  $capability  The capability.
-     * @param  PluginWork  $work  What they are wanted for; new work unless the caller says otherwise.
      * @return list<InstalledPlugin>
      */
-    public function ofCapability(Capability $capability, PluginWork $work = PluginWork::New): array
+    public function ofCapability(Capability $capability): array
     {
         $handed = [];
         foreach ($this->installed() as $plugin) {
-            if ($plugin->manifest->capability !== $capability || ! $work->allowedIn($plugin->state)) {
+            if ($plugin->manifest->capability !== $capability || $plugin->state !== PluginState::InUse) {
                 continue;
             }
             if ($plugin->unfit !== null) {
@@ -264,14 +260,13 @@ final readonly class PluginRegistry
      * A message transport, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return GuardedMessageTransportPlugin|Refusal A refusal with code `interfaceVersionMismatch` for one that
-     *                                               does not fit, `unavailable` for one whose state does not
-     *                                               take the work or that could not be made.
+     *                                               does not fit, `unavailable` for one that is off or that
+     *                                               could not be made.
      */
-    public function messageTransport(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedMessageTransportPlugin|Refusal
+    public function messageTransport(InstalledPlugin $plugin): GuardedMessageTransportPlugin|Refusal
     {
-        $made = $this->make($plugin, Capability::MessageTransportInterface, $work);
+        $made = $this->make($plugin, Capability::MessageTransportInterface, true);
 
         return $made instanceof MessageTransportInterface ? new GuardedMessageTransportPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
@@ -280,13 +275,11 @@ final readonly class PluginRegistry
      * An event publisher, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for: a new listing is new work, changing or canceling a
-     *                            listing it posted is work on what it has.
      * @return EventPublisherInterface|Refusal As {@see messageTransport()}.
      */
-    public function eventPublisher(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): EventPublisherInterface|Refusal
+    public function eventPublisher(InstalledPlugin $plugin): EventPublisherInterface|Refusal
     {
-        $made = $this->make($plugin, Capability::EventPublisherInterface, $work);
+        $made = $this->make($plugin, Capability::EventPublisherInterface, true);
 
         return $made instanceof EventPublisherInterface ? new GuardedEventPublisherPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
@@ -295,12 +288,11 @@ final readonly class PluginRegistry
      * An import source, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return GuardedImportSourcePlugin|Refusal As {@see messageTransport()}.
      */
-    public function importSource(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedImportSourcePlugin|Refusal
+    public function importSource(InstalledPlugin $plugin): GuardedImportSourcePlugin|Refusal
     {
-        $made = $this->make($plugin, Capability::ImportSourceInterface, $work);
+        $made = $this->make($plugin, Capability::ImportSourceInterface, true);
 
         return $made instanceof ImportSourceInterface ? new GuardedImportSourcePlugin($this->guard, $plugin, $made, $this->environment, $this->faults, $this->siteSettings) : $this->refusalOf($made);
     }
@@ -309,12 +301,11 @@ final readonly class PluginRegistry
      * A challenge plugin, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return ChallengeInterface|Refusal As {@see messageTransport()}.
      */
-    public function challengePlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): ChallengeInterface|Refusal
+    public function challengePlugin(InstalledPlugin $plugin): ChallengeInterface|Refusal
     {
-        $made = $this->make($plugin, Capability::ChallengeInterface, $work);
+        $made = $this->make($plugin, Capability::ChallengeInterface, true);
 
         return $made instanceof ChallengeInterface ? new GuardedChallengePlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
@@ -323,12 +314,11 @@ final readonly class PluginRegistry
      * A backup destination, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return BackupDestinationInterface|Refusal As {@see messageTransport()}.
      */
-    public function backupDestination(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): BackupDestinationInterface|Refusal
+    public function backupDestination(InstalledPlugin $plugin): BackupDestinationInterface|Refusal
     {
-        $made = $this->make($plugin, Capability::BackupDestinationInterface, $work);
+        $made = $this->make($plugin, Capability::BackupDestinationInterface, true);
 
         return $made instanceof BackupDestinationInterface ? new GuardedBackupDestinationPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
@@ -337,13 +327,11 @@ final readonly class PluginRegistry
      * A storage plugin, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for: a new file is new work, opening or removing a
-     *                            file it keeps is a question about the past.
      * @return GuardedStoragePlugin|Refusal As {@see messageTransport()}.
      */
-    public function storagePlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedStoragePlugin|Refusal
+    public function storagePlugin(InstalledPlugin $plugin): GuardedStoragePlugin|Refusal
     {
-        $made = $this->make($plugin, Capability::StorageInterface, $work);
+        $made = $this->make($plugin, Capability::StorageInterface, true);
 
         return $made instanceof StorageInterface ? new GuardedStoragePlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
@@ -356,16 +344,13 @@ final readonly class PluginRegistry
      * PHP interface does not fit what it declares.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for: a checkout and a newly saved method are new
-     *                            work, a charge on a saved method ongoing, a refund or a read of a
-     *                            charge the past.
      * @return GuardedPaymentPlugin|Refusal As {@see messageTransport()}: one that does not implement
      *                                      an ability it declares does not fit, and is refused with
      *                                      code `interfaceVersionMismatch`.
      */
-    public function paymentPlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedPaymentPlugin|Refusal
+    public function paymentPlugin(InstalledPlugin $plugin): GuardedPaymentPlugin|Refusal
     {
-        $made = $this->make($plugin, Capability::PaymentInterface, $work);
+        $made = $this->make($plugin, Capability::PaymentInterface, true);
         if (! $made instanceof PaymentInterface) {
             return $this->refusalOf($made);
         }
@@ -374,7 +359,8 @@ final readonly class PluginRegistry
     }
 
     /**
-     * The receiver of a plugin that receives calls, guarded.
+     * The receiver of a plugin that receives calls, guarded: only of one that is on, since one that is
+     * off has no address for incoming calls (INT-15).
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @return GuardedWebhookReceiver|Refusal A refusal with code `notFound` for one that receives no calls;
@@ -385,7 +371,7 @@ final readonly class PluginRegistry
         if (! $plugin->receivesCalls()) {
             return new Refusal(RefusalCode::NotFound, 'That plugin receives no calls.', 'The plugin\'s manifest declares no webhook.');
         }
-        $made = $this->make($plugin, null, PluginWork::Past);
+        $made = $this->make($plugin, null, true);
 
         $words = $made instanceof PaymentInterface ? new PaymentPluginWords($this->faults, $plugin) : null;
 
@@ -402,7 +388,7 @@ final readonly class PluginRegistry
      */
     public function selfTest(InstalledPlugin $plugin): SelfTestOutcome|Refusal
     {
-        $made = $this->make($plugin, null, null);
+        $made = $this->make($plugin, null, false);
         if (! $made instanceof PluginInterface) {
             return $this->refusalOf($made);
         }
@@ -428,7 +414,7 @@ final readonly class PluginRegistry
         if (! $plugin->can(PluginOwnAbility::ReportsFacts) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
             return [];
         }
-        $made = $this->make($plugin, null, null);
+        $made = $this->make($plugin, null, false);
         if ($made instanceof Refusal) {
             return $made;
         }
@@ -487,15 +473,16 @@ final readonly class PluginRegistry
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  ?Capability  $capability  The capability the core asks for; null when any will do.
-     * @param  ?PluginWork  $work  What it is wanted for; null for its own test, in any state.
+     * @param  bool  $handed  Whether the core is handed it for work, which only a plugin that is on is;
+     *                        false for its own test and what it says of itself, in any state.
      *
      * @throws \LogicException When a plugin with no record would be made, which no caller does.
      */
-    private function make(InstalledPlugin $plugin, ?Capability $capability, ?PluginWork $work): PluginInterface|Refusal
+    private function make(InstalledPlugin $plugin, ?Capability $capability, bool $handed): PluginInterface|Refusal
     {
         $fits = $plugin->fits();
         if ($fits instanceof Refusal) {
-            if ($work !== null && $work->allowedIn($plugin->state)) {
+            if ($handed && $plugin->state === PluginState::InUse) {
                 $this->unhanded($plugin);
             }
 
@@ -504,10 +491,8 @@ final readonly class PluginRegistry
         if ($capability !== null && $plugin->manifest->capability !== $capability) {
             return new Refusal(RefusalCode::NotFound, 'That plugin does another type of work.', "The core asked for a {$capability->value}.");
         }
-        if ($work !== null && ! $work->allowedIn($plugin->state)) {
-            return $plugin->state === PluginState::Off
-                ? new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is off.", 'A plugin that is off is handed to nothing.')
-                : new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is closing down and takes on no new work.", "A plugin that is {$plugin->state->value} is not handed this work (INT-15).");
+        if ($handed && $plugin->state !== PluginState::InUse) {
+            return new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is off.", 'A plugin that is off is handed to nothing.');
         }
         if ($plugin->recordId === null) {
             throw new \LogicException("The plugin {$plugin->name()} has no record, so it has never been changed and is off.");
@@ -550,7 +535,7 @@ final readonly class PluginRegistry
     }
 
     /**
-     * Report that a plugin whose state takes work is handed to nothing because it does not fit: what an
+     * Report that a plugin that is on is handed to nothing because it does not fit: what an
      * admin enabled has stopped, and an admin should look (INT-12, SEC-25, OPS-6). It is one fault while
      * it holds, however often the plugin is looked for.
      *

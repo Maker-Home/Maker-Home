@@ -8,7 +8,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentTransactionType;
-use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\ReadIn\ReadInType;
@@ -57,8 +56,8 @@ use Illuminate\Database\Eloquent\Builder;
  * nothing records them at a past moment.
  *
  * A payment company whose plugin lists its own charges and refunds one by one (`reportsTransactions`) is
- * also compared payment by payment, whatever the plugin's state, so one kept for history alone is compared
- * too. A listed transaction is of the period its own moment is in, and is compared in any run made after
+ * also compared payment by payment while its plugin is on, whatever the payment settings offer at checkout,
+ * so one that takes no new payment is compared too. A listed transaction is of the period its own moment is in, and is compared in any run made after
  * it was read in, whenever that was, while the ledger is read as it stood at the run's moment, but for a
  * payment an import brought, which is counted by the day it was received whenever its row was written. Each
  * charge it listed in the period is a payment here by the same ids a payout's charge is, and each refund
@@ -197,9 +196,9 @@ final readonly class Reconciliation
     }
 
     /**
-     * Each plugin in use that reports neither payouts nor its transactions, each that reports payouts
-     * whose payouts are not read up to the period's end, and each handed for past work that lists its
-     * transactions whose transactions are not read up to the period's end.
+     * Each plugin that is on and reports neither payouts nor its transactions, each that reports payouts
+     * whose payouts are not read up to the period's end, and each that lists its transactions whose
+     * transactions are not read up to the period's end.
      *
      * @param  array<int, PluginRecord>  $plugins  The plugins asked about, by row key.
      * @param  ReportQuery  $query  The query.
@@ -208,7 +207,7 @@ final readonly class Reconciliation
     private function ofPlugins(array $plugins, ReportQuery $query): array
     {
         $differences = [];
-        foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::New) as $plugin) {
+        foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
             if ($plugin->recordId === null || ! isset($plugins[$plugin->recordId])) {
                 continue;
             }
@@ -221,7 +220,7 @@ final readonly class Reconciliation
             }
             $differences = [...$differences, ...$this->behind($plugin, $plugin->recordId, ReadInType::Payouts, $query)];
         }
-        foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::Past) as $plugin) {
+        foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
             if ($plugin->recordId !== null && isset($plugins[$plugin->recordId]) && $plugin->can(PaymentAbility::ReportsTransactions)) {
                 $differences = [...$differences, ...$this->behind($plugin, $plugin->recordId, ReadInType::Transactions, $query)];
             }

@@ -12,15 +12,17 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Enable a plugin, wind it down or switch it off (docs/design.md INT-12, INT-15, SEC-25, R213). Whether
- * it fits is asked only of in use: one built for another version of its interface or held back on a
- * developer's machine is refused in use alone, and so is one while a setting
- * its manifest marks as needed is unset, the refusal naming each. Closing, history only and
- * off are each refused while a setting still sends work to it, such as the transport email or alerts go
- * by, and off is also refused while calls for it still wait to be processed or people's chat accounts are
- * tied at it. A plugin that does not fit is handed to nothing, so none of these is asked of it. Two
- * changes of state go one after the other. Its first change makes its record, so enabling it is in the audit
- * trail. The operation asks for a standing reauthentication.
+ * Enable or disable a plugin (docs/design.md INT-12, INT-15, SEC-25, R213). A plugin is on or off, and
+ * nothing else is its state. Enable asks that the plugin fits: one built for another version of its
+ * interface is refused with `interfaceVersionMismatch`, and one a developer's machine holds back with
+ * `realSystemInDevelopment`. It is refused with `settingsNeeded` while a setting its manifest marks as
+ * needed is unset, the refusal naming each. Disable is refused with `stillDependedOn` while anything
+ * still depends on the plugin: a setting or a record that sends it work, something under way or not
+ * settled, or something it keeps that would be lost; the message names each and what to change first. A
+ * plugin that does not fit is handed to nothing, so Disable asks none of these of it. Two changes of
+ * state go one after the other, and one that waits past its time is refused with `unavailable`. Its
+ * first change makes its record, so enabling it is in the audit trail. The operation asks for a
+ * standing reauthentication.
  */
 final readonly class ChangePluginState
 {
@@ -38,7 +40,7 @@ final readonly class ChangePluginState
      *
      * @param  ChangePluginStateRequest  $request  The state.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
-     * @return Plugin|Refusal A refusal with code `interfaceVersionMismatch`, `settingsNeeded` or `stillDependedOn`.
+     * @return Plugin|Refusal A refusal with code `interfaceVersionMismatch`, `realSystemInDevelopment`, `settingsNeeded`, `stillDependedOn` or `unavailable`.
      */
     public function __invoke(ChangePluginStateRequest $request, InstalledPlugin $pluginId): Plugin|Refusal
     {

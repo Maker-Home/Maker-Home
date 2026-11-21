@@ -17,8 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An installed plugin's record (docs/design.md INT-2, INT-15, SEC-25): its name, which is its folder's,
- * the state an admin gave it, and the manifest it runs with, kept from the first time an admin gives it a
- * state it is handed in and again each time an update changes it ({@see PluginRecords::keepManifest()}):
+ * whether an admin switched it on or off, and the manifest it runs with, kept from the first time an admin
+ * enables it and again each time an update changes it ({@see PluginRecords::keepManifest()}):
  * its version, its fingerprint, and the keys of its abilities and services. It is made the first time an
  * admin changes the plugin's state, its settings or runs its test, so enabling a plugin is in the audit trail. Its public id is the one the
  * plugin was listed under before it had a record. Written only through {@see PluginRecords}.
@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property string $name The plugin's name.
- * @property PluginState $state Its state.
+ * @property PluginState $state On or off.
  * @property ?string $manifest_version The version its kept manifest gives; null until it keeps one.
  * @property ?string $manifest_hash The SHA-256 of its kept manifest's text, in hex; null until it keeps one.
  * @property ?string $manifest_abilities The keys of the abilities its kept manifest declares, in order, apart by a comma and a space.

@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\NamedLock;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Models\Checkouts\Checkout;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Imports\ImportedPaymentDetails;
 use App\Services\Imports\MoneyImport;
@@ -38,14 +41,16 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\Audit\PersonFieldTrail;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * setPaymentCompanyReference through the whole API layer (docs/design.md PAY-10, PAY-50, D217, SEC-10):
  * an admin gives the payment company's own id for the charge of a payment the import brought; the plugin
- * kept for history reads that charge before anything is written, and the id is kept only where the charge
- * matches; an admin's read then gives it and the payer's does not; each refusal keeps nothing; and with the
- * id, the payment is given back through a plugin that is history only and was never in use, in part and
- * then the rest.
+ * the setting names for its source, on with a no in every column of the payment settings, reads that
+ * charge before anything is written, and the id is kept only where the charge matches; an admin's read
+ * then gives it and the payer's does not; each refusal keeps nothing; and with the id, the payment is
+ * given back through that plugin, in part and then the rest, while no checkout, saving or admin's charge
+ * reaches it.
  */
 final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
 {
@@ -61,7 +66,8 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
     {
         parent::setUp();
         $this->source = $this->importSource();
-        $this->plugin = $this->fakePlugin([], PluginState::HistoryOnly);
+        $this->plugin = $this->fakePlugin([], PluginState::InUse);
+        GivenPaymentPluginUses::remove($this->settings, $this->plugin);
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$this->source->name() => $this->plugin->id->value]);
         $this->forgetWorkers();
         $this->reauthentications->given = true;
@@ -154,7 +160,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         $this->set($payment, $id, $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         unset($this->company->answersWrong['readChargeMadeElsewhere']);
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));
-        $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)], PluginState::HistoryOnly);
+        $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)], PluginState::InUse);
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$this->source->name() => $cannot->id->value]);
         $this->forgetWorkers();
         $this->set($payment, $id, $as)->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
@@ -186,7 +192,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         $this->assertSame($id, $this->app->make(ImportedPaymentDetails::class)->of($payment)?->company_reference);
     }
 
-    public function test_with_its_id_a_payment_is_given_back_through_a_plugin_kept_for_history_in_part_and_then_the_rest(): void
+    public function test_with_its_id_a_payment_is_given_back_through_a_plugin_with_a_no_in_every_column_in_part_and_then_the_rest(): void
     {
         [$payment] = $this->imported(1800, null);
         $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now());
@@ -203,6 +209,23 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         $this->assertSame([PaymentReportsRefundState::Succeeded, PaymentReportsRefundState::Succeeded], [$this->fresh($first)->state, $this->fresh($rest)->state]);
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $payment->id))->sum('amount'));
         $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[$id]), 'The company gave back the part, then the rest.');
+    }
+
+    public function test_the_plugin_named_for_the_source_begins_no_checkout_saves_no_method_and_takes_no_admin_s_charge(): void
+    {
+        [$payer, $own] = $this->signedIn();
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyBillingRun, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $held = $this->people->person();
+        $this->savedFake($held, $this->plugin);
+        $checkouts = $this->stored(Checkout::class)->count();
+
+        $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$this->ledgerRows->invoice($payer, [600])->public_id], 'pluginId' => $this->plugin->id->value], $own)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/paymentMethodSaves', ['pluginId' => $this->plugin->id->value], $own)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$this->ledgerRows->invoice($held, [800])->public_id.'/savedMethodCharges', ['expectedTotal' => ['amount' => 800, 'currency' => self::CURRENCY]], $admin)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+
+        $this->assertSame($checkouts, $this->stored(Checkout::class)->count(), 'No checkout is begun.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $held->id)->count(), 'Nothing is charged.');
+        $this->assertSame([], array_column((array) $this->callOperation('GET', '/api/v1/paymentPlugins?use=recurringCharges')->assertStatus(200)->json('items'), 'id'));
     }
 
     public function test_setting_a_charge_id_is_refused_without_the_payments_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void

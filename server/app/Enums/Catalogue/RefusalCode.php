@@ -193,8 +193,8 @@ enum RefusalCode: string
     /** A membership's end moves earlier, never later: it ended already, or the day asked is after the end it has (MEM-11). */
     case EndOnlyEarlier = 'endOnlyEarlier';
 
-    /** The chat transport is being wound down, or was in use and is now off, and takes no new chat account (INT-15, R212). */
-    case ChatTransportWindingDown = 'chatTransportWindingDown';
+    /** The chat plugin is off, after it was on, and takes no new chat account or automatic channel (INT-15, R212). */
+    case ChatTransportOff = 'chatTransportOff';
 
     /** The person changed their own sign-in address, and its undo can still be pressed from the old address: their own further change waits until that time ends (MEM-21, R241). */
     case UndoPending = 'undoPending';
@@ -1048,7 +1048,7 @@ enum RefusalCode: string
             self::OwnRecord,
             self::DateOfBirthOnRecord,
             self::EndOnlyEarlier,
-            self::ChatTransportWindingDown,
+            self::ChatTransportOff,
             self::WordingDropsParameter,
             self::KeyedSetting => RefusalType::Rule,
             self::IdempotencyKeyReused,

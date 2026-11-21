@@ -55,18 +55,21 @@ final class ListPluginsTest extends IntegrationsTestCase
     {
         $first = $this->placePlugin();
         $second = $this->placePlugin();
-        $this->enable($first, PluginState::Closing);
-        $this->enable($second, PluginState::Closing);
+        $this->enable($first);
+        $this->enable($second, PluginState::Off);
         [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
 
-        $closing = array_column((array) $this->callOperation('GET', '/api/v1/plugins?state=closing&limit=200', headers: $as)->assertStatus(200)->json('items'), 'name');
+        $on = array_column((array) $this->callOperation('GET', '/api/v1/plugins?state=inUse&limit=200', headers: $as)->assertStatus(200)->json('items'), 'name');
+        $off = array_column((array) $this->callOperation('GET', '/api/v1/plugins?state=off&limit=200', headers: $as)->assertStatus(200)->json('items'), 'name');
         $challenges = $this->callOperation('GET', '/api/v1/plugins?capability=challengeInterface', headers: $as)->assertStatus(200)->json('items');
         $page = $this->callOperation('GET', '/api/v1/plugins?limit=1', headers: $as)->assertStatus(200);
         $next = $this->callOperation('GET', '/api/v1/plugins?limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as)->assertStatus(200);
 
-        $this->assertContains($first, $closing);
-        $this->assertContains($second, $closing);
-        $this->assertNotContains('TinyEcho', $closing);
+        $this->assertContains($first, $on);
+        $this->assertNotContains($second, $on);
+        $this->assertContains($second, $off);
+        $this->assertNotContains($first, $off);
+        $this->callOperation('GET', '/api/v1/plugins?state=closing', headers: $as)->assertStatus(400);
         $this->assertSame([], $challenges);
         $this->assertCount(1, (array) $page->json('items'));
         $this->assertGreaterThan(0, strcmp((string) $next->json('items.0.name'), (string) $page->json('items.0.name')));

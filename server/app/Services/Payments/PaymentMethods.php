@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Enums\Payments\PaymentsRemovalState;
 use App\Jobs\Payments\CarryOutHandOver;
@@ -175,14 +175,15 @@ final readonly class PaymentMethods
 
     /**
      * Save a method for a person who has none (PAY-9: saving where none is saved asks for no reauthentication). Its
-     * plugin must take on new work, since a closing plugin saves nothing new (INT-15).
+     * plugin must be on and fit, since one that is off is handed nothing (INT-15); which plugin a customer or an
+     * admin saves at is the payment settings' to say, and the caller asks them (PAY-4).
      *
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin that gave it.
      * @param  PaymentSavedMethod  $saved  The token and its hints.
      * @return PaymentMethod|Refusal A refusal with code `methodAlreadySaved` for a person who has one,
      *                               which is replaced and never added to (PAY-46), or `pluginNotOffered`
-     *                               for a plugin that takes on nothing new.
+     *                               for a plugin that is off or does not fit.
      */
     public function save(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
     {
@@ -207,7 +208,7 @@ final readonly class PaymentMethods
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin that gave the new one, which may be another.
      * @param  PaymentSavedMethod  $saved  The new token and its hints.
-     * @return PaymentMethod|Refusal A refusal with code `pluginNotOffered` for a plugin that takes on nothing new.
+     * @return PaymentMethod|Refusal A refusal with code `pluginNotOffered` for a plugin that is off or does not fit.
      */
     public function replace(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
     {
@@ -261,8 +262,8 @@ final readonly class PaymentMethods
      * @param  InstalledPlugin  $receiving  The plugin the methods were handed to.
      * @param  list<array{oldToken: string, newToken: string}>  $pairs  The old token and the new, by place.
      * @return HandOverOrdered|Refusal A refusal with code `pluginNotOffered` for a plugin that does
-     *                                 not declare that it receives handed-over methods, or takes on
-     *                                 nothing new.
+     *                                 not declare that it receives handed-over methods, or is off or
+     *                                 does not fit.
      */
     public function orderHandOver(InstalledPlugin $receiving, #[\SensitiveParameter] array $pairs): HandOverOrdered|Refusal
     {
@@ -396,13 +397,25 @@ final readonly class PaymentMethods
     }
 
     /**
-     * How many methods a plugin's payment company keeps that are saved or waiting, for whether it may be switched off.
+     * How many saved methods a plugin's payment company keeps, for whether it may be switched off; a hand-over
+     * still waiting there is counted by handOversWaitingAt() instead.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */
     public function keptAt(InstalledPlugin $plugin): int
     {
-        return $plugin->recordId === null ? 0 : PaymentMethod::query()->where('plugin_id', $plugin->recordId)->whereNull('ended_at')->count();
+        return $plugin->recordId === null ? 0 : PaymentMethod::query()->where('plugin_id', $plugin->recordId)->whereNotNull('saved_at')->whereNull('ended_at')->count();
+    }
+
+    /**
+     * How many methods handed over to a plugin's payment company wait there, neither saved nor ended: the
+     * hand-overs not yet settled, which the settling job pushes again, for whether it may be switched off.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     */
+    public function handOversWaitingAt(InstalledPlugin $plugin): int
+    {
+        return $plugin->recordId === null ? 0 : PaymentMethod::query()->where('plugin_id', $plugin->recordId)->whereNotNull('handed_over_from_id')->whereNull('saved_at')->whereNull('ended_at')->count();
     }
 
     /**
@@ -548,17 +561,17 @@ final readonly class PaymentMethods
     }
 
     /**
-     * The refusal of saving at a plugin that takes on nothing new; null where it may.
+     * The refusal of saving at a plugin that is off or does not fit; null where it may.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */
     private function refusalToSaveAt(InstalledPlugin $plugin): ?Refusal
     {
-        if ($plugin->fits() === true && PluginWork::New->allowedIn($plugin->state) && $plugin->recordId !== null) {
+        if ($plugin->fits() === true && $plugin->state === PluginState::InUse && $plugin->recordId !== null) {
             return null;
         }
 
-        return new Refusal(RefusalCode::PluginNotOffered, "The {$plugin->name()} plugin saves no new payment method now.", "A plugin saves a new method only while it fits and takes on new work; it is {$plugin->state->value} (INT-15).");
+        return new Refusal(RefusalCode::PluginNotOffered, "The {$plugin->name()} plugin saves no new payment method now.", "A plugin saves a new method only while it is on and fits; it is {$plugin->state->value} (INT-15).");
     }
 
     /**

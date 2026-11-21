@@ -50,6 +50,7 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The reconciliation of a payment company that lists its own charges and refunds one by one, with the
@@ -60,7 +61,7 @@ use Tests\Support\Imports\HeldRecords;
  * amount, is named. A payment the import brought with no company id is matched to a listed charge by its
  * amount and day only where exactly one of each could pair, and otherwise each is named with how many it
  * could be; no card digit is used, and how many it could be is told only to a reader who may see every
- * payment. A plugin kept for history alone is compared, a list not read to the end of the period is named
+ * payment. A plugin that is on with a no in every column of the payment settings is compared, a list not read to the end of the period is named
  * once for each read behind and names no payment of a day it is not read to, a past period compares every
  * transaction listed in it, whenever it was read, beside the ledger recorded by its end, the period's days are
  * the organization's, a run's statements do not grow with its rows, and nothing is written.
@@ -220,10 +221,11 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->assertNotContains('matchedByAmount', $this->types($rows));
     }
 
-    public function test_a_plugin_kept_for_history_alone_is_compared(): void
+    public function test_a_plugin_that_is_on_with_a_no_in_every_column_of_the_payment_settings_is_compared(): void
     {
-        $kept = $this->fakePlugin(self::listingOnly(), PluginState::HistoryOnly);
-        $this->list($kept, PaymentTransactionType::Charge, 'CHARGEHISTORY01', 900);
+        $kept = $this->fakePlugin(self::listingOnly(), PluginState::InUse);
+        GivenPaymentPluginUses::remove($this->settings, $kept);
+        $this->list($kept, PaymentTransactionType::Charge, 'CHARGEREFUNDSONLY', 900);
 
         $this->assertSame(['readingBehind', 'notOnLedger'], $this->types($this->rows($kept)));
         $this->readUpToDate($kept);

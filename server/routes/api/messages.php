@@ -99,7 +99,7 @@ Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class,
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
+    DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportOff),
     // It takes the place of any account tied before, and answers the person.
     RequireIfMatch::of('personId'),
 ]);

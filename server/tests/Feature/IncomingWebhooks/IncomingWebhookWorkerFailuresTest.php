@@ -7,7 +7,6 @@ namespace Tests\Feature\IncomingWebhooks;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Integrations\PluginState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookLocks;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
@@ -296,18 +295,6 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 
         $this->assertSame(['refused', false], [$this->rows($plugin)[0]->state, (bool) $this->rows($plugin)[0]->proven]);
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? []);
-    }
-
-    public function test_a_closing_or_history_only_plugin_still_takes_its_calls(): void
-    {
-        foreach ([PluginState::Closing, PluginState::HistoryOnly] as $state) {
-            $plugin = $this->receiver(state: $state);
-
-            $this->signed($plugin, ['record' => 'past', 'id' => $state->value])->assertStatus(204);
-            $this->workCalls($plugin->id);
-
-            $this->assertSame([$state->value], $this->script->processed[$plugin->name()]);
-        }
     }
 
     /**
