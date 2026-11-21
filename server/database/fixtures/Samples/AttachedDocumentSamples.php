@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\People\Minors;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\CertificationDocuments;
 use App\Services\Documents\DocumentBook;
 use App\Support\ActedBy;
+use App\Support\Agreements\SignatureToRecord;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
+use Database\Fixtures\AgreementFixture;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The sample documents a certification and a course carry (docs/design.md CNT-7), made at the end of a load,
  * once the Shop steward holds their role ({@see IncludedSourceSamples}): the table saw's certification, the wood
  * shop's, carries its procedure, written by the Shop steward from the certification as a steward writes one, for
- * its holders; and the woodshop's safety course carries a handout, for members. Each is made where its record
- * carries none, so a second load makes nothing.
+ * its holders; the woodshop's safety course carries a handout, for members; and the laser cutter's orientation
+ * carries the laser safety rules, an agreement its classes ask to be signed at registering and before check-in,
+ * which the first adult registered for one of them has signed and the second has not. Each is made where its
+ * record carries none, so a second load makes nothing.
  */
 final readonly class AttachedDocumentSamples
 {
@@ -34,6 +47,12 @@ final readonly class AttachedDocumentSamples
     /** The procedure: its title and its body. */
     private const array PROCEDURE = ['Table saw procedure', "# Before you start\n\n- Check that the blade guard and the riving knife are on.\n- Set the blade a little above the stock.\n\n# While you cut\n\n- Stand to the side of the blade.\n- Use a push stick for every cut narrower than a hand.\n"];
 
+    /** The sample course that carries an agreement to sign, by its key in the set's words: the laser cutter's orientation. */
+    private const string AGREEMENT_COURSE = 'laserOrientation';
+
+    /** The agreement the course asks to be signed: its title and its body. */
+    private const array AGREEMENT = ['Laser safety rules', "I will never leave the laser cutter while it runs, keep the lid closed, cut only the materials on the approved list, and keep the fire extinguisher clear.\n"];
+
     /** The handout: its title and its body. */
     private const array HANDOUT = ['Woodshop safety handout', "# What we cover\n\n- The guards of each machine and what each one does.\n- Where to stand, and how to stop a machine.\n\nBring closed shoes and safety glasses.\n"];
 
@@ -43,6 +62,11 @@ final readonly class AttachedDocumentSamples
      * @param  AttachedDocuments  $attached  What each record carries already, and the course's list.
      * @param  Certifications  $certifications  The certification, by its name.
      * @param  Courses  $courses  The course that carries the handout.
+     * @param  AgreementFixture  $agreementFixture  Makes the agreement the laser course asks.
+     * @param  AgreementDocuments  $agreementBook  The version it stands at.
+     * @param  Agreements  $agreements  Records the one registrant's signature.
+     * @param  Minors  $minors  Whether a registrant is under 18, whose own signature alone does not count.
+     * @param  ConnectionResolverInterface  $connections  The transaction the signature is recorded in. Its default connection is asked at each call.
      */
     public function __construct(
         private CertificationDocuments $fromCertification,
@@ -50,6 +74,11 @@ final readonly class AttachedDocumentSamples
         private AttachedDocuments $attached,
         private Certifications $certifications,
         private Courses $courses,
+        private AgreementFixture $agreementFixture,
+        private AgreementDocuments $agreementBook,
+        private Agreements $agreements,
+        private Minors $minors,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -83,7 +112,38 @@ final readonly class AttachedDocumentSamples
             $made++;
         }
 
-        return $made;
+        return $made + $this->agreementMade($context);
+    }
+
+    /**
+     * Make the agreement the laser course asks, where the course carries none, and sign it for the first adult
+     * registered for a class of it, leaving the second to sign.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int How many records were made: the agreement and the signature.
+     */
+    private function agreementMade(SampleContext $context): int
+    {
+        $facts = $context->courses[self::AGREEMENT_COURSE] ?? null;
+        $course = $facts === null ? null : $this->courses->record($facts->id);
+        if ($course === null || ($this->attached->ofCourses([$course->id])[$course->id] ?? []) !== []) {
+            return 0;
+        }
+        $agreement = $this->agreementFixture->make(self::AGREEMENT[0], self::AGREEMENT[1], by: $context->admin());
+        self::accepted($this->attached->setOnCourse($course, [$agreement]) ?? $agreement);
+        $version = $this->agreementBook->currentVersions([$agreement])[$agreement->id];
+        $registered = (new Registration)->newQuery()->whereIn('event_id', (new Event)->newQuery()->where('course_id', $course->id)->select('id'))->whereNull('canceled_at')->orderBy('id')->pluck('person_id')->all();
+        $adults = array_values(array_filter((new Person)->newQuery()->whereKey(array_values(array_unique($registered)))->orderBy('id')->get()->all(), fn (Person $person): bool => ! $this->minors->isUnder18($person)));
+        if ($adults === []) {
+            return 1;
+        }
+        $first = $adults[0];
+        $signed = $this->connections->connection()->transaction(fn (): AgreementSignature|Refusal => $this->agreements->record(new SignatureToRecord($version, $first, $first->display_name, AgreementSigningPlace::Portal)));
+        if ($signed instanceof Refusal) {
+            throw new \LogicException('The sample signature was refused: '.$signed->message);
+        }
+
+        return 2;
     }
 
     /**

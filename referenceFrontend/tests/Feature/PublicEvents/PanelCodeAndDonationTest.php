@@ -314,7 +314,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             'priceFor' => 'member',
             'prices' => ['member' => C::money($memberPrice), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => [
-                'registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null,
+                'registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
             ],
         ]));

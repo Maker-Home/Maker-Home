@@ -59,7 +59,8 @@ use Database\Fixtures\AgreementFixture;
  * a full service with people waiting. Totes include two units with each of the two Supporting plans, and
  * one member on a Supporting plan takes an included tote at the real now. A Shop steward role includes two
  * totes and an instructor certification one locker ({@see IncludedSourceSamples}). The table saw's certification
- * carries a procedure its steward wrote, and its course a handout ({@see AttachedDocumentSamples}). Two donations and two storage items have a picture, a flat colour
+ * carries a procedure its steward wrote, its course a handout, and the laser cutter's orientation the laser safety
+ * rules, signed by one of its registrants and not by another ({@see AttachedDocumentSamples}). Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's profile fields. Six pages, one of them

@@ -21,6 +21,7 @@ final readonly class Registrant
      * @param  bool|null  $waiverCurrent  Whether they are current in the waiver now; null for an event that asks none.
      * @param  list<AgreementSigner|string>|null  $waiverStillToSign  Who still signs the waiver now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where they are current; null for an event that asks none.
      * @param  list<AgreementSigner|string>|null  $waiverSigners  The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; `waiverStillToSign` is always among them. Null for an event that asks none.
+     * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not current in now, the waiver where it asks it and then each agreement its course asks, with who still signs it; empty where nothing is left.
      * @param  \DateTimeImmutable|null  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
      * @param  \DateTimeImmutable|null  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
@@ -46,6 +47,7 @@ final readonly class Registrant
         public ?bool $waiverCurrent,
         public ?array $waiverStillToSign,
         public ?array $waiverSigners,
+        public array $toSign,
         public ?\DateTimeImmutable $createdAt,
         public int $guestCount,
         public ?\DateTimeImmutable $passIssuedAt,
@@ -81,6 +83,7 @@ final readonly class Registrant
             waiverCurrent: (Decode::field($data, 'waiverCurrent')) === null ? null : Decode::asBool(Decode::field($data, 'waiverCurrent')),
             waiverStillToSign: (Decode::field($data, 'waiverStillToSign')) === null ? null : array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waiverStillToSign'))),
             waiverSigners: (Decode::field($data, 'waiverSigners')) === null ? null : array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waiverSigners'))),
+            toSign: array_map(static fn (mixed $item): CheckInToSign => CheckInToSign::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'toSign'))),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
             passIssuedAt: (Decode::field($data, 'passIssuedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'passIssuedAt')),
@@ -115,6 +118,7 @@ final readonly class Registrant
         $fields['waiverCurrent'] = $this->waiverCurrent;
         $fields['waiverStillToSign'] = $this->waiverStillToSign === null ? null : array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->waiverStillToSign);
         $fields['waiverSigners'] = $this->waiverSigners === null ? null : array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->waiverSigners);
+        $fields['toSign'] = array_map(static fn (CheckInToSign $item): array => $item->toArray(), $this->toSign);
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['guestCount'] = $this->guestCount;
         $fields['passIssuedAt'] = $this->passIssuedAt === null ? null : Decode::moment($this->passIssuedAt);

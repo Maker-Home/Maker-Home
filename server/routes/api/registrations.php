@@ -337,8 +337,8 @@ Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class,
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-// Show code to sign, or Email the link: a code or links for one person who waits on the waiver, made by an
-// instructor of the class through the relationship, an admin who checks people in to any class, or a
+// Show code to sign, or Email the link: a code or links for one person who waits on what the class asks to be
+// signed, asking one document of it (CNT-7), made by an instructor of the class through the relationship, an admin who checks people in to any class, or a
 // check-in tablet pointed at the class (AGR-6, HW-11). A person the roster does not give the caller is
 // answered not found before the body is read. An address typed is counted by the operation, as for joining
 // a waitlist (SEC-14).
@@ -349,7 +349,8 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     CheckScope::using(TokenScope::Everything),
     // registrationNotValid: the registration is not confirmed. agreementNeeded: the event asks the waiver,
     // and none is set up. overLimit: the address typed, or the person's or the class's number of links.
-    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AgreementNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
+    // unknownReference: documentId names no document the check-in waits on.
+    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AgreementNeeded, RefusalCode::UnknownReference, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),

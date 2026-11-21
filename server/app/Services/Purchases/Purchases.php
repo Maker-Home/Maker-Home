@@ -475,7 +475,7 @@ final readonly class Purchases
             return StandardRefusals::malformed(['documentId' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
         }
         if ($asked->guardianSigns) {
-            return new Refusal(RefusalCode::GuardianNeeded, 'A parent or guardian signs the waiver for a person under 18. You are registered all the same.', 'The attendee is under 18 and the buyer is not their guardian, so a guardian on record signs it.');
+            return new Refusal(RefusalCode::GuardianNeeded, 'A parent or guardian signs this for a person under 18. You are registered all the same.', 'The attendee is under 18 and the buyer is not their guardian, so a guardian on record signs it.');
         }
         if ($asked->version->number !== $versionNumber) {
             return new Refusal(

@@ -47,7 +47,7 @@ final class TabletCallsTest extends TestCase
             'GET /organization' => [200, A::organization('UTC')],
             'GET /tokens/current' => [200, A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Admin')],
             'GET '.$class.'/registrationSearch' => [200, ['items' => [['etag' => '"rc18580bf79d31f874a7d7f00464a3b3d"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived']]]],
-            'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInAnswer(['etag' => '"r5c34b41316db831d1e7c7a235f2b1219"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])],
+            'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInAnswer(['etag' => '"r5c34b41316db831d1e7c7a235f2b1219"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []])],
             'POST /eventCheckIns/'.A::id('amyC').'/signatureRequests' => [201, CheckInTabletTest::madeRequest()],
             'GET /signatureRequests/'.$request => [200, self::signatureRequest('open')],
             'POST /signatureRequests/'.$request.'/agreementSignatures' => [200, self::signatureRequest('signed')],

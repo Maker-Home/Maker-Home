@@ -7,7 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Support\PublicId;
 
 /**
- * An agreement an event asks that the signed-in caller has still to sign (docs/design.md R574, AGR-5): the
+ * A document that must be signed that an event asks and the signed-in caller has still to sign (docs/design.md R574, AGR-5, CNT-7): the
  * id of the document that must be signed and the number of its current version, the one signed, so a
  * screen offers it to be signed, then or later, without reading any words. It holds no registration back, and it is named until they sign it.
  */

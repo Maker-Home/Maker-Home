@@ -26,6 +26,7 @@ final readonly class RefusalErrorCheckIn
      * @param  bool|null  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
      * @param  list<AgreementSigner|string>|null  $waiverStillToSign  Who still signs the waiver now: `person`, and for a person under 18 `guardian`, each until their part counts. Empty where they are current; null for a class that asks none.
      * @param  list<AgreementSigner|string>|null  $waiverSigners  The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; waiverStillToSign is always among them. Null for a class that asks none.
+     * @param  list<RefusalErrorCheckInToSign>  $toSign  Each document the class asks to be signed that they are not current in now, the waiver where it asks it and then each agreement its course asks, with who still signs it; empty where nothing is left. A check-in waits until it is empty.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the meeting ended.
      * @param  AccessCredentialType|string|null  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
@@ -43,6 +44,7 @@ final readonly class RefusalErrorCheckIn
         public ?bool $waiverCurrent,
         public ?array $waiverStillToSign,
         public ?array $waiverSigners,
+        public array $toSign,
         public bool $late,
         public bool $leftEarly,
         public AccessCredentialType|string|null $credentialType,
@@ -70,6 +72,7 @@ final readonly class RefusalErrorCheckIn
             waiverCurrent: (Decode::field($data, 'waiverCurrent')) === null ? null : Decode::asBool(Decode::field($data, 'waiverCurrent')),
             waiverStillToSign: (Decode::field($data, 'waiverStillToSign')) === null ? null : array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waiverStillToSign'))),
             waiverSigners: (Decode::field($data, 'waiverSigners')) === null ? null : array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waiverSigners'))),
+            toSign: array_map(static fn (mixed $item): RefusalErrorCheckInToSign => RefusalErrorCheckInToSign::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'toSign'))),
             late: Decode::asBool(Decode::field($data, 'late')),
             leftEarly: Decode::asBool(Decode::field($data, 'leftEarly')),
             credentialType: (Decode::field($data, 'credentialType')) === null ? null : Decode::caseOrValue(AccessCredentialType::class, Decode::asString(Decode::field($data, 'credentialType'))),
@@ -96,6 +99,7 @@ final readonly class RefusalErrorCheckIn
         $fields['waiverCurrent'] = $this->waiverCurrent;
         $fields['waiverStillToSign'] = $this->waiverStillToSign === null ? null : array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->waiverStillToSign);
         $fields['waiverSigners'] = $this->waiverSigners === null ? null : array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->waiverSigners);
+        $fields['toSign'] = array_map(static fn (RefusalErrorCheckInToSign $item): array => $item->toArray(), $this->toSign);
         $fields['late'] = $this->late;
         $fields['leftEarly'] = $this->leftEarly;
         $fields['credentialType'] = $this->credentialType === null ? null : ($this->credentialType instanceof AccessCredentialType ? $this->credentialType->value : $this->credentialType);

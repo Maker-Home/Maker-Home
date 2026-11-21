@@ -42,6 +42,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?bool  $waiverCurrent  Whether they are current in the waiver now; null for an event that asks none.
      * @param  ?list<AgreementSigner>  $waiverStillToSign  Who still signs the waiver now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where they are current; null for an event that asks none.
      * @param  ?list<AgreementSigner>  $waiverSigners  The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; `waiverStillToSign` is always among them. Null for an event that asks none.
+     * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not current in now, the waiver where it asks it and then each agreement its course asks, with who still signs it; empty where nothing is left.
      * @param  ?\DateTimeInterface  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
      * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
@@ -68,6 +69,7 @@ final readonly class Registrant implements ShownForRecord
         public ?bool $waiverCurrent,
         public ?array $waiverStillToSign,
         public ?array $waiverSigners,
+        public array $toSign,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         public int $guestCount,
         public ?\DateTimeInterface $passIssuedAt,

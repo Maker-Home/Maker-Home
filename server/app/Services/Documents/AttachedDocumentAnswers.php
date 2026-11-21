@@ -74,7 +74,35 @@ final readonly class AttachedDocumentAnswers
      */
     public function ofCertificationFor(int $certificationKey, Person $person): array
     {
-        $documents = $this->attached->ofCertifications([$certificationKey])[$certificationKey] ?? [];
+        return $this->readBy($this->attached->ofCertifications([$certificationKey])[$certificationKey] ?? [], $person, true);
+    }
+
+    /**
+     * A course's documents that a person reads, as the confirmation of a registration for one of its classes
+     * names them: one for everyone, and one for a set they are in now.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  Person  $person  The person.
+     * @return list<DocumentSummary> In the course's order.
+     */
+    public function ofCourseFor(int $courseKey, Person $person): array
+    {
+        return $this->readBy($this->attached->ofCourses([$courseKey])[$courseKey] ?? [], $person, false);
+    }
+
+    /**
+     * Of some documents, those a person reads now, as a notice to them names them: one for everyone, and one
+     * for a set they are in now, asked once for each set over the whole list. A set read with its document asks
+     * that document; any other is read while what it follows can still be renewed where asked, and plainly
+     * where not.
+     *
+     * @param  list<Document>  $documents  The documents, in order.
+     * @param  Person  $person  The person.
+     * @param  bool  $whileRenewable  Whether a set of holders counts a person while their holding can still be renewed, as a certification's documents read it.
+     * @return list<DocumentSummary> In the order given.
+     */
+    private function readBy(array $documents, Person $person, bool $whileRenewable): array
+    {
         if ($documents === []) {
             return [];
         }
@@ -96,7 +124,7 @@ final readonly class AttachedDocumentAnswers
             }
             if (isset($forSets[$document->id])) {
                 [, $audience] = $forSets[$document->id];
-                if (! ($reads[$keys[$document->id]] ??= $this->sets->containsForDocument($audience, $person, $document, $now))) {
+                if (! ($reads[$keys[$document->id]] ??= ($whileRenewable || $audience->key->readsWithDocument() ? $this->sets->containsForDocument($audience, $person, $document, $now) : $this->sets->contains($audience, $person, $now)))) {
                     continue;
                 }
             }

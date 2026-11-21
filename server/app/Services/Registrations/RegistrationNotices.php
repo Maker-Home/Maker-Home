@@ -12,11 +12,13 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Ledger\LedgerAmounts;
@@ -39,6 +41,9 @@ use App\Support\System\SystemSettings;
  * job the part pushes in the transaction that caused it, so a change rolled back tells nobody, and checks
  * when it is sent that its reason still holds. Neither may be switched off, as each is about the person's
  * own registration (NTF-3). The notifier sends nothing twice for one cause.
+ *
+ * The confirmation names, one line each with a link to its page, the documents the class's course carries
+ * that the person registered reads (CNT-7), and nothing where it carries none.
  *
  * The confirmation of a seat priced as a nonmember's carries its class pass (EVT-33), issued in the worker
  * that sends it, as a secret value: a send tried again issues one more, and the one sent before keeps
@@ -67,6 +72,12 @@ final readonly class RegistrationNotices
      */
     public const string NOT_EARNED = 'events.certificationNotEarned';
 
+    /** The parameter that names, one line each, the documents a class's course carries that the person registered reads. */
+    public const string DOCUMENTS = 'documents';
+
+    /** The path of a document's page on the frontend, before its id. */
+    private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
+
     /** The parameter of the sentence that carries the link to the button that proves the address. */
     public const string CONFIRM = 'confirm';
 
@@ -84,7 +95,7 @@ final readonly class RegistrationNotices
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -100,6 +111,7 @@ final readonly class RegistrationNotices
      * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationTermsReader  $terms  Whether a cancel of a registration now gives back everything until its event starts.
      * @param  RefundsNotMade  $refundsNotMade  What of a registration canceled with its event could not be refunded, and why.
+     * @param  AttachedDocumentAnswers  $documents  The documents a class's course carries that the person registered reads.
      */
     public function __construct(
         private Notifier $notifier,
@@ -115,6 +127,7 @@ final readonly class RegistrationNotices
         private Guardianships $guardianships,
         private RegistrationTermsReader $terms,
         private RefundsNotMade $refundsNotMade,
+        private AttachedDocumentAnswers $documents,
     ) {}
 
     /**
@@ -126,7 +139,7 @@ final readonly class RegistrationNotices
     {
         return [
             self::entry(self::REGISTERED, 'You are registered for {event}',
-                'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass} {confirm}', [ClassPassSentences::PARAMETER, self::CONFIRM]),
+                "Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass} {confirm}\n\n{documents}", [ClassPassSentences::PARAMETER, self::CONFIRM]),
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
                 'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat released. Check your saved card, then register again if seats are left.'),
             self::entry(self::CHANGED, '{event} has moved',
@@ -182,6 +195,9 @@ final readonly class RegistrationNotices
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration, $cause);
         }
+        if ($key === self::REGISTERED) {
+            $parameters[self::DOCUMENTS] = $this->documentLines($event, $person);
+        }
         if ($key === self::CHANGED) {
             // A registration that cost nothing is told nothing of a refund.
             $parameters['fullRefund'] = $this->reader->linesOf($registration) !== [] && $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
@@ -219,6 +235,23 @@ final readonly class RegistrationNotices
             'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'where' => $this->where($event),
         ];
+    }
+
+    /**
+     * The documents a class's course carries that the person registered reads, one line each, "{title}: {link}",
+     * the link the document's page on the frontend (CNT-7); empty for a general event, and where there are none.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person registered.
+     */
+    private function documentLines(Event $event, Person $person): string
+    {
+        if ($event->course_id === null) {
+            return '';
+        }
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+
+        return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCourseFor($event->course_id, $person)));
     }
 
     /**

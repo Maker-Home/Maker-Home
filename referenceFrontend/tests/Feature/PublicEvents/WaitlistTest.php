@@ -293,7 +293,7 @@ final class WaitlistTest extends PortalTestCase
     {
         return [
             'registrationId' => null, 'registrationState' => null, 'mayRegister' => $may,
-            'missing' => $code === null ? null : ['code' => $code, 'words' => $words], 'toSign' => null,
+            'missing' => $code === null ? null : ['code' => $code, 'words' => $words], 'toSign' => [],
             'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
         ];
     }

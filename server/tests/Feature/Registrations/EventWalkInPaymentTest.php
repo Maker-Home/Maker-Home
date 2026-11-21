@@ -210,13 +210,13 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
 
         $person = $this->people->withSignIn();
         $read = $this->callOperation('GET', $path, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags($read->json('yours')), 'A full class is lifted, and the waiver is still to sign.');
+        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => [['documentId' => $this->waiver->public_id, 'versionNumber' => 1]]], ApiTestCase::withoutTags($read->json('yours')), 'A full class is lifted, and the waiver is still to sign.');
 
         $member = $this->member();
         $this->registerWith($member, $event, $code)->assertStatus(201);
         $this->work();
         $after = $this->callOperation('GET', $path, headers: $this->signedIn(person: $member)[1])->assertStatus(200);
-        $this->assertSame(['mayRegister' => false, 'missing' => ['code' => 'walkInCodeRefused', 'words' => self::REFUSED], 'toSign' => null], ApiTestCase::withoutTags($after->json('yours')));
+        $this->assertSame(['mayRegister' => false, 'missing' => ['code' => 'walkInCodeRefused', 'words' => self::REFUSED], 'toSign' => []], ApiTestCase::withoutTags($after->json('yours')));
     }
 
     public function test_the_secret_is_in_no_table_log_line_audit_entry_or_hook_after_registering_with_it(): void

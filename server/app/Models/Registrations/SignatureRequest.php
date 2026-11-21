@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property ?int $event_check_in_id The check-in that waits on the waiver; null for a request made for a person.
  * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
- * @property int $document_id The document that must be signed that is asked: for a check-in's request, the waiver its class asked.
+ * @property int $document_id The document that must be signed that is asked: for a check-in's request, the waiver or an agreement its class's course asked.
  * @property SignatureRequestDelivery $delivery How it reaches the person.
  * @property ?int $made_by_person_id The instructor or admin whose press made it.
  * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.

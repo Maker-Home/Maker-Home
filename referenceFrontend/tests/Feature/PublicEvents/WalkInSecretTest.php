@@ -93,13 +93,13 @@ final class WalkInSecretTest extends PortalTestCase
     public function test_a_member_who_registers_with_the_code_keeps_its_secret_nowhere_and_the_code_is_forgotten(): void
     {
         $this->signInAsMember();
-        $this->scriptCode('open', ['price' => ['amount' => 0, 'currency' => 'USD'], 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => ['amount' => 0, 'currency' => 'USD'], 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $landed = $this->land();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration()], 'charge' => null]);
 
         $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0 USD'])->assertStatus(303);
         $this->registered();
-        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
+        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => []]]);
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::ON_ROSTER);
 
         $this->assertKeptNowhere($landed, $pressed, $page);
@@ -122,7 +122,7 @@ final class WalkInSecretTest extends PortalTestCase
 
     public function test_a_person_who_signs_in_on_the_way_keeps_the_code_and_its_secret_is_kept_nowhere_else(): void
     {
-        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $landed = $this->land();
         Http::fake(['https://api.mh.test/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
         $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => 'aNewBrowserHandleOfFortyLettersAndDig456']);
@@ -173,7 +173,7 @@ final class WalkInSecretTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->event = C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
-            'yours' => ['registrationId' => A::id('registration'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null,
+            'yours' => ['registrationId' => A::id('registration'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
         ]);
         $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, $this->event);

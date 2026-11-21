@@ -20,7 +20,7 @@ use App\Support\Notifications\Wording;
 
 /**
  * The notices of a signature request sent by email (docs/design.md AGR-6, MEM-22, MSG-2, SEC-14, SEC-32):
- * the link to sign on one's own phone, the class's waiver for a check-in's request and the request's own
+ * the link to sign on one's own phone, the document a check-in's request asks of what its class asks and the request's own
  * agreement for one made for a person at onboarding. Each cannot be turned off, goes by email alone, and
  * names nobody and carries nothing a person typed, since a typed address is no one's on record: only the
  * agreement's name, for a check-in's the class and when it meets, and the link, a secret parameter made in
@@ -30,7 +30,7 @@ use App\Support\Notifications\Wording;
  */
 final readonly class SignatureRequestNotices
 {
-    /** The link to sign the waiver. */
+    /** The link to sign what a class asks, at its check-in. */
     public const string REQUESTED = 'events.signatureRequested';
 
     /** The link to sign an agreement, sent at onboarding. */
@@ -48,7 +48,6 @@ final readonly class SignatureRequestNotices
      * @param  Notifier  $notifier  Sends it.
      * @param  SignatureRequests  $requests  The request as it stands when the notice is sent.
      * @param  SignatureRequestLinks  $links  Makes the link.
-     * @param  RegistrationChecks  $checks  The waiver the class asks.
      * @param  RegistrationNotices  $registrationNotices  The class's facts, as every notice of a registration says them.
      * @param  AgreementDocuments  $agreements  The title an agreement stands at.
      */
@@ -56,7 +55,6 @@ final readonly class SignatureRequestNotices
         private Notifier $notifier,
         private SignatureRequests $requests,
         private SignatureRequestLinks $links,
-        private RegistrationChecks $checks,
         private RegistrationNotices $registrationNotices,
         private AgreementDocuments $agreements,
     ) {}
@@ -106,7 +104,7 @@ final readonly class SignatureRequestNotices
      *
      * @param  string  $requestId  The request's public id.
      * @return bool Whether it was handed to the notifier: false for a request gone, a code's, one no longer
-     *              open, a class whose waiver is not set up, or no frontend's address for its link.
+     *              open, one whose document is no longer one to sign, or no frontend's address for its link.
      */
     public function send(string $requestId): bool
     {
@@ -119,7 +117,7 @@ final readonly class SignatureRequestNotices
             $agreement = Document::query()->whereKey($request->document_id)->firstOrFail();
             $title = $this->agreements->currentVersions([$agreement])[$agreement->id]->title;
         } else {
-            $version = $this->checks->waiverVersion($event);
+            $version = $this->requests->askedVersionsOf([$request])[$request->id] ?? null;
             if (! $version instanceof DocumentVersion) {
                 return false;
             }

@@ -122,7 +122,7 @@ final class NoShowPanelTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('missedEvent', 'Sample laser class', self::ended(), [
             'priceFor' => 'member',
             'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
-            'yours' => ['registrationId' => A::id('missed'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null,
+            'yours' => ['registrationId' => A::id('missed'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => $noShow, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
         ]));
     }

@@ -85,7 +85,7 @@ final class EventsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts, ['priceFor' => 'member', 'yours' => ['registrationId' => A::id('registration'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts, ['priceFor' => 'member', 'yours' => ['registrationId' => A::id('registration'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
 
         $parts = InPlace::parts((string) $this->get('/portal', InPlace::read(CalendarShown::PARTS))->assertOk()->getContent(), CalendarShown::PARTS);
 

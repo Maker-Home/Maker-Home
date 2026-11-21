@@ -99,11 +99,12 @@ final readonly class SignatureRequestEmails
     ) {}
 
     /**
-     * Send the link for a person who waits on the waiver.
+     * Send the link for a person who waits on what their class asks to be signed, asking one document.
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address the instructor typed in place of the person's own; null for none.
+     * @param  ?string  $documentId  The id of the document the request asks; null for the waiver where it is still to sign, and otherwise the first that is.
      * @return SignatureRequest|Refusal|RefusalResponse The last request made. A refusal as
      *                                                  {@see SignatureRequests::waitingUnderLock()} gives
      *                                                  one; `emailNeeded`, naming `email`, where no request
@@ -114,17 +115,17 @@ final readonly class SignatureRequestEmails
      *                                                  the migration that keeps whom a link went to is
      *                                                  pending.
      */
-    public function send(EventCheckIn $checkIn, ActedBy $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
+    public function send(EventCheckIn $checkIn, ActedBy $by, ?string $typed, ?string $documentId = null): SignatureRequest|Refusal|RefusalResponse
     {
         $notOffered = $this->notOffered();
         if ($notOffered !== null) {
             return $notOffered;
         }
 
-        return $this->connections->connection()->transaction(function () use ($checkIn, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
+        return $this->connections->connection()->transaction(function () use ($checkIn, $by, $typed, $documentId): SignatureRequest|Refusal|RefusalResponse {
             // The event's row for update, as a class's seats are counted under, so that two presses of one class count one after the other.
             Event::query()->whereKey($checkIn->instructedEventKey())->lockForUpdate()->firstOrFail();
-            $waiting = $this->requests->waitingUnderLock($checkIn, $by);
+            $waiting = $this->requests->waitingUnderLock($checkIn, $by, $documentId);
             if ($waiting instanceof Refusal) {
                 return $waiting;
             }

@@ -75,7 +75,7 @@ use Psr\Clock\ClockInterface;
  * - **A seat held for another card:** where the last press paid with a card that is not saved
  *   ({@see HeldPurchases}), the purchase is read once: its payment still going through, the side says so
  *   and checks again; paid, it says they are registered; not given, the server's words.
- * - **The waiver:** where the server names an agreement still to sign, `yours.toSign`, by its document id and the
+ * - **The waiver:** where the server names an agreement still to sign, the first of `yours.toSign`, by its document id and the
  *   number of its current version, which is the one they sign now: the side offers to sign it now, on its
  *   own page, which comes back here, or to register and sign it later. It never holds the button back, and
  *   once they have signed the side says nothing of it. Registered, the confirmation reminds them once.
@@ -205,7 +205,8 @@ final readonly class MemberSides
         if ($code !== null ? $walkIn === null : ($yours === null || $terms === null)) {
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
         }
-        $sign = $walkIn !== null ? $walkIn->toSign : $yours->toSign;
+        // The first of what is left to sign is the one offered.
+        $sign = ($walkIn !== null ? $walkIn->toSign : $yours->toSign)[0] ?? null;
         $toSign = $sign === null ? null : $this->signing($event->id, $sign->documentId, $sign->versionNumber);
         if ($yours !== null && $terms !== null && $yours->registrationId !== null) {
             $paying = $yours->registrationState === RegistrationState::AwaitingPayment;

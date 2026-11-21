@@ -16,8 +16,8 @@ use App\Support\Refusal;
  * What one event is to one person ({@see RegistrationFacts}): the registration they hold for it that was
  * not canceled, if any, and whether they may register for it now. Where they may not, the refusal is what
  * registering would answer now, its message the server's words of what is missing and how to get it. Apart
- * from both, the agreement the event asks that they have still to sign, which holds no registration back
- * (docs/design.md R574): named before they register and after, until they sign it. Where they hold a
+ * from both, what the event asks that they have still to sign, which holds no registration back
+ * (docs/design.md R574, CNT-7): each named before they register and after, until they sign it. Where they hold a
  * registration, whether they may cancel it themselves now, by the event's terms (EVT-7), and until when a
  * cancel of it gives back everything, by the terms that hold for it (EVT-8). And whether a
  * purchase of seats they bought there is being paid, which keeps them from registering until it settles.
@@ -31,8 +31,7 @@ final readonly class RegistrationFact
      * @param  ?RegistrationState  $state  Where that registration stands; null for none.
      * @param  bool  $mayRegister  Whether registering now would pass every check before the payment.
      * @param  ?Refusal  $whyNot  What registering would answer now where they may not; null where they may, or hold a registration.
-     * @param  ?string  $documentId  The id of the document that must be signed, the agreement the event asks, that they have still to sign; null for none.
-     * @param  ?int  $agreementVersionNumber  The number of that agreement's current version, which is the one signed; null for none.
+     * @param  list<array{documentId: string, versionNumber: int}>  $toSign  Each document that must be signed that the event asks and they have still to sign, in the event's order, by its id and the number of its current version, the one signed; empty for none.
      * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats they bought for the event is open with its charge not settled.
      * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
@@ -48,8 +47,7 @@ final readonly class RegistrationFact
         public ?RegistrationState $state,
         public bool $mayRegister,
         public ?Refusal $whyNot,
-        public ?string $documentId = null,
-        public ?int $agreementVersionNumber = null,
+        public array $toSign = [],
         public bool $mayCancel = false,
         public bool $paymentUnderWay = false,
         public ?WaitlistEntry $waitlistEntry = null,
@@ -69,9 +67,6 @@ final readonly class RegistrationFact
         }
         if ($registrationId === null && ($restsOn !== [] || $heldUp !== [] || $fullRefundUntil !== null || $noShow !== null)) {
             throw new \InvalidArgumentException('Only a registration held rests on another, has another rest on it, has a full refund, or is a no-show.');
-        }
-        if (($documentId === null) !== ($agreementVersionNumber === null)) {
-            throw new \InvalidArgumentException('An agreement to sign is named with its version.');
         }
     }
 }

@@ -169,7 +169,7 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent(['yours' => self::yours(false, 'forMembers', 'This is for members.')]);
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -187,7 +187,7 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent(['yours' => self::yours(false, 'forMembers', 'This is for members.')]);
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -203,7 +203,7 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent(['prices' => ['member' => C::money(2500), 'nonmember' => null, 'materialsFee' => C::money(700)]]);
-        $this->scriptCode('open', ['price' => C::money(3200), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3200), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -217,7 +217,7 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => null, 'materialsFee' => C::money(700)]]);
-        $this->scriptCode('open', ['price' => C::money(700), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(700), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -245,7 +245,7 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent();
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $this->assertStringContainsString('name="walkInAmount" value="3500 USD"', (string) $this->get($this->path())->assertOk()->getContent());
         $this->travelTo($this->expiresAt->addSecond());
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventCanceled', 'This class is canceled.'));
@@ -262,7 +262,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptMembersEvent();
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration('confirmed')], 'charge' => null]);
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('b', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303);
@@ -279,7 +279,7 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent(['yours' => self::yours(false, 'forMembers', 'This is for members.')]);
-        $code = ['etag' => '"rcec78a304d0764213a8442945a465eab"', 'price' => C::money(3500), 'creditApplied' => C::money(1000), 'amountDue' => C::money(2500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]];
+        $code = ['etag' => '"rcec78a304d0764213a8442945a465eab"', 'price' => C::money(3500), 'creditApplied' => C::money(1000), 'amountDue' => C::money(2500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]];
         $this->scriptCode('open', $code);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
@@ -313,11 +313,11 @@ final class WalkInTest extends PortalTestCase
         $this->keepCode();
         $this->savedMethod();
         $this->scriptMembersEvent();
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 409, A::refusal('priceChanged', 'This costs $41.00. Check the amount and try again.'));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('m', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
-        $this->scriptCode('open', ['price' => C::money(4100), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(4100), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
         $side = self::part($page, 'eventRegisterMember');
@@ -347,7 +347,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptMembersEvent();
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventCanceled', 'This class is canceled.'));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('c', 32), ...$form])->assertStatus(303);
@@ -383,7 +383,7 @@ final class WalkInTest extends PortalTestCase
 
         $this->signInAsMember();
         $this->savedMethod();
-        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
         $this->assertStringNotContainsString('Free', $side);
         $this->assertStringNotContainsString('$', $side, 'No amount is drawn.');
@@ -452,7 +452,7 @@ final class WalkInTest extends PortalTestCase
         $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
             'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
-        $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -484,7 +484,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptEvent(['yours' => self::yours(true)]);
-        $this->scriptCode('open', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'guardianNeeded', 'words' => 'A parent or guardian registers you for this class.'], 'toSign' => null]]);
+        $this->scriptCode('open', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'guardianNeeded', 'words' => 'A parent or guardian registers you for this class.'], 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -497,7 +497,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptEvent(['yours' => self::yours(true)]);
-        $this->scriptCode('open', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'registrationBlocked', 'words' => "You can't register for classes until Friday, December 18."], 'toSign' => null]]);
+        $this->scriptCode('open', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'registrationBlocked', 'words' => "You can't register for classes until Friday, December 18."], 'toSign' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
@@ -606,12 +606,12 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptMembersEvent();
-        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration('confirmed')], 'charge' => null]);
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('b', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303);
         $this->travelTo($this->expiresAt->addMinute());
         $this->scriptMembersEvent(['yours' => self::yours(false, registered: 'confirmed')]);
-        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
+        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => []]]);
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
 
@@ -645,7 +645,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptMembersEvent(['yours' => self::yours(false, registered: 'confirmed')]);
-        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
+        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => []]]);
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
 
@@ -761,7 +761,7 @@ final class WalkInTest extends PortalTestCase
             'registrationState' => $registered,
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
-            'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $registered !== null, 'waitlistEntry' => null,
+            'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $registered !== null, 'waitlistEntry' => null,
             'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
         ];
     }

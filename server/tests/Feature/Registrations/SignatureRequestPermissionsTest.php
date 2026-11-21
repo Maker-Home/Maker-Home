@@ -98,7 +98,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->signWaiver($at['person']);
         $this->deliverSignatureHooks($at['person']);
         $this->assertSame(
-            "{$at['person']->display_name} isn't waiting on the waiver.",
+            "{$at['person']->display_name} isn't waiting to sign anything.",
             $this->answered($this->press($at['checkInId'], $at['as']), 409, 'checked in')->assertJsonPath('error.code', 'notWaiting')->json('error.message'),
         );
 

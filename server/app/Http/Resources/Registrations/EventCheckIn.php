@@ -29,6 +29,7 @@ final readonly class EventCheckIn
      * @param  ?bool  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
      * @param  ?list<AgreementSigner>  $waiverStillToSign  Who still signs the waiver now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where they are current; null for a class that asks none.
      * @param  ?list<AgreementSigner>  $waiverSigners  The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; `waiverStillToSign` is always among them. Null for a class that asks none.
+     * @param  list<CheckInToSign>  $toSign  Each document the class asks to be signed that they are not current in now, the waiver where it asks it and then each agreement its course asks, with who still signs it; empty where nothing is left. A check-in waits until it is empty.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the meeting ended.
      * @param  ?AccessCredentialType  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
@@ -45,6 +46,7 @@ final readonly class EventCheckIn
         public ?bool $waiverCurrent,
         public ?array $waiverStillToSign,
         public ?array $waiverSigners,
+        public array $toSign,
         public bool $late,
         public bool $leftEarly,
         public ?AccessCredentialType $credentialType,

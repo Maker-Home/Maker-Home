@@ -56,9 +56,9 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null]);
+            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null]);
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => true, 'fullRefundUntil' => CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null]);
+            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'mayCancel' => true, 'fullRefundUntil' => CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null]);
         $this->work();
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registrationState', 'confirmed');
     }
@@ -169,19 +169,19 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $read = fn (Event $of): array => (array) $this->callOperation('GET', '/api/v1/events/'.$of->public_id, headers: $as)->assertStatus(200)->json('yours');
 
         $before = $read($event);
-        $this->assertSame([true, null, ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags([$before['mayRegister'], $before['missing'], $before['toSign']]), 'Not signed holds nothing back, and the waiver is named to sign.');
+        $this->assertSame([true, null, [['documentId' => $this->waiver->public_id, 'versionNumber' => 1]]], ApiTestCase::withoutTags([$before['mayRegister'], $before['missing'], $before['toSign']]), 'Not signed holds nothing back, and the waiver is named to sign.');
         $this->register($unsigned, $event, $as)->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();
         $after = $read($event);
-        $this->assertSame(['confirmed', ['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags([$after['registrationState'], $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
+        $this->assertSame(['confirmed', [['documentId' => $this->waiver->public_id, 'versionNumber' => 1]]], ApiTestCase::withoutTags([$after['registrationState'], $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
         $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.');
-        $this->assertSame(2, $read($event)['toSign']['versionNumber'], 'The version named is the one in effect now.');
+        $this->assertSame(2, $read($event)['toSign'][0]['versionNumber'], 'The version named is the one in effect now.');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $other->public_id));
-        $this->assertSame($this->waiver->public_id, $listed[0]['yours']['toSign']['documentId'], 'The list names it as the read does.');
+        $this->assertSame($this->waiver->public_id, $listed[0]['yours']['toSign'][0]['documentId'], 'The list names it as the read does.');
 
         $this->signWaiver($unsigned);
-        $this->assertNull($read($event)['toSign'], 'Signed, nothing is named for the event registered for.');
-        $this->assertNull($read($other)['toSign'], 'One signature counts for every event.');
+        $this->assertSame([], $read($event)['toSign'], 'Signed, nothing is named for the event registered for.');
+        $this->assertSame([], $read($other)['toSign'], 'One signature counts for every event.');
     }
 
     public function test_a_signature_that_has_run_out_is_named_again(): void
@@ -192,11 +192,11 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 0, days: 60);
         $this->app->make(TestAgreements::class)->change($this->waiver, $this->waiver->signing_holds_memberships_from !== null, 30);
         $this->signWaiver($unsigned);
-        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign'));
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign'));
 
         $this->travelTo(CarbonImmutable::now()->addDays(31));
         [, $again] = $this->signedIn(person: $unsigned);
-        $this->assertSame($this->waiver->public_id, $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->json('yours.toSign.documentId'), 'A signature that has run out counts no more.');
+        $this->assertSame($this->waiver->public_id, $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->json('yours.toSign.0.documentId'), 'A signature that has run out counts no more.');
     }
 
     public function test_from_the_day_everyone_must_sign_again_the_new_version_is_named_to_a_person_who_signed_only_the_earlier_one(): void
@@ -208,11 +208,11 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
         $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.', $day);
         [, $as] = $this->signedIn(person: $person);
-        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'), 'Before the day nothing is named.');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'), 'Before the day nothing is named.');
 
         $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         [, $again] = $this->signedIn(person: $person);
-        $this->assertSame(['documentId' => $this->waiver->public_id, 'versionNumber' => 2], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign')));
+        $this->assertSame([['documentId' => $this->waiver->public_id, 'versionNumber' => 2]], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign')));
     }
 
     public function test_an_event_that_asks_no_waiver_names_none_to_sign(): void
@@ -221,7 +221,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         [, $as] = $this->signedIn(person: $unsigned);
         $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::Alone]], $this->at(10));
 
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('yours.mayRegister', true)->assertJsonPath('yours.toSign', null);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('yours.mayRegister', true)->assertJsonPath('yours.toSign', []);
     }
 
     public function test_the_list_keeps_to_the_callers_own_where_asked_and_a_visitor_has_none(): void

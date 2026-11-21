@@ -601,7 +601,7 @@ TEXT;
                         'checkIn' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['id', RecordTag::FIELD, 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'waiverSigners', 'late', 'leftEarly', 'credentialType'],
+                            'required' => ['id', RecordTag::FIELD, 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'waiverSigners', 'toSign', 'late', 'leftEarly', 'credentialType'],
                             'description' => 'For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The check-in\'s id.'],
@@ -626,6 +626,21 @@ TEXT;
                                 'waiverCurrent' => ['type' => ['boolean', 'null'], 'description' => 'Whether they are current in the waiver now; null for a class that asks none.'],
                                 'waiverStillToSign' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'Who still signs the waiver now: `person`, and for a person under 18 `guardian`, each until their part counts. Empty where they are current; null for a class that asks none.'],
                                 'waiverSigners' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; waiverStillToSign is always among them. Null for a class that asks none.'],
+                                'toSign' => [
+                                    'type' => 'array',
+                                    'description' => 'Each document the class asks to be signed that they are not current in now, the waiver where it asks it and then each agreement its course asks, with who still signs it; empty where nothing is left. A check-in waits until it is empty.',
+                                    'items' => [
+                                        'type' => 'object',
+                                        'additionalProperties' => false,
+                                        'required' => ['documentId', 'title', 'stillToSign', 'signers'],
+                                        'properties' => [
+                                            'documentId' => ['type' => 'string', 'description' => 'The document that must be signed.'],
+                                            'title' => ['type' => 'string', 'description' => 'The title of the version it stands at.'],
+                                            'stillToSign' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'Who still signs it now: `person`, and for a person under 18 `guardian`, each until their part counts; never empty.'],
+                                            'signers' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'The parts it takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; stillToSign is always among them.'],
+                                        ],
+                                    ],
+                                ],
                                 'late' => ['type' => 'boolean', 'description' => 'Whether they came late.'],
                                 'leftEarly' => ['type' => 'boolean', 'description' => 'Whether they left before the meeting ended.'],
                                 'credentialType' => ['type' => ['string', 'null'], 'enum' => ['badge', 'classPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in; null where they were checked in by a tap on their name.'],

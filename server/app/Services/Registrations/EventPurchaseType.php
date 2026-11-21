@@ -15,7 +15,6 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Jobs\Registrations\SendEventPurchaseConfirmation;
 use App\Jobs\Registrations\SendRegistrationNotice;
-use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -38,8 +37,9 @@ use Psr\Log\LoggerInterface;
  *
  * Before it is paid or completed the event must still take registrations, nobody on record it names
  * may have registered meanwhile, and each attendee must still hold what a class's course requires
- * (CERT-5). It asks the waiver, not required, of each attendee who would not be
- * current: the buyer signs for themselves, and for each child as their guardian. Placing it makes the buyer
+ * (CERT-5). It asks what the event asks to be signed, the waiver and each agreement a class's course asks
+ * (CNT-7), none required, of each attendee who would not be current: the buyer signs for themselves, and for
+ * each child as their guardian. Placing it makes the buyer
  * where none is on record, a new person every time, with the name, the email as the address their messages
  * go to (not confirmed), the date of birth typed, and no sign-in; each child typed, with their name and
  * date of birth and the buyer as their guardian; and a registration for each attendee, registered by the buyer, at the price the purchase gave. The
@@ -129,10 +129,11 @@ final readonly class EventPurchaseType implements PurchaseType
     }
 
     /**
-     * The waiver, where the event asks it and it is set up, once for each attendee who would not be
-     * current, none of them required: whether it is signed holds nothing back (EVT-12). A buyer under 18
-     * is named, marked that a guardian on record signs it for them, so the purchase takes no signature for
-     * it (AGR-8, AGE-8).
+     * What the event asks to be signed ({@see RegistrationChecks::askedOf()}): the waiver, where it asks it
+     * and it is set up, then each agreement a class's course asks, for each attendee who would not be current
+     * in it, attendee by attendee, none of them required: whether it is signed holds nothing back (EVT-12,
+     * CNT-7). A buyer under 18 is named, marked that a guardian on record signs it for them, so the purchase
+     * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child as their guardian.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      * @return list<AskedAgreement>
@@ -140,15 +141,16 @@ final readonly class EventPurchaseType implements PurchaseType
     #[\Override]
     public function agreementsAsked(PurchaseFacts $purchase): array
     {
-        $version = $this->checks->waiverVersion($this->eventOf($purchase));
-        if (! $version instanceof DocumentVersion) {
+        $documents = $this->checks->askedOf($this->eventOf($purchase));
+        if ($documents === []) {
             return [];
         }
         $details = self::details($purchase);
         $asked = [];
         foreach ($this->onRecord($purchase, $details) as $attendee => $person) {
-            if ($person === null || $this->checks->notCurrent($version, [$person]) !== []) {
-                $asked[] = new AskedAgreement($version, $attendee, false, $attendee === 0 && $this->buyerUnder18($person, $details));
+            $left = $person === null ? $documents : $this->checks->notCurrentIn($documents, $person);
+            foreach ($left as $one) {
+                $asked[] = new AskedAgreement($one['version'], $attendee, false, $attendee === 0 && $this->buyerUnder18($person, $details));
             }
         }
 

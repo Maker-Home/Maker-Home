@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\Agreements\Agreements;
 use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Guardianships;
@@ -24,8 +23,10 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Agreements\AgreementDocuments;
+use App\Services\Agreements\AgreementSignatures;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Documents\AttachedDocuments;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -66,9 +67,10 @@ use App\Support\Registrations\TypedAttendee;
  * else: a canceled event, a draft, a private one and one not registered for here, the age line, a
  * guardian and a date of birth, the waiver set up, and a person registered already are asked as ever.
  *
- * Whether a person has signed the waiver holds no registration back (EVT-12, AGR-5): a person who has not
- * signed registers, and the waiver is named as still to sign ({@see self::toSign()}), to be signed on a
- * page of its own then or later and checked when they arrive.
+ * Whether a person has signed what the event asks holds no registration back (EVT-12, AGR-5, CNT-7): the
+ * waiver, and each agreement a class's course carries ({@see self::askedOf()}). A person who has not signed
+ * registers, and each is named as still to sign ({@see self::toSign()}), to be signed on a page of its own
+ * then or later and checked when they arrive.
  *
  * It writes nothing. Its answers are relied on only inside the transaction that holds the event's lock,
  * where the seats cannot change under them; the calendar asks them outside one, as a forecast.
@@ -86,7 +88,6 @@ final readonly class RegistrationChecks
      * @param  PeopleSets  $sets  Who is a member in good standing or in grace.
      * @param  PersonAges  $ages  A person's age on a day, and the bands.
      * @param  Guardianships  $guardians  A person's guardians on record.
-     * @param  Agreements  $agreements  Whether a person is current in the waiver.
      * @param  AgreementDocuments  $agreementBook  The waiver and its current version.
      * @param  SettingsReader  $settings  Which agreement is the waiver.
      * @param  MembershipDays  $days  The moment now.
@@ -97,6 +98,8 @@ final readonly class RegistrationChecks
      * @param  AddressOnFile  $onFile  The records an address typed is on file for.
      * @param  EventDays  $eventDays  The organization's day a block ends on.
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that can still be renewed, for a refresher.
+     * @param  AttachedDocuments  $attached  The documents a class's course carries.
+     * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      */
     public function __construct(
         private EventBook $events,
@@ -106,7 +109,6 @@ final readonly class RegistrationChecks
         private PeopleSets $sets,
         private PersonAges $ages,
         private Guardianships $guardians,
-        private Agreements $agreements,
         private AgreementDocuments $agreementBook,
         private SettingsReader $settings,
         private MembershipDays $days,
@@ -117,6 +119,8 @@ final readonly class RegistrationChecks
         private AddressOnFile $onFile,
         private EventDays $eventDays,
         private CertificationHoldings $holdings,
+        private AttachedDocuments $attached,
+        private AgreementSignatures $signatures,
     ) {}
 
     /**
@@ -373,37 +377,139 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The agreement a person has still to sign for an event (docs/design.md R574, AGR-5): the waiver's
-     * document's id and the number of its current version, where the event asks the waiver, it is set up, and the person
-     * is not current in it now; null otherwise. It holds no registration back, and a signature counts for
-     * every event while it is current (AGR-3), so once signed nothing is named for any event.
+     * What an event asks to be signed, as {@see askedOfEach()} decides it.
      *
      * @param  Event  $event  The event.
-     * @param  Person  $person  The person.
-     * @return ?array{documentId: string, versionNumber: int}
+     * @return list<array{document: Document, version: DocumentVersion}> In that order.
      */
-    public function toSign(Event $event, Person $person): ?array
+    public function askedOf(Event $event): array
     {
-        $version = $this->waiverVersion($event);
-        if (! $version instanceof DocumentVersion || $this->notCurrent($version, [$person]) === []) {
-            return null;
-        }
-
-        return ['documentId' => $this->agreementBook->agreementOf($version)->public_id, 'versionNumber' => $version->number];
+        return $this->askedOfEach([$event])[$event->id];
     }
 
     /**
-     * Who is not current in the waiver an event asks, of some people, asked once for them all.
+     * What each of some events asks to be signed, decided here alone (docs/design.md CNT-7, AGR-4, AGR-5):
+     * the waiver, where the event asks it and it is set up; then each document its course carries that must
+     * be signed and is not retired, in the course's order; each document once, with the version it stands at.
+     * A general event asks the waiver alone. Who is current in each is the one rule of the agreements part, a
+     * person under 18's two parts included. A door and a tool ask the waiver alone, and never this. Read in
+     * four statements however many events and documents, beside what each event's rules read.
      *
-     * @param  DocumentVersion  $version  The waiver's current version.
-     * @param  list<Person>  $people  The people.
-     * @return list<Person> In the order given.
+     * @param  list<Event>  $events  The events.
+     * @return array<int, list<array{document: Document, version: DocumentVersion}>> By the events' row keys, each in that order.
      */
-    public function notCurrent(DocumentVersion $version, array $people): array
+    public function askedOfEach(array $events): array
     {
-        $current = $this->agreements->currentOfEach($people, $this->agreementBook->agreementOf($version), $this->days->now());
+        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
+        $carried = $courseKeys === [] ? [] : $this->attached->ofCourses($courseKeys);
+        $waiver = null;
+        $waiverRead = false;
+        $documentsOf = [];
+        $all = [];
+        foreach ($events as $event) {
+            $documents = [];
+            if ($this->events->rulesOf($event)->waiverAsked) {
+                if (! $waiverRead) {
+                    $waiver = $this->waiverAgreement();
+                    $waiverRead = true;
+                }
+                if ($waiver !== null) {
+                    $documents[$waiver->id] = $waiver;
+                }
+            }
+            foreach ($event->course_id === null ? [] : ($carried[$event->course_id] ?? []) as $document) {
+                if ($document->mustBeSigned() && $document->retired_at === null) {
+                    $documents[$document->id] ??= $document;
+                }
+            }
+            $documentsOf[$event->id] = $documents;
+            $all += $documents;
+        }
+        $current = $all === [] ? [] : $this->agreementBook->currentVersions(array_values($all));
+        $asked = [];
+        foreach ($documentsOf as $eventKey => $documents) {
+            $asked[$eventKey] = array_values(array_map(static fn (Document $document): array => ['document' => $document, 'version' => $current[$document->id]], $documents));
+        }
 
-        return array_values(array_filter($people, static fn (Person $person): bool => ! ($current[$person->id] ?? false)));
+        return $asked;
+    }
+
+    /**
+     * Of what an event asks to be signed, what a person is not current in now, in the same order: their
+     * signatures of every one read in two statements.
+     *
+     * @param  list<array{document: Document, version: DocumentVersion}>  $asked  What the event asks, as {@see askedOf()} gives it.
+     * @param  Person  $person  The person.
+     * @return list<array{document: Document, version: DocumentVersion}>
+     */
+    public function notCurrentIn(array $asked, Person $person): array
+    {
+        if ($asked === []) {
+            return [];
+        }
+        $current = $this->signatures->currentIn($person, array_map(static fn (array $one): Document => $one['document'], $asked), $this->days->now());
+
+        return array_values(array_filter($asked, static fn (array $one): bool => ! ($current[$one['document']->id] ?? false)));
+    }
+
+    /**
+     * Whether a person is current in everything an event asks to be signed now, so a check-in of theirs
+     * waits on nothing: false where the event asks the waiver and none is set up, so nobody is current in it.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person.
+     */
+    public function signedAll(Event $event, Person $person): bool
+    {
+        if ($this->waiverVersion($event) instanceof Refusal) {
+            return false;
+        }
+
+        return $this->notCurrentIn($this->askedOf($event), $person) === [];
+    }
+
+    /**
+     * What a person has still to sign for an event (docs/design.md R574, AGR-5, CNT-7): each document the
+     * event asks that they are not current in now, as {@see askedOf()} orders them, by its id and the number of
+     * the version it stands at, the one signed; empty where nothing is left. It holds no registration back,
+     * and a signature counts for every event while it is current (AGR-3), so once signed nothing is named for
+     * any event.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person.
+     * @return list<array{documentId: string, versionNumber: int}>
+     */
+    public function toSign(Event $event, Person $person): array
+    {
+        return $this->toSignOfEach([$event], $person)[$event->id];
+    }
+
+    /**
+     * What a person has still to sign for each of some events, as {@see toSign()} gives it for one: what
+     * they all ask read once ({@see askedOfEach()}), and the person's signatures of every document among them
+     * in two statements more, however many events.
+     *
+     * @param  list<Event>  $events  The events.
+     * @param  Person  $person  The person.
+     * @return array<int, list<array{documentId: string, versionNumber: int}>> By the events' row keys.
+     */
+    public function toSignOfEach(array $events, Person $person): array
+    {
+        $asked = $this->askedOfEach($events);
+        $all = [];
+        foreach ($asked as $documents) {
+            foreach ($documents as $one) {
+                $all[$one['document']->id] = $one['document'];
+            }
+        }
+        $current = $all === [] ? [] : $this->signatures->currentIn($person, array_values($all), $this->days->now());
+        $toSign = [];
+        foreach ($asked as $eventKey => $documents) {
+            $left = array_values(array_filter($documents, static fn (array $one): bool => ! ($current[$one['document']->id] ?? false)));
+            $toSign[$eventKey] = array_map(static fn (array $one): array => ['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number], $left);
+        }
+
+        return $toSign;
     }
 
     /**

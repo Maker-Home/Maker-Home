@@ -148,7 +148,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
 
         $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded')
-            ->assertJsonPath('error.message', 'A parent or guardian signs the waiver for a person under 18. You are registered all the same.');
+            ->assertJsonPath('error.message', 'A parent or guardian signs this for a person under 18. You are registered all the same.');
         $this->pay($id, $secret);
 
         $this->assertNotNull($this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->sole()->confirmed_at, 'Paying registers them.');

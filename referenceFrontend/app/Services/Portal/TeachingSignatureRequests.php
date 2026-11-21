@@ -181,7 +181,7 @@ final readonly class TeachingSignatureRequests
     {
         $email = FormInput::sent($request, self::DELIVERY) === SignatureRequestDelivery::Email->value;
         $body = $email
-            ? new CreateSignatureRequestRequest(SignatureRequestDelivery::Email, FormInput::filled($request, self::EMAIL) ?? Omitted::Field)
+            ? new CreateSignatureRequestRequest(SignatureRequestDelivery::Email, email: FormInput::filled($request, self::EMAIL) ?? Omitted::Field)
             : new CreateSignatureRequestRequest(SignatureRequestDelivery::Code);
         $made = $this->api->createSignatureRequest($checkInId, $body, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {

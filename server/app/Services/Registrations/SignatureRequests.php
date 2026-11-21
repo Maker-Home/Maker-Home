@@ -59,8 +59,8 @@ use Psr\Log\LoggerInterface;
  * and where each stands, worked out each time and never stored ({@see statusesOf()}).
  *
  * An instructor's press, an admin's who checks people in to any class, or a key's that holds the class's
- * check-in, a check-in tablet's among them, makes a request for one person who waits on the waiver at a
- * class's check-in. At onboarding, an admin who records paper signatures by a
+ * check-in, a check-in tablet's among them, makes a request for one person who waits at a class's check-in,
+ * asking one document they still sign: the waiver, or an agreement the class's course asks (CNT-7). At onboarding, an admin who records paper signatures by a
  * role makes one for a person to sign one agreement, with no check-in: a request made for a person, signed
  * at the place `onboarding`. A code's secret, 256 random bits, is shown once, in the
  * answer of the press alone, and kept only as a fingerprint, as an event walk-in code's is: its id alone
@@ -84,8 +84,7 @@ final readonly class SignatureRequests
      * @param  Teaching  $teaching  Whether its maker teaches the class.
      * @param  RoleHoldings  $holdings  Whether its maker checks people in to every class by a role.
      * @param  Suspensions  $suspensions  Whether its maker is suspended.
-     * @param  RegistrationChecks  $checks  The waiver an event asks, and who is current in it.
-     * @param  CheckIns  $checkIns  Whether a person is current in the waiver an event asks.
+     * @param  RegistrationChecks  $checks  What an event asks to be signed, and who is current in it.
      * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  Agreements  $agreements  Records the signature.
      * @param  RandomSource  $random  The secret.
@@ -107,7 +106,6 @@ final readonly class SignatureRequests
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
         private RegistrationChecks $checks,
-        private CheckIns $checkIns,
         private AgreementDocuments $book,
         private Agreements $agreements,
         private RandomSource $random,
@@ -175,7 +173,7 @@ final readonly class SignatureRequests
 
     /**
      * The person and the agreement a check-in's request is made for, once the request keeps them: the
-     * person registered and the waiver the class asks now; nothing while the migration that adds them is
+     * person registered and the one document the request asks; nothing while the migration that adds them is
      * pending.
      *
      * @param  WaitingCheckIn  $waiting  The check-in, locked.
@@ -186,25 +184,23 @@ final readonly class SignatureRequests
         if (! $this->columns->subjectIsThere()) {
             return [];
         }
-        $version = $this->checks->waiverVersion($waiting->event);
-        if (! $version instanceof DocumentVersion) {
-            throw new \LogicException('A person waits on the waiver only where the class asks one that is set up.');
-        }
 
-        return ['person_id' => $waiting->person->id, 'document_id' => $version->document_id];
+        return ['person_id' => $waiting->person->id, 'document_id' => $waiting->document->id];
     }
 
     /**
-     * Make a code for a person who waits on the waiver, under the event's lock ({@see waitingUnderLock()}).
+     * Make a code for a person who waits on what their class asks to be signed, under the event's lock
+     * ({@see waitingUnderLock()}).
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
+     * @param  ?string  $documentId  The id of the document the request asks, one still to sign; null for the waiver where it is still to sign, and otherwise the first that is.
      * @return MadeSignatureRequest|Refusal A refusal as {@see waitingUnderLock()} gives one.
      */
-    public function makeCode(EventCheckIn $checkIn, ActedBy $by): MadeSignatureRequest|Refusal
+    public function makeCode(EventCheckIn $checkIn, ActedBy $by, ?string $documentId = null): MadeSignatureRequest|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($checkIn, $by): MadeSignatureRequest|Refusal {
-            $waiting = $this->waitingUnderLock($checkIn, $by);
+        return $this->connections->connection()->transaction(function () use ($checkIn, $by, $documentId): MadeSignatureRequest|Refusal {
+            $waiting = $this->waitingUnderLock($checkIn, $by, $documentId);
             if ($waiting instanceof Refusal) {
                 return $waiting;
             }
@@ -228,24 +224,27 @@ final readonly class SignatureRequests
     }
 
     /**
-     * A check-in that still waits on the waiver, for a request to be made for it, under the event's lock,
-     * taken as a check-in takes it: the event for share, then the registration and the check-in for
-     * update. Its maker is asked again to teach the class or to check people in to every class, a key to
-     * hold the class's check-in as its permissions and its maker give it now, and the
+     * A check-in that still waits on what its class asks to be signed, for a request to be made for it, under
+     * the event's lock, taken as a check-in takes it: the event for share, then the registration and the
+     * check-in for update. Its maker is asked again to teach the class or to check people in to every class, a
+     * key to hold the class's check-in as its permissions and its maker give it now, and the
      * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day of
-     * the check-in's meeting, and the person to wait on the waiver still. Called inside the transaction the
-     * request is made in.
+     * the check-in's meeting, and the person to wait still. A request asks one document (CNT-7): the one named,
+     * which must be one the check-in waits on; where none is named, the waiver where it waits on it, and
+     * otherwise the first it waits on, in the class's order. Called inside the transaction the request is made in.
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
+     * @param  ?string  $documentId  The id of the document the request asks; null to take the waiver or the first.
      * @return WaitingCheckIn|Refusal A refusal: `notFound` for a maker who no longer may, as the permission
      *                                step answers one; `eventCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
      *                                `agreementNeeded` for a waiver not set up; `notWaiting` for a person
-     *                                checked in, a meeting on another day than today, or an event that
-     *                                asks no waiver.
+     *                                checked in, a meeting on another day than today, or a person current
+     *                                in everything the class asks; `unknownReference` naming `documentId`
+     *                                for a document the check-in does not wait on.
      */
-    public function waitingUnderLock(EventCheckIn $checkIn, ActedBy $by): WaitingCheckIn|Refusal
+    public function waitingUnderLock(EventCheckIn $checkIn, ActedBy $by, ?string $documentId = null): WaitingCheckIn|Refusal
     {
         $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
         $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
@@ -269,11 +268,22 @@ final readonly class SignatureRequests
             return $version;
         }
         $meeting = EventMeeting::query()->whereKey($stored->event_meeting_id)->firstOrFail();
-        if ($version === null || $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) || $this->checkIns->waiverCurrent($event, $person) !== false) {
-            return new Refusal(RefusalCode::NotWaiting, "{$person->display_name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
+        $left = $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($event), $person);
+        if ($left === []) {
+            return new Refusal(RefusalCode::NotWaiting, "{$person->display_name} isn't waiting to sign anything.", 'The check-in waits on nothing: it is checked in, or its person is current in everything the event asks.');
+        }
+        $chosen = null;
+        foreach ($left as $one) {
+            $chosen ??= $documentId === null
+                ? ($version instanceof DocumentVersion && $one['document']->id === $version->document_id ? $one : null)
+                : ($one['document']->public_id === $documentId ? $one : null);
+        }
+        $chosen ??= $documentId === null ? $left[0] : null;
+        if ($chosen === null) {
+            return new Refusal(RefusalCode::UnknownReference, "{$person->display_name} has nothing left to sign there.", 'documentId names no document the check-in waits on: read the check-in\'s toSign.', ['documentId' => 'Not a document still to sign.']);
         }
 
-        return new WaitingCheckIn($event, $stored, $person);
+        return new WaitingCheckIn($event, $stored, $person, $chosen['document'], $chosen['version']);
     }
 
     /**
@@ -395,8 +405,8 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Sign one part of the waiver through a request, its secret proven, in one transaction: the request
-     * locked, asked to be `open`, and the part recorded for its person at the check-in, naming the request.
+     * Sign one part of the document a request asks through it, its secret proven, in one transaction: the
+     * request locked, asked to be `open`, and the part recorded for its person at the check-in, naming the request.
      * The name is taken as typed. For a person under 18 the caller says whose part it is: their own, or a
      * parent's or guardian's, which is recorded as by a guardian not on record. An adult signs their own.
      *
@@ -427,13 +437,13 @@ final readonly class SignatureRequests
             $checkIn = EventCheckIn::query()->whereKey($locked->event_check_in_id)->firstOrFail();
             $event = $this->eventOf($locked) ?? throw new \LogicException('A check-in\'s request has a class.');
             $person = Person::query()->whereKey(Registration::query()->whereKey($checkIn->event_registration_id)->value('person_id'))->firstOrFail();
-            $waiver = $this->checks->waiverVersion($event);
-            if (! $waiver instanceof DocumentVersion) {
+            $asked = $this->askedVersionsOf([$locked])[$locked->id] ?? null;
+            if ($asked === null) {
                 return self::refused();
             }
             $agreement = $this->book->find($documentId);
-            if ($agreement === null || $agreement->id !== $waiver->document_id) {
-                return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'documentId is not the id of the waiver the request asks.', ['documentId' => 'Not the agreement this request asks.']);
+            if ($agreement === null || $agreement->id !== $asked->document_id) {
+                return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'documentId is not the id of the document the request asks.', ['documentId' => 'Not the agreement this request asks.']);
             }
             $version = $this->book->findVersion($agreement, $versionNumber);
             if ($version === null) {
@@ -443,7 +453,7 @@ final readonly class SignatureRequests
             if ($signed instanceof Refusal) {
                 return $signed;
             }
-            $this->log->info('The waiver was signed through a signature request', ['signatureRequestId' => $locked->public_id, 'signatureId' => $signed->public_id]);
+            $this->log->info('An agreement was signed through a signature request at a check-in', ['signatureRequestId' => $locked->public_id, 'signatureId' => $signed->public_id]);
 
             return $locked;
         });
@@ -597,7 +607,8 @@ final readonly class SignatureRequests
      * - `signed`: a signature names it that made its person current;
      * - `open`: it has not run out; today, in the organization's days, is the day of its check-in's
      *   meeting, so it ends with that day whatever its link has left; its registration is confirmed; its
-     *   check-in still waits, not checked in and its person not current in the waiver the event asks; the
+     *   check-in still waits on the document it asks, not checked in, the event still asking it, and its
+     *   person not current in it; the
      *   event is neither canceled nor submitted; its maker is not suspended
      *   and still teaches the class or checks people in to every class by a role, or, made by a key, the
      *   key still holds the class's check-in; and, for a code, it is the newest code of its check-in;
@@ -709,7 +720,7 @@ final readonly class SignatureRequests
         $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
-        $waiting = $this->waitingOf($checkIns, $registrations, $events);
+        $waiting = $this->waitingOf($requests, $checkIns, $registrations, $events);
         $newest = [];
         foreach (SignatureRequest::query()->whereIn('event_check_in_id', $checkInKeys)->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('event_check_in_id, max(id) as newest')->groupBy('event_check_in_id')->toBase()->get() as $row) {
             $newest[(int) $row->event_check_in_id] = (int) $row->newest;
@@ -740,7 +751,7 @@ final readonly class SignatureRequests
                     && $request->expires_at > $now
                     && CheckIns::unconfirmed($registration) === null
                     && $this->days->dayOf($now) === $this->days->dayOf($meeting->starts_at)
-                    && isset($waiting[$checkInKey])
+                    && isset($waiting[$request->id])
                     && $event->canceled_at === null
                     && $event->attendance_submitted_at === null
                     && ($request->made_by_person_id !== null ? isset($mayTake[$event->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$event->id.':'.($request->made_by_integration_key_id ?? 0)]))
@@ -900,45 +911,76 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Which of some check-ins still wait on the waiver: not checked in, and their person not current in
-     * the waiver their event asks, asked once for each event.
+     * The current version of the document each of some check-ins' requests asks, read in two statements; a
+     * request whose document is no longer one that must be signed, or is retired, is left out, so it asks
+     * nothing and reads ended.
      *
-     * @param  array<int, EventCheckIn>  $checkIns  The check-ins, by their row keys.
-     * @param  array<int, Registration>  $registrations  Their registrations, by their row keys.
-     * @param  array<int, Event>  $events  Their events, by their row keys.
-     * @return array<int, true> By the check-ins' row keys.
+     * @param  list<SignatureRequest>  $requests  The requests, each a check-in's.
+     * @return array<int, DocumentVersion> By the requests' row keys.
      */
-    private function waitingOf(array $checkIns, array $registrations, array $events): array
+    public function askedVersionsOf(array $requests): array
     {
-        $unsigned = [];
-        $byEvent = [];
-        foreach ($checkIns as $checkIn) {
-            $registration = $registrations[$checkIn->event_registration_id] ?? null;
-            if ($checkIn->checked_in_at === null && $registration !== null) {
-                $byEvent[$registration->event_id][] = $checkIn;
+        $documentOf = [];
+        foreach ($requests as $request) {
+            $documentOf[$request->id] = $request->document_id;
+        }
+        $documents = $documentOf === [] ? [] : array_values(Document::query()->whereKey(array_values(array_unique($documentOf)))->where('signing', true)->whereNull('retired_at')->get()->all());
+        $current = $this->book->currentVersions($documents);
+        $asked = [];
+        foreach ($documentOf as $requestKey => $documentKey) {
+            if (isset($current[$documentKey])) {
+                $asked[$requestKey] = $current[$documentKey];
             }
         }
+
+        return $asked;
+    }
+
+    /**
+     * Which of some check-ins' requests still have their check-in waiting on the document they ask: not checked
+     * in, the document still among what the class asks to be signed ({@see RegistrationChecks::askedOf()}), and
+     * its person not current in it, every person's parts read in one reading for them all.
+     *
+     * @param  list<SignatureRequest>  $requests  The requests, each a check-in's.
+     * @param  array<int, EventCheckIn>  $checkIns  Their check-ins, by their row keys.
+     * @param  array<int, Registration>  $registrations  Their registrations, by their row keys.
+     * @param  array<int, Event>  $events  Their events, by their row keys.
+     * @return array<int, true> By the requests' row keys.
+     */
+    private function waitingOf(array $requests, array $checkIns, array $registrations, array $events): array
+    {
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
-        $waiting = [];
-        foreach ($byEvent as $eventKey => $theirs) {
-            $version = isset($events[$eventKey]) ? $this->checks->waiverVersion($events[$eventKey]) : null;
-            if (! $version instanceof DocumentVersion) {
+        $eventOf = [];
+        $open = [];
+        foreach ($requests as $request) {
+            $checkIn = $checkIns[(int) $request->event_check_in_id] ?? null;
+            $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
+            $event = $registration === null ? null : ($events[$registration->event_id] ?? null);
+            if ($checkIn !== null && $checkIn->checked_in_at === null && $registration !== null && $event !== null && isset($people[$registration->person_id])) {
+                $eventOf[$request->id] = $event;
+                $open[] = $request;
+            }
+        }
+        $versions = $this->askedVersionsOf($open);
+        $askedOf = [];
+        $pairs = [];
+        foreach ($open as $request) {
+            $version = $versions[$request->id] ?? null;
+            if ($version === null) {
                 continue;
             }
-            $ofPeople = [];
-            foreach ($theirs as $checkIn) {
-                $person = $people[$registrations[$checkIn->event_registration_id]->person_id] ?? null;
-                if ($person !== null) {
-                    $ofPeople[$person->id] = $person;
+            $event = $eventOf[$request->id];
+            $askedOf[$event->id] ??= $this->checks->askedOf($event);
+            foreach ($askedOf[$event->id] as $one) {
+                if ($one['document']->id === $version->document_id) {
+                    $pairs[$request->id] = [$people[$registrations[$checkIns[(int) $request->event_check_in_id]->event_registration_id]->person_id], $one['document']];
                 }
             }
-            foreach ($this->checks->notCurrent($version, array_values($ofPeople)) as $person) {
-                $unsigned[$eventKey][$person->id] = true;
-            }
-            foreach ($theirs as $checkIn) {
-                if (isset($unsigned[$eventKey][$registrations[$checkIn->event_registration_id]->person_id])) {
-                    $waiting[$checkIn->id] = true;
-                }
+        }
+        $waiting = [];
+        foreach ($this->signatures->partsOfEach($pairs, CarbonImmutable::instance($this->days->now())) as $requestKey => $parts) {
+            if ($parts['stillToSign'] !== []) {
+                $waiting[$requestKey] = true;
             }
         }
 

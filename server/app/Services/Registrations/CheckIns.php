@@ -10,7 +10,6 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
-use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -34,8 +33,9 @@ use Illuminate\Database\Eloquent\Model;
  * The check-ins and the no-shows of a class, meeting by meeting (docs/design.md EVT-9, AGR-6): the one
  * writer of {@see EventCheckIn} and {@see EventNoShow} rows. A registration confirmed for the event is
  * checked in at a meeting once, from the organization's minutes before it starts, or earlier where the
- * caller confirms it ({@see EarlyStarts}); a person the event's waiver is still to be signed by
- * is marked as arrived, and is checked in the moment they sign. Whether they came late or left early is a
+ * caller confirms it ({@see EarlyStarts}); a person not current in everything the event asks to be signed,
+ * the waiver and each agreement its course asks ({@see RegistrationChecks::askedOf()}), is marked as
+ * arrived, and is checked in the moment the last of them is current. Whether they came late or left early is a
  * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
  * alone, and a check-in starts with every guest the registration brings. A person not come is marked a no-show at a meeting, and a check-in at that meeting
  * clears the mark, so the two are never both there. Removing a registration's last check-in clears its
@@ -52,7 +52,7 @@ final readonly class CheckIns
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now and the organization's days.
-     * @param  RegistrationChecks  $checks  The waiver an event asks, and who is current in it.
+     * @param  RegistrationChecks  $checks  What an event asks to be signed, and who is current in it.
      * @param  HookAnnouncer  $hooks  Announces a check-in.
      * @param  CursorPager  $pager  Pages the list.
      * @param  Completions  $completions  Clears a mark of completion whose last check-in is removed.
@@ -104,7 +104,7 @@ final readonly class CheckIns
                 'event_registration_id' => $locked->id,
                 'event_meeting_id' => $meeting->id,
                 'arrived_at' => $now,
-                'checked_in_at' => $this->waiverCurrent($event, $person) === false ? null : $now,
+                'checked_in_at' => $this->checks->signedAll($event, $person) ? $now : null,
                 'late' => $late,
                 'left_early' => false,
                 // While the column's migration is pending, a check-in is kept without the type scanned.
@@ -259,8 +259,8 @@ final readonly class CheckIns
     }
 
     /**
-     * Check in each of a person's rows that waited for the waiver, now that they are current in it: the
-     * agreements part's signing, heard through its hook. A row of an event canceled or whose attendance is
+     * Check in each of a person's rows that waited on what its event asks to be signed, now that they are
+     * current in every one of it: the agreements part's signing, heard through its hook. A row of an event canceled or whose attendance is
      * submitted, and a row of a registration not confirmed, is left as it is. Each is announced. The rows are taken in the order every change keeps: the events
      * for share, then the registrations, then the check-ins, each by its key.
      *
@@ -278,7 +278,7 @@ final readonly class CheckIns
             foreach ($waiting as $checkIn) {
                 $registration = $registrations[$checkIn->event_registration_id];
                 $event = $events[$registration->event_id] ?? throw new \LogicException('A registration names an event on file.');
-                if ($event->attendance_submitted_at !== null || $event->canceled_at !== null || self::unconfirmed($registration) !== null || $this->waiverCurrent($event, $person) === false) {
+                if ($event->attendance_submitted_at !== null || $event->canceled_at !== null || self::unconfirmed($registration) !== null || ! $this->checks->signedAll($event, $person)) {
                     continue;
                 }
                 $checkIn->checked_in_at = CarbonImmutable::instance($this->days->now());
@@ -366,23 +366,6 @@ final readonly class CheckIns
     }
 
     /**
-     * Whether a person is current in the waiver an event asks: null for an event that asks none; false
-     * where it asks one that is not set up, as the roster says.
-     *
-     * @param  Event  $event  The event.
-     * @param  Person  $person  The person.
-     */
-    public function waiverCurrent(Event $event, Person $person): ?bool
-    {
-        $version = $this->checks->waiverVersion($event);
-        if ($version === null) {
-            return null;
-        }
-
-        return $version instanceof DocumentVersion && $this->checks->notCurrent($version, [$person]) === [];
-    }
-
-    /**
      * The refusal of the act submitted attendance shuts, where the caller does not manage events.
      *
      * @param  Event  $event  The event.
@@ -456,7 +439,7 @@ final readonly class CheckIns
 
         return $found === null ? null : new Refusal(
             RefusalCode::AlreadyCheckedIn,
-            $found->checked_in_at === null ? 'This person has arrived already, and is waiting on the waiver.' : 'This person is checked in already, at '.$this->days->local($found->checked_in_at)->format('g:i a').'.',
+            $found->checked_in_at === null ? 'This person has arrived already, and is checked in once they sign.' : 'This person is checked in already, at '.$this->days->local($found->checked_in_at)->format('g:i a').'.',
             'The registration is checked in at that meeting already.',
         );
     }

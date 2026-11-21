@@ -36,7 +36,6 @@ final readonly class SignatureRequestAnswers
 {
     /**
      * @param  SignatureRequests  $requests  Where each stands, and the signatures given through them.
-     * @param  RegistrationChecks  $checks  The waiver an event asks now.
      * @param  EventBook  $book  An event's title as it stands.
      * @param  AgreementDocuments  $agreementBook  The current version of a request's own agreement.
      * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
@@ -45,7 +44,6 @@ final readonly class SignatureRequestAnswers
      */
     public function __construct(
         private SignatureRequests $requests,
-        private RegistrationChecks $checks,
         private EventBook $book,
         private AgreementDocuments $agreementBook,
         private AgreementSignatures $signatures,
@@ -161,14 +159,12 @@ final readonly class SignatureRequestAnswers
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
-        $waivers = [];
         $titles = [];
         foreach ($events as $event) {
-            $version = $this->checks->waiverVersion($event);
-            $waivers[$event->id] = $version instanceof DocumentVersion ? $version : null;
             $titles[$event->id] = $this->book->rulesOf($event)->title;
         }
-        $agreementRowKeys = array_map(static fn (DocumentVersion $version): int => $version->document_id, [...array_filter($waivers), ...array_values($signedVersions)]);
+        $askedVersions = $this->requests->askedVersionsOf($requests);
+        $agreementRowKeys = array_map(static fn (DocumentVersion $version): int => $version->document_id, [...array_values($askedVersions), ...array_values($signedVersions)]);
         $agreements = Document::query()->whereKey(array_values(array_unique($agreementRowKeys)))->get()->keyBy('id')->all();
 
         $asked = [];
@@ -177,7 +173,7 @@ final readonly class SignatureRequestAnswers
             $registration = $registrations[$checkIn->event_registration_id];
             $event = $events[$registration->event_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
-            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->document_version_id] ?? null);
+            $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
             $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->document_id] ?? null)];
         }
         $parts = $this->partsOf($asked);
@@ -189,7 +185,7 @@ final readonly class SignatureRequestAnswers
             $event = $events[$registration->event_id];
             $person = $people[$registration->person_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
-            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->document_version_id] ?? null);
+            $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
             $agreement = $asked[$index][1];
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
             $answers[$request->id] = new SignatureRequestAnswer(

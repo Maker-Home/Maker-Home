@@ -166,7 +166,7 @@ final readonly class EventWalkInCodeAnswers
         return new EventWalkInCodeYours(
             $refusal === null,
             $refusal === null ? null : new CalendarMissing($refusal->code, $refusal->message),
-            $toSign === null ? null : CalendarToSign::of($toSign['documentId'], $toSign['versionNumber']),
+            array_map(static fn (array $one): CalendarToSign => CalendarToSign::of($one['documentId'], $one['versionNumber']), $toSign),
         );
     }
 

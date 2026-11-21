@@ -286,7 +286,7 @@ final class CheckInTabletTest extends TestCase
     {
         $this->scriptClass();
         foreach ([1, 2] as $scan) {
-            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]));
+            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]));
         }
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
@@ -337,7 +337,7 @@ final class CheckInTabletTest extends TestCase
     public function test_a_check_in_that_waits_on_the_waiver_offers_sign_the_waiver_which_makes_a_code_request_and_opens_the_tablets_signing_page(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]));
+        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]));
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         $this->api->answer('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
 
@@ -491,7 +491,7 @@ final class CheckInTabletTest extends TestCase
         return [
             'id' => A::id('amyC'),
             'etag' => '"r4f1499437d8274020a8e2188101edcdf"', 'meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"r09e8250c63c37a9ca7bab28ef97c651d"', 'name' => 'Amy Arrived'],
-            'guestCount' => 2, 'guestsPresent' => 2, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
+            'guestCount' => 2, 'guestsPresent' => 2, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
         ];
     }
 

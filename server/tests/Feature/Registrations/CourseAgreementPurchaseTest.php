@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\People\PersonAges;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Courses\Course;
+use App\Models\Documents\DocumentVersion;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Registrations\RegistrationChecks;
+use App\Support\System\SystemSettings;
+use Tests\Support\Registrations\CourseAgreementsAsked;
+
+/**
+ * What a class asks to be signed, in a purchase of seats (docs/design.md CNT-7, PAY-24, AGR-8, EVT-12), in an
+ * organization whose time zone is not UTC: the purchase asks the waiver and the course's agreement of each
+ * attendee, none of them required; the buyer signs each for themselves and for their child as the guardian, and
+ * each signature kept with the purchase is recorded when it completes. The child still signs their own part of
+ * each at the door.
+ */
+final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
+{
+    use CourseAgreementsAsked;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, 'America/New_York');
+    }
+
+    public function test_a_buyer_and_a_child_are_each_asked_both_and_the_signatures_kept_are_recorded(): void
+    {
+        $event = $this->twoPriceClass(0, 0, 0);
+        $rules = $this->askCourseAgreement($event, $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail());
+        $born = $this->app->make(PersonAges::class)->today();
+        $body = $this->nonmember(['dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'), 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]]]);
+        $started = $this->buy($event, $body)->assertStatus(201);
+        $asked = array_map(static fn (mixed $one): array => is_array($one) ? [$one['attendee'], $one['documentId'], $one['required']] : [], (array) $started->json('purchase.agreements'));
+        $this->assertSame([[0, $this->waiver->public_id, false], [0, $rules->public_id, false], [1, $this->waiver->public_id, false], [1, $rules->public_id, false]], $asked, 'Each attendee is asked both, none of them required.');
+        $id = (string) $started->json('purchase.id');
+        $secret = (string) $started->json('secret');
+        foreach ((array) $started->json('purchase.agreements') as $one) {
+            $this->assertIsArray($one);
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $body['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+        }
+
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => $secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'completed');
+
+        $purchase = $this->purchase($id);
+        $parent = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
+        $child = $this->stored(Person::class)->whereKey($this->stored(Registration::class)->where('purchase_id', $purchase->id)->where('person_id', '!=', $parent->id)->sole()->person_id)->sole();
+        $now = $this->app->make(MembershipDays::class)->now();
+        $agreements = $this->app->make(Agreements::class);
+        $this->assertTrue($agreements->isCurrent($parent, $rules, $now) && $agreements->isCurrent($parent, $this->waiver, $now), 'The buyer is current in both.');
+        $this->assertSame([min($this->waiver->id, $rules->id), max($this->waiver->id, $rules->id)], $this->documentsSigned($child, $parent), 'The buyer signed both for the child as the guardian.');
+        $this->assertSame([[$this->waiver->public_id, 1], [$rules->public_id, 1]], array_map(static fn (array $one): array => [$one['documentId'], $one['versionNumber']], $this->app->make(RegistrationChecks::class)->toSign($event, $child)), 'The child still signs their own part of each.');
+    }
+
+    /**
+     * The row keys of the documents a person's signatures given by a guardian are of, in order.
+     *
+     * @param  Person  $person  Whom they are for.
+     * @param  Person  $guardian  Who gave them.
+     * @return list<int>
+     */
+    private function documentsSigned(Person $person, Person $guardian): array
+    {
+        $versions = $this->stored(AgreementSignature::class)->where('person_id', $person->id)->where('guardian_person_id', $guardian->id)->pluck('document_version_id')->all();
+        $documents = array_map(intval(...), $this->stored(DocumentVersion::class)->whereKey($versions)->pluck('document_id')->all());
+        sort($documents);
+
+        return $documents;
+    }
+}
