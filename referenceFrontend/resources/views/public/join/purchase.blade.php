@@ -5,7 +5,8 @@
     taxes and the total, a donation added as "Donation: {item name}", then, while no payment is under way, the discount code (<x-discount-code>)
     and under it the donation line (<x-donation-line>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
-    to with "Change it"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one; while payments cannot be taken it says so instead; then "Choose
+    to with "Change it"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one
+    and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-pay-with>); while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, that the
     receipt is on its way where something was paid, by card or with their credit, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
@@ -173,6 +174,7 @@
                     @if ($challenge !== null)
                         <x-challenge :challenge="$challenge" />
                     @endif
+                    <x-pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
                     <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="joinPayButton">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
                 </form>

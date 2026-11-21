@@ -7,12 +7,14 @@ namespace App\Http\Controllers\Portal\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\SavePaymentMethodRequest;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -24,9 +26,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/store/{itemId}/prices/{itemPriceId}/methodSaves`: save a card, for a member with none
  * saved, before buying an item (docs/design.md POR-20, PAY-36, `savePaymentMethod`), by the path the
- * member's Billing page saves one: a checkout that charges nothing, at the plugin offered first that
- * saves a method, on the checkout page, which comes back to the page that buys the item, with the amount
- * the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
+ * member's Billing page saves one: a checkout that charges nothing, at the plugin chosen of those offered
+ * for recurring charges that save a method ({@see PaymentChoice}), on the checkout page, which comes back
+ * to the page that buys the item, with the amount the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
  * back to that page in the API's words.
  */
 final readonly class SaveCardToBuy
@@ -66,7 +68,7 @@ final readonly class SaveCardToBuy
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowBuyItem::FORM, $backTo);
         }
-        $plugin = $this->starts->plugin($this->api, null, true);
+        $plugin = $this->starts->plugin($this->api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowBuyItem::FORM, $backTo);
         }

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Links;
 
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\RecoveryCaseDetail;
 use App\ApiClient\RecoveryCaseStanding;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
@@ -46,6 +49,7 @@ final readonly class ShowPayLink
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  CheckoutStarts  $starts  The ways to pay the form offers.
      */
     public function __construct(
         private LinkApi $links,
@@ -55,6 +59,7 @@ final readonly class ShowPayLink
         private ClockInterface $clock,
         private Session $session,
         private Factory $views,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -76,16 +81,21 @@ final readonly class ShowPayLink
         }
         $guard = self::owes($case) ? $api->readCheckoutState() : null;
         $challenge = ChallengePages::shown($request, $guard);
+        $words = ChallengePages::words($guard, $challenge);
+        // The form that pays is drawn where something is owed and payments can be taken: only then are its
+        // ways to pay read, those offered for recurring charges that save a card, since its checkout saves the card entered.
+        $drawn = self::owes($case) && ! $guard instanceof Refusal && $words === null;
 
         return $this->page([
             'case' => $case,
             'readRefusal' => null,
             'owes' => self::owes($case),
-            'guardWords' => ChallengePages::words($guard, $challenge),
+            'guardWords' => $words,
             'challenge' => $challenge,
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'payChoice' => $drawn ? $this->starts->offered($api)->choice(PaymentPluginUse::RecurringCharges, true) : PaymentChoice::none(),
         ]);
     }
 
@@ -113,6 +123,7 @@ final readonly class ShowPayLink
             'guardRefusal' => null,
             'faults' => new FormFaults,
             'idempotencyKey' => '',
+            'payChoice' => PaymentChoice::none(),
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

@@ -11,6 +11,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -53,6 +55,7 @@ final readonly class ShowDonation
      * @param  IdempotencyKeys  $keys  The key the press sends once.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
+     * @param  CheckoutStarts  $starts  The ways to pay the button that pays offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -61,6 +64,7 @@ final readonly class ShowDonation
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -92,16 +96,21 @@ final readonly class ShowDonation
         $ready = $purchase !== null && $purchase->state === PurchaseState::Open && ! $purchase->paymentUnderWay;
         $guard = $ready ? $this->api->readCheckoutState() : null;
         $challenge = ChallengePages::shown($request, $guard);
+        $words = ChallengePages::words($guard, $challenge);
+        // The button that pays is drawn where there is something to pay and payments can be taken: only then
+        // are its ways to pay read, those offered for the purchase's checkoutUse.
+        $drawn = $ready && $purchase->amountDue->amount > 0 && $guard !== null && ! $guard instanceof Refusal && $words === null;
 
         return new Response($this->views->make('public.donate.purchase', [
             'purchase' => $purchase,
             'readRefusal' => $shown,
             'ready' => $ready,
-            'guardWords' => ChallengePages::words($guard, $challenge),
+            'guardWords' => $words,
             'challenge' => $challenge,
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'payChoice' => $drawn ? $this->starts->offered($this->api)->choice($purchase->checkoutUse, $purchase->savesMethod) : PaymentChoice::none(),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }

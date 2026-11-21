@@ -1,7 +1,8 @@
 {{--
     The page a pay link opens (App\Http\Controllers\Public\Links\ShowPayLink): what is owed on that one
     case and for what, and one button that pays it in the payment company's fields, saving the card for
-    renewals, with the check (<x-challenge>) in its form while payments ask one. While payments cannot be
+    renewals, with the check (<x-challenge>) in its form while payments ask one, and the ways to pay offered
+    for recurring charges where there is more than one ($payChoice, <x-pay-with>). While payments cannot be
     taken, or ask a check this page cannot draw, it says so and draws no button. Where the browser holds no token for the case, or the link has stopped, it says to open the
     link from the message again, or to sign in.
 --}}
@@ -40,6 +41,7 @@
                     @if ($challenge !== null)
                         <x-challenge :challenge="$challenge" />
                     @endif
+                    <x-pay-with :choice="$payChoice" />
                     <p class="form-hint">You type the card on the next page. It is then saved, and your renewals are charged to it.</p>
                     <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="payLinkPay">Pay {{ MoneyAmount::shown($case->owed->amount, $case->owed->currency) }}</button>
                 </form>

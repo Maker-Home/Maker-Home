@@ -11,7 +11,9 @@ use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
+use App\Services\Checkout\CheckoutWords;
 use Carbon\CarbonImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -158,7 +160,7 @@ final class PaymentsTest extends CheckoutTestCase
         foreach (['/account', '/invoices', '/payments', '/paymentMethods'] as $read) {
             $this->assertCount(1, $this->api->callsTo('GET', $this->person().$read), $read.' is read once.');
         }
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'The page asks nothing it does not draw.');
+        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The ways to pay are read once for each use the forms draw.');
         $page->assertDontSee('data-testid="invoiceReassigned"', false);
     }
 
@@ -396,6 +398,7 @@ final class PaymentsTest extends CheckoutTestCase
     public function test_a_plugin_at_the_companys_own_page_is_given_the_two_fixed_addresses_and_a_state(): void
     {
         $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins('redirect'));
         $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started());
 
@@ -416,6 +419,7 @@ final class PaymentsTest extends CheckoutTestCase
     public function test_the_same_press_twice_for_a_plugin_at_the_companys_own_page_sends_one_body(): void
     {
         $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins('redirect'));
         $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started());
         $key = str_repeat('ab', 16);
@@ -436,6 +440,7 @@ final class PaymentsTest extends CheckoutTestCase
     public function test_with_no_plugin_on_offer_the_page_says_so_and_starts_nothing(): void
     {
         $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
 
         $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts')->assertRedirect('/portal/payments');
@@ -478,6 +483,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'The reauthentication is begun.');
         $this->assertNull(session(CheckoutSessions::SESSION), 'No checkout is kept until the reauthentication is given.');
+        $this->assertSame([['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'Replace the card asks recurring charges.');
         $this->assertSame([], $this->api->callsTo('DELETE', $this->person().'/paymentMethods/'.$this->methodId));
     }
 
@@ -514,5 +520,132 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->get('/portal/payments')->assertRedirect();
         $this->assertSame([], $this->api->callsTo('GET', $this->person().'/account'));
+    }
+
+    /**
+     * The page from a marker to the first end after it, to look inside one form or card.
+     *
+     * @param  string  $page  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $page, string $from, string $to): string
+    {
+        $start = strpos($page, $from);
+        self::assertNotFalse($start, $from.' is drawn.');
+        $end = strpos($page, $to, $start);
+
+        return substr($page, $start, $end === false ? null : $end - $start);
+    }
+
+    /**
+     * The two uses an invoice's own checkout can be for.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function invoiceUses(): array
+    {
+        return ['a single payment' => ['singlePayments'], 'a recurring charge' => ['recurringCharges']];
+    }
+
+    #[DataProvider('invoiceUses')]
+    public function test_pay_with_a_new_card_draws_and_starts_at_the_plugins_offered_for_the_invoices_checkout_use(string $use): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(true, [['checkoutUse' => $use] + $this->invoice()]);
+
+        $this->get('/portal/payments')->assertOk()->assertDontSee('Pay with</legend>', false);
+        $asked = array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query');
+        $this->assertSame(array_values(array_unique([['use' => 'recurringCharges'], ['use' => $use]], SORT_REGULAR)), $asked, 'Replace the card asks recurring charges, and the invoice its own use, each once.');
+
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, ['checkoutUse' => $use] + $this->invoice());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started());
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts')->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(['use' => $use], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query')[count($asked)], 'The press asks the use of the invoice as read again.');
+    }
+
+    public function test_pay_with_a_new_card_that_saves_the_card_and_save_a_card_ask_the_plugins_offered_for_recurring_charges(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1'])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.$this->invoiceId), 'A checkout that saves the card asks recurring charges whatever the invoice says.');
+    }
+
+    public function test_two_plugins_offered_draw_pay_with_in_their_order_the_first_chosen_and_the_press_sends_the_one_chosen(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+
+        $form = self::between((string) $this->get('/portal/payments')->getContent(), 'data-testid="payWithNewCardForm"', '</form>');
+        $this->assertStringContainsString('<legend class="form-label">Pay with</legend>', $form);
+        $first = strpos($form, 'value="'.$this->pluginId.'" checked');
+        $second = strpos($form, 'value="'.A::id('secondPlugin').'"');
+        $this->assertNotFalse($first, 'The first offered is chosen.');
+        $this->assertNotFalse($second);
+        $this->assertLessThan($second, $first, 'The plugins are drawn in the order the server gives.');
+        $this->assertStringContainsString('Second payments', $form);
+
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started());
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['pluginId' => ['pay' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']['pluginId'] ?? null);
+    }
+
+    public function test_ticking_save_the_card_shows_the_ways_to_pay_offered_for_saving_in_place_and_the_press_sends_that_choice(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(false);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+
+        $page = (string) $this->get('/portal/payments')->getContent();
+        $form = self::between($page, 'data-testid="payWithNewCardForm"', '</form>');
+        $this->assertStringContainsString('data-mh-shown-when="saveMethod:"', $form, 'The ways to pay the invoice are shown while the box is not ticked.');
+        $this->assertStringContainsString('data-mh-shown-when="saveMethod:1"', $form, 'The ways to pay that save are shown while it is.');
+        $this->assertStringContainsString('/assets/formFits.js', $page, 'The page loads the script that shows each by the box.');
+
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1', 'pluginId' => ['pay' => $this->pluginId, 'save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']['pluginId'] ?? null, 'The press sends the choice of the set the box ticked shows.');
+    }
+
+    public function test_a_way_to_pay_no_longer_offered_sends_nothing_and_a_refusal_of_the_start_is_drawn_beside_the_forms_that_pay(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+
+        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['pluginId' => ['pay' => A::id('gonePlugin')]])->assertRedirect('/portal/payments');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/checkouts'), 'No plugin the person did not choose is sent.');
+        $this->scriptPage();
+        $this->assertStringContainsString(CheckoutWords::NOT_OFFERED, self::between((string) $this->get('/portal/payments')->getContent(), 'data-testid="paymentsToPay"', 'data-testid="paymentsInvoices"'));
+
+        $this->api->answer('POST', '/api/v1/checkouts', 422, A::refusal('pluginNotOffered', 'Second payments is not offered for this payment now.'));
+        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['pluginId' => ['pay' => A::id('secondPlugin')]])->assertRedirect('/portal/payments');
+        $this->assertStringContainsString('Second payments is not offered for this payment now.', self::between((string) $this->get('/portal/payments')->getContent(), 'data-testid="paymentsToPay"', 'data-testid="paymentsInvoices"'));
+    }
+
+    public function test_a_refused_pay_with_a_new_card_comes_back_with_its_box_and_its_way_to_pay_as_the_member_left_them(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 422, A::refusal('pluginNotOffered', 'Second payments is not offered for this payment now.'));
+
+        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['pluginId' => ['pay' => A::id('secondPlugin'), 'save' => $this->pluginId]])->assertRedirect('/portal/payments');
+        $this->scriptPage(false);
+        $form = self::between((string) $this->get('/portal/payments')->getContent(), 'data-testid="payWithNewCardForm"', '</form>');
+
+        $this->assertMatchesRegularExpression('/name="saveMethod" value="1" id="saveMethod'.$this->invoiceId.'"\s*>/', $form, 'The box the member left unticked is drawn unticked, though the invoice pays a term.');
+        $this->assertStringContainsString('name="pluginId[pay]" value="'.A::id('secondPlugin').'" checked', $form, 'The way to pay chosen is kept.');
     }
 }

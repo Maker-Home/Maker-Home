@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\PricingQuoteLine;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DonationLinePart;
 use App\Services\Purchases\RefundWords;
@@ -193,6 +194,7 @@ final readonly class NonmemberSide
      * @param  ?ShownChallenge  $challenge  Where the side's form pays and public checkout asks a check, the check it draws; null otherwise.
      * @param  ?DonationLinePart  $donation  Where the code is drawn and a donation is offered, the donation line; null where it is not drawn.
      * @param  ?string  $etag  While seats are held, the purchase's version tag as read, which each form that changes it carries (App\Support\Admin\RecordTags); null otherwise.
+     * @param  PaymentChoice  $payChoice  Where Pay is drawn, the ways to pay offered for the purchase; none otherwise.
      */
     public function __construct(
         public string $state,
@@ -220,6 +222,7 @@ final readonly class NonmemberSide
         public ?ShownChallenge $challenge = null,
         public ?DonationLinePart $donation = null,
         public ?string $etag = null,
+        public PaymentChoice $payChoice = new PaymentChoice([]),
     ) {}
 
     /**

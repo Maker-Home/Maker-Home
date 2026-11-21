@@ -18,6 +18,8 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\DonationLine;
@@ -81,6 +83,7 @@ final readonly class NonmemberSides
      * @param  ClockInterface  $clock  Now, for whether the hold's time is past.
      * @param  UrlGenerator  $urls  The page that signs an agreement.
      * @param  DonationLine  $donations  The donations the held step offers.
+     * @param  CheckoutStarts  $starts  The ways to pay the held step's Pay offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -91,6 +94,7 @@ final readonly class NonmemberSides
         private ClockInterface $clock,
         private UrlGenerator $urls,
         private DonationLine $donations,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -256,7 +260,25 @@ final readonly class NonmemberSides
             shown: AmountShown::field($purchase->amountDue),
             challenge: $this->challenge($request, $total->amount > 0),
             etag: $purchase->etag,
+            payChoice: $total->amount > 0 && ! self::mustSign($purchase) ? $this->starts->offered($this->api)->choice($purchase->checkoutUse, $purchase->savesMethod) : PaymentChoice::none(),
         );
+    }
+
+    /**
+     * Whether an agreement the purchase must have signed is not signed yet, which holds Pay back
+     * ({@see NonmemberSide::mustSign()}), so its ways to pay are read only where Pay is drawn.
+     *
+     * @param  Purchase  $purchase  The purchase held.
+     */
+    private static function mustSign(Purchase $purchase): bool
+    {
+        foreach ($purchase->agreements as $agreement) {
+            if ($agreement->required && ! $agreement->signed) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

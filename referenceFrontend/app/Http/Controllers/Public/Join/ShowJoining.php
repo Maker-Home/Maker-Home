@@ -10,6 +10,8 @@ use App\ApiClient\PurchaseState;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\DonationLine;
 use App\Services\Purchases\DonationLinePart;
@@ -83,6 +85,7 @@ final readonly class ShowJoining
      * @param  UrlGenerator  $urls  Its page, which its checkouts go back to.
      * @param  Factory  $views  Blade.
      * @param  DonationLine  $donations  The donations the page offers under the code.
+     * @param  CheckoutStarts  $starts  The ways to pay the button that pays offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -95,6 +98,7 @@ final readonly class ShowJoining
         private UrlGenerator $urls,
         private Factory $views,
         private DonationLine $donations,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -124,6 +128,10 @@ final readonly class ShowJoining
         $faults = FormFaults::fromSession($this->session);
         $guard = $ready && $purchase->price->total->amount > 0 ? $this->api->readCheckoutState() : null;
         $challenge = ChallengePages::shown($request, $guard);
+        $words = ChallengePages::words($guard, $challenge);
+        // The button that pays is drawn where there is something to pay and payments can be taken: only then
+        // are its ways to pay read, those offered for the purchase's checkoutUse.
+        $drawn = $ready && $purchase->amountDue->amount > 0 && $guard !== null && ! $guard instanceof Refusal && $words === null;
 
         return new Response($this->views->make('public.join.purchase', [
             'purchase' => $purchase instanceof Purchase ? $purchase : null,
@@ -132,7 +140,7 @@ final readonly class ShowJoining
             'email' => $kept->email,
             'showsAddress' => JoiningPurchase::showsAddress($kept),
             'ready' => $ready,
-            'guardWords' => ChallengePages::words($guard, $challenge),
+            'guardWords' => $words,
             'challenge' => $challenge,
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
             'faults' => $faults,
@@ -144,6 +152,7 @@ final readonly class ShowJoining
             'codeDone' => DiscountCodeWords::doneOf($faults->done),
             'codeKey' => $this->keys->forForm($request, self::CODE_FORM),
             'donation' => $this->donationLine($request, $purchase, $faults),
+            'payChoice' => $drawn ? $this->starts->offered($this->api)->choice($purchase->checkoutUse, $purchase->savesMethod) : PaymentChoice::none(),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 

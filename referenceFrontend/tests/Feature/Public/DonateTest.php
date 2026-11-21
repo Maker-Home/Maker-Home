@@ -509,4 +509,31 @@ final class DonateTest extends CheckoutTestCase
     {
         return RefundStates::states();
     }
+
+    /**
+     * The two uses a purchase's checkout can be for, with whether it saves the card entered.
+     *
+     * @return array<string, array{0: string, 1: bool}>
+     */
+    public static function purchaseUses(): array
+    {
+        return ['a single payment' => ['singlePayments', false], 'a recurring charge' => ['recurringCharges', true]];
+    }
+
+    #[DataProvider('purchaseUses')]
+    public function test_the_donations_page_draws_and_its_press_starts_at_the_plugins_offered_for_the_purchases_checkout_use(string $use, bool $saves): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['checkoutUse' => $use, 'savesMethod' => $saves]));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $page = (string) $this->get('/donate/'.$this->purchaseId)->assertOk()->getContent();
+        $this->assertStringContainsString('<legend class="form-label">Pay with</legend>', $page);
+        $this->assertStringContainsString('name="pluginId['.($saves ? 'save' : 'pay').']" value="'.$this->pluginId.'" checked', $page);
+        $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16), 'shownTotal' => '2500 USD', 'pluginId' => [$saves ? 'save' : 'pay' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame([['use' => $use], ['use' => $use]], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The page and the press each ask the use the purchase gives.');
+        $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['pluginId'] ?? null);
+    }
 }

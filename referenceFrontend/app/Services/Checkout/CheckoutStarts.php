@@ -9,6 +9,7 @@ use App\ApiClient\CheckoutRedirectInput;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\CheckoutsStarted;
 use App\ApiClient\Omitted;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -16,7 +17,8 @@ use Illuminate\Http\Request;
 
 /**
  * What every paying page does around the operation that starts its checkout (decision 23 of the phase 2
- * plan): it picks the payment plugin to pay through, gives the plugin the two fixed addresses a payer sent
+ * plan): it picks the payment plugin to pay through, of those the server offers for what the checkout pays,
+ * the one the person chose where more than one is offered ({@see PaymentChoice}), gives the plugin the two fixed addresses a payer sent
  * away comes back to, with a value that names the checkout on the way back, made from the press's
  * idempotency key under the frontend's own key, so a repeat of the press sends the same body and the
  * server's first answer still fits it, and keeps what the start answered in this browser's session, with
@@ -48,28 +50,48 @@ final readonly class CheckoutStarts
     ) {}
 
     /**
-     * The payment plugin to pay through: the one the form chose where it is on offer, and otherwise the
-     * one offered first.
+     * The plugins offered for each use, read once for each, for a page that draws its forms' ways to pay
+     * ({@see PaymentChoice}) or a press that starts a checkout.
+     *
+     * @param  ApiClient  $api  The API, as the page's caller reaches it.
+     */
+    public function offered(ApiClient $api): OfferedPlugins
+    {
+        return new OfferedPlugins($api);
+    }
+
+    /**
+     * The payment plugin to pay through, of those the server offers for the checkout's use in that use's
+     * order: the one the form chose, and the one offered first where the form drew no choice. A choice
+     * the use no longer offers is refused, so no plugin the person did not choose is sent; the page is
+     * drawn again with what is offered now.
      *
      * @param  ApiClient  $api  The API.
-     * @param  ?string  $chosen  The plugin's id the form sent; null where it sent none.
-     * @param  bool  $savesMethod  Whether only a plugin that saves the method entered will do.
-     * @return CheckoutsPlugin|Refusal|null The plugin; the refusal of the list; null where none is on offer.
+     * @param  Request  $request  The press, with the plugin chosen in the set of the checkout ({@see PaymentChoice::FIELD}).
+     * @param  PaymentPluginUse|string  $use  The checkout's use, as the server gave it: an invoice's or a
+     *                                        purchase's `checkoutUse`, or `recurringCharges` where it saves the method.
+     * @param  bool  $savesMethod  Whether the checkout saves the method entered, so only a plugin that saves one will do.
+     * @return CheckoutsPlugin|Refusal|null The plugin; the refusal of the list, or of a choice no longer
+     *                                      offered; null where none is on offer.
      */
-    public function plugin(ApiClient $api, ?string $chosen, bool $savesMethod = false): CheckoutsPlugin|Refusal|null
+    public function plugin(ApiClient $api, Request $request, PaymentPluginUse|string $use, bool $savesMethod = false): CheckoutsPlugin|Refusal|null
     {
-        $plugins = $api->listPaymentPlugins();
-        if ($plugins instanceof Refusal) {
-            return $plugins;
+        $offered = $this->offered($api)->of($use, $savesMethod);
+        if ($offered instanceof Refusal) {
+            return $offered;
         }
-        $offered = array_values(array_filter($plugins->items, static fn (CheckoutsPlugin $plugin): bool => ! $savesMethod || $plugin->savesMethod));
+        $sets = $request->request->all()[PaymentChoice::FIELD] ?? null;
+        $sent = is_array($sets) ? ($sets[$savesMethod ? PaymentChoice::SAVES : PaymentChoice::PAYS] ?? null) : null;
+        if (! is_string($sent) || $sent === '') {
+            return $offered[0] ?? null;
+        }
         foreach ($offered as $plugin) {
-            if ($plugin->id === $chosen) {
+            if ($plugin->id === $sent) {
                 return $plugin;
             }
         }
 
-        return $offered[0] ?? null;
+        return $offered === [] ? null : CheckoutWords::notOffered();
     }
 
     /**

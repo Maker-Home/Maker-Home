@@ -6,7 +6,8 @@
     the days it would be kept, and one press: Keep it for the amount the server answers, with the saved card
     it goes to ($method), or Keep it where it charges nothing. The form sends $keepKey once, the amount drawn
     ($shown) and the page the card was drawn on ($from), and its refusal is drawn at the top, in the server's
-    words. Where it would charge and no card is saved, Save a card goes to the checkout page, which comes back
+    words. Where it would charge and no card is saved, Save a card, with the ways to pay offered for saving one
+    where there is more than one ($saveChoice, <x-pay-with>), goes to the checkout page, which comes back
     to that page ($methodsRefused, where the list was refused, in its place). With none, the press is drawn
     disabled with a sentence that says who can keep it ($none), and Close. It is a form's own page (<x-modal-page>), a page of its own with script off.
 --}}
@@ -62,6 +63,7 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keepKey }}">
                     <input type="hidden" name="{{ RecurringPage::FIELD }}" value="{{ $from->value }}">
+                    <x-pay-with :choice="$saveChoice" />
                     <footer class="mh-modal__actions">
                         <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
                         <button type="submit" class="btn btn-primary">Save a card</button>

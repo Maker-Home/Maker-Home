@@ -305,6 +305,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->assertSame('/portal/payments', $kept[$this->checkoutId]['backTo'] ?? null);
         $this->assertSame('Back to Billing', $kept[$this->checkoutId]['backLabel'] ?? null);
         $this->assertSame([], $this->api->callsTo('POST', self::renewals()));
+        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The modal and its press each ask recurring charges.');
     }
 
     public function test_a_charge_begun_on_the_billing_page_goes_back_there_once_paid(): void

@@ -72,6 +72,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api->fallback('GET', '/api/v1/areaBusyTimes', 200, A::list([]));
         // How public checkout stands, which a paying form reads to draw the check it asks: open, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['etag' => '"r9f15c8fa3597f5980383226fbabd486a"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        // The ways to pay a paying form reads for what it pays: one plugin, which draws no choice, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true]]]);
         // The visitor's home reads the mailing lists that take a sign-up for its card.
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
         // A paying page's donation line reads the donation items offered: none, unless a test says otherwise.

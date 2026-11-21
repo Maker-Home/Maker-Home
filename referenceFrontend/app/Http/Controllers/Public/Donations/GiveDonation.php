@@ -110,7 +110,7 @@ final readonly class GiveDonation
 
             return $completed instanceof Refusal ? $this->outcome->refused($request, $completed, 'completePurchase', ShowDonate::FORM, $backTo) : new RedirectResponse($page, 303);
         }
-        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->amountDue), $started->purchase->savesMethod, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
+        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->amountDue), $started->purchase, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
         if (! is_string($checkout)) {
             return $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', ShowDonate::FORM, $backTo);
         }

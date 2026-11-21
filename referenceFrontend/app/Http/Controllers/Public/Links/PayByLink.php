@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Links;
 
 use App\ApiClient\CheckoutsPlugin;
-use App\ApiClient\Omitted;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\RecoveryCaseLine;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
@@ -16,6 +16,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\IdempotencyKeys;
@@ -27,8 +28,9 @@ use Psr\Clock\ClockInterface;
 /**
  * `POST /pay/{recoveryCaseId}/checkouts`: the press on a pay link's page (docs/design.md PAY-24, SEC-32,
  * D130). With the link's token, it reads the case's invoices again and starts the checkout of what is
- * owed on them, saving the card entered, which then replaces the saved one with no reauthentication, where the plugin
- * saves one, with the answer to the check public checkout asks where the press carries one
+ * owed on them, at the plugin chosen of those offered for recurring charges that save a card, since the
+ * checkout saves the card entered ({@see PaymentChoice}), saving it, which then replaces the saved one with no
+ * reauthentication, with the answer to the check public checkout asks where the press carries one
  * ({@see ChallengePages::answer()}). The browser goes on to the checkout page; once it is paid, the link's token is dropped there.
  * A refusal goes back to the link's page in plain words. Where the browser holds no token for the case, the
  * link's page says to open the link again.
@@ -77,7 +79,7 @@ final readonly class PayByLink
         if ($case instanceof Refusal) {
             return $this->refused($case, 'readRecoveryCase', $page);
         }
-        $plugin = $this->starts->plugin($api, null, true) ?? $this->starts->plugin($api, null);
+        $plugin = $this->starts->plugin($api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->refused($plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page);
         }
@@ -85,7 +87,7 @@ final readonly class PayByLink
         $sent = $request->request->get(IdempotencyKeys::FIELD);
         $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
-        $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, $plugin->savesMethod ? true : Omitted::Field, $redirect, ChallengePages::answer($request)), $key);
+        $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, true, $redirect, ChallengePages::answer($request)), $key);
         if ($started instanceof Refusal) {
             return $this->refused($started, 'startCheckout', $page);
         }

@@ -7,7 +7,8 @@
     nothing is charged, in place of the lines of the charge, and nothing about a card is drawn. With no unit free, or a refusal, the page says so in the server's words and offers no
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
     donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
-    no saved card has Save a card, which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
+    no saved card has Save a card, with the ways to pay offered for saving one where there is more than one
+    ($saveChoice, <x-pay-with>), which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
     press is drawn at the top. Works with script off. Each form is a payment, or leads to one, so each is a
     page of its own (data-mh-page) and never acts in place.
 --}}
@@ -89,6 +90,7 @@
                     @if ($chosen !== null)
                         <input type="hidden" name="{{ ShowBuyItem::AMOUNT }}" value="{{ $chosen }}">
                     @endif
+                    <x-pay-with :choice="$saveChoice" />
                     <button type="submit" class="btn btn-primary w-100">Save a card</button>
                 </form>
             @endif

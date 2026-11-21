@@ -207,6 +207,38 @@ final class PayLinkTest extends CheckoutTestCase
         $this->assertSame($this->caseId, $kept[$this->checkoutId]['linkRecordId'] ?? null);
     }
 
+    public function test_the_links_page_offers_only_the_plugins_that_save_a_card_and_the_press_sends_that_one(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [
+            ['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
+            ['id' => A::id('noSaving'), 'etag' => '"r2c902cfef5acb51b7b6cab066862e0ce"', 'name' => 'Sample payments that save nothing', 'presents' => 'fields', 'savesMethod' => false],
+        ]]);
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+
+        $this->get('/pay/'.$this->caseId)->assertOk()->assertDontSee('Pay with</legend>', false)->assertDontSee('Sample payments that save nothing');
+        $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $body = $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body'];
+        $this->assertSame($this->pluginId, $body['pluginId'] ?? null, 'The plugin that saves a card is the one offered and sent.');
+        $this->assertTrue($body['saveMethod'] ?? null);
+    }
+
+    public function test_the_links_page_and_its_press_ask_the_plugins_offered_for_recurring_charges_since_it_saves_the_card(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+
+        $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('<legend class="form-label">Pay with</legend>', false);
+        $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16), 'pluginId' => ['save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']['pluginId'] ?? null);
+    }
+
     public function test_the_checkout_page_a_pay_link_leads_to_allows_the_hosts_its_plugin_names(): void
     {
         $this->holdToken();

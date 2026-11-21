@@ -96,6 +96,6 @@ final readonly class PayForEventPurchase
             return $purchase;
         }
 
-        return $this->checkouts->start($this->api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $purchase->savesMethod, $backTo, self::BACK_LABEL, $key);
+        return $this->checkouts->start($this->api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $purchase, $backTo, self::BACK_LABEL, $key);
     }
 }

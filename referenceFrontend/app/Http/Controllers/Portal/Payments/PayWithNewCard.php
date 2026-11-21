@@ -7,12 +7,15 @@ namespace App\Http\Controllers\Portal\Payments;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\LedgerInvoice;
 use App\ApiClient\Omitted;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\StartCheckoutRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
@@ -22,10 +25,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/payments/invoices/{invoiceId}/checkouts`: pay one of the member's own invoices with a
- * card typed into the payment company's fields (docs/design.md POR-6, PAY-2, `startCheckout`). The
- * checkout starts at the plugin offered first, the browser goes on to the checkout page, and that page
- * comes back here once it is done. The form offers to save the card only to a member with none saved, as
- * the operation allows: the `saveMethod` box. A signed-in member paying their own invoice is neither asked
+ * card typed into the payment company's fields (docs/design.md POR-6, PAY-2, PAY-4, `startCheckout`). The
+ * checkout starts at the plugin chosen of those offered for the invoice's `checkoutUse`, read again here, or
+ * for recurring charges where the card is saved ({@see PaymentChoice}), the browser goes on to the checkout
+ * page, and that page comes back here once it is done. The form offers to save the card only to a member
+ * with none saved, as the operation allows: the `saveMethod` box. A signed-in member paying their own invoice is neither asked
  * a check nor paused.
  */
 final readonly class PayWithNewCard
@@ -64,7 +68,15 @@ final readonly class PayWithNewCard
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::newCardPayForm($invoiceId), $backTo);
         }
         $save = $request->request->get(self::SAVE_FIELD) === '1';
-        $plugin = $this->starts->plugin($this->api, null, $save);
+        $use = PaymentPluginUse::RecurringCharges;
+        if (! $save) {
+            $invoice = $this->api->readInvoice($invoiceId);
+            if (! $invoice instanceof LedgerInvoice) {
+                return $this->outcome->refused($request, $invoice, 'readInvoice', ShowPayments::newCardPayForm($invoiceId), $backTo);
+            }
+            $use = $invoice->checkoutUse;
+        }
+        $plugin = $this->starts->plugin($this->api, $request, $use, $save);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowPayments::newCardPayForm($invoiceId), $backTo);
         }

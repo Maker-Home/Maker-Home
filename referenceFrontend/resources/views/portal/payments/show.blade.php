@@ -19,7 +19,11 @@
     ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
     (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
     (ShowPayments::RECURRING). Save a card, Replace the card, Pay with your saved card and Pay with a new card
-    each start a checkout or a charge, so each is marked a page of its own (data-mh-page).
+    each start a checkout or a charge, so each is marked a page of its own (data-mh-page). Each form that starts a
+    checkout draws the ways to pay offered for it where there is more than one (<x-pay-with>, $methodChoice and
+    $payChoices); ticking "Also save the card for renewals" shows those offered for saving it in their place
+    (assets/formFits.js). Where that form was refused, its box is drawn as it was sent, so the ways to pay
+    shown, and the one chosen, are those the member left.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
@@ -34,6 +38,9 @@
     $money = static fn (\App\ApiClient\Money $amount): string => MoneyAmount::shown($amount->amount, $amount->currency);
 @endphp
 <x-layouts.portal :title="ShowPayments::TITLE">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="ShowPayments::TITLE" />
     @include('admin.shared.done')
 
@@ -82,6 +89,7 @@
                 <form method="post" action="{{ route('portal.payments.saveMethod') }}" data-testid="saveMethodForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
+                    <x-pay-with :choice="$methodChoice" />
                     <button type="submit" class="btn btn-primary">Save a card</button>
                 </form>
             @else
@@ -96,6 +104,7 @@
                     <form method="post" action="{{ route('portal.payments.replaceMethod') }}" data-testid="replaceMethodForm" data-mh-page>
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
+                        <x-pay-with :choice="$methodChoice" />
                         <button type="submit" class="btn btn-primary">Replace the card</button>
                     </form>
                     <x-confirm-action id="removeMethod" testid="removeMethod" label="Remove the card" title="Remove your saved card?"
@@ -153,10 +162,11 @@
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['newCard'] ?? '' }}">
                                 @if ($method === null && $methodsRefused === null)
                                     <div class="form-check mb-2">
-                                        <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}" @checked(MembershipChoices::paysMembershipTerm($invoice))>
+                                        <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}" @checked($faults->form === ShowPayments::newCardPayForm($invoice->id) ? old(PayWithNewCard::SAVE_FIELD) === '1' : MembershipChoices::paysMembershipTerm($invoice))>
                                         <label class="form-check-label" for="saveMethod{{ $invoice->id }}">Also save the card for renewals</label>
                                     </div>
                                 @endif
+                                <x-pay-with :choice="$payChoices[$invoice->id] ?? \App\Services\Checkout\PaymentChoice::none()" />
                                 <button type="submit" @class(['btn', 'btn-primary' => $method === null, 'btn-outline-primary' => $method !== null])>Pay with a new card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
                             </form>
                         </div>

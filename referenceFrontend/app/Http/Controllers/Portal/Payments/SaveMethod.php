@@ -7,12 +7,14 @@ namespace App\Http\Controllers\Portal\Payments;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReplacePaymentMethodRequest;
 use App\ApiClient\SavePaymentMethodRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
@@ -23,7 +25,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/payments/methodSaves` and `POST /portal/payments/methodReplacements`: save a card for
  * renewals, or put a new one in place of the one saved (docs/design.md POR-6, PAY-36, PAY-9). Each starts
- * a checkout that charges nothing, at the plugin offered first that saves a method, and the browser goes
+ * a checkout that charges nothing, at the plugin chosen of those offered for recurring charges that save a
+ * method, or the only one ({@see PaymentChoice}), and the browser goes
  * on to the checkout page, which comes back here once it is done. Saving where none is saved asks no
  * reauthentication (`savePaymentMethod`); replacing asks a recent one (`replacePaymentMethod`), asked as for any
  * portal form ({@see FormOutcome}), and the saved card stays until the new one is saved. The route says
@@ -65,7 +68,7 @@ final readonly class SaveMethod
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::METHOD_FORM, $backTo);
         }
-        $plugin = $this->starts->plugin($this->api, null, true);
+        $plugin = $this->starts->plugin($this->api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowPayments::METHOD_FORM, $backTo);
         }

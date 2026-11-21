@@ -4,8 +4,8 @@
     Expired or canceled: nothing was charged, and "Start again" to Donate. Unfulfilled: the server's words, then
     where the money is as the server says it (RefundWords).
     Open: while the payment is still going through, it says so; otherwise the gift line by line with the
-    total and the one button that pays it, with the check (<x-challenge>) in its form while payments ask one,
-    or, while payments cannot be taken, what is so and no button. Where
+    total and the one button that pays it, with the check (<x-challenge>) in its form while payments ask one
+    and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-pay-with>), or, while payments cannot be taken, what is so and no button. Where
     the giver's credit covers it all (amountDue is nothing), the button gives it with the credit and no card,
     never "Give $0", and the thanks then say it was paid with their credit; its receipt is sent all the same.
     Every press is a plain form and works with script off, but for the check, which says it needs script.
@@ -85,6 +85,7 @@
                     @if ($challenge !== null)
                         <x-challenge :challenge="$challenge" />
                     @endif
+                    <x-pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.</p>
                     <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="donationPay">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
                 </form>

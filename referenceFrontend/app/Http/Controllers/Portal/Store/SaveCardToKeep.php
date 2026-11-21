@@ -7,12 +7,14 @@ namespace App\Http\Controllers\Portal\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\SavePaymentMethodRequest;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -25,7 +27,8 @@ use Illuminate\Http\Request;
  * `POST /portal/store/recurring/{recurringItemId}/methodSaves`: save a card, for a member with none saved,
  * before keeping a recurring item no longer included with their plan (docs/design.md SVC-11, PAY-36,
  * `savePaymentMethod`), by the path the page that buys an item saves one ({@see SaveCardToBuy}): a checkout
- * that charges nothing, at the plugin offered first that saves a method, on the checkout page, which comes
+ * that charges nothing, at the plugin chosen of those offered for recurring
+ * charges that save a method ({@see PaymentChoice}), on the checkout page, which comes
  * back to the page the card Recurring was drawn on ({@see RecurringPage}), where Keep it is pressed again.
  * A refusal goes back to the modal, in the API's words.
  */
@@ -62,7 +65,7 @@ final readonly class SaveCardToKeep
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', KeepRecurringItem::FORM, $modal);
         }
-        $plugin = $this->starts->plugin($this->api, null, true);
+        $plugin = $this->starts->plugin($this->api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', KeepRecurringItem::FORM, $modal);
         }

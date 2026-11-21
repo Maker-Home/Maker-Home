@@ -286,6 +286,7 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $page = $this->get($this->purchasePath())->assertOk()->assertSee('data-testid="joinPayForm"', false)
             ->assertDontSee('data-mh-challenge', false)->assertDontSee(CheckoutWords::CHALLENGED);
+        $this->assertSame([['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The page asks the column of the joining\'s checkoutUse.');
 
         $this->assertStringNotContainsString('checks.example.net', (string) $page->headers->get('Content-Security-Policy'));
     }
@@ -308,6 +309,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$this->checkoutId] ?? [];
         $this->assertSame([$this->purchasePath(), JoinSteps::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the purchase.');
+        $this->assertSame([['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The press asks the column of the joining\'s checkoutUse.');
     }
 
     public function test_the_checkout_page_a_purchase_leads_to_allows_the_hosts_its_plugin_names(): void

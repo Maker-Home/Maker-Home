@@ -179,6 +179,9 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame($this->keyOf($side), $call['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
         $this->assertSame(['/events/'.$this->eventId, PayForEventPurchase::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the event.');
+        $asked = array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query');
+        $this->assertGreaterThanOrEqual(2, count($asked), 'The held step and its press each ask the ways to pay.');
+        $this->assertSame([['use' => 'singlePayments']], array_values(array_unique($asked, SORT_REGULAR)), 'Both ask the column of the purchase\'s checkoutUse.');
 
         $this->scriptPurchase(['state' => 'completed', 'checkoutId' => $checkoutId]);
         $this->assertInOrder($this->side(), [NonmemberSide::DONE_TITLE, NonmemberSide::DONE_WORDS]);

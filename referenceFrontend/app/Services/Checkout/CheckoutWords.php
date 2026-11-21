@@ -32,6 +32,9 @@ final class CheckoutWords
     /** The sentence when nobody can be paid through here. */
     public const string NO_WAY_TO_PAY = 'No way to pay is set up here yet, so this cannot be paid online. Please ask an admin.';
 
+    /** The sentence when the way to pay chosen is no longer offered for this payment. */
+    public const string NOT_OFFERED = 'That way to pay is no longer offered here. Nothing was charged. Choose a way to pay and try again.';
+
     /** The sentence when a payment did not go through, for no reason the company gave. */
     public const string NOT_TAKEN = 'The payment did not go through, and nothing was charged. You can try again.';
 
@@ -105,6 +108,30 @@ final class CheckoutWords
             RefusalCode::PluginNotOffered->value,
             self::NO_WAY_TO_PAY,
             'listPaymentPlugins answered no plugin that fits.',
+            [],
+            null,
+            null,
+            null, null, null, null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+        ));
+    }
+
+    /**
+     * The refusal a paying page shows where the way to pay the person chose is no longer offered for the
+     * checkout's use, in the form of the API's own refusals: nothing is started, and the page draws the
+     * ways offered now.
+     */
+    public static function notOffered(): Refusal
+    {
+        return new Refusal(new RefusalError(
+            RefusalCode::PluginNotOffered->value,
+            self::NOT_OFFERED,
+            'listPaymentPlugins no longer offers the plugin chosen.',
             [],
             null,
             null,

@@ -9,9 +9,12 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\Money;
 use App\ApiClient\Omitted;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\PreviewItemTakeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -60,6 +63,7 @@ final readonly class ShowBuyItem
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  CheckoutStarts  $starts  The ways to pay Save a card offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -69,6 +73,7 @@ final readonly class ShowBuyItem
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -99,6 +104,9 @@ final readonly class ShowBuyItem
         $preview = $this->api->previewItemTake($token->personId, new PreviewItemTakeRequest($itemPriceId, $chosen ?? Omitted::Field));
         $methods = $this->api->listPersonPaymentMethods($token->personId);
         $amount = $price->price ?? ($preview instanceof Refusal ? null : new Money((int) $chosen, $preview->total->currency));
+        // Save a card is drawn where the press charges a card and none is saved: only then are its ways to pay read.
+        $savesCard = ! $preview instanceof Refusal && ! ($preview->freeUnits !== null && $preview->freeUnits <= 0) && $preview->charges && $preview->amountDue->amount > 0
+            && ! $methods instanceof Refusal && $methods->items === [];
 
         return new Response($this->views->make('portal.store.buy', [
             'item' => $item,
@@ -113,6 +121,7 @@ final readonly class ShowBuyItem
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
             'faults' => FormFaults::fromSession($this->session),
             'buyKey' => $this->keys->forForm($request, self::FORM),
+            'saveChoice' => $savesCard ? $this->starts->offered($this->api)->choice(PaymentPluginUse::RecurringCharges, true) : PaymentChoice::none(),
         ])->render());
     }
 

@@ -6,10 +6,13 @@ namespace App\Http\Controllers\Portal\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\PaymentsSavedMethodList;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -57,6 +60,7 @@ final readonly class ShowKeepRecurringItem
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page Cancel goes back to.
      * @param  Factory  $views  Blade.
+     * @param  CheckoutStarts  $starts  The ways to pay Save a card offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -67,6 +71,7 @@ final readonly class ShowKeepRecurringItem
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -101,6 +106,8 @@ final readonly class ShowKeepRecurringItem
             'back' => $this->urls->route($from->route()),
             'faults' => FormFaults::fromSession($this->session),
             'keepKey' => $this->keys->forForm($request, KeepRecurringItem::FORM),
+            // Save a card is drawn where the renewal charges a card and none is saved: only then are its ways to pay read.
+            'saveChoice' => $methods instanceof PaymentsSavedMethodList && $methods->items === [] ? $this->starts->offered($this->api)->choice(PaymentPluginUse::RecurringCharges, true) : PaymentChoice::none(),
         ])->render());
     }
 

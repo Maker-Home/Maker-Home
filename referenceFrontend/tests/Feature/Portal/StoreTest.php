@@ -595,6 +595,21 @@ final class StoreTest extends CheckoutTestCase
         $this->assertSame('Back to the Store', $kept[$this->checkoutId]['backLabel'] ?? null);
     }
 
+    public function test_save_a_card_before_buying_draws_and_starts_at_the_plugins_offered_for_recurring_charges_that_save(): void
+    {
+        $this->signInAsMember();
+        $this->scriptBuy(self::fund(), S::preview(1250), false);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
+        $page = '/portal/store/'.A::id('fund').'/prices/'.A::id('fundAnyOnce');
+
+        $this->get($page.'?amount=1250')->assertSee('<legend class="form-label">Pay with</legend>', false)->assertSee('name="pluginId[save]" value="'.$this->pluginId.'" checked', false);
+        $this->post($page.'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250', 'pluginId' => ['save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame(['pluginId' => A::id('secondPlugin')], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']));
+    }
+
     public function test_an_item_with_no_free_unit_says_so_and_offers_no_press(): void
     {
         $this->signInAsMember();

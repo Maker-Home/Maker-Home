@@ -141,7 +141,7 @@ final readonly class TakeOfferedSeat
             return $read;
         }
 
-        return $this->checkouts->start($api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $read->savesMethod, $event, PayForEventPurchase::BACK_LABEL, $key);
+        return $this->checkouts->start($api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $read, $event, PayForEventPurchase::BACK_LABEL, $key);
     }
 
     /**

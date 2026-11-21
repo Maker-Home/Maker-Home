@@ -20,7 +20,8 @@
       panel's window (never a tick), and that it can be signed later; each priced line a rule changed,
       with its discounts by the server's words, and a donation added as "Donation: {item name}"; while no
       payment is under way, the discount code (<x-discount-code>) and under it the donation line
-      (<x-donation-line>), whose choices and "No donation" act in place as the code does; then "Pay" with the amount, or
+      (<x-donation-line>), whose choices and "No donation" act in place as the code does; then "Pay" with the amount, with the ways to pay offered for the
+      purchase where there is more than one ($side->payChoice, <x-pay-with>), or
       "Finish registering" where there is nothing to pay; and
       "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
@@ -195,6 +196,7 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                     <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ $side->shown }}">
+                    <x-pay-with :choice="$side->payChoice" />
                     @if ($side->challenge !== null)
                         <x-challenge :challenge="$side->challenge" />
                     @endif

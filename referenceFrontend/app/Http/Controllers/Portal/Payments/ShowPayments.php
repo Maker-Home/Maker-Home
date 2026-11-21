@@ -10,11 +10,15 @@ use App\ApiClient\LedgerInvoice;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\Membership;
 use App\ApiClient\MembershipPlanChange;
+use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Membership\ReactivateMembership;
 use App\Http\Controllers\Portal\Store\RecurringPage;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\OfferedPlugins;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PlanPeopleSection;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -39,7 +43,10 @@ use Illuminate\Http\Response;
  * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
  * lines, from `readAccount`; each invoice still owed on, with Pay by the saved card and Pay with a new card; the
  * invoices and the payments, the receipts, from `listPersonInvoices` and `listPersonPayments`; and the saved
- * card, from `listPersonPaymentMethods`, with Replace and Remove, or Save a card where none is saved. A
+ * card, from `listPersonPaymentMethods`, with Replace and Remove, or Save a card where none is saved. Each
+ * form that starts a checkout draws the ways to pay the server offers for it ({@see PaymentChoice}): for
+ * recurring charges, of plugins that save, for Save a card and Replace the card; for the invoice's
+ * `checkoutUse` for Pay with a new card, and for recurring charges while its box saves the card. A
  * membership that is canceled is said to be charged no more, with the day it ends (MEM-9), and a change of plan
  * scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list reads its
  * newest page. A read the API refuses says so where it would stand, and the rest is drawn. The sentence that
@@ -118,6 +125,7 @@ final readonly class ShowPayments
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  PlanPeopleSection  $planPeople  The people on the plan, for its payer.
+     * @param  CheckoutStarts  $starts  The ways to pay each form that starts a checkout offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -128,6 +136,7 @@ final readonly class ShowPayments
         private Session $session,
         private Factory $views,
         private PlanPeopleSection $planPeople,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -150,17 +159,19 @@ final readonly class ShowPayments
         $method = $methods instanceof Refusal ? null : ($methods->items[0] ?? null);
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        $toPay = array_values(array_filter($invoiceItems, self::owedOn(...)));
+        $offered = $this->starts->offered($this->api);
 
         return new Response($this->views->make('portal.payments.show', [
             'account' => $account instanceof Refusal ? null : $account,
             'accountRefused' => $account instanceof Refusal ? $this->refusals->forPerson($account, 'readAccount') : null,
             'invoices' => $invoiceItems,
-            'toPay' => array_values(array_filter($invoiceItems, self::owedOn(...))),
+            'toPay' => $toPay,
             'invoicesRefused' => $invoices instanceof Refusal ? $this->refusals->forPerson($invoices, 'listPersonInvoices') : null,
             'payments' => $payments instanceof Refusal ? [] : $payments->items,
             'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'listPersonPayments') : null,
             'method' => $method,
-            'dues' => $method === null ? [] : $this->dues(array_values(array_filter($invoiceItems, self::owedOn(...)))),
+            'dues' => $method === null ? [] : $this->dues($toPay),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
             'membership' => $told,
             'standing' => StandingWords::sentence($told),
@@ -169,8 +180,10 @@ final readonly class ShowPayments
             'canceled' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
             'scheduledPlan' => self::scheduledPlan($told),
             'faults' => FormFaults::fromSession($this->session),
-            'payKeys' => $this->payKeys($request, array_values(array_filter($invoiceItems, self::owedOn(...)))),
+            'payKeys' => $this->payKeys($request, $toPay),
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),
+            'methodChoice' => $methods instanceof Refusal ? PaymentChoice::none() : $offered->choice(PaymentPluginUse::RecurringCharges, true),
+            'payChoices' => $this->payChoices($offered, $toPay, $methods instanceof Refusal ? false : $method === null),
         ])->render());
     }
 
@@ -193,6 +206,26 @@ final readonly class ShowPayments
         }
 
         return $dues;
+    }
+
+    /**
+     * The ways to pay of each invoice's Pay with a new card, by the invoice's id: those offered for its
+     * `checkoutUse`, and, where the form offers to save the card, those offered for recurring charges that
+     * save, shown while its box is ticked.
+     *
+     * @param  OfferedPlugins  $offered  The plugins offered, read once for each use.
+     * @param  list<LedgerInvoice>  $toPay  The invoices still owed on.
+     * @param  bool  $offersSave  Whether the form offers to save the card: no card is saved, as the read says.
+     * @return array<string, PaymentChoice>
+     */
+    private function payChoices(OfferedPlugins $offered, array $toPay, bool $offersSave): array
+    {
+        $choices = [];
+        foreach ($toPay as $invoice) {
+            $choices[$invoice->id] = $offersSave ? $offered->choiceWithSave($invoice->checkoutUse, PayWithNewCard::SAVE_FIELD) : $offered->choice($invoice->checkoutUse);
+        }
+
+        return $choices;
     }
 
     /**

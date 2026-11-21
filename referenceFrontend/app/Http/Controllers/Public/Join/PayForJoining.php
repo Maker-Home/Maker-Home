@@ -66,7 +66,7 @@ final readonly class PayForJoining
         if ($shown === null) {
             return new RedirectResponse($page, 303);
         }
-        $started = $this->checkouts->start($this->api, $request, $kept, $shown, $purchase->savesMethod, $page, JoinSteps::BACK_LABEL, FormInput::text($request, IdempotencyKeys::FIELD));
+        $started = $this->checkouts->start($this->api, $request, $kept, $shown, $purchase, $page, JoinSteps::BACK_LABEL, FormInput::text($request, IdempotencyKeys::FIELD));
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', ShowJoining::FORM, $page);
         }

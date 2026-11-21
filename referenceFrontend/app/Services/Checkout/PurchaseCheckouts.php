@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
+use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
 use App\ApiClient\StartPurchaseCheckoutRequest;
 use App\Services\Purchases\KeptPurchase;
@@ -15,8 +16,9 @@ use App\Support\Payments\AmountShown;
 use Illuminate\Http\Request;
 
 /**
- * How a page starts the checkout of a purchase this browser's session keeps (docs/design.md PAY-2): it
- * picks the payment plugin, only one that saves the card where the purchase saves it, starts the checkout
+ * How a page starts the checkout of a purchase this browser's session keeps (docs/design.md PAY-2, PAY-4): it
+ * picks the payment plugin of those offered for the purchase's `checkoutUse`, the one the form chose where it
+ * drew a choice ({@see PaymentChoice}), only one that saves the card where the purchase saves it, starts the checkout
  * with `startPurchaseCheckout` and the purchase's secret, and keeps it for the checkout page with the
  * page the person goes back to. Once the checkout page reads the checkout paid, it sends the browser
  * straight back there, so that page says what was bought; dropped, or refused, the checkout page offers
@@ -43,16 +45,16 @@ final readonly class PurchaseCheckouts
      * @param  Request  $request  The press, whose address the frontend states as its own.
      * @param  KeptPurchase  $purchase  The purchase, with its secret.
      * @param  MoneyInput  $shown  The total the page drew: the purchase read's, or the answer's that opened it.
-     * @param  bool  $savesMethod  Whether the purchase saves the card entered, as it reads.
+     * @param  Purchase  $read  The purchase as it was read: whether it saves the card entered, and its checkout's use.
      * @param  string  $backTo  The path on the frontend of the purchase's own page.
      * @param  string  $backLabel  What the way back to it says.
      * @param  string  $idempotencyKey  The key the press is sent once under.
      * @return string|Refusal The checkout page's path; the refusal of the list of plugins, of none on
-     *                        offer, or of the start.
+     *                        offer, of a choice no longer offered, or of the start.
      */
-    public function start(ApiClient $api, Request $request, KeptPurchase $purchase, MoneyInput $shown, bool $savesMethod, string $backTo, string $backLabel, string $idempotencyKey): string|Refusal
+    public function start(ApiClient $api, Request $request, KeptPurchase $purchase, MoneyInput $shown, Purchase $read, string $backTo, string $backLabel, string $idempotencyKey): string|Refusal
     {
-        $plugin = $this->starts->plugin($api, null, $savesMethod);
+        $plugin = $this->starts->plugin($api, $request, $read->checkoutUse, $read->savesMethod);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $plugin ?? CheckoutWords::noWayToPay();
         }

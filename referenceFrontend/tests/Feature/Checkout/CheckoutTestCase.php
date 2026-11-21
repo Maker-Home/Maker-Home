@@ -159,6 +159,20 @@ abstract class CheckoutTestCase extends PortalTestCase
     }
 
     /**
+     * Two payment plugins on offer, as listPaymentPlugins answers a column that holds both: the
+     * development plugin first, then a second, each saving the method entered.
+     *
+     * @return array<string, mixed>
+     */
+    protected function twoPlugins(): array
+    {
+        return ['items' => [
+            ['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
+            ['id' => A::id('secondPlugin'), 'etag' => '"r1b7f0a6c2d9e43f58a2c6d0e9f1b3a47"', 'name' => 'Second payments', 'presents' => 'redirect', 'savesMethod' => true],
+        ]];
+    }
+
+    /**
      * What a start of a checkout answers.
      *
      * @param  bool  $savesMethod  Whether it saves the card entered.
