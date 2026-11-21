@@ -52,14 +52,16 @@ final class OfferedPlugins
     }
 
     /**
-     * The choice of a form that starts one checkout: one set, of the use given.
+     * The choice of a form that starts one checkout: one set, of the use given, shown always or while a
+     * choice of the form it is drawn in says so.
      *
      * @param  PaymentPluginUse|string  $use  The use, as the server gave it.
      * @param  bool  $savesMethod  Whether the checkout saves the method entered.
+     * @param  ?string  $shownWhen  The rule of the choice of the form it is shown under (`data-mh-shown-when`, public/assets/formFits.js); null for always.
      */
-    public function choice(PaymentPluginUse|string $use, bool $savesMethod = false): PaymentChoice
+    public function choice(PaymentPluginUse|string $use, bool $savesMethod = false, ?string $shownWhen = null): PaymentChoice
     {
-        return new PaymentChoice([self::set($savesMethod ? PaymentChoice::SAVES : PaymentChoice::PAYS, $this->of($use, $savesMethod), null)]);
+        return new PaymentChoice([self::set($savesMethod ? PaymentChoice::SAVES : PaymentChoice::PAYS, $use, $this->of($use, $savesMethod), $shownWhen)]);
     }
 
     /**
@@ -72,8 +74,8 @@ final class OfferedPlugins
     public function choiceWithSave(PaymentPluginUse|string $use, string $box): PaymentChoice
     {
         return new PaymentChoice([
-            self::set(PaymentChoice::PAYS, $this->of($use), $box.':'),
-            self::set(PaymentChoice::SAVES, $this->of(PaymentPluginUse::RecurringCharges, true), $box.':1'),
+            self::set(PaymentChoice::PAYS, $use, $this->of($use), $box.':'),
+            self::set(PaymentChoice::SAVES, PaymentPluginUse::RecurringCharges, $this->of(PaymentPluginUse::RecurringCharges, true), $box.':1'),
         ]);
     }
 
@@ -81,12 +83,13 @@ final class OfferedPlugins
      * One set of a choice; a refused list draws none, and its press shows the refusal.
      *
      * @param  string  $key  The set's key.
+     * @param  PaymentPluginUse|string  $use  The use it was read for, as the server gave it.
      * @param  list<CheckoutsPlugin>|Refusal  $plugins  The plugins offered, or the refusal of the list.
      * @param  ?string  $shownWhen  The rule of the box it is shown under; null for always.
-     * @return array{key: string, plugins: list<CheckoutsPlugin>, shownWhen: ?string}
+     * @return array{key: string, use: string, plugins: list<CheckoutsPlugin>, shownWhen: ?string}
      */
-    private static function set(string $key, array|Refusal $plugins, ?string $shownWhen): array
+    private static function set(string $key, PaymentPluginUse|string $use, array|Refusal $plugins, ?string $shownWhen): array
     {
-        return ['key' => $key, 'plugins' => $plugins instanceof Refusal ? [] : $plugins, 'shownWhen' => $shownWhen];
+        return ['key' => $key, 'use' => $use instanceof PaymentPluginUse ? $use->value : $use, 'plugins' => $plugins instanceof Refusal ? [] : $plugins, 'shownWhen' => $shownWhen];
     }
 }

@@ -9,6 +9,7 @@ use App\ApiClient\MoneyInput;
 use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Checkout\OfferedPlugins;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
 use App\Support\Admin\FormInput;
@@ -87,15 +88,16 @@ final readonly class PayForEventPurchase
      * @param  MoneyInput  $shown  The total the side drew, or that the answer opening the purchase gave.
      * @param  string  $backTo  The event's page.
      * @param  string  $key  The press's idempotency key.
+     * @param  ?OfferedPlugins  $offered  The plugins the press read before it opened the purchase; null to read them here.
      * @return string|Refusal The checkout page's path; the refusal of reading the purchase or of the start.
      */
-    public function pay(Request $request, string $purchaseId, #[\SensitiveParameter] string $secret, MoneyInput $shown, string $backTo, string $key): string|Refusal
+    public function pay(Request $request, string $purchaseId, #[\SensitiveParameter] string $secret, MoneyInput $shown, string $backTo, string $key, ?OfferedPlugins $offered = null): string|Refusal
     {
         $purchase = $this->api->readPurchase($purchaseId, $secret);
         if (! $purchase instanceof Purchase) {
             return $purchase;
         }
 
-        return $this->checkouts->start($this->api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $purchase, $backTo, self::BACK_LABEL, $key);
+        return $this->checkouts->start($this->api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $purchase, $backTo, self::BACK_LABEL, $key, $offered);
     }
 }

@@ -35,6 +35,9 @@ final class CheckoutWords
     /** The sentence when the way to pay chosen is no longer offered for this payment. */
     public const string NOT_OFFERED = 'That way to pay is no longer offered here. Nothing was charged. Choose a way to pay and try again.';
 
+    /** The sentence when more than one way to pay is offered for this payment and the press chose none. */
+    public const string NOT_CHOSEN = 'Choose how to pay.';
+
     /** The sentence when a payment did not go through, for no reason the company gave. */
     public const string NOT_TAKEN = 'The payment did not go through, and nothing was charged. You can try again.';
 
@@ -132,6 +135,30 @@ final class CheckoutWords
             RefusalCode::PluginNotOffered->value,
             self::NOT_OFFERED,
             'listPaymentPlugins no longer offers the plugin chosen.',
+            [],
+            null,
+            null,
+            null, null, null, null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+        ));
+    }
+
+    /**
+     * The refusal a paying page shows where more than one way to pay is offered for the checkout's use and
+     * the press chose none, as a press from a page drawn before a second one was offered does: nothing is
+     * started, and the page draws the ways offered now for the person to choose.
+     */
+    public static function notChosen(): Refusal
+    {
+        return new Refusal(new RefusalError(
+            RefusalCode::Malformed->value,
+            self::NOT_CHOSEN,
+            'listPaymentPlugins offers more than one plugin, and the press chose none.',
             [],
             null,
             null,

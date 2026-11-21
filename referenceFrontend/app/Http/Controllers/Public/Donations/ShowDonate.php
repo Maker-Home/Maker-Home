@@ -13,6 +13,9 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\OfferedPlugins;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -31,6 +34,13 @@ use Illuminate\Http\Response;
  * charged. A visitor types their name and email address once for the page; a person signed in is not
  * asked, and gives as themselves. The page is one form, so every button sends the name and the address
  * typed with it ({@see GiveDonation}). With no such item the page says so in one line and offers nothing.
+ *
+ * Where the payment settings offer more than one payment plugin for what a gift's checkout pays, the form
+ * draws the ways to pay once, at its top (docs/design.md PAY-4, {@see self::choice()}), from what the
+ * offered prices the page shows say their checkout asks: one set for the gifts paid once and one, of the
+ * plugins that save the card, for those that save it, each only where such a price is shown. The form
+ * sends back which set pays each price ({@see self::setOf()}), so the press checks that set's choice
+ * before it opens anything.
  */
 final readonly class ShowDonate
 {
@@ -49,6 +59,12 @@ final readonly class ShowDonate
     /** How many items are read: one page, more than are offered. */
     public const int LIST_LIMIT = 50;
 
+    /** The legend of the ways to pay a one-time gift, where those of a recurring gift are drawn too. */
+    public const string ONE_TIME_LEGEND = 'Pay for a one-time gift with';
+
+    /** The legend of the ways to pay a recurring gift, where those of a one-time gift are drawn too. */
+    public const string RECURRING_LEGEND = 'Pay for a recurring gift with';
+
     /**
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  SignedInSession  $signedIn  Whether a person is signed in here.
@@ -57,6 +73,7 @@ final readonly class ShowDonate
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
+     * @param  CheckoutStarts  $starts  The ways to pay the form offers.
      */
     public function __construct(
         private ApiClient $api,
@@ -66,6 +83,7 @@ final readonly class ShowDonate
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -89,6 +107,7 @@ final readonly class ShowDonate
             'challenge' => $challenge,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'payChoice' => $donations === [] ? PaymentChoice::none() : self::choice($this->starts->offered($this->api), $donations),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 
@@ -101,6 +120,58 @@ final readonly class ShowDonate
     {
         return $item->donation && $item->offered && $item->takenBy === ItemTakenBy::Anyone
             && array_filter($item->prices, static fn (ItemPrice $price): bool => $price->offered) !== [];
+    }
+
+    /**
+     * The ways to pay the form draws: a set of the plugins offered for the use of the prices shown whose
+     * purchase saves no card, and a set of those that save it, offered for the use of the prices whose
+     * purchase saves the card entered, each only where such a price is shown. A price whose answer says
+     * nothing of its checkout adds nothing. Where both sets are drawn, each says which gifts it is for.
+     * Each use is read once for the page.
+     *
+     * @param  OfferedPlugins  $offered  The plugins offered, read once for each use.
+     * @param  list<Item>  $donations  The items the page shows.
+     */
+    public static function choice(OfferedPlugins $offered, array $donations): PaymentChoice
+    {
+        $uses = [];
+        foreach ($donations as $item) {
+            foreach ($item->prices as $price) {
+                $key = self::setOf($price);
+                if ($key !== null && $price->checkoutUse !== null) {
+                    $uses[$key] ??= $price->checkoutUse;
+                }
+            }
+        }
+        $sets = [];
+        foreach ([PaymentChoice::PAYS, PaymentChoice::SAVES] as $key) {
+            if (isset($uses[$key])) {
+                $sets[] = $offered->choice($uses[$key], $key === PaymentChoice::SAVES)->sets[0];
+            }
+        }
+        if (count((new PaymentChoice($sets))->shown()) < 2) {
+            return new PaymentChoice($sets);
+        }
+        $legends = [PaymentChoice::PAYS => self::ONE_TIME_LEGEND, PaymentChoice::SAVES => self::RECURRING_LEGEND];
+
+        return new PaymentChoice(array_map(static fn (array $set): array => [...$set, 'legend' => $legends[$set['key']]], $sets));
+    }
+
+    /**
+     * Which set of the ways to pay pays a price's gift ({@see PaymentChoice::PAYS} or
+     * {@see PaymentChoice::SAVES}), as its answer says its checkout asks; null for a price not offered or
+     * whose answer says nothing of its checkout. The form sends it back for each price
+     * ({@see GiveDonation::PLUGIN_SET}), so the press checks the choice of that set before it opens the gift.
+     *
+     * @param  ItemPrice  $price  The price.
+     */
+    public static function setOf(ItemPrice $price): ?string
+    {
+        if (! $price->offered || $price->checkoutUse === null || $price->savesMethod === null) {
+            return null;
+        }
+
+        return $price->savesMethod ? PaymentChoice::SAVES : PaymentChoice::PAYS;
     }
 
     /**

@@ -84,7 +84,7 @@ final readonly class NonmemberSides
      * @param  ClockInterface  $clock  Now, for whether the hold's time is past.
      * @param  UrlGenerator  $urls  The page that signs an agreement.
      * @param  DonationLine  $donations  The donations the held step offers.
-     * @param  CheckoutStarts  $starts  The ways to pay the held step's Pay offers.
+     * @param  CheckoutStarts  $starts  The ways to pay the first step's button and the held step's Pay offer.
      */
     public function __construct(
         private ApiClient $api,
@@ -183,6 +183,7 @@ final readonly class NonmemberSides
                 asksDateOfBirth: $event->dateOfBirthAsked ?? true,
                 paid: $paid = $walkInAmount !== null ? $walkInAmount->amount > 0 : $event->prices === null || self::paid($event),
                 challenge: $this->challenge($request, $paid),
+                payChoice: $paid ? EventPaymentChoice::of($this->starts->offered($this->api), $event) : PaymentChoice::none(),
             );
         }
         if ($event->seats->waitlistOpen ?? false) {
@@ -198,6 +199,7 @@ final readonly class NonmemberSides
             attends: self::attends($request),
             paid: self::paid($event),
             challenge: $this->challenge($request, self::paid($event)),
+            payChoice: self::paid($event) ? EventPaymentChoice::of($this->starts->offered($this->api), $event) : PaymentChoice::none(),
         );
     }
 

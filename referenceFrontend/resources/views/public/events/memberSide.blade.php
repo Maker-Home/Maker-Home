@@ -6,7 +6,9 @@
 
     - to register: one form, sent once, with who is coming for a guardian where the event takes a child, the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
-      page, which comes back here), one wide button whose words carry the amount the server quotes for the card, its
+      page, which comes back here), under it, while "Another card" is chosen, the ways to pay offered for the
+      seats' checkout where there is more than one ($side->payChoice, <x-pay-with>, data-mh-shown-when,
+      assets/formFits.js), one wide button whose words carry the amount the server quotes for the card, its
       amountDue for everyone ticked when the page was drawn, with "Credit" and "You pay" above the form where some of their credit comes off, the form carrying that amount
       whom it is for back so the press is held to it, and the closing line from the
       terms; for a person let in with an event walk-in code, the amount is the code's read's own, which the
@@ -34,7 +36,8 @@
     - the event full with its waiting list open to them: "This class is full." where its seats stand full,
       and "Join the waiting list" (public/events/waitlistButtons.blade.php);
     - on its waiting list: their place in line, or the seat offered and until when with "Take the seat",
-      which goes on as registering does, and the quiet "Leave the waiting list" behind an "are you sure"
+      which goes on as registering does, with the ways to pay offered for the seat where there is more
+      than one, and the quiet "Leave the waiting list" behind an "are you sure"
       box; where everyone waiting is told and a seat is open to them, that the first to sign up has it
       above the form that registers, and "Leave the waiting list" under it;
     - blocked from registering for missed classes: "Register" drawn disabled, and the server's words under
@@ -133,6 +136,7 @@
                     <x-choices name="method" id="eventMethod" label="Pay with" stacked
                                :choices="$side->method === null ? [MemberSide::ANOTHER => 'Another card'] : [MemberSide::SAVED => $side->method, MemberSide::ANOTHER => 'Another card']"
                                :value="$chosenMethod" data-testid="eventMethod" />
+                    <x-pay-with :choice="$side->payChoice" />
                 @endif
                 @if ($side->toSign !== [])
                     @include('public.events.toSign', ['reminder' => false])
@@ -148,7 +152,7 @@
         @if ($side->waitlistWords !== null)
             <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
         @endif
-        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN])
+        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'payChoice' => $side->payChoice])
     @elseif ($side->registered())
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>

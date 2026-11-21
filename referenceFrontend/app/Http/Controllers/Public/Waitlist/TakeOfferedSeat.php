@@ -16,6 +16,8 @@ use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\NonmemberSide;
 use App\Http\Controllers\Public\Events\PayForEventPurchase;
 use App\Services\Admin\FormOutcome;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\OfferedPlugins;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -47,6 +49,10 @@ use Psr\Clock\ClockInterface;
  * page in the server's words, which draws the place again; a refusal of the checkout or of completing it
  * is drawn on the held step of the event's page. Where this browser holds no token for the place, it goes
  * back to the place's page, which says the link no longer works.
+ *
+ * The plugin chosen to pay through is checked against those offered now before the offer is taken
+ * ({@see CheckoutStarts::checkChoice()}): taking it ends the place, so a choice no longer offered, or none
+ * where several are, takes nothing, and the place's page is drawn again with the ways offered now.
  */
 final readonly class TakeOfferedSeat
 {
@@ -58,6 +64,7 @@ final readonly class TakeOfferedSeat
      * @param  FormOutcome  $outcome  Back to a page with the server's refusal.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The place's page and the event's.
+     * @param  CheckoutStarts  $starts  The check of the plugin chosen.
      */
     public function __construct(
         private LinkApi $links,
@@ -67,6 +74,7 @@ final readonly class TakeOfferedSeat
         private FormOutcome $outcome,
         private ClockInterface $clock,
         private UrlGenerator $urls,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -83,6 +91,12 @@ final readonly class TakeOfferedSeat
             return new RedirectResponse($place, 303);
         }
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
+        $api = $this->links->client(null);
+        $offered = $this->starts->offered($api);
+        $choice = $this->starts->checkChoice($offered, $request);
+        if ($choice !== null) {
+            return $this->outcome->refused($request, $choice, 'listPaymentPlugins', ShowWaitlistPlace::FORM, $place);
+        }
         $started = $this->links->client($token)->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest(
             name: FormInput::text($request, 'name'),
             dateOfBirth: FormInput::filled($request, 'dateOfBirth') ?? Omitted::Field,
@@ -104,9 +118,8 @@ final readonly class TakeOfferedSeat
                 return new RedirectResponse($event, 303);
             }
         }
-        $api = $this->links->client(null);
         if ($purchase->price->total->amount > 0) {
-            $checkout = $this->checkout($api, $request, $purchase->id, $started->secret, AmountShown::answered($purchase->price->total), $event, self::keyFor($key, 'checkout'));
+            $checkout = $this->checkout($api, $request, $purchase->id, $started->secret, AmountShown::answered($purchase->price->total), $event, self::keyFor($key, 'checkout'), $offered);
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)
@@ -132,16 +145,17 @@ final readonly class TakeOfferedSeat
      * @param  MoneyInput  $shown  The total the answer that opened the purchase gave, sent back as it is.
      * @param  string  $event  The event's page.
      * @param  string  $key  The checkout's idempotency key.
+     * @param  OfferedPlugins  $offered  The plugins the press read before it took the offer.
      * @return string|Refusal The checkout page's path; the refusal of reading the purchase or of the start.
      */
-    private function checkout(ApiClient $api, Request $request, string $purchaseId, #[\SensitiveParameter] string $secret, MoneyInput $shown, string $event, string $key): string|Refusal
+    private function checkout(ApiClient $api, Request $request, string $purchaseId, #[\SensitiveParameter] string $secret, MoneyInput $shown, string $event, string $key, OfferedPlugins $offered): string|Refusal
     {
         $read = $api->readPurchase($purchaseId, $secret);
         if (! $read instanceof Purchase) {
             return $read;
         }
 
-        return $this->checkouts->start($api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $read, $event, PayForEventPurchase::BACK_LABEL, $key);
+        return $this->checkouts->start($api, $request, new KeptPurchase($purchaseId, $secret, false), $shown, $read, $event, PayForEventPurchase::BACK_LABEL, $key, $offered);
     }
 
     /**

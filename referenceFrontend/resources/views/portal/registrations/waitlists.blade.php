@@ -3,8 +3,8 @@
     App\Http\Controllers\Portal\Registrations\WaitlistsReader), drawn only where they stand on a waiting
     list, or where the server would not list them, in its words: each event, leading to its page, with its
     day, their place in line or the seat offered and until when, and the buttons the event's panel has
-    (public/events/waitlistButtons.blade.php), "Take the seat" where one is offered and "Leave the waiting
-    list". "Take the seat" goes on to the event's page as registering does; "Leave the waiting list" acts
+    (public/events/waitlistButtons.blade.php), "Take the seat" where one is offered, with the ways to pay
+    offered for the seat where there is more than one ($row['payChoice']), and "Leave the waiting list". "Take the seat" goes on to the event's page as registering does; "Leave the waiting list" acts
     in place, redrawing this part, always drawn and empty where nothing is listed (WaitlistsReader::PART),
     with its refusal at the top of the part in the server's words and what it did said as a notice.
     $waitlists is the list or the refusal, $waitlistKeys the idempotency key of each row's "Take the seat", by its place's id, so no two rows send one key, $faults what
@@ -27,7 +27,7 @@
                                 <p class="mb-2 text-secondary">{{ $row['when'] }}</p>
                             @endif
                             <p class="mb-2" data-testid="waitlistPlace">{{ $row['words'] }}</p>
-                            @include('public.events.waitlistButtons', ['eventId' => $row['eventId'], 'entryId' => $row['entryId'], 'offered' => $row['offered'], 'key' => $waitlistKeys[$row['entryId']] ?? '', 'join' => false, 'small' => true, 'registrations' => true])
+                            @include('public.events.waitlistButtons', ['eventId' => $row['eventId'], 'entryId' => $row['entryId'], 'offered' => $row['offered'], 'key' => $waitlistKeys[$row['entryId']] ?? '', 'join' => false, 'small' => true, 'registrations' => true, 'payChoice' => $row['payChoice']])
                         </li>
                     @endforeach
                 </ul>

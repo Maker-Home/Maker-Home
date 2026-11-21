@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\PricingQuoteWithCredit;
 use App\ApiClient\RegistrationRestsOn;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DonationLinePart;
 use App\Support\Api\ShownRefusal;
@@ -101,6 +102,9 @@ final readonly class MemberSide
 
     /** The choice of paying with a card typed at the checkout. */
     public const string ANOTHER = 'another';
+
+    /** The legend of the ways to pay drawn under the choice of the card, which carries "Pay with" itself. */
+    public const string PLUGIN_LEGEND = 'Payment company';
 
     /** What the side says where the waiver is still to sign. */
     public const string TO_SIGN_WORDS = 'You have not signed the liability waiver yet.';
@@ -212,6 +216,10 @@ final readonly class MemberSide
      *                                          donation is kept; null where the side draws the amount alone.
      * @param  list<string>  $party  Whom the quote is for, where the person chose who is coming: the
      *                               ids ticked; empty for the person alone.
+     * @param  PaymentChoice  $payChoice  The ways to pay offered for the seats' checkout ({@see EventPaymentChoice}):
+     *                                    where the side registers with something to pay, shown while
+     *                                    "Another card" is chosen, and where a seat is offered, in "Take
+     *                                    the seat"; none otherwise.
      */
     public function __construct(
         public string $state,
@@ -247,6 +255,7 @@ final readonly class MemberSide
         public ?DonationLinePart $donation = null,
         public ?PricingQuoteWithCredit $quote = null,
         public array $party = [],
+        public PaymentChoice $payChoice = new PaymentChoice([]),
     ) {}
 
     /**

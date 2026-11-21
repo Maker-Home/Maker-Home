@@ -9,6 +9,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Checkout\CheckoutStarts;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Payments\AmountShown;
@@ -26,6 +27,11 @@ use Illuminate\Http\Request;
  * page says they are registered. Each call after the first carries a key made from the form's, so a press
  * sent again takes the seat once. A refusal, the offer run out among them, is drawn on the panel in the
  * server's words.
+ *
+ * The plugin chosen to pay through is checked against those offered now before the offer is taken
+ * ({@see CheckoutStarts::checkChoice()}): taking it ends the place and holds the seat in a purchase, so a
+ * choice no longer offered, or none where several are, takes nothing, and the panel is drawn again with
+ * the ways offered now and the place as it stands.
  */
 final readonly class TakeWaitlistSeat
 {
@@ -35,6 +41,7 @@ final readonly class TakeWaitlistSeat
      * @param  UrlGenerator  $urls  The event's page.
      * @param  HeldPurchases  $held  Where the purchase is kept.
      * @param  PayForEventPurchase  $pay  The checkout of the seat.
+     * @param  CheckoutStarts  $starts  The check of the plugin chosen.
      */
     public function __construct(
         private ApiClient $api,
@@ -42,6 +49,7 @@ final readonly class TakeWaitlistSeat
         private UrlGenerator $urls,
         private HeldPurchases $held,
         private PayForEventPurchase $pay,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -55,6 +63,11 @@ final readonly class TakeWaitlistSeat
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
+        $offered = $this->starts->offered($this->api);
+        $choice = $this->starts->checkChoice($offered, $request);
+        if ($choice !== null) {
+            return $this->outcome->refused($request, $choice, 'listPaymentPlugins', MemberSide::WAITLIST_FORM, $backTo);
+        }
         $started = $this->api->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest, $key);
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);
@@ -63,7 +76,7 @@ final readonly class TakeWaitlistSeat
         $this->held->keep($eventId, $purchase->id, $started->secret, 0, null);
         // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
         if ($purchase->amountDue->amount > 0) {
-            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'), $offered);
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)

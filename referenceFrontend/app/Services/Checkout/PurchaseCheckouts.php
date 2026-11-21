@@ -49,12 +49,14 @@ final readonly class PurchaseCheckouts
      * @param  string  $backTo  The path on the frontend of the purchase's own page.
      * @param  string  $backLabel  What the way back to it says.
      * @param  string  $idempotencyKey  The key the press is sent once under.
+     * @param  ?OfferedPlugins  $offered  The plugins the press read before it opened the purchase
+     *                                    ({@see CheckoutStarts::checkChoice()}); null to read them here.
      * @return string|Refusal The checkout page's path; the refusal of the list of plugins, of none on
-     *                        offer, of a choice no longer offered, or of the start.
+     *                        offer, of a choice no longer offered or of none, or of the start.
      */
-    public function start(ApiClient $api, Request $request, KeptPurchase $purchase, MoneyInput $shown, Purchase $read, string $backTo, string $backLabel, string $idempotencyKey): string|Refusal
+    public function start(ApiClient $api, Request $request, KeptPurchase $purchase, MoneyInput $shown, Purchase $read, string $backTo, string $backLabel, string $idempotencyKey, ?OfferedPlugins $offered = null): string|Refusal
     {
-        $plugin = $this->starts->plugin($api, $request, $read->checkoutUse, $read->savesMethod);
+        $plugin = $this->starts->plugin($api, $request, $read->checkoutUse, $read->savesMethod, $offered);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $plugin ?? CheckoutWords::noWayToPay();
         }

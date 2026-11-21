@@ -9,11 +9,14 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
+use App\Http\Controllers\Public\Events\EventPaymentChoice;
 use App\Http\Controllers\Public\Events\NonmemberSides;
 use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
@@ -39,7 +42,8 @@ use Psr\Clock\ClockInterface;
  * their date of birth where the event asks it, and goes on to the purchase's own pages ({@see
  * TakeOfferedSeat}); it is a page of its own. Where the event has a price and public checkout asks this
  * visitor a check, Take the seat starts a public checkout, so its form draws the check and the button is
- * disabled until it answers ({@see ChallengePages}). No thanks and Leave the list are behind the kit's "are you
+ * disabled until it answers ({@see ChallengePages}). Where the seat costs something, its form draws the ways to pay
+ * offered for the seat's checkout, as the event says it asks, where there is more than one ({@see EventPaymentChoice}). No thanks and Leave the list are behind the kit's "are you
  * sure" box and act in place, drawing the place's part again ({@see PART}). A place taken says nothing of
  * the seat being the person's: the server ends the place as taken when the purchase opens, before it is
  * paid, so the page leads to the purchase's own pages for how it stands. Where this browser holds no token
@@ -92,6 +96,7 @@ final readonly class ShowWaitlistPlace
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
+     * @param  CheckoutStarts  $starts  The ways to pay the seat is paid through.
      */
     public function __construct(
         private LinkApi $links,
@@ -102,6 +107,7 @@ final readonly class ShowWaitlistPlace
         private ClockInterface $clock,
         private Session $session,
         private Factory $views,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -133,6 +139,7 @@ final readonly class ShowWaitlistPlace
             'asksDateOfBirth' => $event instanceof CalendarEvent && $event->dateOfBirthAsked === true,
             'takeKey' => $offered ? $this->keys->forForm($request, self::FORM) : '',
             'challenge' => $event instanceof CalendarEvent ? $this->challenge($request, $event) : null,
+            'payChoice' => $event instanceof CalendarEvent && NonmemberSides::paid($event) ? EventPaymentChoice::of($this->starts->offered($this->links->client(null)), $event) : PaymentChoice::none(),
         ]);
     }
 
@@ -208,6 +215,7 @@ final readonly class ShowWaitlistPlace
             'asksDateOfBirth' => false,
             'takeKey' => '',
             'challenge' => null,
+            'payChoice' => PaymentChoice::none(),
             'organizationName' => $this->organization->name(),
             'faults' => FormFaults::fromSession($this->session),
             ...$values,

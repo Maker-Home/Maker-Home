@@ -24,6 +24,7 @@ use App\ApiClient\StartEventPurchaseRequest;
 use App\ApiClient\WalkInCodeInput;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
+use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -103,6 +104,7 @@ final readonly class RegisterForEvent
      * @param  PayForEventPurchase  $pay  The checkout of that seat.
      * @param  WalkInCodes  $walkIns  The event walk-in code kept for the event, which the calls carry.
      * @param  PanelChoices  $choices  The discount code and the donation chosen on the panel, which the calls carry.
+     * @param  CheckoutStarts  $starts  The check of the plugin chosen with another card.
      */
     public function __construct(
         private ApiClient $api,
@@ -115,6 +117,7 @@ final readonly class RegisterForEvent
         private PayForEventPurchase $pay,
         private WalkInCodes $walkIns,
         private PanelChoices $choices,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -189,6 +192,9 @@ final readonly class RegisterForEvent
      * which comes back to the event's page once it is paid. A purchase this browser kept is never paid in
      * its place: the server lets the member's own earlier one go, or refuses while one is being paid, and
      * that refusal is drawn on the panel with what is kept left as it is. The saved card is left as it is.
+     * The plugin chosen to pay through is checked against those offered now before the seats are held
+     * ({@see CheckoutStarts::checkChoice()}): a choice no longer offered, or none where several are,
+     * holds nothing, and the panel is drawn again with the ways offered now.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -206,6 +212,11 @@ final readonly class RegisterForEvent
             $coming = [$ownId];
         }
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
+        $offered = $this->starts->offered($this->api);
+        $choice = $this->starts->checkChoice($offered, $request);
+        if ($choice !== null) {
+            return $this->outcome->refused($request, $choice, 'listPaymentPlugins', MemberSide::REGISTER_FORM, $backTo);
+        }
         $purchase = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
             childIds: $childIds === [] ? Omitted::Field : $childIds,
@@ -254,7 +265,7 @@ final readonly class RegisterForEvent
 
             return $this->outcome->done($request, $backTo, self::DONE);
         }
-        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($due), $page, $checkoutKey);
+        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, AmountShown::answered($due), $page, $checkoutKey, $offered);
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', MemberSide::REGISTER_FORM, $backTo);
         }

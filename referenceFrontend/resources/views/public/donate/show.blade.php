@@ -8,7 +8,12 @@
     monthly price says when it is charged. With no donation offered it says so in one line and offers
     nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back.
     While public checkout asks a visitor a check, the form draws it (<x-challenge>) and every button that
-    gives is disabled until it answers. Works with script off, but for the check.
+    gives is disabled until it answers. Where more than one payment plugin is offered for what a gift
+    pays, the top of the form draws the ways to pay ($payChoice, <x-pay-with>): one set for the gifts paid
+    once and one for those that save the card, each only where such a price is shown, each saying which
+    gifts it is for where both are drawn; a press restores the one chosen where it comes back refused. For
+    each price it sends back which set pays it, so Give checks that set's choice before it opens the gift.
+    Works with script off, but for the check.
 --}}
 @use('App\Http\Controllers\Public\Donations\GiveDonation')
 @use('App\Http\Controllers\Public\Donations\ShowDonate')
@@ -32,6 +37,14 @@
         <form method="post" action="{{ route('donate.give', [], false) }}" novalidate autocomplete="off" data-testid="donateForm" data-mh-page>
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+            <x-pay-with :choice="$payChoice" />
+            @foreach ($donations as $entry)
+                @foreach ($entry->prices as $price)
+                    @if (ShowDonate::setOf($price) !== null)
+                        <input type="hidden" name="{{ GiveDonation::PLUGIN_SET }}[{{ $price->id }}]" value="{{ ShowDonate::setOf($price) }}">
+                    @endif
+                @endforeach
+            @endforeach
             @unless ($signedIn)
                 <x-card title="Your details" id="donateDetailsTitle" testid="donateDetails">
                     @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])

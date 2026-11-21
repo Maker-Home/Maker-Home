@@ -8,11 +8,15 @@
     over the calendar, it is not ($calendar null).
     Above the panel, for a person let in with an event walk-in code, one line ($walkInLine): until when they
     may register and pay, or, once registered, that they are on the roster. Its head carries the event's
-    Open Graph tags (public/events/openGraph.blade.php).
+    Open Graph tags (public/events/openGraph.blade.php). For a person signed in it loads assets/formFits.js,
+    which shows the ways to pay of the member's side only while "Another card" is chosen.
 --}}
 @if ($signedIn)
     <x-layouts.portal :title="$event->title">
         <x-slot:head>@include('public.events.openGraph')</x-slot:head>
+        <x-slot:scripts>
+            <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        </x-slot:scripts>
         @include('public.events.walkInLine')
         @include('public.events.panel')
         @if ($calendar !== null)

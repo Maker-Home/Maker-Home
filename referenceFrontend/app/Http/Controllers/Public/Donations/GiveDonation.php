@@ -14,6 +14,8 @@ use App\ApiClient\StartItemPurchaseRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
@@ -38,6 +40,11 @@ use Illuminate\Http\Request;
  * and the browser goes straight on to the checkout page, where the card is entered, which comes back to
  * the donation's own page ({@see ShowDonation}). A refusal, of the start or of the checkout, goes back to
  * Donate in the server's words, with what was typed put back.
+ *
+ * The plugin chosen to pay through, in the set the form says pays the price chosen ({@see self::PLUGIN_SET}),
+ * is checked against those offered now before the gift is opened ({@see CheckoutStarts::checkChoice()}): a
+ * choice no longer offered, or none where several are, opens nothing, and Donate is drawn again with the
+ * ways offered now and what was typed put back.
  */
 final readonly class GiveDonation
 {
@@ -53,6 +60,9 @@ final readonly class GiveDonation
     /** The field of how often, by the item's id, whose value is the id of that term's price: `chosenPrice[itemId]`. */
     public const string CHOSEN_PRICE = 'chosenPrice';
 
+    /** The field of which set of the ways to pay pays a price's gift, by the price's id: `pluginSet[itemPriceId]` ({@see ShowDonate::setOf()}). */
+    public const string PLUGIN_SET = 'pluginSet';
+
     /** What the page says where the press cannot be read. */
     private const string NOT_SENT = 'Some of what you entered is not right.';
 
@@ -64,6 +74,7 @@ final readonly class GiveDonation
      * @param  PurchaseCheckouts  $checkouts  The start of its checkout.
      * @param  FormOutcome  $outcome  Back to Donate with a refusal.
      * @param  UrlGenerator  $urls  The pages.
+     * @param  CheckoutStarts  $starts  The check of the plugin chosen.
      */
     public function __construct(
         private ApiClient $api,
@@ -73,6 +84,7 @@ final readonly class GiveDonation
         private PurchaseCheckouts $checkouts,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -88,6 +100,12 @@ final readonly class GiveDonation
             return $this->outcome->refused($request, $chosen, 'startItemPurchase', ShowDonate::FORM, $backTo);
         }
         [$itemId, $itemPriceId, $amount] = $chosen;
+        $offered = $this->starts->offered($this->api);
+        $set = FormInput::group($request, self::PLUGIN_SET)[$itemPriceId] ?? null;
+        $choice = $set === PaymentChoice::PAYS || $set === PaymentChoice::SAVES ? $this->starts->checkChoice($offered, $request, $set) : null;
+        if ($choice !== null) {
+            return $this->outcome->refused($request, $choice, 'listPaymentPlugins', ShowDonate::FORM, $backTo);
+        }
         $onRecord = $this->signedIn->isSignedIn();
         $email = trim(FormInput::text($request, 'email'));
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
@@ -110,7 +128,7 @@ final readonly class GiveDonation
 
             return $completed instanceof Refusal ? $this->outcome->refused($request, $completed, 'completePurchase', ShowDonate::FORM, $backTo) : new RedirectResponse($page, 303);
         }
-        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->amountDue), $started->purchase, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'));
+        $checkout = $this->checkouts->start($this->api, $request, $kept, AmountShown::answered($started->purchase->amountDue), $started->purchase, $page, ShowDonation::BACK_LABEL, self::keyFor($key, 'checkout'), $offered);
         if (! is_string($checkout)) {
             return $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', ShowDonate::FORM, $backTo);
         }

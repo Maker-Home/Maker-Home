@@ -14,6 +14,7 @@ use App\ApiClient\ReplacementForInput;
 use App\ApiClient\StartEventPurchaseRequest;
 use App\ApiClient\StartEventPurchaseRequestChildren;
 use App\Services\Admin\FormOutcome;
+use App\Services\Checkout\CheckoutStarts;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Payments\AmountShown;
@@ -44,6 +45,10 @@ use Illuminate\Http\Request;
  * a purchase opened with it marks it as one time no longer drops ({@see WalkInCodes::pressed()}),
  * and the buyer comes alone, with no child and no guest (docs/design.md EVT-40). The server's refusal of
  * the code forgets it, and the page is then drawn as it is for anybody.
+ *
+ * The plugin chosen to pay through is checked against those offered now before the seats are held
+ * ({@see CheckoutStarts::checkChoice()}): a choice no longer offered, or none where several are, holds
+ * nothing, and the first step is drawn again with the ways offered now and what was typed put back.
  *
  * "Add a child", "Add another child" and "Remove" send the same form with one row more or one row less:
  * nothing is sent to the server, and the form is drawn again with what was typed.
@@ -78,6 +83,7 @@ final readonly class StartEventPurchase
      * @param  UrlGenerator  $urls  The event's page.
      * @param  PayForEventPurchase  $pay  The checkout of the seats held.
      * @param  WalkInCodes  $walkIns  The event walk-in code kept for the event, which the call carries.
+     * @param  CheckoutStarts  $starts  The check of the plugin chosen.
      */
     public function __construct(
         private ApiClient $api,
@@ -86,6 +92,7 @@ final readonly class StartEventPurchase
         private UrlGenerator $urls,
         private PayForEventPurchase $pay,
         private WalkInCodes $walkIns,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -110,6 +117,11 @@ final readonly class StartEventPurchase
         $email = trim(FormInput::text($request, 'email'));
         if (self::comparable($email) !== self::comparable(FormInput::text($request, self::CONFIRM_EMAIL_FIELD))) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
+        }
+        $offered = $this->starts->offered($this->api);
+        $choice = $this->starts->checkChoice($offered, $request);
+        if ($choice !== null) {
+            return $this->outcome->refused($request, $choice, 'listPaymentPlugins', NonmemberSide::START_FORM, $backTo);
         }
         $earlier = $this->held->find($eventId);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
@@ -142,7 +154,7 @@ final readonly class StartEventPurchase
         }
         // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
         if ($started->purchase->amountDue->amount > 0) {
-            $checkout = $this->pay->pay($request, $started->purchase->id, $started->secret, AmountShown::answered($started->purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+            $checkout = $this->pay->pay($request, $started->purchase->id, $started->secret, AmountShown::answered($started->purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'), $offered);
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)

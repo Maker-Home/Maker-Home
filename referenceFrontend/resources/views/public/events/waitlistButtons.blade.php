@@ -6,7 +6,9 @@
     $offered, which goes on as registering does, and the quiet "Leave the waiting list" behind an "are you
     sure" box, which with a seat offered declines it. $key is the idempotency key of the press that joins
     or takes the seat. $eventId is the event. Optional: $small draws the buttons small, for a row of a
-    list; $registrations says they stand on the page of registrations.
+    list; $registrations says they stand on the page of registrations; $payChoice the ways to pay offered
+    for the seat, drawn in "Take the seat" above its button where there is more than one (<x-pay-with>),
+    none by default.
 
     Join and Leave act in place (public/assets/parts.js): on the event's page they redraw the member's side
     and the facts (ShowEvent::WAITLIST) and come back to it; on the page of registrations Leave redraws its
@@ -19,6 +21,7 @@
 @php
     $small ??= false;
     $registrations ??= false;
+    $payChoice ??= \App\Services\Checkout\PaymentChoice::none();
 @endphp
 @if ($join)
     <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $eventId]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::WAITLIST }}" data-testid="eventJoinWaitlist">
@@ -31,6 +34,7 @@
         <form method="post" action="{{ route('events.takeWaitlistSeat', ['eventId' => $eventId, 'eventWaitlistEntryId' => $entryId]) }}" @class(['mb-2' => ! $small, 'd-inline' => $small]) data-mh-page data-testid="eventTakeSeat">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+            <x-pay-with :choice="$payChoice" />
             <button type="submit" @class(['btn btn-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::TAKE }}</button>
         </form>
     @endif

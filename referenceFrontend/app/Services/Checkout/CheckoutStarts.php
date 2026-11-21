@@ -62,36 +62,89 @@ final readonly class CheckoutStarts
 
     /**
      * The payment plugin to pay through, of those the server offers for the checkout's use in that use's
-     * order: the one the form chose, and the one offered first where the form drew no choice. A choice
-     * the use no longer offers is refused, so no plugin the person did not choose is sent; the page is
-     * drawn again with what is offered now.
+     * order: the one the form chose, or the one offered where only one is and the form sent no choice. A
+     * choice the use no longer offers is refused, and so is a press that names none while more than one is
+     * offered, so no plugin the person did not see and choose is sent; the page is drawn again with what
+     * is offered now.
      *
      * @param  ApiClient  $api  The API.
      * @param  Request  $request  The press, with the plugin chosen in the set of the checkout ({@see PaymentChoice::FIELD}).
      * @param  PaymentPluginUse|string  $use  The checkout's use, as the server gave it: an invoice's or a
      *                                        purchase's `checkoutUse`, or `recurringCharges` where it saves the method.
      * @param  bool  $savesMethod  Whether the checkout saves the method entered, so only a plugin that saves one will do.
-     * @return CheckoutsPlugin|Refusal|null The plugin; the refusal of the list, or of a choice no longer
-     *                                      offered; null where none is on offer.
+     * @param  ?OfferedPlugins  $offered  The plugins the press already read for its choice ({@see checkChoice()}), so
+     *                                    the same use is not read twice; null to read them here.
+     * @return CheckoutsPlugin|Refusal|null The plugin; the refusal of the list, of a choice no longer
+     *                                      offered, or of no choice where several are; null where none is
+     *                                      on offer and none was chosen.
      */
-    public function plugin(ApiClient $api, Request $request, PaymentPluginUse|string $use, bool $savesMethod = false): CheckoutsPlugin|Refusal|null
+    public function plugin(ApiClient $api, Request $request, PaymentPluginUse|string $use, bool $savesMethod = false, ?OfferedPlugins $offered = null): CheckoutsPlugin|Refusal|null
     {
-        $offered = $this->offered($api)->of($use, $savesMethod);
-        if ($offered instanceof Refusal) {
-            return $offered;
+        return self::chosen($offered ?? $this->offered($api), $request, $use, $savesMethod);
+    }
+
+    /**
+     * Whether the choice a form that opens something before its checkout sent is one the server offers now,
+     * asked before anything is opened, so nothing is opened, accepted or sent for a plugin no longer
+     * offered, or for none chosen where several are. Each set is checked against the plugins offered for
+     * the use the form drew it from ({@see PaymentChoice::USE_FIELD}); a form that drew no set, as for a seat
+     * free to the person, is not checked. The plugins read are kept in `$offered`, so the start of the
+     * checkout that follows reads the same use no second time ({@see plugin()}).
+     *
+     * @param  OfferedPlugins  $offered  The plugins offered, read once for each use of the press.
+     * @param  Request  $request  The press.
+     * @param  ?string  $key  The set of the checkout that will follow ({@see PaymentChoice::PAYS} or
+     *                        {@see PaymentChoice::SAVES}); null for each set the form drew.
+     * @return ?Refusal The refusal to draw the form again with; null where the press may go on.
+     */
+    public function checkChoice(OfferedPlugins $offered, Request $request, ?string $key = null): ?Refusal
+    {
+        $uses = $request->request->all()[PaymentChoice::USE_FIELD] ?? null;
+        if (! is_array($uses)) {
+            return null;
+        }
+        foreach ($key === null ? [PaymentChoice::PAYS, PaymentChoice::SAVES] : [$key] as $set) {
+            $use = $uses[$set] ?? null;
+            if (! is_string($use) || $use === '') {
+                continue;
+            }
+            $chosen = self::chosen($offered, $request, PaymentPluginUse::tryFrom($use) ?? $use, $set === PaymentChoice::SAVES);
+            if ($chosen instanceof Refusal) {
+                return $chosen;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The plugin a press chose of those offered for a use, as {@see plugin()} says. A choice sent where the
+     * use now offers none is refused as there being no way to pay.
+     *
+     * @param  OfferedPlugins  $offered  The plugins offered.
+     * @param  Request  $request  The press.
+     * @param  PaymentPluginUse|string  $use  The use.
+     * @param  bool  $savesMethod  Whether only a plugin that saves the method entered will do.
+     * @return CheckoutsPlugin|Refusal|null The plugin; a refusal; null where none is offered and none was chosen.
+     */
+    private static function chosen(OfferedPlugins $offered, Request $request, PaymentPluginUse|string $use, bool $savesMethod): CheckoutsPlugin|Refusal|null
+    {
+        $plugins = $offered->of($use, $savesMethod);
+        if ($plugins instanceof Refusal) {
+            return $plugins;
         }
         $sets = $request->request->all()[PaymentChoice::FIELD] ?? null;
         $sent = is_array($sets) ? ($sets[$savesMethod ? PaymentChoice::SAVES : PaymentChoice::PAYS] ?? null) : null;
         if (! is_string($sent) || $sent === '') {
-            return $offered[0] ?? null;
+            return count($plugins) > 1 ? CheckoutWords::notChosen() : ($plugins[0] ?? null);
         }
-        foreach ($offered as $plugin) {
+        foreach ($plugins as $plugin) {
             if ($plugin->id === $sent) {
                 return $plugin;
             }
         }
 
-        return $offered === [] ? null : CheckoutWords::notOffered();
+        return $plugins === [] ? CheckoutWords::noWayToPay() : CheckoutWords::notOffered();
     }
 
     /**

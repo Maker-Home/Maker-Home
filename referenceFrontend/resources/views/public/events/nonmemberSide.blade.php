@@ -6,7 +6,9 @@
     - the form, for exactly what the event asks: name, the email address typed twice, "Email" and
       "Confirm email", which must match; the date of birth where the
       event asks it; how many people they bring where the event takes them; one wide button, "Continue
-      to payment" or "Register" where there is nothing to pay, and one small line after. Where the event
+      to payment" or "Register" where there is nothing to pay, above it, where there is something to pay,
+      the ways to pay offered for the seats' checkout where there is more than one ($side->payChoice,
+      <x-pay-with>), and one small line after. Where the event
       takes a child, one line, "Bringing a child?" with "Add a child", and nothing more of children until
       it is pressed (D287); then, above the button, the tick "I am coming too", the parent's date of birth
       where it is not asked already, each child's name and date of birth with "Remove", and "Add another
@@ -122,6 +124,7 @@
                     @endif
                 </fieldset>
             @endif
+            <x-pay-with :choice="$side->payChoice" />
             @if ($side->challenge !== null)
                 <x-challenge :challenge="$side->challenge" />
             @endif

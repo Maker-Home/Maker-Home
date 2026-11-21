@@ -9,9 +9,13 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\WaitlistEntry;
+use App\Http\Controllers\Public\Events\EventPaymentChoice;
+use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
@@ -23,7 +27,9 @@ use Psr\Clock\ClockInterface;
  * lists" of their page of registrations: their places that are waiting or have a seat offered, from the
  * first page of their places (`listPersonEventWaitlistEntries`), newest first as the server lists them,
  * each with its event's day as readEvent answers it, and their place in line or the seat offered and
- * until when. A place's event that cannot be read is listed with no day.
+ * until when. A place's event that cannot be read is listed with no day. A place with a seat offered that
+ * costs the person something draws the ways to pay offered for the seat's checkout as its event says it
+ * asks ({@see EventPaymentChoice}), each use read once for the page.
  */
 final readonly class WaitlistsReader
 {
@@ -43,6 +49,7 @@ final readonly class WaitlistsReader
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
      * @param  UrlGenerator  $urls  Each event's page.
+     * @param  CheckoutStarts  $starts  The ways to pay a seat offered is paid through.
      */
     public function __construct(
         private ApiClient $api,
@@ -51,12 +58,13 @@ final readonly class WaitlistsReader
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
      * The places the person stands in.
      *
-     * @return list<array{entryId: string, eventId: string, title: string, href: string, when: string, words: string, offered: bool}>|ShownRefusal
+     * @return list<array{entryId: string, eventId: string, title: string, href: string, when: string, words: string, offered: bool, payChoice: PaymentChoice}>|ShownRefusal
      */
     public function standing(): array|ShownRefusal
     {
@@ -70,9 +78,11 @@ final readonly class WaitlistsReader
         }
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $offers = $this->starts->offered($this->api);
         $rows = [];
         foreach (array_filter($list->items, static fn (WaitlistEntry $entry): bool => WaitlistWords::standing($entry)) as $entry) {
             $event = $this->api->readEvent($entry->eventId);
+            $offered = WaitlistWords::offered($entry);
             $rows[] = [
                 'entryId' => $entry->id,
                 'eventId' => $entry->eventId,
@@ -80,7 +90,8 @@ final readonly class WaitlistsReader
                 'href' => $this->urls->route('events.event', ['eventId' => $entry->eventId]),
                 'when' => $event instanceof CalendarEvent ? RegistrationsReader::when($event, $zone, $now) : '',
                 'words' => WaitlistWords::place($entry, $zone, $now),
-                'offered' => WaitlistWords::offered($entry),
+                'offered' => $offered,
+                'payChoice' => $offered && $event instanceof CalendarEvent && MemberSides::paid($event) ? EventPaymentChoice::of($offers, $event) : PaymentChoice::none(),
             ];
         }
 

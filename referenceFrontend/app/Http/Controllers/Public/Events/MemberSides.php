@@ -33,6 +33,8 @@ use App\ApiClient\WaitlistEntryState;
 use App\Http\Controllers\Portal\Registrations\LaterCancels;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\CheckoutStarts;
+use App\Services\Checkout\PaymentChoice;
 use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Services\Purchases\DiscountCodePart;
@@ -105,6 +107,10 @@ use Psr\Clock\ClockInterface;
  *   and no amount that can be shown, no amount is drawn, the saved card is not offered, and the press goes
  *   to the checkout, which shows its own total; where it gives no event, the side says it cannot tell now.
  *
+ * - **The ways to pay** (PAY-4): where the side registers with something to pay, the plugins offered for
+ *   the checkout the event says a purchase of its seats asks, drawn while "Another card" is chosen, and
+ *   in "Take the seat" where a seat is offered that costs the person something ({@see EventPaymentChoice}).
+ *
  * Nothing is read that the side does not draw: a person registered is asked for no card, and an event
  * with nothing to pay for no quote.
  */
@@ -136,6 +142,7 @@ final readonly class MemberSides
      * @param  PanelChoices  $choices  The discount code and the donation chosen on the panel.
      * @param  DonationLine  $donations  The donations the side offers.
      * @param  EventToSign  $toSign  What is still to sign, with the page that signs each.
+     * @param  CheckoutStarts  $starts  The ways to pay another card or a seat offered is paid through.
      */
     public function __construct(
         private ApiClient $api,
@@ -151,6 +158,7 @@ final readonly class MemberSides
         private PanelChoices $choices,
         private DonationLine $donations,
         private EventToSign $toSign,
+        private CheckoutStarts $starts,
     ) {}
 
     /**
@@ -237,7 +245,7 @@ final readonly class MemberSides
             }
             if ($amount === null && $code->event !== null) {
                 // The price cannot be said: no amount and no saved card, so the press goes to the checkout, which shows its own total.
-                return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, button: 'Register and pay', toSign: $toSign, paid: true);
+                return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, button: 'Register and pay', toSign: $toSign, paid: true, payChoice: $this->payChoice($event, true));
             }
             if ($amount === null) {
                 return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
@@ -250,8 +258,10 @@ final readonly class MemberSides
             $waitlistKey = $this->keys->forForm($request, MemberSide::WAITLIST_FORM);
             $words = WaitlistWords::place($entry, $this->organization->zone(), \DateTimeImmutable::createFromInterface($this->clock->now()));
 
+            $offered = WaitlistWords::offered($entry);
+
             return new MemberSide(MemberSide::WAITLISTED, null, null, null, [], null, [], $closing, null, null, $refusal, $done, $waitlistKey,
-                waitlistWords: $words, waitlistEntryId: $entry->id, offered: WaitlistWords::offered($entry));
+                waitlistWords: $words, waitlistEntryId: $entry->id, offered: $offered, payChoice: $offered && self::paid($event) ? $this->payChoice($event, false) : PaymentChoice::none());
         }
         if (! $yours->mayRegister) {
             if (($event->seats->waitlistOpen ?? false) && ($yours->missing->code ?? null) === RefusalCode::EventFull->value) {
@@ -352,7 +362,22 @@ final readonly class MemberSides
         return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $children ? $this->who() : [], toSign: $toSign, paid: $paid,
             waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount),
             walkInCredit: $walkInCredit ?? ($quoted['credit'] ?? null), shown: $quotedDue === null ? null : AmountShown::field($quotedDue), shownFor: implode(',', $party),
-            code: $code, donation: $donation, quote: $lines, party: $party);
+            code: $code, donation: $donation, quote: $lines, party: $party, payChoice: $paid ? $this->payChoice($event, true) : PaymentChoice::none());
+    }
+
+    /**
+     * The ways to pay for the seats, as the event says their checkout asks ({@see EventPaymentChoice}).
+     * Drawn under the choice of the card, whose own legend is "Pay with", they carry a legend of their own
+     * ({@see MemberSide::PLUGIN_LEGEND}).
+     *
+     * @param  CalendarEvent  $event  The event.
+     * @param  bool  $anotherCard  Whether it is drawn under the choice of the card, shown while "Another card" is chosen.
+     */
+    private function payChoice(CalendarEvent $event, bool $anotherCard): PaymentChoice
+    {
+        $choice = EventPaymentChoice::of($this->starts->offered($this->api), $event, $anotherCard ? 'method:'.MemberSide::ANOTHER : null);
+
+        return $anotherCard ? new PaymentChoice(array_map(static fn (array $set): array => [...$set, 'legend' => MemberSide::PLUGIN_LEGEND], $choice->sets)) : $choice;
     }
 
     /**
@@ -478,11 +503,12 @@ final readonly class MemberSides
      * @param  ?DonationLinePart  $donation  The donation line; null where it is not drawn.
      * @param  ?PricingQuoteWithCredit  $quote  The quote whose lines the side draws; null for the amount alone.
      * @param  list<string>  $party  Whom the quote is for, where the person chose; empty for the person alone.
+     * @param  PaymentChoice  $payChoice  The ways to pay offered for the seats' checkout; none where it is not drawn.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = []): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([])): MemberSide
     {
         return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
-            code: $code, donation: $donation, quote: $quote, party: $party,
+            code: $code, donation: $donation, quote: $quote, party: $party, payChoice: $payChoice,
             noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow));
     }
 

@@ -197,7 +197,10 @@ final readonly class NonmemberSide
      * @param  ?ShownChallenge  $challenge  Where the side's form pays and public checkout asks a check, the check it draws; null otherwise.
      * @param  ?DonationLinePart  $donation  Where the code is drawn and a donation is offered, the donation line; null where it is not drawn.
      * @param  ?string  $etag  While seats are held, the purchase's version tag as read, which each form that changes it carries (App\Support\Admin\RecordTags); null otherwise.
-     * @param  PaymentChoice  $payChoice  Where Pay is drawn, the ways to pay offered for the purchase; none otherwise.
+     * @param  PaymentChoice  $payChoice  Where Pay is drawn, the ways to pay offered for the purchase; on the first
+     *                                    step, where there is something to pay, those offered for the
+     *                                    checkout the event says its seats ask ({@see EventPaymentChoice});
+     *                                    none otherwise.
      */
     public function __construct(
         public string $state,

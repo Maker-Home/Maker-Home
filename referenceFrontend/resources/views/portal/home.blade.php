@@ -33,7 +33,9 @@
     ShowHome::STANDING, which Keep membership redraws; To finish is the part ShowHome::TO_FINISH, always
     drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Appeal and
     Sign now, which open their pages in the modal, redraw when they close. Each part is drawn as its contents,
-    so the column's gaps are as before.
+    so the column's gaps are as before. An event of the calendar opens its panel in the modal, which runs no
+    script of its own, so the page loads assets/formFits.js, which shows the ways to pay of the member's side
+    only while "Another card" is chosen.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
@@ -50,6 +52,9 @@
     $badgePage = \Illuminate\Support\Facades\Route::has('portal.badge');
 @endphp
 <x-layouts.portal title="Home">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <div class="mh-page-header">
         <div class="mh-page-header__text">
             <h1 class="page-title" data-testid="greeting">{{ $person !== null ? 'Hello, '.$person->displayName : 'Your portal' }}</h1>
