@@ -65,6 +65,8 @@ abstract class AdminTestCase extends TestCase
         // A list's Export asks the catalogue of the reports the person may run; refused, it is drawn as the
         // permission to run reports alone says, so a test of what Export offers scripts the catalogue itself.
         $this->api->always('GET', '/api/v1/reports', 403, self::refusal('permissionMissing', 'You may not list the reports.'));
+        // Every portal page reads the person's open payment cases for its banner: none.
+        $this->api->always('GET', '/api/v1/people/'.self::ME.'/recoveryCases', 200, self::page([]));
         $this->app->instance(ApiTransport::class, $this->api);
     }
 

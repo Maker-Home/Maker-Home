@@ -420,9 +420,10 @@ final class PracticeClassTest extends PortalTestCase
         $this->signInTeaching();
         $this->api = new RoutedApiTransport;
         $this->app->instance(ApiTransport::class, $this->api);
-        $frame = ['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET /api/v1/people/'.$this->personId];
+        $frame = ['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET /api/v1/people/'.$this->personId, 'GET /api/v1/people/'.$this->personId.'/recoveryCases'];
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['teaching' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->fallback('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recoveryCases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
         $person = self::CARD.'/people/sample';
         $sent = [

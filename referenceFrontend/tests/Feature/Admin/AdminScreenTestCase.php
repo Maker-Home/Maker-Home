@@ -62,6 +62,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->personId = A::id('signedIn');
         $this->sessionId = A::id('thisBrowser');
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::ownRecord($this->personId));
+        // Every portal page reads the person's open payment cases for its banner: none, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recoveryCases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
