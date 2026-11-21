@@ -47,6 +47,7 @@ final readonly class IntegrationKey
      * @param  ?PublicId  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
      * @param  ?string  $clientName  The name of the program that made the key's last call, as the call stated it, the first product of its `User-Agent`; null where it stated none that fits, or the key never called. Text the caller chose: shown as it is, and never a judgment of the program. Stamped with the last call, at most once a minute.
      * @param  ?string  $clientVersion  The version that program stated beside its name; null where it stated none, or no name.
+     * @param  ?KeyAllowedNetworks  $allowedNetworks  Where the key may be used from; a call from anywhere else is refused with addressNotAllowed. Null where it may be used from anywhere. A hardware's key may be used from the building network.
      */
     public function __construct(
         public PublicId $id,
@@ -70,6 +71,7 @@ final readonly class IntegrationKey
         public ?PublicId $clientId,
         #[Derived] public ?string $clientName,
         #[Derived] public ?string $clientVersion,
+        public ?KeyAllowedNetworks $allowedNetworks,
     ) {}
 
     /**
@@ -85,6 +87,8 @@ final readonly class IntegrationKey
      */
     public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses): self
     {
+        $networks = $key->allowedNetworks();
+
         return new self(
             $key->publicId(),
             $key->short_code,
@@ -107,6 +111,7 @@ final readonly class IntegrationKey
             $key->client_id === null ? null : self::clientIdOf($key->client_id),
             $health->clientName,
             $health->clientVersion,
+            $networks === null ? null : KeyAllowedNetworks::of($networks),
         );
     }
 

@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\IntegrationKeys\AllowedNetworks;
 use App\Support\IntegrationKeys\IntegrationKeyFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -17,12 +18,16 @@ use Psr\Clock\ClockInterface;
 /**
  * The input of making an integration key (docs/design.md API-22, API-17, PRM-12, INT-14): its name, the
  * permissions it is given from the catalogue, when it stops working, if it should, how often it is
- * expected to call, if it is, and the client it serves, for a first-party frontend's key. Beyond the
- * rules, an end is still to come. Whether the maker may give those permissions, and whether the key may
+ * expected to call, if it is, the client it serves, for a first-party frontend's key, and where it may be
+ * used from. Beyond the rules, an end is still to come, and the ranges are checked as each operation that
+ * takes them checks them ({@see AllowedNetworksFields}). Whether the maker may give those permissions, and whether the key may
  * name that client, is the operation's to answer.
  */
 #[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'expiresAt', checkedBeyondRules: true)]
 #[Describes('The id of the registered client a first-party frontend\'s key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.', field: 'clientId')]
+#[Describes(AllowedNetworksFields::WORDS, field: AllowedNetworksFields::FIELD)]
+#[Describes(AllowedNetworksFields::BUILDING_WORDS, field: AllowedNetworksFields::FIELD.'.buildingNetwork')]
+#[Describes(AllowedNetworksFields::RANGES_WORDS, field: AllowedNetworksFields::FIELD.'.ranges', checkedBeyondRules: true)]
 #[Example(['name' => 'Frontend key', 'permissions' => ['system.callerAddress.state']])]
 final class MakeIntegrationKeyRequest extends ApiRequest
 {
@@ -44,6 +49,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
             'expiresAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
             'heartbeatIntervalSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
             'clientId' => ['sometimes', 'string', self::CLIENT_ID_PATTERN],
+            ...AllowedNetworksFields::rules(AllowedNetworksFields::FIELD.'.'),
         ];
     }
 
@@ -60,7 +66,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
             if ($validator->errors()->isEmpty() && is_string($expiresAt) && CarbonImmutable::parse($expiresAt)->lessThanOrEqualTo($clock->now())) {
                 $validator->errors()->add('expiresAt', 'The end time must be in the future.');
             }
-        }];
+        }, ...AllowedNetworksFields::after($this, AllowedNetworksFields::FIELD.'.')];
     }
 
     /**
@@ -101,6 +107,14 @@ final class MakeIntegrationKeyRequest extends ApiRequest
         $seconds = $this->validated('heartbeatIntervalSeconds');
 
         return is_int($seconds) ? $seconds : null;
+    }
+
+    /**
+     * Where it may be used from; null for anywhere, where none was sent or null was.
+     */
+    public function allowedNetworks(): ?AllowedNetworks
+    {
+        return AllowedNetworksFields::of($this, AllowedNetworksFields::FIELD.'.');
     }
 
     /**

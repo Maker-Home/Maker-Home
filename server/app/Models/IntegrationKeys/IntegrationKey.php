@@ -14,6 +14,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Audit\AuditReference;
+use App\Support\IntegrationKeys\AllowedNetworks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -34,6 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  * A key made for a piece of hardware names it, set when it is made and never changed, and is of the
  * hardware's type whatever its permissions say; no other key names one (D38, R586).
  *
+ * Where it may be used from is its allowed networks ({@see AllowedNetworks()}), null for anywhere.
+ *
  * @property int $id
  * @property string $public_id
  * @property string $short_code The short id in the key's text.
@@ -46,11 +49,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $client_id The public id of the client a marked frontend's key serves; null for any other key.
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
  * @property ?int $hardware_id The hardware it was made for; null for any other key.
+ * @property ?array<string, mixed> $allowed_networks Where it may be used from, as {@see AllowedNetworks::toStored()} writes it; null for anywhere.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('integration_keys')]
-#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'expires_at', 'heartbeat_interval_seconds', 'made_by_person', 'client_id', 'revoked_at', 'hardware_id'])]
+#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'expires_at', 'heartbeat_interval_seconds', 'made_by_person', 'client_id', 'revoked_at', 'hardware_id', 'allowed_networks'])]
 final class IntegrationKey extends Model implements AuditedRecord
 {
     use Audited;
@@ -91,6 +95,7 @@ final class IntegrationKey extends Model implements AuditedRecord
             'client_id' => AuditClass::Ordinary,
             'revoked_at' => AuditClass::Ordinary,
             'hardware_id' => AuditClass::Ordinary,
+            'allowed_networks' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -144,6 +149,21 @@ final class IntegrationKey extends Model implements AuditedRecord
     }
 
     /**
+     * Where it may be used from (API-22, SEC-60); null for anywhere. A key made for hardware before keys
+     * kept the setting has none stored, and is read as naming the building's network, as every hardware's
+     * key was held to it; a key made for hardware now is given that setting when it is made.
+     */
+    public function allowedNetworks(): ?AllowedNetworks
+    {
+        $stored = AllowedNetworks::fromStored($this->allowed_networks);
+        if ($stored === null && $this->hardware_id !== null) {
+            return AllowedNetworks::building();
+        }
+
+        return $stored;
+    }
+
+    /**
      * Whether it works at a moment: not revoked, and not past its end.
      *
      * @param  CarbonImmutable  $now  The moment.
@@ -167,6 +187,7 @@ final class IntegrationKey extends Model implements AuditedRecord
             'expires_at' => 'immutable_datetime',
             'revoked_at' => 'immutable_datetime',
             'hardware_id' => 'integer',
+            'allowed_networks' => 'array',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

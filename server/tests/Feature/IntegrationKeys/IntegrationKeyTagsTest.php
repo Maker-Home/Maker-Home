@@ -6,6 +6,7 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\IntegrationKeys\ChangeIntegrationKeyRequest;
+use App\Http\Requests\IntegrationKeys\SetIntegrationKeyAllowedNetworksRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,7 +16,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
  * The writes of an integration key take the key's tag (docs/design.md API-26, API-22, SEC-29), the clock
- * stopped: its change and its revocation are each refused without it and from a tag another's change moved
+ * stopped: its change, its revocation, and the setting and clearing of its networks are each refused without it and from a tag another's change moved
  * past, with nothing written and no audit entry, and taken from the current one, answering the key with its new
  * tag, a revoked key included, which stays on record. A weak tag and `*` are refused as malformed. A personal
  * token and an integration key are held to it as a person is, and a key that may manage keys and not see them
@@ -41,7 +42,7 @@ final class IntegrationKeyTagsTest extends KeyActsTestCase
     #[\Override]
     protected function formRequests(): array
     {
-        return [ChangeIntegrationKeyRequest::class];
+        return [ChangeIntegrationKeyRequest::class, SetIntegrationKeyAllowedNetworksRequest::class];
     }
 
     public function test_each_write_of_a_key_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
@@ -93,6 +94,8 @@ final class IntegrationKeyTagsTest extends KeyActsTestCase
         return [
             'changeIntegrationKey' => ['record' => $key, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['name' => 'Changed key'], $headers), 'meanwhile' => $rename, 'stored' => $stored],
             'revokeIntegrationKey' => ['record' => $key, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $rename, 'stored' => $stored],
+            'setIntegrationKeyAllowedNetworks' => ['record' => $key, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/allowedNetworks', ['buildingNetwork' => true, 'ranges' => []], $headers), 'meanwhile' => $rename, 'stored' => $stored],
+            'clearIntegrationKeyAllowedNetworks' => ['record' => $key, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/allowedNetworks', headers: $headers), 'meanwhile' => $rename, 'stored' => $stored],
         ];
     }
 }

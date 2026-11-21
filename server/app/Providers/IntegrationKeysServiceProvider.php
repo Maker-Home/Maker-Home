@@ -105,7 +105,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $checks->add(IntegrationKeySettings::VOLUME_HISTORY_DAYS, SettingChecks::atLeast(IntegrationKeySettings::LEAST_HISTORY_DAYS));
         $checks->add(IntegrationKeySettings::VOLUME_FACTOR, SettingChecks::atLeast(IntegrationKeySettings::LEAST_VOLUME_FACTOR));
         $checks->add(IntegrationKeySettings::DEMONSTRATION_MINUTES, SettingChecks::between(1, Demonstration::MOST_MINUTES));
-        $checks->add(IntegrationKeySettings::BUILDING_NETWORK_RANGES, IntegrationKeySettings::buildingNetworkCheck());
+        $checks->add(IntegrationKeySettings::BUILDING_NETWORK_RANGES, IntegrationKeySettings::buildingNetworkCheck(fn (): bool => $this->app->make(IntegrationKeyService::class)->anyWorkingKeyNamesBuildingNetwork()));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));

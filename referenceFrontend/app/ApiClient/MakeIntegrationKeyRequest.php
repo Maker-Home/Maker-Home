@@ -15,6 +15,7 @@ final readonly class MakeIntegrationKeyRequest
      * @param  list<string>  $permissions
      * @param  \DateTimeImmutable|null|Omitted  $expiresAt  When the key ends by itself, where it should: a moment later than now.
      * @param  string|Omitted  $clientId  The id of the registered client a first-party frontend's key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.
+     * @param  MakeIntegrationKeyRequestAllowedNetworks|null|Omitted  $allowedNetworks  Where the key may be used from: the building network, ranges of its own, or both. A call from anywhere else is refused with addressNotAllowed. Left out or null, the key is used from anywhere. It limits nothing the key may do.
      */
     public function __construct(
         public string $name,
@@ -22,6 +23,7 @@ final readonly class MakeIntegrationKeyRequest
         public \DateTimeImmutable|null|Omitted $expiresAt = Omitted::Field,
         public int|null|Omitted $heartbeatIntervalSeconds = Omitted::Field,
         public string|Omitted $clientId = Omitted::Field,
+        public MakeIntegrationKeyRequestAllowedNetworks|null|Omitted $allowedNetworks = Omitted::Field,
     ) {}
 
     /**
@@ -39,6 +41,7 @@ final readonly class MakeIntegrationKeyRequest
             expiresAt: array_key_exists('expiresAt', $data) ? (($data['expiresAt']) === null ? null : Decode::asMoment($data['expiresAt'])) : Omitted::Field,
             heartbeatIntervalSeconds: array_key_exists('heartbeatIntervalSeconds', $data) ? (($data['heartbeatIntervalSeconds']) === null ? null : Decode::asInt($data['heartbeatIntervalSeconds'])) : Omitted::Field,
             clientId: array_key_exists('clientId', $data) ? (Decode::asString($data['clientId'])) : Omitted::Field,
+            allowedNetworks: array_key_exists('allowedNetworks', $data) ? (($data['allowedNetworks']) === null ? null : MakeIntegrationKeyRequestAllowedNetworks::fromArray(Decode::asObject($data['allowedNetworks']))) : Omitted::Field,
         );
     }
 
@@ -60,6 +63,9 @@ final readonly class MakeIntegrationKeyRequest
         }
         if ($this->clientId !== Omitted::Field) {
             $fields['clientId'] = $this->clientId;
+        }
+        if ($this->allowedNetworks !== Omitted::Field) {
+            $fields['allowedNetworks'] = $this->allowedNetworks === null ? null : $this->allowedNetworks->toArray();
         }
 
         return $fields;

@@ -228,7 +228,7 @@ final class ContractAnswers
             'quiet' => $quiet, 'revokedAt' => $revokedAt, 'state' => $revokedAt === null ? 'working' : 'revoked',
             'type' => $permissions === ['system.callerAddress.state'] ? 'frontend' : 'general',
             'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false, 'unusualUses' => [],
-            'firstParty' => false, 'clientId' => null, 'clientName' => null, 'clientVersion' => null,
+            'firstParty' => false, 'clientId' => null, 'clientName' => null, 'clientVersion' => null, 'allowedNetworks' => null,
         ];
     }
 

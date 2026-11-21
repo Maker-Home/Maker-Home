@@ -24,9 +24,10 @@ use Closure;
  * How many minutes a demonstration lasts where the admin who sets it gives no end (R576): from one
  * minute to a day, the furthest ahead any demonstration's end is set.
  *
- * The building's network (SEC-60): the addresses and ranges a hardware's key works from, at most
+ * The building's network (SEC-60): the addresses and ranges a key that names it works from, at most
  * {@see MOST_BUILDING_NETWORK_RANGES}, each as `192.0.2.1/24` or a single address. The list starts
- * empty, so no hardware's key works until someone names the network on purpose.
+ * empty, so no such key works until someone names the network on purpose, and it is not emptied while a
+ * working key names it.
  */
 final readonly class IntegrationKeySettings
 {
@@ -84,13 +85,18 @@ final readonly class IntegrationKeySettings
 
     /**
      * The check of the building's network: a list of at most {@see MOST_BUILDING_NETWORK_RANGES} texts,
-     * each an address or a range of addresses.
+     * each an address or a range of addresses, and not emptied while a working key may be used from it, so
+     * that no door stops for it.
      *
+     * @param  Closure(): bool  $named  Whether a working key may be used from the building's network now.
      * @return Closure(string|int|bool|array<array-key, mixed>): ?string
      */
-    public static function buildingNetworkCheck(): Closure
+    public static function buildingNetworkCheck(Closure $named): Closure
     {
-        return static function (string|int|bool|array $value): ?string {
+        return static function (string|int|bool|array $value) use ($named): ?string {
+            if ($value === [] && $named()) {
+                return 'The building network can\'t be emptied while a working key may be used from it. Change or revoke those keys first.';
+            }
             if (! is_array($value) || ! array_is_list($value) || count($value) > self::MOST_BUILDING_NETWORK_RANGES) {
                 return 'This setting is a list of at most '.self::MOST_BUILDING_NETWORK_RANGES.' IP addresses or ranges.';
             }

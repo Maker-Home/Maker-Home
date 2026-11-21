@@ -853,9 +853,9 @@ enum RefusalCode: string
     case AlreadySetUp = 'alreadySetUp';
 
     /**
-     * The call came with a hardware's key from outside the building's network, or through the tunnel:
-     * a hardware's key works only on a connection straight from an address on the building's list
-     * (SEC-60). The key is kept, and works again from the building's network.
+     * The call came with a key from outside the networks it may be used from (API-22, SEC-60): its own
+     * ranges, or the building's network, which holds only a connection straight from an address on the
+     * building's list and never one through the tunnel. The key is kept, and works again from its networks.
      */
     case AddressNotAllowed = 'addressNotAllowed';
 

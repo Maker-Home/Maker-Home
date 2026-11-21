@@ -21,8 +21,10 @@ use Tests\Support\Hardware\BuildingNetwork;
  * Hardware that is a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a frontend sends a
  * wall display's key, its screen showing who's here, in `MH-Hardware-Key` beside its own. With an address it states inside the
  * building's network the call is the screen's, stamped as seen; with one outside, or none, it is refused
- * and counted against the key; beside a general key, beside a person's token, alone, or holding a general
- * key or a revoked hardware's key, it is refused as no credential and counted. The screen's key holds the
+ * and counted against the key; the frontend's own key, where its networks are set, is held to its own
+ * connection, and the screen's to the address stated for it; beside a general key, beside a person's
+ * token, alone, or holding a general key or a revoked hardware's key, it is refused as no credential and
+ * counted. The screen's key holds the
  * roster's permission and nothing else, whatever it was given, and reads its own state; a frontend's key
  * gives it nothing more.
  */
@@ -67,9 +69,25 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
         $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, self::OUTSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
         $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, null)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
 
-        $this->assertSame(1, $this->counted(SecurityEventType::KeyOutsideBuilding, $keyId.' '.self::OUTSIDE));
-        $this->assertSame(1, $this->counted(SecurityEventType::KeyOutsideBuilding, $keyId.' '.$this->address), 'The frontend\'s own connection, inside the list, is not what is held.');
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $keyId.' '.self::OUTSIDE));
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $keyId.' '.$this->address), 'The frontend\'s own connection, inside the list, is not what is held.');
         $this->current($screen['key'])->assertStatus(200)->assertJsonPath('hardware.id', $screen['id']);
+    }
+
+    public function test_the_frontends_own_key_is_held_to_its_connection_and_the_screens_to_the_address_it_states(): void
+    {
+        $admin = $this->manager();
+        $screen = $this->screen($admin['headers']);
+        $elsewhere = $this->frontendKey(['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['198.51.100.0/24']]]);
+        $here = $this->frontendKey(['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => [$this->address]]]);
+        BuildingNetwork::set([self::RANGE]);
+
+        $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $elsewhere, self::INSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+        $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $here, self::INSIDE)->assertStatus(200);
+        $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $here, self::OUTSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $elsewhere['id'].' '.$this->address));
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $this->keyIdOf($screen['id']).' '.self::OUTSIDE));
     }
 
     public function test_beside_a_general_key_or_a_token_alone_or_holding_a_general_or_a_revoked_hardwares_key_is_refused_and_counted(): void
@@ -135,13 +153,14 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
     /**
      * A frontend's key, made by an admin who may give it.
      *
+     * @param  array<string, mixed>  $more  More fields of the body, such as its allowed networks.
      * @return array{id: string, key: string}
      */
-    private function frontendKey(): array
+    private function frontendKey(array $more = []): array
     {
         $maker = $this->admin([Area::System->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
 
-        return $this->makeKey($maker['headers'], ['system.callerAddress.state']);
+        return $this->makeKey($maker['headers'], ['system.callerAddress.state'], $more);
     }
 
     /**

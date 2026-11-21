@@ -23,7 +23,8 @@ use App\Support\Refusal;
  * with the mark of a first-party frontend, `system.signIn.pass` (API-13); a key with the mark names the
  * registered client it serves in `clientId`, which no other key names, and giving the mark to a
  * frontend is making it a new key and revoking the old, since a key's permissions and its client never
- * change. Making a key is closed to a personal token and a key alone (PRM-14).
+ * change. A key may be given the networks it may be used from, and is used from anywhere where it is given
+ * none. Making a key is closed to a personal token and a key alone (PRM-14).
  */
 final readonly class MakeIntegrationKey
 {
@@ -41,7 +42,7 @@ final readonly class MakeIntegrationKey
     /**
      * Make it.
      *
-     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation and client.
+     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client and networks.
      * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`,
      *                                    `exportPermissionNeeded`, `endDateNeeded` or `unknownReference`
      *                                    (a client that is not registered).
@@ -66,7 +67,7 @@ final readonly class MakeIntegrationKey
         if ($client instanceof Refusal) {
             return $client;
         }
-        $made = $this->keys->make($request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId);
+        $made = $this->keys->make($request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId, allowedNetworks: $request->allowedNetworks());
 
         return MadeIntegrationKey::of($made, $this->answers->one($made->key, $maker));
     }

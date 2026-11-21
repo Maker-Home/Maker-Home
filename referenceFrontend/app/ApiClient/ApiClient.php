@@ -3241,6 +3241,51 @@ final readonly class ApiClient
     }
 
     /**
+     * Set the networks an integration key may be used from.
+     *
+     * `PUT /api/v1/integrationKeys/{integrationKeyId}/allowedNetworks`, permission system.integrationKey.manage.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     * @param  SetIntegrationKeyAllowedNetworksRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setIntegrationKeyAllowedNetworks(string $integrationKeyId, SetIntegrationKeyAllowedNetworksRequest $body, string $ifMatch): IntegrationKey|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/integrationKeys/{integrationKeyId}/allowedNetworks', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Clear the networks an integration key may be used from.
+     *
+     * `DELETE /api/v1/integrationKeys/{integrationKeyId}/allowedNetworks`, permission system.integrationKey.manage.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearIntegrationKeyAllowedNetworks(string $integrationKeyId, string $ifMatch): IntegrationKey|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/integrationKeys/{integrationKeyId}/allowedNetworks', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Replace an integration key, behind a standing reauthentication.
      *
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.

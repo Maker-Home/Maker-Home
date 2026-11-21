@@ -12,6 +12,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Http\Requests\IntegrationKeys\SetIntegrationKeyAllowedNetworksRequest;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\TrustedCallerAddress;
@@ -22,6 +23,7 @@ use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Settings\SettingView;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\BuildingNetwork;
@@ -33,8 +35,11 @@ use Tests\Support\Hardware\BuildingNetwork;
  * an inside address the front states on the connector's listener, and an inside connection there with
  * no address stated; a general key, a frontend's key and a
  * person's token pass with the list empty, and handing in a set-up code works from anywhere; each
- * refusal is one counted event, and the piece refused still reads online; a list that holds what is
- * not an address or a range is refused.
+ * refusal is one counted event, and the piece refused still reads online; a hardware's key is made
+ * naming the building's network, one on record with no setting is read as naming it, and the keys'
+ * operations do not set or clear its networks; such a key on record keeps the list from being emptied,
+ * and a revoked one does not; a list that holds what is not an address or a range is
+ * refused.
  */
 final class BuildingNetworkTest extends HardwareTestCase
 {
@@ -51,7 +56,7 @@ final class BuildingNetworkTest extends HardwareTestCase
         $check = $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'code_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($reader['key']));
 
         foreach ([$read, $check] as $refused) {
-            $refused->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed')->assertJsonPath('error.message', 'This hardware works only on the building\'s network.');
+            $refused->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed')->assertJsonPath('error.message', 'This key may not be used from this network.');
         }
         $this->assertInstanceOf(IntegrationKey::class, $this->app->make(IntegrationKeyService::class)->liveKeyOf($reader['key']), 'The key is kept.');
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertJsonPath('state', 'online')->assertJsonPath('key', null);
@@ -115,6 +120,82 @@ final class BuildingNetworkTest extends HardwareTestCase
         $this->current($key)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
     }
 
+    public function test_a_hardwares_key_is_made_naming_the_building_network_and_one_on_record_with_none_is_read_as_naming_it(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $reader = $this->reader($admin['headers']);
+        $keyId = (string) DB::table('integration_keys')->where('hardware_id', DB::table('hardware')->where('public_id', $reader['id'])->value('id'))->value('public_id');
+        $this->assertEquals(['buildingNetwork' => true, 'ranges' => []], json_decode((string) DB::table('integration_keys')->where('public_id', $keyId)->value('allowed_networks'), true, flags: JSON_THROW_ON_ERROR));
+        // A key made for hardware before keys kept the setting has none stored.
+        DB::transaction(function () use ($keyId): void {
+            $onRecord = $this->stored(IntegrationKey::class)->where('public_id', $keyId)->firstOrFail();
+            $onRecord->allowed_networks = null;
+            $onRecord->save();
+        });
+        BuildingNetwork::set(['192.0.2.1/24']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->current($reader['key'])->assertStatus(200);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->current($reader['key'])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$keyId, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('allowedNetworks', ['buildingNetwork' => true, 'ranges' => []]);
+        $this->assertSame(1, $this->counted($keyId.' 192.0.2.1'));
+    }
+
+    public function test_a_hardwares_networks_are_not_set_or_cleared_by_the_keys_operations(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $reader = $this->reader($admin['headers']);
+        $keyId = (string) DB::table('integration_keys')->where('hardware_id', DB::table('hardware')->where('public_id', $reader['id'])->value('id'))->value('public_id');
+        $path = '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks';
+
+        $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->app->forgetInstance(SetIntegrationKeyAllowedNetworksRequest::class);
+
+        $this->assertEquals(['buildingNetwork' => true, 'ranges' => []], json_decode((string) DB::table('integration_keys')->where('public_id', $keyId)->value('allowed_networks'), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    public function test_a_hardwares_key_on_record_with_none_stored_keeps_the_list_from_being_emptied_and_a_revoked_one_does_not(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $reader = $this->reader($admin['headers']);
+        $keyId = (string) DB::table('integration_keys')->where('hardware_id', DB::table('hardware')->where('public_id', $reader['id'])->value('id'))->value('public_id');
+        $store = $this->app->make(SettingsStore::class);
+        $declaration = $store->declared(IntegrationKeySettings::BUILDING_NETWORK_RANGES);
+        $this->assertNotNull($declaration);
+        $empty = fn (): SettingView|Refusal => $this->asSystem(static fn (): SettingView|Refusal => DB::transaction(static fn (): SettingView|Refusal => $store->set($declaration, [])));
+        $now = CarbonImmutable::now();
+
+        // The run's database keeps other tests' working keys that name the building's network, so they are
+        // revoked inside a transaction this test rolls back, and the reader's key is the one that names it.
+        DB::beginTransaction();
+        try {
+            BuildingNetwork::set(['192.0.2.1/24']);
+            foreach ($this->stored(IntegrationKey::class)->whereNull('revoked_at')->where('public_id', '!=', $keyId)->get() as $other) {
+                if ($other->allowedNetworks()?->buildingNetwork === true) {
+                    $other->revoked_at = $now;
+                    $other->save();
+                }
+            }
+            $onRecord = $this->stored(IntegrationKey::class)->where('public_id', $keyId)->firstOrFail();
+            $onRecord->allowed_networks = null;
+            $onRecord->save();
+
+            $refused = $empty();
+            $onRecord->revoked_at = $now;
+            $onRecord->save();
+            $taken = $empty();
+        } finally {
+            DB::rollBack();
+            $this->app->make(StoredSettings::class)->refresh();
+        }
+
+        $this->assertInstanceOf(Refusal::class, $refused, 'A key on record with none stored names the building\'s network.');
+        $this->assertSame('malformed', $refused->code->value);
+        $this->assertInstanceOf(SettingView::class, $taken, 'A revoked key names nothing.');
+    }
+
     public function test_a_list_holding_what_is_not_an_address_or_a_range_or_too_many_is_refused(): void
     {
         $store = $this->app->make(SettingsStore::class);
@@ -138,7 +219,7 @@ final class BuildingNetworkTest extends HardwareTestCase
      */
     private function counted(string $subject): int
     {
-        return (int) DB::table('security_events')->where('type', SecurityEventType::KeyOutsideBuilding->value)->where('subject', $subject)->sum('count');
+        return (int) DB::table('security_events')->where('type', SecurityEventType::KeyAddressNotAllowed->value)->where('subject', $subject)->sum('count');
     }
 
     /**

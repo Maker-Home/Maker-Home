@@ -149,6 +149,8 @@ final class OperationReauthentications
         'readIntegrationKey' => Reauthentication::None,
         'changeIntegrationKey' => Reauthentication::None,
         'revokeIntegrationKey' => Reauthentication::Recent,
+        'setIntegrationKeyAllowedNetworks' => Reauthentication::Recent,
+        'clearIntegrationKeyAllowedNetworks' => Reauthentication::Recent,
         'replaceIntegrationKey' => Reauthentication::Recent,
         'listPlugins' => Reauthentication::None,
         'readPlugin' => Reauthentication::None,

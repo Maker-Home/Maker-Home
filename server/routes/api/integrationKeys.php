@@ -2,8 +2,8 @@
 
 /*
  * The operations of the integrationKeys tag (docs/design.md API-17, API-22, PRM-12, INT-14): the keys
- * made for programs and frontends, and the health of each. Loaded under /api/v1 in the api group. The
- * read of the calling key's own state stands before the read that takes an id, so `current` is never
+ * made for programs and frontends, where each may be used from, and the health of each. Loaded under
+ * /api/v1 in the api group. The read of the calling key's own state stands before the read that takes an id, so `current` is never
  * read as one.
  */
 
@@ -17,12 +17,14 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\IntegrationKeys\ChangeIntegrationKey;
+use App\Http\Controllers\Api\IntegrationKeys\ClearIntegrationKeyAllowedNetworks;
 use App\Http\Controllers\Api\IntegrationKeys\ListIntegrationKeys;
 use App\Http\Controllers\Api\IntegrationKeys\MakeIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReadCurrentIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReplaceIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\RevokeIntegrationKey;
+use App\Http\Controllers\Api\IntegrationKeys\SetIntegrationKeyAllowedNetworks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
@@ -85,4 +87,18 @@ Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrat
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+Route::put('/integrationKeys/{integrationKeyId}/allowedNetworks', [SetIntegrationKeyAllowedNetworks::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemIntegrationKeyManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('integrationKeyId'),
+]);
+Route::delete('/integrationKeys/{integrationKeyId}/allowedNetworks', [ClearIntegrationKeyAllowedNetworks::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemIntegrationKeyManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('integrationKeyId'),
 ]);

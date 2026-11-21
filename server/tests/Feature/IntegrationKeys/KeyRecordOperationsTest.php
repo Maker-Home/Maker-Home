@@ -26,7 +26,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers']);
 
         $read->assertStatus(200)->assertJsonPath('id', $made['id'])->assertJsonPath('heartbeatIntervalSeconds', 600)->assertJsonPath('quiet', false)->assertJsonPath('type', 'general');
-        $this->assertSame(['id', 'etag', 'publicId', 'name', 'permissions', 'expiresAt', 'madeBy', 'createdAt', 'lastUsedAt', 'heartbeatIntervalSeconds', 'quiet', 'revokedAt', 'state', 'type', 'permissionsHeld', 'outlivesMaker', 'readsPersonalData', 'unusualUses', 'firstParty', 'clientId', 'clientName', 'clientVersion'], array_keys((array) $read->json()));
+        $this->assertSame(['id', 'etag', 'publicId', 'name', 'permissions', 'expiresAt', 'madeBy', 'createdAt', 'lastUsedAt', 'heartbeatIntervalSeconds', 'quiet', 'revokedAt', 'state', 'type', 'permissionsHeld', 'outlivesMaker', 'readsPersonalData', 'unusualUses', 'firstParty', 'clientId', 'clientName', 'clientVersion', 'allowedNetworks'], array_keys((array) $read->json()));
         $unknown = $this->callOperation('GET', '/api/v1/integrationKeys/'.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(404);
         $someone = $this->callOperation('GET', '/api/v1/integrationKeys/'.$person->public_id, headers: $admin['headers'])->assertStatus(404);
         $maker = $this->callOperation('GET', '/api/v1/integrationKeys/'.$admin['personId'], headers: $admin['headers'])->assertStatus(404);

@@ -26,6 +26,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Dev\DevelopmentCredentials;
+use App\Support\IntegrationKeys\AllowedNetworks;
 use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
@@ -124,16 +125,18 @@ final readonly class IntegrationKeyService
      * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
      *                             null for any other key.
      * @param  ?int  $hardwareId  The row key of the hardware the key is made for, which then holds its
-     *                            type's permissions; null for any other key.
+     *                            type's permissions and may be used from the building's network alone;
+     *                            null for any other key.
+     * @param  ?AllowedNetworks  $allowedNetworks  Where any other key may be used from; null for anywhere.
      *
      * @throws \InvalidArgumentException When the permissions fit no type, or a client is named for a key
      *                                   without the mark or none for a key with it.
      */
-    public function make(string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId = null, ?int $hardwareId = null): MadeKey
+    public function make(string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId = null, ?int $hardwareId = null, ?AllowedNetworks $allowedNetworks = null): MadeKey
     {
         $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
 
-        return $this->saveNew($text, $name, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId);
+        return $this->saveNew($text, $name, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId, $allowedNetworks);
     }
 
     /**
@@ -159,7 +162,7 @@ final readonly class IntegrationKeyService
             throw new \LogicException('A key with a given text is made only in development and in a test run.');
         }
 
-        return $this->saveNew($text, $name, $permissions, null, null, $madeBy, $clientId, $hardwareId);
+        return $this->saveNew($text, $name, $permissions, null, null, $madeBy, $clientId, $hardwareId, null);
     }
 
     /**
@@ -172,7 +175,9 @@ final readonly class IntegrationKeyService
      * @param  ?int  $heartbeatIntervalSeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The client a marked frontend's key serves; null for any other key.
-     * @param  ?int  $hardwareId  The hardware the key is made for; null for any other key.
+     * @param  ?int  $hardwareId  The hardware the key is made for, which is given the building's network
+     *                            whatever else is sent; null for any other key.
+     * @param  ?AllowedNetworks  $allowedNetworks  Where any other key may be used from; null for anywhere.
      *
      * @throws \InvalidArgumentException When the permissions fit no type, or a client is named for a key
      *                                   without the mark or none for a key with it.
@@ -180,8 +185,9 @@ final readonly class IntegrationKeyService
      *                         row is held: its maker asks {@see KeyGrantRules::clientFor()} in the same
      *                         transaction first, which holds the row.
      */
-    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId, ?int $hardwareId): MadeKey
+    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId, ?int $hardwareId, ?AllowedNetworks $allowedNetworks): MadeKey
     {
+        $networks = $hardwareId === null ? $allowedNetworks : AllowedNetworks::building();
         $type = $hardwareId === null ? IntegrationKeyType::of($permissions) : IntegrationKeyType::Hardware;
         if ($type === null) {
             throw new \InvalidArgumentException('A frontend\'s key holds system.callerAddress.state, alone or with system.signIn.pass, and nothing else (API-17).');
@@ -190,7 +196,7 @@ final readonly class IntegrationKeyService
             throw new \InvalidArgumentException('A key with system.signIn.pass names the one client it serves, and no other key names one (API-17).');
         }
 
-        return $this->connections->connection()->transaction(function () use ($text, $name, $type, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId): MadeKey {
+        return $this->connections->connection()->transaction(function () use ($text, $name, $type, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId, $networks): MadeKey {
             if ($clientId !== null && Client::query()->where('public_id', $clientId)->where('revoked', false)->sharedLock()->first() === null) {
                 throw new \LogicException('A key names a client that is registered and not removed, read in the transaction that makes it (API-17).');
             }
@@ -205,6 +211,7 @@ final readonly class IntegrationKeyService
                 'client_id' => $clientId,
                 'revoked_at' => null,
                 'hardware_id' => $hardwareId,
+                'allowed_networks' => $networks?->toStored(),
             ]);
             $key->save();
             $this->hooks->announce(HookName::IntegrationKeyCreated, [
@@ -249,6 +256,49 @@ final readonly class IntegrationKeyService
 
             return $locked;
         });
+    }
+
+    /**
+     * Set or clear where a key may be used from (API-22, SEC-60). The caller has its actor set.
+     *
+     * @param  IntegrationKey  $key  The key the path named, read before the transaction.
+     * @param  ?AllowedNetworks  $networks  Where it may be used from now; null for anywhere.
+     * @return IntegrationKey|Refusal The key as it now stands, or a refusal with code `notFound` for a key
+     *                                that is revoked, by the time it is locked: a revoked key is history; and
+     *                                for a hardware's key, which is read here and changed on its hardware.
+     */
+    public function setAllowedNetworks(IntegrationKey $key, ?AllowedNetworks $networks): IntegrationKey|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($key, $networks): IntegrationKey|Refusal {
+            $locked = $this->locked($key);
+            if ($locked === null || $locked->revoked_at !== null || $locked->hardware_id !== null) {
+                return StandardRefusals::notFound();
+            }
+            // Compared as settings, since the column keeps its fields in an order of its own.
+            $stored = AllowedNetworks::fromStored($locked->allowed_networks);
+            if ($stored === null ? $networks !== null : ! $stored->equals($networks)) {
+                $locked->allowed_networks = $networks?->toStored();
+                $locked->save();
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Whether a working key, not revoked and not past its end, may be used from the building's network
+     * ({@see IntegrationKey::allowedNetworks()}): while one may, the building's list is not emptied under it.
+     */
+    public function anyWorkingKeyNamesBuildingNetwork(): bool
+    {
+        $now = $this->now();
+
+        return IntegrationKey::query()
+            ->whereNull('revoked_at')
+            ->where(static fn (Builder $live): Builder => $live->whereNull('expires_at')->orWhere('expires_at', '>', $now))
+            ->where(static fn (Builder $names): Builder => $names->where('allowed_networks->'.AllowedNetworks::BUILDING_NETWORK, true)
+                ->orWhere(static fn (Builder $hardware): Builder => $hardware->whereNotNull('hardware_id')->whereNull('allowed_networks')))
+            ->exists();
     }
 
     /**

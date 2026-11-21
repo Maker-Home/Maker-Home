@@ -99,7 +99,7 @@ final class RateLimitSettings
     public static function defaultAlertAt(SecurityEventType $type): int
     {
         return match ($type) {
-            SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume, SecurityEventType::KeyOutsideBuilding => 1,
+            SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume, SecurityEventType::KeyAddressNotAllowed => 1,
             SecurityEventType::PermissionRefused => 10,
             SecurityEventType::OverLimit, SecurityEventType::BadCredential, SecurityEventType::WrongPassword, SecurityEventType::WrongPasswordForAddress => 20,
             SecurityEventType::AddressBlocked => 100,

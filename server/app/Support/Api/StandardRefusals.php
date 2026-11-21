@@ -178,14 +178,14 @@ final class StandardRefusals
     }
 
     /**
-     * A hardware's key called from outside the building's network, or through the tunnel (SEC-60).
+     * A key called from outside the networks it may be used from (API-22, SEC-60).
      */
     public static function addressNotAllowed(): Refusal
     {
         return new Refusal(
             RefusalCode::AddressNotAllowed,
-            'This hardware works only on the building\'s network.',
-            'A hardware\'s key is answered only on a connection straight from an address of the building\'s network, never through the tunnel. The key is kept.',
+            'This key may not be used from this network.',
+            'The key\'s allowed networks do not hold the address it was held to. The building\'s network holds only a connection straight from it, never through the tunnel. The key is kept.',
         );
     }
 

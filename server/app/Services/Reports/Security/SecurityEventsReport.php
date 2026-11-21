@@ -232,7 +232,7 @@ final readonly class SecurityEventsReport implements WholeReport
             SecurityEventType::WrongPasswordForAddress => 'Wrong password for one sign-in address',
             SecurityEventType::PermissionRefused => 'Permission refused',
             SecurityEventType::KeyNewAddress => 'Integration key from a new address',
-            SecurityEventType::KeyOutsideBuilding => 'Hardware key outside the building',
+            SecurityEventType::KeyAddressNotAllowed => 'Integration key from a network not allowed',
             SecurityEventType::KeyUnusualVolume => 'Integration key with unusual volume',
             SecurityEventType::KeyPasswordChecksOverLimit => 'Frontend over its password checks',
             SecurityEventType::KeyLinkRequestsOverLimit => 'Frontend over its sign-in links',
