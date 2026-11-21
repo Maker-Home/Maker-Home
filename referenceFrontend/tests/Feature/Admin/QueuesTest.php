@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\Queues\ShowQueue;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
@@ -20,7 +22,8 @@ use Tests\Support\PluginAnswers;
  * notes, taking, taking again, letting go and adding a note, with every refusal in the API's words beside
  * the item, or above the list when the item has left the page; an item of certifications not earned with
  * its class, first day and what is not held, leading to the registration (CERT-5); and the queues'
- * settings (QUE-3, QUE-4). Each item's form acts in place and redraws the items.
+ * settings (QUE-3, QUE-4); an item of the Leaving queue with what its person still holds (MEM-19). Each
+ * item's form acts in place and redraws the items.
  */
 final class QueuesTest extends AdminTestCase
 {
@@ -322,6 +325,45 @@ final class QueuesTest extends AdminTestCase
             'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Taught by Sample Teacher.</p>'], false);
     }
 
+    public function test_an_item_of_the_leaving_queue_says_one_of_each_type_held_in_the_servers_order(): void
+    {
+        $page = $this->leavingItem([['type' => 'unit', 'count' => 1], ['type' => 'registration', 'count' => 1], ['type' => 'phone', 'count' => 1], ['type' => 'instructorDuty', 'count' => 1], ['type' => 'accessCard', 'count' => 1]]);
+
+        $page->assertSeeInOrder(['data-testid="itemHeld">Still holds: 1 unit of a service, 1 coming registration, 1 phone with their badge, 1 coming class they teach and 1 access card.</p>', '<dl'], false);
+    }
+
+    public function test_an_item_of_the_leaving_queue_says_counts_above_one_in_the_plural(): void
+    {
+        $page = $this->leavingItem([['type' => 'unit', 'count' => 2], ['type' => 'registration', 'count' => 3], ['type' => 'phone', 'count' => 2], ['type' => 'instructorDuty', 'count' => 4], ['type' => 'accessCard', 'count' => 2]]);
+
+        $page->assertSee('Still holds: 2 units of a service, 3 coming registrations, 2 phones with their badge, 4 coming classes they teach and 2 access cards.');
+    }
+
+    public function test_an_item_of_the_leaving_queue_holding_one_type_says_it_alone(): void
+    {
+        $page = $this->leavingItem([['type' => 'accessCard', 'count' => 2]]);
+
+        $page->assertSee('data-testid="itemHeld">Still holds: 2 access cards.</p>', false);
+    }
+
+    public function test_an_item_of_the_leaving_queue_says_a_type_this_frontend_does_not_know_in_words(): void
+    {
+        $this->holding();
+        $this->api->answerWithAValueAdded('GET', '/api/v1/queues/leaving/items', 200, self::page([
+            self::item(['queueKey' => 'leaving', 'held' => [['type' => 'unit', 'count' => 1], ['type' => 'lockerKey', 'count' => 2]]]),
+        ]));
+
+        $this->get('/admin/queues/leaving')->assertOk()->assertSee('Still holds: 1 unit of a service and 2 Locker key.');
+    }
+
+    public function test_an_item_without_anything_held_draws_no_line_of_it(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+
+        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('itemHeld')->assertDontSee('Still holds');
+    }
+
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
         $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);
@@ -549,6 +591,20 @@ final class QueuesTest extends AdminTestCase
 
         $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
         $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
+    }
+
+    /**
+     * Draws the Leaving queue with one item whose person still holds what is given.
+     *
+     * @param  list<array{type: string, count: int}>  $held  The item's counts, as the API gives them.
+     * @return TestResponse<Response>
+     */
+    private function leavingItem(array $held): TestResponse
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues/leaving/items', 200, self::page([self::item(['queueKey' => 'leaving', 'held' => $held])]));
+
+        return $this->get('/admin/queues/leaving')->assertOk();
     }
 
     /**
