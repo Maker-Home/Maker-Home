@@ -4,7 +4,10 @@
     the value it was drawn with, so only what is typed otherwise is sent. $managed is the event as
     readManagedEvent answered it and $event its calendar part; $categories and $courses what the API gave,
     or a ShownRefusal each; $classCourse a class's course as readCourse answered it, or a ShownRefusal, or
-    null for a general event. A class's form asks only what is its own, and draws its course's facts, its
+    null for a general event; $taxChoices the tax classes a general event's lines are offered
+    (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null for a class, chosen as the
+    event has them; $etag the event's version tag as this view read it (App\Support\Admin\RecordTags),
+    which setting a class sends back. A class's form asks only what is its own, and draws its course's facts, its
     prices and its seats read only. A published event is not offered private, and keeps its course. Its
     times and location are the times form's: the form shows the location at its top, with Change the
     location, which opens that form (a move, for a published event) as a page of its own, since a modal
@@ -27,6 +30,7 @@
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
+@use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\MoneyAmount')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -54,6 +58,7 @@
             'prices.member' => $typed($event->prices?->member),
             'prices.nonmember' => $typed($event->prices?->nonmember),
             'prices.materialsFee' => $typed($event->prices?->materialsFee),
+            ...EventTaxClasses::values($managed->taxClasses),
         ];
     }
     $published = $managed->publishedAt !== null;
@@ -82,7 +87,7 @@
     <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" save="Save the changes" method="patch" files
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
-                  :refusal="$pictureOnly ? null : $refusal">
+                  :refusal="$pictureOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $event->title }}</x-slot:line>
         @if ($othersSaved && $pictureOnly)
             <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
@@ -100,7 +105,7 @@
             'class' => $isClass ? $event : null, 'group' => $isClass ? null : $event->whoCanCome,
             'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
-            'classCourse' => $classCourse, 'ownPrices' => ! $isClass,
+            'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices,
         ])
         @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true])
         @if (! $isClass)

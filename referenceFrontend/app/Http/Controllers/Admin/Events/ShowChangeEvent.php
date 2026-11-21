@@ -11,7 +11,9 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -24,6 +26,9 @@ use Illuminate\Http\Response;
  * carries the values it was drawn with, so only what is typed otherwise is sent ({@see EventInput}).
  * After the fields stands its picture ({@see EventPictureInput}): the one it has, the field that sets
  * another, and the tick that removes it. Then where it is posted ({@see ListingChoices}), as its listings say.
+ * A general event's form also asks the tax class of its seat and of its materials fee
+ * ({@see EventTaxClasses}), chosen as the event has them, and carries the event's version tag as this view
+ * read it ({@see RecordTags}), which setting a class sends back.
  */
 final readonly class ShowChangeEvent
 {
@@ -35,6 +40,7 @@ final readonly class ShowChangeEvent
      * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
      * @param  ListingChoices  $listings  Where the event is posted.
+     * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
      */
     public function __construct(
         private ApiClient $api,
@@ -44,14 +50,16 @@ final readonly class ShowChangeEvent
         private Factory $views,
         private AdminFeedback $feedback,
         private ListingChoices $listings,
+        private EventTaxClasses $taxClasses,
     ) {}
 
     /**
      * The form.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $eventId  The event's id, from the path.
      */
-    public function __invoke(string $eventId): Response
+    public function __invoke(Request $request, string $eventId): Response
     {
         $event = $this->api->readManagedEvent($eventId);
         if ($event instanceof Refusal) {
@@ -69,6 +77,8 @@ final readonly class ShowChangeEvent
             'courses' => $this->choices->courses(),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
             'listingChoices' => $this->listings->forChange($event),
+            'taxChoices' => $courseId === null ? $this->taxClasses->choices() : null,
+            'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),
         ])->render());
     }
 }

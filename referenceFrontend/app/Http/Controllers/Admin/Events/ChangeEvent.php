@@ -10,6 +10,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,6 +29,13 @@ use Illuminate\Http\Request;
  * anything is sent. A picture refused once the
  * facts were saved draws the form again from the event as it now stands, with the server's words beside
  * the field and the line that the other changes were saved.
+ *
+ * For a general event, the tax class of its seat and of its materials fee is set first, before its facts,
+ * where the form drew them and the class chosen is not the one the form was drawn with
+ * ({@see EventTaxClasses}), with the version tag the form was drawn with ({@see RecordTags}): a class chosen
+ * over a version changed since is refused, and so is nothing else saved. A refusal comes back to the form in
+ * the server's words beside its field, with what was typed; where the server asks a recent
+ * reauthentication, its dialog is drawn over the form, and its one answer sends the form again.
  */
 final readonly class ChangeEvent
 {
@@ -42,6 +50,7 @@ final readonly class ChangeEvent
      * @param  AdminFeedback  $feedback  The refusal of the picture, for the form's page.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
+     * @param  EventTaxClasses  $taxClasses  The tax class of the event's own lines.
      */
     public function __construct(
         private ApiClient $api,
@@ -51,6 +60,7 @@ final readonly class ChangeEvent
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
+        private EventTaxClasses $taxClasses,
     ) {}
 
     /**
@@ -71,8 +81,17 @@ final readonly class ChangeEvent
             return $this->outcome->refused($request, $early, 'changeEvent', self::FORM, $form);
         }
         $change = $input->toChange();
+        $classed = $general && ! $change instanceof Refusal ? $this->taxClasses->setChosen($eventId, EventTaxClasses::drawn($request), RecordTags::sent($request), $request, self::FORM, $form) : null;
+        $back = $change instanceof Refusal ? $this->outcome->refused($request, $change, 'changeEvent', self::FORM, $form) : $classed['refused'] ?? null;
+        if ($back !== null) {
+            if ($general) {
+                $picture->chooseAgain($this->feedback, self::FORM);
+            }
+
+            return $back;
+        }
         if ($change !== null) {
-            $changed = $change instanceof Refusal ? $change : $this->api->changeEvent($eventId, $change);
+            $changed = $this->api->changeEvent($eventId, $change);
             if ($changed instanceof Refusal) {
                 $back = $this->outcome->refused($request, $changed, 'changeEvent', self::FORM, $form);
                 if ($general) {
@@ -85,13 +104,13 @@ final readonly class ChangeEvent
         $sent = $general ? $picture->send($this->api, $this->refusals, $eventId) : null;
         if ($sent instanceof ShownRefusal) {
             $this->feedback->refused($sent, self::FORM);
-            if ($change !== null) {
+            if ($change !== null || ($classed['set'] ?? false)) {
                 $this->feedback->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
             }
 
             return new RedirectResponse($form, 303);
         }
 
-        return $this->outcome->done($request, $page, $change !== null ? 'The event was changed.' : ($sent ?? 'Nothing was changed.'));
+        return $this->outcome->done($request, $page, $change !== null || ($classed['set'] ?? false) ? 'The event was changed.' : ($sent ?? 'Nothing was changed.'));
     }
 }

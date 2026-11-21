@@ -29,7 +29,13 @@
     where not null, says under each choice that one left unchosen is the event's it starts from; $currency
     the organization's currency, in which prices are typed, or null where it could not be read; $ownPrices
     whether the general event's price and seat fields are drawn, which they are not where the course is
-    known as the form is drawn.
+    known as the form is drawn; $taxChoices, beside them, the tax classes of the tax table for the seat and
+    the materials fee (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null where
+    none is asked, as on the form that makes an event. After the materials fee, the tax class of the seat and of the materials fee, each a
+    select of the table's classes with the class of its type as its empty choice, and on whose advice,
+    drawn as the Store item's form draws its own: only while at least one class is taxed, disabled with
+    the kit's sentence for a person who may not set them, and the table's refusal in their place where it
+    could not be read. A class's form draws none of them: its lines are its course's.
 
     Fields that do not fit a choice are marked data-mh-shown-when, which assets/formFits.js reads: with
     script they are hidden, and with script off they show and the frontend sends nothing that does not fit.
@@ -39,10 +45,13 @@
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRegistration')
+@use('App\ApiClient\InvoiceLineType')
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Http\Controllers\Admin\Events\EventInput')
+@use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Support\Api\ShownRefusal')
+@use('App\Support\Kit\NoPermission')
 @php
     $refused = $faults->form === $form;
     $now = static function (string $field) use ($refused, $values): string {
@@ -247,6 +256,38 @@
             @include('admin.shared.field', ['form' => $form, 'field' => 'prices.member', 'name' => 'prices[member]', 'label' => 'A member\'s price', 'value' => $values['prices.member'] ?? '', 'autocomplete' => 'off'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'prices.materialsFee', 'name' => 'prices[materialsFee]', 'label' => 'A materials fee', 'value' => $values['prices.materialsFee'] ?? '', 'autocomplete' => 'off', 'hint' => 'Beside either price, where one is charged.'])
+            @if ($taxChoices !== null && $taxChoices['refusal'] !== null)
+                <x-refusal :refusal="$taxChoices['refusal']" />
+            @elseif ($taxChoices !== null && $taxChoices['classes'] !== null)
+                <div data-testid="eventTaxClassFields">
+                    @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
+                        @php
+                            $taxHint = $taxChoices['mayTax'] ? null : NoPermission::WORDS;
+                            $taxField = EventTaxClasses::FIELD.'.'.$taxLine->value;
+                            $taxId = $form.'-'.EventTaxClasses::FIELD.'-'.$taxLine->value;
+                            $taxChosen = $now($taxField);
+                        @endphp
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ $taxId }}">{{ $taxLabel }}</label>
+                            <select @class(['form-select', 'is-invalid' => $fault($taxField) !== null]) id="{{ $taxId }}" name="{{ EventTaxClasses::FIELD }}[{{ $taxLine->value }}]" data-testid="taxClass-{{ $taxLine->value }}" {{ $taxChoices['mayTax'] ? '' : 'disabled' }} @if ($taxHint !== null) aria-describedby="{{ $taxId }}-hint" @endif>
+                                @if ($taxChoices['classes'] !== [] || $taxChosen === '')
+                                    <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
+                                @endif
+                                @foreach ($taxChoices['classes'] as $taxClass)
+                                    <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
+                                @endforeach
+                            </select>
+                            @if ($taxHint !== null)
+                                <div class="form-hint" id="{{ $taxId }}-hint">{{ $taxHint }}</div>
+                            @endif
+                            @if ($fault($taxField) !== null)
+                                <div class="invalid-feedback d-block">{{ $fault($taxField) }}</div>
+                            @endif
+                        </div>
+                    @endforeach
+                    @include('admin.shared.field', ['form' => $form, 'field' => EventTaxClasses::ADVISED_BY, 'name' => EventTaxClasses::ADVISED_BY, 'label' => 'Advised by', 'autocomplete' => 'off', 'value' => '', 'noPermission' => ! $taxChoices['mayTax']])
+                </div>
+            @endif
             @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')])
         </div>
     @endif
