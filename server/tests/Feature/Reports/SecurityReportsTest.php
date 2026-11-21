@@ -50,15 +50,19 @@ use Tests\Support\FakeActorContext;
  * limits counted in a period, each type and rate limit class with its refusals added up over the events
  * last counted in the period and the sources they came from, naming no subject; and every role given that
  * counts now, then every one stopped by training (PRM-7), with its person, what it is limited to, whether
- * it counts, the training it needs and since when, when it was given and last used, an ended one left
- * out and a holder whose name the caller may not see in no row, stopped or counting; the row limit cuts
- * across both, and the statements read stay the same for more holdings.
+ * it counts, the training it needs and since when, the day a holding due to stop stops and the training
+ * due on it, when it was given and last used, an ended one left out and a holder whose name the caller
+ * may not see in no row, stopped or counting; the row limit cuts across both, the statements read stay
+ * the same for more holdings, and a caller who does not view every role given is refused it.
  *
  * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's
  * events are this test's alone; holdings are looked for by their person's id.
  */
 final class SecurityReportsTest extends ReportsTestCase
 {
+    /** How many days a certification given now is valid for, fewer than the days before its end that renewal opens, so it is due for renewal at once. */
+    private const int DUE_AT_ONCE = 5;
+
     private MembershipDays $days;
 
     #[\Override]
@@ -131,6 +135,8 @@ final class SecurityReportsTest extends ReportsTestCase
             'status' => 'Counts',
             'training' => null,
             'stoppedOn' => null,
+            'stopsOn' => null,
+            'trainingDue' => null,
             'givenOn' => $this->day(-2),
             'endsOn' => null,
             'lastUsed' => $this->day(0),
@@ -229,27 +235,110 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertSame([$first->public_id], array_keys($this->rowsOf($response, [$first, $last])), 'The last stopped holding is past the limit.');
     }
 
+    public function test_admin_roles_gives_the_day_a_counting_role_due_to_stop_stops_and_the_training_due_on_it(): void
+    {
+        $due = $this->certification(self::DUE_AT_ONCE);
+        $holder = $this->people->person();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$due]), null, ActedBy::system()));
+        $this->grantTo($holder, $due);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $row = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$holder])[$holder->public_id];
+
+        $this->assertSame(['Counts', $this->day(self::DUE_AT_ONCE), $due->name], [$row['status'], $row['stopsOn'], $row['trainingDue']]);
+    }
+
+    public function test_admin_roles_names_both_certifications_due_on_the_same_day_in_the_order_the_list_gives_them(): void
+    {
+        $first = $this->certification(self::DUE_AT_ONCE);
+        $second = $this->certification(self::DUE_AT_ONCE);
+        $holder = $this->people->person();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$first, $second]), null, ActedBy::system()));
+        $this->grantTo($holder, $second);
+        $this->grantTo($holder, $first);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $row = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$holder])[$holder->public_id];
+
+        $this->assertSame([$this->day(self::DUE_AT_ONCE), $first->name.', '.$second->name], [$row['stopsOn'], $row['trainingDue']]);
+    }
+
+    public function test_admin_roles_gives_no_stop_day_to_a_counting_role_with_nothing_due_nor_to_one_stopped_with_nothing_due(): void
+    {
+        $lasting = $this->certification(null);
+        $missing = $this->certification(null);
+        [$counting, $stopped] = [$this->people->person(), $this->people->person()];
+        $grants = $this->app->make(RoleGrantService::class);
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($counting, $this->roleNeeding([Permission::AccessToolView], [$lasting]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($stopped, $this->roleNeeding([Permission::AccessToolView], [$missing]), null, ActedBy::system()));
+        $this->grantTo($counting, $lasting);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $rows = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$counting, $stopped]);
+
+        $this->assertSame(['Counts', null, null], [$rows[$counting->public_id]['status'], $rows[$counting->public_id]['stopsOn'], $rows[$counting->public_id]['trainingDue']]);
+        $this->assertSame(['Stopped by training', null, null], [$rows[$stopped->public_id]['status'], $rows[$stopped->public_id]['stopsOn'], $rows[$stopped->public_id]['trainingDue']]);
+    }
+
+    public function test_admin_roles_gives_the_stop_day_of_a_role_that_carries_the_global_admin_permission_as_of_any_other(): void
+    {
+        $due = $this->certification(self::DUE_AT_ONCE);
+        $keeper = $this->people->person();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($keeper, $this->roleNeeding([Permission::SystemGlobalAdmin], [$due]), null, ActedBy::system()));
+        $this->grantTo($keeper, $due);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $row = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$keeper])[$keeper->public_id];
+
+        $this->assertSame(['Counts', $this->day(self::DUE_AT_ONCE), $due->name], [$row['status'], $row['stopsOn'], $row['trainingDue']]);
+    }
+
+    public function test_admin_roles_is_refused_to_a_caller_who_does_not_view_every_role_given(): void
+    {
+        [, $without] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $this->callOperation('POST', '/api/v1/reports/adminRoles/runs', [], $without)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView->value);
+    }
+
     public function test_admin_roles_reads_the_same_statements_for_more_holdings_that_count_and_more_stopped(): void
     {
         $needed = $this->certification(null);
         $stops = $this->roleNeeding([Permission::AccessToolView], [$needed]);
         $counts = $this->roleNeeding([Permission::AccessToolView], []);
+        $dueOne = $this->certification(self::DUE_AT_ONCE);
+        $due = $this->roleNeeding([Permission::AccessToolView], [$dueOne]);
         $more = 3;
-        $this->roomInOneBatch($counts, $stops, $more);
+        $this->roomInOneBatch($counts, $stops, $more + 1);
+        $grants = $this->app->make(RoleGrantService::class);
+        $this->giveDue($grants, $due, $dueOne);
         $definition = $this->app->make(ReportDefinitions::class)->find('adminRoles');
         $this->assertNotNull($definition);
         $days = $this->app->make(MembershipDays::class);
         $query = new ReportQuery($days->today(), $days->today(), $days->now());
         $definition->rows($query, 100_000);
         $few = $this->statementsOf(static fn (): array => $definition->rows($query, 100_000));
-        $grants = $this->app->make(RoleGrantService::class);
         foreach (range(1, $more) as $each) {
-            foreach ([$counts, $stops] as $role) {
-                $this->assertInstanceOf(RoleGrant::class, $grants->give($this->people->person(), $role, null, ActedBy::system()));
-            }
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($this->people->person(), $stops, null, ActedBy::system()));
+            $this->giveDue($grants, $due, $dueOne);
         }
 
-        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holdings, counting or stopped, take no read of their own.');
+        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holdings, counting, due to stop or stopped, take no read of their own.');
+    }
+
+    /**
+     * Give a new person a role and the certification it needs, due for renewal at once, so the holding
+     * counts and is due to stop.
+     *
+     * @param  RoleGrantService  $grants  The list of roles given.
+     * @param  Role  $role  A role that needs the certification.
+     * @param  Certification  $certification  A certification due for renewal as soon as it is given.
+     */
+    private function giveDue(RoleGrantService $grants, Role $role, Certification $certification): void
+    {
+        $holder = $this->people->person();
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $role, null, ActedBy::system()));
+        $this->grantTo($holder, $certification);
     }
 
     /**

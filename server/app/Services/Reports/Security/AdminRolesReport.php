@@ -13,6 +13,7 @@ use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\MailingLists\MailingList;
 use App\Services\Memberships\MembershipDays;
@@ -34,9 +35,11 @@ use App\Support\Reports\ReportRowValues;
  * counts now, oldest first, then each holding in date that a certification its role needs stops, oldest
  * first, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}): the
  * person, the role, what it is limited to (an area, a course or a mailing list, by its name now),
- * whether it counts, the certifications it needs that do not count for the person and since when, when
- * it was given, when it ends, and when the role last allowed the person something, so that powers
- * nobody uses can be taken back and stopped ones are seen. Whether a holding counts and what it lacks
+ * whether it counts, the certifications it needs that do not count for the person and since when, the
+ * first day it stops counting where a certification it needs is due for renewal now and the ones that
+ * stop on that day (Stops on, Training due), when it was given, when it ends, and when the role last
+ * allowed the person something, so that powers nobody uses can be taken back, stopped ones are seen and
+ * those due to stop are seen before they do. Whether a holding counts, what it lacks and when it stops
  * are the list's answer, each holding's needs ({@see GivenRoleView::$needs}), never worked out here. It
  * is read as things stand, so it takes no day ({@see ReportPeriodType::Now}).
  *
@@ -84,7 +87,7 @@ final readonly class AdminRolesReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'Every role given that counts now, and every one stopped by training, with the person, what it is limited to, the training it needs, when it was given and ends, and when it was last used.';
+        return 'Every role given that counts now, and every one stopped by training, with the person, what it is limited to, the training it needs, the day a role due to stop stops unless its training is renewed, when it was given and ends, and when it was last used.';
     }
 
     /**
@@ -105,6 +108,8 @@ final readonly class AdminRolesReport implements WholeReport
             new ReportNumber('Status', 'Whether the role gives the person anything now: Counts, or Stopped by training, where a certification the role needs does not count for them. A role that carries the global admin permission keeps working and counts.'),
             new ReportNumber('Training needed', 'The certifications the role needs that do not count for the person now, by name, each with why: expired, lapsed, revoked, never held or deleted; empty where none is missing.'),
             new ReportNumber('Stopped on', 'The first day one of those stopped counting, in the organization\'s time zone; empty where the person never held it, or it is deleted.'),
+            new ReportNumber('Stops on', 'The first day a certification the role needs, due for renewal now, stops counting for the person, in the organization\'s time zone, unless it is renewed; empty where none is due. Due for renewal is the window in which the warning before expiry is sent.'),
+            new ReportNumber('Training due', 'The certifications the role needs that stop counting on that day, by name; empty where none is due.'),
             new ReportNumber('Given on', 'The day the role was given, in the organization\'s time zone.'),
             new ReportNumber('Ends on', 'The day the role ends by itself, where it was given for a time; empty otherwise.'),
             new ReportNumber('Last used', 'The day the role last allowed the person something; empty where it never has.'),
@@ -140,6 +145,8 @@ final readonly class AdminRolesReport implements WholeReport
             new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('training', 'Training needed', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('stoppedOn', 'Stopped on', ReportColumnType::Date, VisibilityClass::Roles),
+            new ReportColumn('stopsOn', 'Stops on', ReportColumnType::Date, VisibilityClass::Roles),
+            new ReportColumn('trainingDue', 'Training due', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('givenOn', 'Given on', ReportColumnType::Date, VisibilityClass::Roles),
             new ReportColumn('endsOn', 'Ends on', ReportColumnType::Date, VisibilityClass::Roles),
             new ReportColumn('lastUsed', 'Last used', ReportColumnType::Date, VisibilityClass::Roles),
@@ -268,6 +275,7 @@ final readonly class AdminRolesReport implements WholeReport
         $limitedTo = $limitOf instanceof HoldingLimit ? $limitOf->type : null;
         $name = $limitOf instanceof HoldingLimit ? $names[$limitOf->type->value][$limitOf->recordId] ?? null : null;
         $unmet = $view->needs === null ? [] : $view->needs->unmet;
+        $due = $view->needs === null ? [] : $view->needs->stopsOnCertifications;
         $days = array_values(array_filter(array_map(static fn (UnmetNeed $need): ?string => $need->since, $unmet), static fn (?string $day): bool => $day !== null));
 
         return new ReportRowValues($view->person->publicId(), [
@@ -285,6 +293,8 @@ final readonly class AdminRolesReport implements WholeReport
             'status' => $view->needs?->status === GivenRoleStatus::Stopped ? 'Stopped by training' : 'Counts',
             'training' => $unmet === [] ? null : implode(', ', array_map(static fn (UnmetNeed $need): string => $need->certification->name.' ('.self::reasonWords($need->reason).')', $unmet)),
             'stoppedOn' => $days === [] ? null : min($days),
+            'stopsOn' => $view->needs?->stopsOn,
+            'trainingDue' => $due === [] ? null : implode(', ', array_map(static fn (Certification $certification): string => $certification->name, $due)),
             'givenOn' => $this->days->dayOf($view->grant->created_at),
             'endsOn' => $view->grant->ends_at === null ? null : $this->days->dayOf($view->grant->ends_at),
             'lastUsed' => $view->lastUsedAt === null ? null : $this->days->dayOf($view->lastUsedAt),
