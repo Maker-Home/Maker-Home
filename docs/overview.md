@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 264 of 343. Partly built: 37. Not started: 42.
+In the whole section, built: 266 of 343. Partly built: 35. Not started: 42.
 
 ### Members and plans
 Built: 27 of 34.
@@ -100,7 +100,7 @@ Built: 9 of 10.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 22 of 28.
+Built: 23 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ Built: 22 of 28.
 | Sales at the Square register read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's register sales are read in daily, kept beside the ledger with no payer, listed in the report Sales at a register and counted in the money reports; not the reading of Square's storage invoices (PAY-64) |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server, the treasurer's screen for the table, a Store item's own tax class, an event's and a course's lines in a class of their own, set on a general event's Edit form and on a course's Edit form and shown read only on a class's form, and the tax report on the Reports screen; not those fields on the New and Duplicate forms of an event, nor on the New course form |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
-| A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing tab of the admin's person page | Launch | Asked | PAY-32 | Part: the server, the member's Billing page with the membership, recurring items, what is owed, the invoices, the payments and the card, and the admin's Billing tab with the billing whole; not the next charge's taxes by name, or which payment company keeps the saved card |
+| A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing tab of the admin's person page | Launch | Asked | PAY-32 | ✓ |
 | One billing day for a payer, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 | ✓ |
 | The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 | ✓ |
 | Updating payment and details in the portal, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 | ✓ |
@@ -175,8 +175,8 @@ Built: 20 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, certifications, and a plan's areas and hours with an area's hours; not a plugin's rule |
-| A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: for the reasons built so far |
+| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, certifications, a plan's areas and hours with an area's hours, and the rules plugins add; the access check is its only caller so far, and the other paths that ask join later |
+| A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: every reason, with its two lines at a reader; the portal does not show a person every reason |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
 | A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: the answer worked out from a person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
@@ -446,7 +446,7 @@ Built: 22 of 34.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 12 of 14.
+Built: 13 of 14.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -457,7 +457,7 @@ Built: 12 of 14.
 | Conformance suite and fake for each interface | Launch | Useful | INT-5 | ✓ |
 | Hooks through an outbox | Launch | Asked | INT-7 | ✓ |
 | Signed outgoing webhooks with a delivery log | Launch | Asked | INT-8 | ✓ |
-| Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 | Part: price and tax; an access rule can be brought by a plugin, and the access decision does not yet ask it |
+| Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 | ✓ |
 | Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
 | Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169 | ✓ |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |

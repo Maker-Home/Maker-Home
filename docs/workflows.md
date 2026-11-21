@@ -594,8 +594,8 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 2. The reader sends the one thing it knows, the credential it scanned, in one request. A card's number is brought to the same one form as at assignment before it is matched, so a reader that sends it without its leading zeros, or in small letters, still finds the card (ACC-6). The server decides and answers true or false. Among what it asks at this door is the orientation, which the building marks as required (CERT-2), the liability waiver the settings name, and the person's age against the door's line, with their guardian's scan where the line asks one (`design.md` ACC-2, AGE-5).
 3. The door opens. The display greets them, with a notice if something needs their attention.
 
-**Goes wrong:** the person has not signed the waiver ("Waiver not signed", "Sign on your phone"), unless they came from the import and the day the settings name for asking them has not come (MIG-24); no waiver is named in the settings (everyone is refused, "Waiver not set up"); the person is too young for the door, or their guardian has not scanned in first (W-87); the member's plan does not grant this area ("Not on your plan", "Ask about plans"), or it is outside the plan's or the area's hours ("Outside hours", with when it next opens) (ACC-2, ACC-16).
-**Needs:** ACC-1, ACC-2, ACC-4, ACC-6, ACC-8, ACC-13, ACC-16, ACC-21, AGR-4, AGE-5, CERT-2, MEM-3, MIG-24, API-11, OPS-2.
+**Goes wrong:** the person has not signed the waiver ("Waiver not signed", "Sign on your phone"), unless they came from the import and the day the settings name for asking them has not come (MIG-24); no waiver is named in the settings (everyone is refused, "Waiver not set up"); the person is too young for the door, or their guardian has not scanned in first (W-87); the member's plan does not grant this area ("Not on your plan", "Ask about plans"), or it is outside the plan's or the area's hours ("Outside hours", with when it next opens) (ACC-2, ACC-16); a plugin's rule refuses ("Not allowed now", or "Can't check now" where it could not answer) (ACC-2, step 8).
+**Needs:** ACC-1, ACC-2, ACC-4, ACC-6, ACC-8, ACC-13, ACC-16, ACC-21, AGR-4, AGE-5, CERT-2, MEM-3, MIG-24, API-11, OPS-2, INT-10.
 
 ### W-27 Using a tool
 1. The member badges on at the tool's reader. The server checks the certifications that the tool lists, and those that each area it is inside asks, the waiver, and the line for the member's age in force at the tool, the strictest of its own and each area's above it (ACC-2, CERT-2, AGE-5).
@@ -604,15 +604,15 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 
 A tool is a record, and a reader is located at it (W-32). Sessions are built on the server and in the reference reader: an allowed scan opens one, the holder's scan again ends one that runs on and off, answered "Session ended" with its length, and extends one that runs on only, and the reader ends one at Done or its time (`design.md` ACC-9). A tool's form sets its way and time, and a tool's page lists its sessions. A session announces `session.started` and `session.ended`, and a session whose time ran out with nothing reported is announced ended by a job a minute after its limit. A session open at closing runs to its own limit, and a scan that would extend it outside the hours is refused (ACC-16).
 
-**Goes wrong:** someone else has a session (`inUse`, "In use"); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28); the member's plan does not grant the tool's area, or it is outside the hours (ACC-2, ACC-16).
-**Needs:** ACC-2, ACC-8, ACC-9, ACC-16, CERT-2, ACC-12, AGE-5, AGR-4.
+**Goes wrong:** someone else has a session (`inUse`, "In use"); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28); the member's plan does not grant the tool's area, or it is outside the hours (ACC-2, ACC-16); a plugin's rule refuses (ACC-2, step 8).
+**Needs:** ACC-2, ACC-8, ACC-9, ACC-16, CERT-2, ACC-12, AGE-5, AGR-4, INT-10.
 
 ### W-28 Refused at a reader
 1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
 
-The reasons answered are those of a person's standing, a code that belongs to nobody, a class pass, out of service, the certifications, the waiver ("Waiver not signed" / "Sign on your phone") and age ("Not old enough" / "Ages 16 and up", "Birth date needed" / "Ask an admin", "Guardian needed" / "Guardian scans first"). A refusal never names the person (proposed, `design.md` ACC-8). A tool in use, hours and a plugin's rule come with phase 4.
+Every reason of `design.md` ACC-3 is answered: among them a person's standing, a code that belongs to nobody, a class pass, out of service, a tool in use, hours, the certifications, the waiver ("Waiver not signed" / "Sign on your phone"), age ("Not old enough" / "Ages 16 and up", "Birth date needed" / "Ask an admin", "Guardian needed" / "Guardian scans first") and a plugin's rule ("Not allowed now" / "Ask an admin", or "Can't check now" / "Ask an admin" where the rule could not answer). A refusal never names the person (proposed, `design.md` ACC-8).
 
-**Needs:** ACC-3, ACC-8, AGE-5, AGR-4.
+**Needs:** ACC-3, ACC-8, AGE-5, AGR-4, INT-10.
 
 ### W-29 The network is down
 **Starts when:** the building's own network, or the server, is down. Losing the internet alone changes nothing at a door or a tool, because the server is inside the building.
