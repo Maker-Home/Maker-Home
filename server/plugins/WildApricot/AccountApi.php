@@ -31,7 +31,9 @@ use Psr\Http\Message\ResponseInterface;
  * id, with what a payment was allocated to. No list of the ids of invoices or of payments is read: the
  * account answers the payments' a hundred at a time and leaves voided invoices out of the invoices'. The
  * account's contact fields are read by name and system code, its member groups from their list, and its
- * time zone from the account itself.
+ * time zone from the account itself. Its events are read from their list, a page at a time by `$skip` and
+ * `$top`, and counted, each event by its id, and each event's registrations by the event, counted and
+ * listed with their details, where alone the account gives their guests, and without the waiting list.
  * One contact is read by its id, and the contacts of one email address by a filter of their list. A
  * contact is updated, or made, with the key that writes the roll (MIG-42), which no read is sent with: a
  * token is kept for each key apart. A write the account refuses as asked is told apart from one it could
@@ -483,6 +485,121 @@ final class AccountApi
     }
 
     /**
+     * How many events the account's list holds, past and coming, as the vendor documents a count of the
+     * list of events (`$count`, always answered at once), in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return int|Refusal The count; a refusal with code `unavailable`.
+     */
+    public function eventCount(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/events', ['$async' => 'false', '$count' => 'true'], 'the count of events');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+
+        return $answer === null ? self::refused('The account\'s count of events is not what its documentation gives.') : self::countIn($answer, 'events');
+    }
+
+    /**
+     * Some events from the account's list, as the vendor documents the list paged by `$skip` and `$top`,
+     * read synchronously (`$async=false`), under `Events`, in one call. Paged by position, so an event
+     * added or removed meanwhile shifts the rest: a caller counts the list before and after.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $skip  How many to pass over, from 0.
+     * @param  int  $top  How many to read, 1 to {@see DOCUMENT_PAGE_MAXIMUM}.
+     * @return list<array<array-key, mixed>>|Refusal The events; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the page is out of range.
+     */
+    public function eventPage(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $skip, int $top): array|Refusal
+    {
+        if ($skip < 0 || $top < 1 || $top > self::DOCUMENT_PAGE_MAXIMUM) {
+            throw new \InvalidArgumentException('A page of events passes over nothing or more and reads 1 to '.self::DOCUMENT_PAGE_MAXIMUM.'.');
+        }
+        $answer = $this->other($apiKey, $accountId, '/events', ['$async' => 'false', '$skip' => $skip, '$top' => $top], 'the list of events');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $rows = $answer === null ? null : ($answer['Events'] ?? null);
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of events later, which this plugin does not ask for.' : 'The account\'s list of events is not what its documentation gives.');
+        }
+
+        return self::listOfRecords($rows, 'events');
+    }
+
+    /**
+     * One event by its id, as the vendor documents an event read by id (`/events/{eventId}`), with its
+     * sessions and its details, its registration types among them, in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $eventId  The event's id.
+     * @return array<array-key, mixed>|Refusal|null The event; null when the account no longer holds it; a
+     *                                              refusal with code `unavailable`.
+     */
+    public function event(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): array|Refusal|null
+    {
+        $answer = $this->other($apiKey, $accountId, '/events/'.$eventId, [], 'an event');
+        if ($answer instanceof Refusal || $answer === null) {
+            return $answer;
+        }
+
+        return ($answer['Id'] ?? null) === $eventId ? $answer : self::refused('The account\'s answer for an event is not what its documentation gives.');
+    }
+
+    /**
+     * How many registrations of one event the account holds, not on its waiting list, as the vendor
+     * documents a count of the list of event registrations (`$count`), in one call. The count answers
+     * `Count` and leaves the waiting list out as the list does (confirmed against the account).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $eventId  The event's id.
+     * @return int|Refusal The count; a refusal with code `unavailable`.
+     */
+    public function registrationCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): int|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/eventregistrations', [...self::registrationQuery($eventId), '$count' => 'true'], 'the count of an event\'s registrations');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+
+        return $answer === null ? self::refused('The account\'s count of an event\'s registrations is not what its documentation gives.') : self::countIn($answer, 'an event\'s registrations');
+    }
+
+    /**
+     * The registrations of one event, as the vendor documents the list of event registrations: of that
+     * event (`eventId`), with their details (`includeDetails=true`), since only then does each carry its
+     * guests' summary (confirmed against the account), and without its waiting list
+     * (`includeWaitlist=false`), as one list not paged, in one call. The details bring more of each
+     * registrant than the plugin takes: the caller reads each one's guests and nothing else of them, and
+     * nothing of the answer is logged or put in a refusal. Canceled ones are given with their status as
+     * the vendor documents it, which has not been seen from this account (to confirm).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $eventId  The event's id.
+     * @return list<array<array-key, mixed>>|Refusal The registrations; a refusal with code `unavailable`.
+     */
+    public function registrations(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): array|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/eventregistrations', self::registrationQuery($eventId), 'the registrations of an event');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer === null || ! array_is_list($answer)) {
+            return self::refused('The account\'s registrations of an event are not what its documentation gives.');
+        }
+
+        return self::listOfRecords($answer, 'registrations of an event');
+    }
+
+    /**
      * One contact by its id, as the vendor documents a contact read by id (`/contacts/{contactId}`), in
      * one call, paced to that call's own limit.
      *
@@ -629,6 +746,38 @@ final class AccountApi
         }
 
         return $query;
+    }
+
+    /**
+     * The query every read of an event's registrations carries: the event, its details, where alone
+     * each registration's guests are given, and no waiting list.
+     *
+     * @param  int  $eventId  The event's id.
+     * @return array<string, string|int>
+     */
+    private static function registrationQuery(int $eventId): array
+    {
+        return ['eventId' => $eventId, 'includeDetails' => 'true', 'includeWaitlist' => 'false'];
+    }
+
+    /**
+     * The rows of a list as records, each an object with an id; a refusal where one is not.
+     *
+     * @param  list<mixed>  $rows  The rows.
+     * @param  string  $what  What the list holds, for the message.
+     * @return list<array<array-key, mixed>>|Refusal
+     */
+    private static function listOfRecords(array $rows, string $what): array|Refusal
+    {
+        $found = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! is_int($row['Id'] ?? null)) {
+                return self::refused("The account's list of {$what} holds something that is not one of them.");
+            }
+            $found[] = $row;
+        }
+
+        return $found;
     }
 
     /**

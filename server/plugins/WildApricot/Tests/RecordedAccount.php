@@ -51,6 +51,28 @@ use Plugins\WildApricot\AccountApi;
  * - A payment's allocations are a list, each with `InvoiceDate`, `InvoiceNumber`, `PaymentDate` and
  *   `PaymentType`, and one that gave money back is to a refund, with `Refund` and `RefundDate` and no
  *   invoice; a payment allocated to nothing, or a donation's, has none (the account's answers).
+ * - The list of events answers synchronously only with `$async=false`, and otherwise later; it is
+ *   paged by `$skip` and `$top`, at most 100 a call, under `Events`, past events as well as coming ones,
+ *   and counted with `$count`. An item of the list has `AccessLevel`, `CheckedInAttendeesNumber`,
+ *   `ConfirmedRegistrationsCount`, `EndDate`, `EndTimeSpecified`, `EventOrganizers`, `EventType`,
+ *   `HasEnabledRegistrationTypes`, `Id`, `Location`, `Name`, `PendingRegistrationsCount`,
+ *   `RegistrationEnabled`, `RegistrationsLimit`, `StartDate`, `StartTimeSpecified`, `Tags`, `Url` and
+ *   `WaitListRegistrationCount` and no others, so neither `Details` nor `Sessions` (the account's
+ *   answers). An event's moments carry their own offset, which follows daylight time, while the account's
+ *   `UtcOffset` is one number all year (the account's answers). An event read by its id carries, besides,
+ *   `Sessions` and `Details` with `DescriptionHtml`, `TimeZone` and `RegistrationTypes`, each type with
+ *   `Id`, `IsEnabled`, `BasePrice`, `Availability`, `RegistrationCode`, `AvailableForMembershipLevels` and
+ *   `MaximumRegistrantsCount` (the vendor's description).
+ * - The list of an event's registrations (`eventregistrations?eventId=`) is one list, not paged, counted
+ *   with `$count`, which answers `Count` and equals the list's rows; with `includeWaitlist=false` both
+ *   leave the waiting list out. A row has `CheckInStatusChangeDate`, `CheckInStatusChangedBy`, `Contact`,
+ *   `DisplayName`, `Event`, `Id`, `IsCheckedIn`, `IsGuestRegistration`, `IsPaid`, `Memo`, `OnWaitlist`,
+ *   `Organization`, `PaidSum`, `RegistrationDate`, `RegistrationFee`, `RegistrationFields`,
+ *   `RegistrationType`, `RegistrationTypeId`, `ShowToPublic`, `Status` and `Url`, and asked with
+ *   `includeDetails=true` also `GuestRegistrationsSummary`, with `GuestRegistrations`, `NumberOfGuests`
+ *   and `NumberOfGuestsCheckedIn`, and `Invoice`; the statuses seen are `Free` and `Paid` (the account's
+ *   answers). A canceled one's `Status` `Canceled`, a guest's own row and its `ParentRegistration` are the
+ *   vendor's description, not seen from the account.
  *
  * - A second key, of an application with full access, is exchanged for a token of its own, which writes
  *   and reads nothing; the token of the key that reads is refused a write, as an application with the
@@ -76,6 +98,19 @@ final class RecordedAccount
 
     /** The first id a contact made through the API is given. */
     public const int FIRST_MADE_ID = 900_001;
+
+    /** Every field an item of the list of events has, and no other. */
+    private const array EVENT_LISTED = [
+        'AccessLevel', 'CheckedInAttendeesNumber', 'ConfirmedRegistrationsCount', 'EndDate', 'EndTimeSpecified', 'EventOrganizers', 'EventType',
+        'HasEnabledRegistrationTypes', 'Id', 'Location', 'Name', 'PendingRegistrationsCount', 'RegistrationEnabled', 'RegistrationsLimit',
+        'StartDate', 'StartTimeSpecified', 'Tags', 'Url', 'WaitListRegistrationCount',
+    ];
+
+    /** The code that opens a host's ticket, in every recorded event. */
+    public const string REGISTRATION_CODE = 'sample-code-4417';
+
+    /** The words of every recorded registration's memo, and of its answer to the registration form. */
+    public const string REGISTRATION_WORDS = 'sample-form-answer-6203';
 
     /** The account's number. */
     public const int ACCOUNT_ID = 412233;
@@ -131,6 +166,12 @@ final class RecordedAccount
 
     /** @var array<int, list<array<string, mixed>>> What each payment was allocated to, by the payment's id. */
     private array $allocations = [];
+
+    /** @var array<int, array<string, mixed>> The events, by id, each as it is read by its id. */
+    private array $events = [];
+
+    /** @var array<int, list<array<string, mixed>>> The registrations of each event, by the event's id, with their form's answers. */
+    private array $registrations = [];
 
     /** How many tokens it issued. */
     public int $tokensIssued = 0;
@@ -523,6 +564,10 @@ final class RecordedAccount
 
             return $contact === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($contact);
         }
+        $events = $this->eventAnswer($request, $path);
+        if ($events !== null) {
+            return $events;
+        }
         $money = $this->moneyAnswer($request, $path);
         if ($money !== null) {
             return $money;
@@ -690,6 +735,219 @@ final class RecordedAccount
         }
 
         return Factory::response(['message' => 'Not found.'], 404);
+    }
+
+    /**
+     * An event as the account gives one read by its id, with sample values: on its first moment and its
+     * last, each with the account's offset, public, at a place, with one tag, no limit of its own, no
+     * registration counted, a description of one paragraph, and no registration type; `$more` over that.
+     *
+     * @param  int  $id  Its id.
+     * @param  string  $name  Its name.
+     * @param  string  $start  Its first moment, as the account writes it.
+     * @param  ?string  $end  Its last moment, as the account writes it; null for an empty one.
+     * @param  array<string, mixed>  $more  Its other properties, over those.
+     * @return array<string, mixed>
+     */
+    public static function event(int $id, string $name, string $start, ?string $end, array $more = []): array
+    {
+        $details = [
+            'DescriptionHtml' => '<p>A sample event.</p>',
+            'PaymentInstructions' => '',
+            'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES],
+            'RegistrationTypes' => [],
+            'EventRegistrationFields' => [],
+        ];
+
+        return [
+            'Id' => $id,
+            'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/events/'.$id,
+            'Name' => $name,
+            'EventType' => 'Regular',
+            'StartDate' => $start,
+            'StartTimeSpecified' => true,
+            'EndDate' => $end ?? '',
+            'EndTimeSpecified' => $end !== null,
+            'Location' => 'Sample room',
+            'RegistrationEnabled' => true,
+            'AccessLevel' => 'Public',
+            'Tags' => ['sample'],
+            'RegistrationsLimit' => null,
+            'ConfirmedRegistrationsCount' => 0,
+            'PendingRegistrationsCount' => 0,
+            'CheckedInAttendeesNumber' => 0,
+            'HasEnabledRegistrationTypes' => true,
+            'EventOrganizers' => [],
+            'WaitListRegistrationCount' => 0,
+            ...$more,
+            'Details' => [...$details, ...(is_array($more['Details'] ?? null) ? $more['Details'] : [])],
+        ];
+    }
+
+    /**
+     * A registration type of an event, as the account gives one: enabled, open to an availability at a
+     * base price, with no limit of its own; a type opened by a code carries its code.
+     *
+     * @param  int  $id  Its id.
+     * @param  string  $availability  `Everyone`, `MembersOnly` or `CodeRequired`.
+     * @param  float  $price  Its base price.
+     * @param  array<string, mixed>  $more  Its other properties, over those.
+     * @return array<string, mixed>
+     */
+    public static function ticket(int $id, string $availability, float $price, array $more = []): array
+    {
+        return [
+            'Id' => $id,
+            'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/eventregistrationtypes/'.$id,
+            'IsEnabled' => true,
+            'EventId' => 0,
+            'Name' => 'Sample ticket '.$id,
+            'Description' => '',
+            'BasePrice' => $price,
+            'GuestPrice' => 0.0,
+            'Availability' => $availability,
+            'RegistrationCode' => $availability === 'CodeRequired' ? self::REGISTRATION_CODE : null,
+            'AvailableForMembershipLevels' => null,
+            'MaximumRegistrantsCount' => null,
+            'GuestRegistrationPolicy' => 'Disabled',
+            'UnavailabilityPolicy' => 'Hide',
+            'CancellationBehaviour' => 'Allow',
+            ...$more,
+        ];
+    }
+
+    /**
+     * A registration of an event, as the account gives one asked with its details: of a contact on a
+     * registration type, with a status, no guest, its fee and what was paid, its invoice, a memo and its
+     * answers to the registration form.
+     *
+     * @param  int  $id  Its id.
+     * @param  int  $eventId  Its event.
+     * @param  int  $contactId  Its contact.
+     * @param  int  $typeId  Its registration type.
+     * @param  string  $status  Its status, as the account names them.
+     * @param  array<string, mixed>  $more  Its other properties, over those.
+     * @return array<string, mixed>
+     */
+    public static function registration(int $id, int $eventId, int $contactId, int $typeId, string $status = 'Paid', array $more = []): array
+    {
+        $account = 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID;
+
+        return [
+            'Id' => $id,
+            'Url' => $account.'/eventregistrations/'.$id,
+            'Event' => ['Id' => $eventId, 'Url' => $account.'/events/'.$eventId, 'Name' => 'Sample'],
+            'Contact' => ['Id' => $contactId, 'Url' => $account.'/contacts/'.$contactId, 'Name' => 'Sample'],
+            'RegistrationType' => ['Id' => $typeId, 'Url' => $account.'/eventregistrationtypes/'.$typeId, 'Name' => 'Sample ticket'],
+            'RegistrationTypeId' => $typeId,
+            'GuestRegistrationsSummary' => ['NumberOfGuests' => 0, 'NumberOfGuestsCheckedIn' => 0, 'GuestRegistrations' => []],
+            'Invoice' => $status === 'Paid' ? ['Id' => 500000 + $id, 'Url' => $account.'/invoices/'.(500000 + $id)] : null,
+            'DisplayName' => 'Sample',
+            'Organization' => '',
+            'ShowToPublic' => false,
+            'IsCheckedIn' => false,
+            'CheckInStatusChangeDate' => null,
+            'CheckInStatusChangedBy' => null,
+            'RegistrationFee' => 10.0,
+            'PaidSum' => $status === 'Paid' ? 10.0 : 0.0,
+            'IsPaid' => $status === 'Paid',
+            'Status' => $status,
+            'Memo' => self::REGISTRATION_WORDS,
+            'RegistrationDate' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\\TH:i:s'),
+            'OnWaitlist' => $status === 'OnWaitlist',
+            'IsGuestRegistration' => false,
+            'RegistrationFields' => [['FieldName' => 'Comments', 'Value' => self::REGISTRATION_WORDS, 'SystemCode' => 'custom-40000001']],
+            ...$more,
+        ];
+    }
+
+    /**
+     * Hold an event, as it is read by its id, with its registrations.
+     *
+     * @param  array<string, mixed>  $event  The event.
+     * @param  array<string, mixed>  ...$registrations  Its registrations, with their form's answers.
+     */
+    public function holdEvent(array $event, array ...$registrations): void
+    {
+        $id = (int) $event['Id'];
+        $this->events[$id] = $event;
+        $this->registrations[$id] = array_values($registrations);
+    }
+
+    /**
+     * Remove an event, as when it is deleted on the account.
+     *
+     * @param  int  $id  Its id.
+     */
+    public function removeEvent(int $id): void
+    {
+        unset($this->events[$id], $this->registrations[$id]);
+    }
+
+    /**
+     * Add a registration to an event already held, as when someone registers on the account.
+     *
+     * @param  int  $eventId  The event.
+     * @param  array<string, mixed>  $registration  The registration.
+     */
+    public function addRegistration(int $eventId, array $registration): void
+    {
+        $this->registrations[$eventId][] = $registration;
+    }
+
+    /**
+     * The answer to a request for events or their registrations, as the account gives it; null for any
+     * other request.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $path  Its path.
+     */
+    private function eventAnswer(Request $request, string $path): mixed
+    {
+        $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
+        if (preg_match('#^'.preg_quote($account, '#').'/(events|eventregistrations)(?:/(\d+))?$#', $path, $match) !== 1) {
+            return null;
+        }
+        if ($request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
+            return Factory::response(['message' => 'Not found.'], 404);
+        }
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        if ($match[1] === 'eventregistrations') {
+            $eventId = (int) ($query['eventId'] ?? 0);
+            if (! isset($this->events[$eventId])) {
+                return Factory::response([]);
+            }
+            $listed = array_values(array_filter($this->registrations[$eventId] ?? [], static fn (array $registration): bool => ($query['includeWaitlist'] ?? 'false') === 'true' || $registration['OnWaitlist'] !== true));
+            if (($query['$count'] ?? null) === 'true') {
+                return Factory::response(['Count' => count($listed)]);
+            }
+            if (($query['includeDetails'] ?? null) === 'true') {
+                return Factory::response($listed);
+            }
+
+            // Without its details a row carries neither its guests' summary nor its invoice.
+            return Factory::response(array_map(static function (array $registration): array {
+                unset($registration['GuestRegistrationsSummary'], $registration['Invoice'], $registration['ParentRegistration']);
+
+                return $registration;
+            }, $listed));
+        }
+        if (isset($match[2])) {
+            $event = $this->events[(int) $match[2]] ?? null;
+
+            return $event === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($event);
+        }
+        if (($query['$count'] ?? null) === 'true') {
+            return Factory::response(['Count' => count($this->events)]);
+        }
+        if (($query['$async'] ?? null) !== 'false') {
+            return Factory::response(['ResultId' => 'recorded-result', 'ResultUrl' => 'https://api.wildapricot.org/v2.3'.$account.'/events?resultId=recorded-result', 'State' => 'Waiting']);
+        }
+        $skip = max(0, (int) ($query['$skip'] ?? 0));
+        $top = min(self::LIST_PAGE, max(1, (int) ($query['$top'] ?? self::LIST_PAGE)));
+        $page = array_map(static fn (array $event): array => array_intersect_key($event, array_flip(self::EVENT_LISTED)), array_slice(array_values($this->events), $skip, $top));
+
+        return Factory::response(['Events' => $page]);
     }
 
     /**

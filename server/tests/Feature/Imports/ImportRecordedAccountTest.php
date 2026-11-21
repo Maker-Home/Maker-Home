@@ -12,6 +12,7 @@ use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PluginState;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\Memberships\Standing;
+use App\Models\Events\Event;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Imports\ImportLink;
 use App\Models\Ledger\Invoice;
@@ -20,7 +21,11 @@ use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Events\EventInstructors;
 use App\Services\Imports\ImportEngine;
+use App\Services\Imports\ImportLinks;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
@@ -28,6 +33,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Support\Imports\ImportSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
+use Database\Fixtures\CourseFixture;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -48,7 +54,8 @@ use Tests\Support\Integrations\MemoryPluginStore;
  * declared abilities of the plugin's own manifest. The field map the account is to be set with is read
  * whole, and nothing it gives is refused by the plugin or by the core; who is a member follows the switch
  * the account keeps on each membership; and a first bring larger than one run is carried over several,
- * each placing whole payers, after which a run with nothing new asks the account for its lists alone.
+ * each placing whole payers, after which a run with nothing new asks the account for its lists alone; and
+ * an event whose title is a course's is brought as its class, its host its instructor, with a registration.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -214,6 +221,41 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertSame([], $this->notPlacedOf($third));
     }
 
+    public function test_an_event_of_the_account_whose_title_is_a_courses_is_brought_as_its_class_with_its_host_as_instructor_and_a_registration(): void
+    {
+        $source = $this->accountSource();
+        $course = $this->app->make(CourseFixture::class)->withTwoPrices(1500, 2500, 0, 12);
+        $hostContact = $this->base + 1;
+        $registrant = $this->base + 2;
+        $host = $this->people->withSignIn();
+        DB::transaction(fn (): ImportLink => $this->app->make(ImportLinks::class)->link($source->recordId ?? throw new \LogicException('A source installed is on record.'), ImportLinkType::Person, (string) $hostContact, $host->id));
+        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $host));
+        $this->account->hold(RecordedAccount::contact($hostContact, 'Hale', $this->clock->now()), RecordedAccount::contact($registrant, 'Iris', $this->clock->now()));
+        $start = $this->clock->now()->setTimezone(new \DateTimeZone('-05:00'))->modify('+5 days')->setTime(18, 0);
+        $eventId = $this->base + 50;
+        $this->account->holdEvent(
+            RecordedAccount::event($eventId, $course->name, $start->format('Y-m-d\TH:i:sP'), $start->modify('+3 hours')->format('Y-m-d\TH:i:sP'), ['RegistrationsLimit' => 12, 'Details' => ['RegistrationTypes' => [
+                RecordedAccount::ticket(1, 'Everyone', 25.0), RecordedAccount::ticket(2, 'MembersOnly', 15.0), RecordedAccount::ticket(3, 'CodeRequired', 0.0),
+            ]]]),
+            RecordedAccount::registration($this->base + 501, $eventId, $hostContact, 3),
+            RecordedAccount::registration($this->base + 502, $eventId, $registrant, 1),
+        );
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(ImportRunState::Finished, $run->state, (string) $run->failure);
+        $link = $this->linkOf($source, ImportLinkType::Event, (string) $eventId);
+        $event = $this->stored(Event::class)->whereKey($link->event_id)->sole();
+        $this->assertSame($course->id, $event->course_id, 'A class of the course its title names.');
+        $this->assertSame([$host->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(EventInstructors::class)->of([$event])[$event->id] ?? []), 'Its host is its instructor.');
+        $registrations = $this->stored(Registration::class)->where('event_id', $event->id)->get();
+        $this->assertSame([$this->personOf($source, (string) $registrant)->id], $registrations->pluck('person_id')->all(), 'One registration, the registrant\'s; the host\'s is no seat.');
+        $this->assertNull($this->linkOrNull($source, ImportLinkType::Registration, (string) ($this->base + 501)));
+        $this->assertNotNull($this->linkOrNull($source, ImportLinkType::Registration, (string) ($this->base + 502)));
+        $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && $request->url() !== AccountApi::TOKEN_ADDRESS));
+        $this->assertSame([], array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $changing), 'It only reads.');
+    }
+
     #[Group('slow')]
     public function test_an_account_larger_than_one_run_is_brought_over_several_whole_payer_by_whole_payer_and_a_run_with_nothing_new_asks_for_the_lists_alone(): void
     {
@@ -227,9 +269,22 @@ final class ImportRecordedAccountTest extends ImportsTestCase
             $this->account->holdInvoice($this->base + 100_000 + $n, $contact, $date, [['Value' => 10.0 + $n, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Fee', 'Taxes' => null]], 10.0 + $n);
             $this->account->holdPayment($this->base + 200_000 + $n, $contact, $date, 10.0 + $n, 'Check', '', [$this->base + 100_000 + $n => 10.0 + $n]);
         }
+        // Two events that have ended, each with a registration: brought by the first run, and never read in full again.
+        $evening = $this->clock->now()->setTimezone(new \DateTimeZone('-05:00'))->setTime(18, 0);
+        $events = [];
+        foreach ([1, 2] as $n) {
+            $events[$n] = $this->base + 300_000 + $n;
+            $this->account->holdEvent(
+                RecordedAccount::event($events[$n], "Sample evening {$n}", $evening->modify("-{$n} days")->format('Y-m-d\TH:i:sP'), $evening->modify("-{$n} days +2 hours")->format('Y-m-d\TH:i:sP')),
+                RecordedAccount::registration($this->base + 310_000 + $n, $events[$n], $this->base + $n, 1),
+            );
+        }
 
         $first = $this->importFrom($source);
 
+        foreach ($events as $eventId) {
+            $this->linkOf($source, ImportLinkType::Event, (string) $eventId);
+        }
         $this->assertSame([], $this->broughtPayers($source), 'Nobody was placed before the first run, so no payer is read in full.');
         $this->assertContains([MoneyImport::INVOICES_TO_BRING, self::PAYERS, 0], $this->comparison($first));
         $brought = [];
@@ -254,10 +309,10 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 
         $calls = array_values(array_filter(array_slice($this->account->requests(), $before), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
         $this->assertSame([0, 0], [$idle->madeCount, $idle->changedCount]);
-        $this->assertSame([], array_values(array_filter($calls, static fn (Request $request): bool => preg_match('~/(invoices|payments)/\d+|/paymentAllocations~', $request->url()) === 1)), 'No document is read by its id.');
-        // People: the fields, the count, the ids and the pages of contacts; memberships the same; each outline: the time zone, two counts and one page.
+        $this->assertSame([], array_values(array_filter($calls, static fn (Request $request): bool => preg_match('~/(invoices|payments|events)/\d+|/paymentAllocations|/eventregistrations~', $request->url()) === 1)), 'No document and no event is read by its id, and no event\'s registrations.');
+        // People: the fields, the count, the ids and the pages of contacts; memberships the same; each outline, events' included: the time zone, two counts and one page.
         $contactPages = (int) ceil(self::PAYERS / WildApricotImportSource::PAGE_SIZE);
-        $this->assertCount(2 * (3 + $contactPages) + 2 * 4, $calls, 'A run with nothing new makes only the lists\' requests.');
+        $this->assertCount(2 * (3 + $contactPages) + 3 * 4, $calls, 'A run with nothing new makes only the lists\' requests.');
     }
 
     /**

@@ -22,6 +22,8 @@ use App\Enums\Integrations\ImportType;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * The mirror's source (docs/design.md MIG-2, MIG-6, D179): the account's people and memberships, read
@@ -68,6 +70,20 @@ use App\Support\Refusal;
  * last change of it, or the moment it was made where it never changed, and the account writes both in
  * its own time with no offset: they are read in the account's own time zone, which the first page of a
  * read asks the account for. A map that reads none of a type reads nothing of it.
+ *
+ * Events are read from the account's list, synchronously, counted before and after and held to their
+ * count as invoices are. An outline is each event as the list shows it ({@see EventFields::outline()}),
+ * which carries neither its details nor its sessions, with no moment it last changed, since the account
+ * gives an event none; the list holds past events as well as coming ones (both confirmed against the
+ * account). An event in full is read by its id, for its sessions, its description and its registration
+ * types, and its registrations by the event, with their details, where alone the account gives each one's
+ * guests, and without its waiting list, as one list held to its own count, which leaves the waiting list
+ * out as the list does (confirmed); each is given as {@see EventFields::full()} says, which takes how many
+ * guests each brings and nothing else of the details. An event whose registrations do not agree with their
+ * count after {@see READS_OF_A_LIST} reads is not answered this run, as an event the account no longer
+ * holds is not, and is logged once with its id alone, so one event never stops a run. The import asks for
+ * the events it reads in full by their ids, and those are read by id alone. A ticket's registration code
+ * is received with the event, and none is kept.
  *
  * Its reads change nothing at the account, and it keeps nothing of a record, only the size of page it
  * last settled on: what a record becomes is the import's decision. It also writes the account's member
@@ -120,11 +136,24 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     /** The front of every cursor of payments it gives. */
     private const string PAYMENT_CURSOR = 'payments:';
 
-    /** The most calls one page of invoices or payments makes, besides a token. */
+    /** The front of every cursor of events read from the account's list. */
+    private const string EVENT_CURSOR = 'events:';
+
+    /** The front of every cursor of events asked for by their ids. */
+    private const string EVENT_ID_CURSOR = 'events-by-id:';
+
+    /** The most calls one page of invoices, payments or events makes, besides a token. */
     public const int CALLS_PER_PAGE = 20;
 
     /** How many times a list is read before one that cannot be shown whole is refused. */
     public const int READS_OF_A_LIST = 3;
+
+    /**
+     * The most calls one event read in full can take: the event by its id, and its registrations counted
+     * and listed as many times as a list is read. A page begins to read an event only where that many
+     * calls are left to it.
+     */
+    public const int CALLS_PER_EVENT = 1 + 2 * self::READS_OF_A_LIST;
 
     /** The most a cursor's contents may take once unpacked. */
     private const int CURSOR_MAXIMUM_BYTES = 10_000_000;
@@ -132,10 +161,12 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     /**
      * @param  PluginContext  $context  Its settings: the key, the account, the field map.
      * @param  AccountApi  $api  The account's API.
+     * @param  LoggerInterface  $log  The log, which an event not answered for its registrations is written to.
      */
     public function __construct(
         private PluginContext $context,
         private AccountApi $api,
+        private LoggerInterface $log = new NullLogger,
     ) {}
 
     /**
@@ -237,7 +268,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     }
 
     /**
-     * Read one page of people, memberships, member groups, invoices or payments.
+     * Read one page of people, memberships, member groups, invoices, payments or events.
      *
      * @param  ImportRequest  $request  What to read.
      * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read, a cursor it
@@ -258,6 +289,9 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
         }
         if ($request->type === ImportType::Groups) {
             return $this->readGroups($request);
+        }
+        if ($request->type === ImportType::Events) {
+            return $this->readEvents($request);
         }
         if ($request->type !== ImportType::People && $request->type !== ImportType::Memberships) {
             return StandardRefusals::malformed(['type' => "This source does not read {$request->type->value}."]);
@@ -639,6 +673,243 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
         }
 
         return new ImportPage($records, $read->cursor($front));
+    }
+
+    /**
+     * Read one page of events, as the class header says: the first page asks the account's time zone. An
+     * outline, or a read of every event in full, reads the account's list of events, counted before and
+     * after and read again where the two differ, the way invoices are; an outline gives each event as the
+     * list shows it, at no call for each, and a full read reads each by its id with its registrations
+     * ({@see eventInFull()}). Events asked for by their ids are read by id alone, and the cursor carries
+     * those still to read. A page stops where an event read in full could take it past
+     * {@see CALLS_PER_PAGE}, or where it holds as many records as were asked for. An event the account no
+     * longer holds when it is read by its id, or whose registrations cannot be read whole, is not answered.
+     *
+     * @param  ImportRequest  $request  What to read: events.
+     */
+    private function readEvents(ImportRequest $request): ImportPage|Refusal
+    {
+        $read = null;
+        $byId = null;
+        if ($request->cursor !== null) {
+            $byId = self::eventIdsIn($request->cursor);
+            $read = $byId === null ? DocumentRead::fromCursor(self::EVENT_CURSOR, $request->cursor, self::CURSOR_MAXIMUM_BYTES) : null;
+            if ($byId === null && $read === null) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+            }
+        }
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        if (is_string($map)) {
+            return new Refusal(RefusalCode::Unavailable, $map, 'The plugin reads nothing until its fieldMap setting is set.');
+        }
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The plugin reads nothing until its apiKey setting is set.');
+        }
+        $accountId = $this->context->settings->integer('accountId');
+        $calls = 0;
+        if ($byId === null && $read === null) {
+            $offset = $this->api->utcOffsetMinutes($key, $accountId);
+            if ($offset instanceof Refusal) {
+                return $offset;
+            }
+            $calls++;
+            if ($request->onlyRecords !== null) {
+                $ids = array_values(array_unique(array_map(intval(...), array_filter($request->onlyRecords, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
+                sort($ids);
+                $byId = [$offset, $ids];
+            } else {
+                $read = DocumentRead::begin($request->outline, $offset, [null]);
+            }
+        }
+        if ($byId !== null) {
+            return $this->eventsById($key, $accountId, $byId[0], $byId[1], $request->limit, $calls);
+        }
+
+        return $this->eventsListed($key, $accountId, $read, $request->limit, $calls);
+    }
+
+    /**
+     * One page of the events asked for by their ids, each read in full, and the cursor of those left.
+     *
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number.
+     * @param  int  $offset  The account's offset from universal time, in minutes.
+     * @param  list<int>  $ids  The ids still to read, in order.
+     * @param  int  $limit  The most records the page holds.
+     * @param  int  $calls  The calls this page has made so far.
+     */
+    private function eventsById(#[\SensitiveParameter] string $key, ?int $accountId, int $offset, array $ids, int $limit, int $calls): ImportPage|Refusal
+    {
+        $zone = self::zoneOf($offset);
+        $records = [];
+        while ($ids !== [] && $calls + self::CALLS_PER_EVENT <= self::CALLS_PER_PAGE && count($records) < $limit) {
+            $id = array_shift($ids);
+            $record = $this->eventInFull($key, $accountId, $id, $zone, $calls);
+            if ($record instanceof Refusal) {
+                return $record;
+            }
+            if ($record !== null) {
+                $records[] = $record;
+            }
+        }
+
+        return new ImportPage($records, $ids === [] ? null : self::EVENT_ID_CURSOR.$offset.':'.implode(',', $ids));
+    }
+
+    /**
+     * One page of the account's list of events, as outlines or each read in full, held to the list's count
+     * as a list of documents is.
+     *
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number.
+     * @param  DocumentRead  $read  Where the read of the list stands.
+     * @param  int  $limit  The most records the page holds.
+     * @param  int  $calls  The calls this page has made so far.
+     */
+    private function eventsListed(#[\SensitiveParameter] string $key, ?int $accountId, DocumentRead $read, int $limit, int $calls): ImportPage|Refusal
+    {
+        $zone = self::zoneOf($read->utcOffsetMinutes);
+        $top = min($limit, AccountApi::DOCUMENT_PAGE_MAXIMUM);
+        $records = [];
+        while ($calls < self::CALLS_PER_PAGE && count($records) < $limit) {
+            if ($read->current === false) {
+                if ($read->scopes === []) {
+                    return new ImportPage($records, null);
+                }
+                $read = $read->next();
+
+                continue;
+            }
+            if ($read->count === null || $read->listed) {
+                $count = $this->api->eventCount($key, $accountId);
+                if ($count instanceof Refusal) {
+                    return $count;
+                }
+                $calls++;
+                if ($read->count === null) {
+                    $read = $read->counted($count);
+
+                    continue;
+                }
+                if (count($read->seen) === $read->count && $count === $read->count) {
+                    $read = $read->done();
+
+                    continue;
+                }
+                if ($read->reads >= self::READS_OF_A_LIST) {
+                    return self::notWhole('events', count($read->seen), $count);
+                }
+                // What was read is not the whole list as the account counts it: the list is read again from its start.
+                $read = $read->again($count);
+
+                continue;
+            }
+            if (! $read->outline && $calls + 1 + self::CALLS_PER_EVENT > self::CALLS_PER_PAGE) {
+                break;
+            }
+            $listed = $this->api->eventPage($key, $accountId, $read->position, $top);
+            if ($listed instanceof Refusal) {
+                return $listed;
+            }
+            $calls++;
+            $passed = 0;
+            $gave = [];
+            foreach ($listed as $event) {
+                if (count($records) >= $limit || (! $read->outline && $calls + self::CALLS_PER_EVENT > self::CALLS_PER_PAGE)) {
+                    break;
+                }
+                $id = (int) $event['Id'];
+                $record = $read->outline
+                    ? new ImportedRecord(ImportType::Events, (string) $id, EventFields::outline($event, $zone))
+                    : $this->eventInFull($key, $accountId, $id, $zone, $calls);
+                if ($record instanceof Refusal) {
+                    return $record;
+                }
+                if ($record !== null) {
+                    $records[] = $record;
+                }
+                // An event not answered in full was still listed, so the list is held to its count with it.
+                $gave[] = $id;
+                $passed++;
+            }
+            $read = $read->passed($passed, $passed === count($listed) && count($listed) < $top, $gave);
+        }
+        if ($read->current === false && $read->scopes === []) {
+            return new ImportPage($records, null);
+        }
+
+        return new ImportPage($records, $read->cursor(self::EVENT_CURSOR));
+    }
+
+    /**
+     * One event read in full: by its id, with its registrations held to their own count, counted and
+     * listed again where the two differ; null where the account no longer holds it, and null, logged once
+     * with the event's id alone, after {@see READS_OF_A_LIST} reads that never agree, so the run goes on
+     * without it.
+     *
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number.
+     * @param  int  $id  The event's id.
+     * @param  \DateTimeZone  $zone  The account's time zone.
+     * @param  int  $calls  The calls the page has made, counted on by each call this makes.
+     */
+    private function eventInFull(#[\SensitiveParameter] string $key, ?int $accountId, int $id, \DateTimeZone $zone, int &$calls): ImportedRecord|Refusal|null
+    {
+        $event = $this->api->event($key, $accountId, $id);
+        $calls++;
+        if ($event === null || $event instanceof Refusal) {
+            return $event;
+        }
+        for ($reads = 1; ; $reads++) {
+            $count = $this->api->registrationCount($key, $accountId, $id);
+            $calls++;
+            if ($count instanceof Refusal) {
+                return $count;
+            }
+            $registrations = $this->api->registrations($key, $accountId, $id);
+            $calls++;
+            if ($registrations instanceof Refusal) {
+                return $registrations;
+            }
+            $distinct = count(array_unique(array_map(static fn (array $registration): int => (int) $registration['Id'], $registrations)));
+            if ($distinct === $count) {
+                return new ImportedRecord(ImportType::Events, (string) $id, EventFields::full($event, $registrations, $zone));
+            }
+            if ($reads >= self::READS_OF_A_LIST) {
+                $this->log->warning('An event\'s registrations did not agree with their count, so the event is not read this run', ['eventId' => $id]);
+
+                return null;
+            }
+        }
+    }
+
+    /**
+     * The account's offset and the ids still to read that a cursor of events asked for by their ids
+     * carries; null for any other cursor.
+     *
+     * @param  string  $cursor  The cursor.
+     * @return ?array{0: int, 1: list<int>}
+     */
+    private static function eventIdsIn(string $cursor): ?array
+    {
+        if (! str_starts_with($cursor, self::EVENT_ID_CURSOR) || strlen($cursor) > self::CURSOR_MAXIMUM_BYTES) {
+            return null;
+        }
+        $parts = explode(':', substr($cursor, strlen(self::EVENT_ID_CURSOR)));
+        if (count($parts) !== 2 || preg_match('/^-?\d{1,3}$/', $parts[0]) !== 1 || abs((int) $parts[0]) > 14 * 60) {
+            return null;
+        }
+        $ids = [];
+        // Each id alone, since one pattern over many ids runs past the engine's limits.
+        foreach (explode(',', $parts[1]) as $id) {
+            if (preg_match('/^\d{1,18}$/', $id) !== 1) {
+                return null;
+            }
+            $ids[] = (int) $id;
+        }
+
+        return [(int) $parts[0], $ids];
     }
 
     /**

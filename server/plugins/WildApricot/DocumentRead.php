@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Plugins\WildApricot;
 
 /**
- * Where a read of invoices or of payments stands between two pages ({@see WildApricotImportSource}): whether
- * it gives outlines, the account's offset from universal time, the lists still to read (each of every
- * contact, or of one contact), and of the list being read the count the account gave before it was read,
- * how many times it has been read, where in it the next page starts, whether it has been read to its end,
- * and the ids it gave so far. A cursor carries all of it, packed, so the read keeps nothing between pages
- * but the cursor.
+ * Where a read of invoices, of payments or of the list of events stands between two pages
+ * ({@see WildApricotImportSource}): whether it gives outlines, the account's offset from universal time,
+ * the lists still to read (each of every contact, or of one contact; the list of events is the one list
+ * of every event), and of the list being read the count the account gave before it was read, how many
+ * times it has been read, where in it the next page starts, whether it has been read to its end, and the
+ * ids it gave so far. A cursor carries all of it, packed, so the read keeps nothing between pages but the
+ * cursor.
  */
 final readonly class DocumentRead
 {

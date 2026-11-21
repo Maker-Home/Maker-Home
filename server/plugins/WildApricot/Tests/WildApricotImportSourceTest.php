@@ -99,6 +99,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
 
     private const int PAYMENTS = 2;
 
+    /** How many events the account holds. */
+    private const int EVENTS = 3;
+
     /** The account's level the members of the faked account hold. */
     private const int LEVEL = 7;
 
@@ -134,6 +137,13 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
         for ($id = 1; $id <= self::PAYMENTS; $id++) {
             $this->account->holdPayment(700 + $id, 100 + $id, $date, 20.0, 'Check', '', [500 + $id => 20.0]);
+        }
+        for ($id = 1; $id <= self::EVENTS; $id++) {
+            $start = $this->clock->now()->modify(($id * 10 - 15).' days')->setTimezone(new \DateTimeZone('-05:00'));
+            $this->account->holdEvent(
+                RecordedAccount::event(400 + $id, "Sample event {$id}", $start->format('Y-m-d\TH:i:sP'), $start->modify('+2 hours')->format('Y-m-d\TH:i:sP'), ['Details' => ['RegistrationTypes' => [RecordedAccount::ticket(40, 'Everyone', 10.0)]]]),
+                RecordedAccount::registration(4000 + $id, 400 + $id, 101, 40),
+            );
         }
     }
 
@@ -173,6 +183,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportType::Invoices => self::INVOICES,
             ImportType::Payments => self::PAYMENTS,
             ImportType::Groups => self::GROUPS,
+            ImportType::Events => self::EVENTS,
             default => self::WITH_A_LEVEL,
         };
     }
@@ -1054,7 +1065,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      */
     public function test_a_type_it_does_not_read_or_a_moment_to_read_changes_since_is_refused(): void
     {
-        $type = $this->source()->read(new ImportRequest(ImportType::Events));
+        $type = $this->source()->read(new ImportRequest(ImportType::Lists));
         $since = $this->source()->read(new ImportRequest(ImportType::Payments, null, $this->clock->now()));
         $contacts = $this->source()->read(new ImportRequest(ImportType::People, null, $this->clock->now()));
 
@@ -1064,6 +1075,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
         $this->assertNotContains(ImportSourceAbility::ReadsChangesSince, $this->abilities(), 'It reads its lists whole and no longer says it reads what changed.');
         $this->assertContains(ImportSourceAbility::ReadsOutlines, $this->abilities());
+        $this->assertContains(ImportSourceAbility::ReadsEvents, $this->abilities());
     }
 
     /**
