@@ -8,10 +8,12 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Blasts\Blast;
+use App\Models\Events\Event;
 use App\Models\MailingLists\MailingList;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +23,8 @@ use Tests\Support\FakeActorContext;
  * A message to the people registered for an event (docs/design.md EVT-11, MSG-3, MSG-4, MSG-8): one blast,
  * its send ordered at once, to the computed list of the event's registrants, found and not made again by
  * the next message. A repeat with the same key sends once. The send reaches each person registered and the
- * guardians of one under 18, and nobody once the event is canceled. The answer counts whom it reaches and
+ * guardians of one under 18, and nobody once the event is canceled. What an event is to the caller says they may
+ * message its people exactly where the send accepts their message. The answer counts whom it reaches and
  * names nobody registered, and the blast is listed among the admins' blasts with its maker.
  */
 final class SendEventMessageTest extends InstructorClassActsTestCase
@@ -100,6 +103,45 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
 
         $this->assertSame([], $this->reached($this->blast((string) $sent->json('id'))), 'Canceled before its send started, it reached nobody.');
         $this->assertSame($before, $this->stored(Blast::class)->count(), 'Nothing new was made.');
+    }
+
+    public function test_may_message_on_the_event_s_answer_is_what_the_send_answers_the_same_caller(): void
+    {
+        // Classes for everyone: a class for members is answered short to an instructor outside its audience, who
+        // is told nothing of what it is to them once it is canceled or their reach has ended.
+        [$event, $teacher] = $this->classForEveryone(3);
+        $this->registered($event);
+        [$canceled, $other] = $this->classForEveryone(5);
+        $this->registered($canceled);
+        $agree = function (Event $class, Person $person, bool $expected, string $what): void {
+            [, $as] = $this->signedIn(person: $person);
+            $may = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $as)->assertStatus(200)->json('yours.mayMessage');
+            $sent = $this->message($class, $as)->getStatusCode();
+            $this->assertSame([$expected, $expected], [$may, $sent === 201], $what.': the answer and the send agree.');
+        };
+
+        $agree($event, $teacher, true, 'The instructor of a live class');
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($canceled, 'The kiln room is closed.'));
+        $agree($canceled, $other, false, 'A canceled class');
+        $meetings = $this->meetings($event);
+        $this->travelTo($this->app->make(EventInstructors::class)->reachEndsAt($meetings[count($meetings) - 1]->ends_at));
+        $agree($event, $teacher, false, 'The instructor whose reach over the class has ended');
+    }
+
+    /**
+     * A free class for everyone of a new course, some days from now, and a person who teaches it.
+     *
+     * @param  int  $days  How many days from now it starts.
+     * @return array{0: Event, 1: Person}
+     */
+    private function classForEveryone(int $days): array
+    {
+        $course = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
+        $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at($days));
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+
+        return [$event, $teacher];
     }
 
     /**

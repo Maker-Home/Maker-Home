@@ -70,7 +70,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $event = C::event(self::CLASS_WORD, 'New member tour', $this->now->setTimeFromTimeString($starts), [
             'etag' => '"rc7d47662730401311da95934bf234b74"',
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'noShow' => null],
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'noShow' => null],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"ra104dd3e48cad8076d02a86757cd9de6"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 4,
         ]);

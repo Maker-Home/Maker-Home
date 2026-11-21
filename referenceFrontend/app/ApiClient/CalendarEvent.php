@@ -35,6 +35,7 @@ final readonly class CalendarEvent
      * @param  bool|null  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
      * @param  bool|null  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
      * @param  bool|null  $over  Whether its last meeting has ended; left out of the short answer.
+     * @param  bool|null  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.
      * @param  CalendarMove|null  $move  Its last move after it was published; left out for none, and of the short answer.
      * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
@@ -91,6 +92,7 @@ final readonly class CalendarEvent
         public ?bool $waiverAsked,
         public ?bool $dateOfBirthAsked,
         public ?bool $over,
+        public ?bool $started,
         public ?CalendarMove $move,
         public ?CalendarTerms $terms,
         public ?CalendarYours $yours,
@@ -157,6 +159,7 @@ final readonly class CalendarEvent
             waiverAsked: ($data['waiverAsked'] ?? null) === null ? null : Decode::asBool($data['waiverAsked'] ?? null),
             dateOfBirthAsked: ($data['dateOfBirthAsked'] ?? null) === null ? null : Decode::asBool($data['dateOfBirthAsked'] ?? null),
             over: ($data['over'] ?? null) === null ? null : Decode::asBool($data['over'] ?? null),
+            started: ($data['started'] ?? null) === null ? null : Decode::asBool($data['started'] ?? null),
             move: ($data['move'] ?? null) === null ? null : CalendarMove::fromArray(Decode::asObject($data['move'] ?? null)),
             terms: ($data['terms'] ?? null) === null ? null : CalendarTerms::fromArray(Decode::asObject($data['terms'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : CalendarYours::fromArray(Decode::asObject($data['yours'] ?? null)),
@@ -222,6 +225,7 @@ final readonly class CalendarEvent
         $fields['waiverAsked'] = $this->waiverAsked;
         $fields['dateOfBirthAsked'] = $this->dateOfBirthAsked;
         $fields['over'] = $this->over;
+        $fields['started'] = $this->started;
         $fields['move'] = $this->move === null ? null : $this->move->toArray();
         $fields['terms'] = $this->terms === null ? null : $this->terms->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();

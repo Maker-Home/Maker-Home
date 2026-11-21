@@ -56,9 +56,9 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null]);
+            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null, 'mayMessage' => false]);
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'mayCancel' => true, 'fullRefundUntil' => CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null]);
+            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'mayCancel' => true, 'fullRefundUntil' => CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null, 'mayMessage' => false]);
         $this->work();
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registrationState', 'confirmed');
     }
@@ -169,11 +169,11 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $read = fn (Event $of): array => (array) $this->callOperation('GET', '/api/v1/events/'.$of->public_id, headers: $as)->assertStatus(200)->json('yours');
 
         $before = $read($event);
-        $this->assertSame([true, null, [['documentId' => $this->waiver->public_id, 'versionNumber' => 1]]], ApiTestCase::withoutTags([$before['mayRegister'], $before['missing'], $before['toSign']]), 'Not signed holds nothing back, and the waiver is named to sign.');
+        $this->assertSame([true, null, [$this->waiverNamed(1)]], ApiTestCase::withoutTags([$before['mayRegister'], $before['missing'], $before['toSign']]), 'Not signed holds nothing back, and the waiver is named to sign.');
         $this->register($unsigned, $event, $as)->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();
         $after = $read($event);
-        $this->assertSame(['confirmed', [['documentId' => $this->waiver->public_id, 'versionNumber' => 1]]], ApiTestCase::withoutTags([$after['registrationState'], $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
+        $this->assertSame(['confirmed', [$this->waiverNamed(1)]], ApiTestCase::withoutTags([$after['registrationState'], $after['toSign']]), 'Paid and registered, the waiver is still to sign.');
         $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.');
         $this->assertSame(2, $read($event)['toSign'][0]['versionNumber'], 'The version named is the one in effect now.');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $other->public_id));
@@ -212,7 +212,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
 
         $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         [, $again] = $this->signedIn(person: $person);
-        $this->assertSame([['documentId' => $this->waiver->public_id, 'versionNumber' => 2]], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign')));
+        $this->assertSame([$this->waiverNamed(2)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign')));
     }
 
     public function test_an_event_that_asks_no_waiver_names_none_to_sign(): void
@@ -278,5 +278,19 @@ final class CalendarYoursTest extends RegistrationsTestCase
     private function register(Person $person, Event $event, array $headers): TestResponse
     {
         return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person)], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * What `yours.toSign` names the waiver as: its id, the number of a version and that version's title.
+     *
+     * @param  int  $versionNumber  The number of the version asked.
+     * @return array{documentId: string, versionNumber: int, title: string}
+     */
+    private function waiverNamed(int $versionNumber): array
+    {
+        $version = $this->app->make(TestAgreements::class)->findVersion($this->waiver, $versionNumber);
+        $this->assertNotNull($version);
+
+        return ['documentId' => $this->waiver->public_id, 'versionNumber' => $versionNumber, 'title' => $version->title];
     }
 }

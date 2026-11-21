@@ -393,7 +393,7 @@ final readonly class RegistrationChecks
      * be signed and is not retired, in the course's order; each document once, with the version it stands at.
      * A general event asks the waiver alone. Who is current in each is the one rule of the agreements part, a
      * person under 18's two parts included. A door and a tool ask the waiver alone, and never this. Read in
-     * four statements however many events and documents, beside what each event's rules read.
+     * a fixed number of statements however many events and documents, their rules among them.
      *
      * @param  list<Event>  $events  The events.
      * @return array<int, list<array{document: Document, version: DocumentVersion}>> By the events' row keys, each in that order.
@@ -402,13 +402,14 @@ final readonly class RegistrationChecks
     {
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
         $carried = $courseKeys === [] ? [] : $this->attached->ofCourses($courseKeys);
+        $rules = $events === [] ? [] : $this->events->rulesOfEach($events);
         $waiver = null;
         $waiverRead = false;
         $documentsOf = [];
         $all = [];
         foreach ($events as $event) {
             $documents = [];
-            if ($this->events->rulesOf($event)->waiverAsked) {
+            if ($rules[$event->id]->waiverAsked) {
                 if (! $waiverRead) {
                     $waiver = $this->waiverAgreement();
                     $waiverRead = true;
@@ -470,14 +471,14 @@ final readonly class RegistrationChecks
 
     /**
      * What a person has still to sign for an event (docs/design.md R574, AGR-5, CNT-7): each document the
-     * event asks that they are not current in now, as {@see askedOf()} orders them, by its id and the number of
-     * the version it stands at, the one signed; empty where nothing is left. It holds no registration back,
+     * event asks that they are not current in now, as {@see askedOf()} orders them, by its id, the number of
+     * the version it stands at, the one signed, and that version's title; empty where nothing is left. It holds no registration back,
      * and a signature counts for every event while it is current (AGR-3), so once signed nothing is named for
      * any event.
      *
      * @param  Event  $event  The event.
      * @param  Person  $person  The person.
-     * @return list<array{documentId: string, versionNumber: int}>
+     * @return list<array{documentId: string, versionNumber: int, title: string}>
      */
     public function toSign(Event $event, Person $person): array
     {
@@ -491,7 +492,7 @@ final readonly class RegistrationChecks
      *
      * @param  list<Event>  $events  The events.
      * @param  Person  $person  The person.
-     * @return array<int, list<array{documentId: string, versionNumber: int}>> By the events' row keys.
+     * @return array<int, list<array{documentId: string, versionNumber: int, title: string}>> By the events' row keys.
      */
     public function toSignOfEach(array $events, Person $person): array
     {
@@ -506,7 +507,7 @@ final readonly class RegistrationChecks
         $toSign = [];
         foreach ($asked as $eventKey => $documents) {
             $left = array_values(array_filter($documents, static fn (array $one): bool => ! ($current[$one['document']->id] ?? false)));
-            $toSign[$eventKey] = array_map(static fn (array $one): array => ['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number], $left);
+            $toSign[$eventKey] = array_map(static fn (array $one): array => ['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title], $left);
         }
 
         return $toSign;

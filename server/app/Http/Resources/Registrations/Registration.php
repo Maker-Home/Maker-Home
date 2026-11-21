@@ -10,12 +10,14 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventPriceFor;
+use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -65,6 +67,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      * @param  ?RegistrationRecord  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      * @param  ?list<DocumentSummary>  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
+     * @param  ?list<CalendarToSign>  $toSign  What its event asks its person to sign that they are not current in now, worked out at the moment of the answer: the waiver where it asks it, then each agreement its course asks, each by its document, its current version and that version's title, as the event's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose event has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -100,6 +103,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
         private PublicId $personId,
         private ?RegistrationRecord $record = null,
         #[Visibility(VisibilityClass::Name)] public ?array $documents = null,
+        #[Visibility(VisibilityClass::Name)] #[Derived] public ?array $toSign = null,
     ) {}
 
     /**

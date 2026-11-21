@@ -15,6 +15,7 @@ use Database\Fixtures\MemberRegisterScreensFixture;
 use Psr\Clock\ClockInterface;
 use Tests\ApiTestCase;
 use Tests\Feature\Events\EventsTestCase;
+use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The fixture the browser specs of a member registering build with (docs/codingStandards.md, Tests):
@@ -49,11 +50,11 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
-        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null], ApiTestCase::withoutTags($free['yours']));
+        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false, 'noShow' => null, 'mayMessage' => false], ApiTestCase::withoutTags($free['yours']));
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
-        $this->assertSame([['documentId' => $made['waiver']->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the waiver to sign, then or later.');
+        $this->assertSame([['documentId' => $made['waiver']->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$made['waiver']])[$made['waiver']->id]->title]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
         $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
         $this->assertSame('eventFull', $full['yours']['missing']['code']);

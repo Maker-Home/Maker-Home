@@ -121,7 +121,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3], ['documentId' => A::id('laserRules'), 'versionNumber' => 2]]] + self::yours(true)]);
+            'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
 
@@ -137,7 +137,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2]]] + self::yours(true)]);
+            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
 
@@ -150,7 +150,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $documents = [self::document('handout', 'Laser handout', false), self::document('laserRules', 'Laser safety rules', true), self::document('shopRules', 'Shop rules', true)];
-        $left = ['toSign' => [['documentId' => A::id('shopRules'), 'versionNumber' => 1]]] + self::yours(false, registered: 'confirmed');
+        $left = ['toSign' => [['documentId' => A::id('shopRules'), 'versionNumber' => 1, 'title' => 'Shop rules']]] + self::yours(false, registered: 'confirmed');
         $this->scriptEvent(['description' => 'Learn the laser.', 'documents' => $documents, 'yours' => $left]);
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
@@ -181,7 +181,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2]]] + self::yours(false, registered: 'confirmed')]);
+            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(15, 0));
 
         $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
@@ -634,7 +634,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->eventId = A::id('event');
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303);
         $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3], ['documentId' => A::id('laserRules'), 'versionNumber' => 2]]] + self::yours(false, registered: 'confirmed')]);
+            'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
 
         $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventToSignReminder"', MemberSide::REMINDER_MANY_WORDS, MemberSide::WAIVER_TITLE, 'Laser safety rules']);
     }
@@ -819,8 +819,8 @@ final class MemberRegisterTest extends PortalTestCase
             'registrationState' => $registered,
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
-            'toSign' => $toSign === null ? [] : [['documentId' => $toSign[0], 'versionNumber' => $toSign[1]]],
-            'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'toSign' => $toSign === null ? [] : [['documentId' => $toSign[0], 'versionNumber' => $toSign[1], 'title' => 'Liability waiver']],
+            'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
         ];
     }
 

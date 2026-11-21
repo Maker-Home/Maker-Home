@@ -31,7 +31,7 @@ final readonly class RegistrationFact
      * @param  ?RegistrationState  $state  Where that registration stands; null for none.
      * @param  bool  $mayRegister  Whether registering now would pass every check before the payment.
      * @param  ?Refusal  $whyNot  What registering would answer now where they may not; null where they may, or hold a registration.
-     * @param  list<array{documentId: string, versionNumber: int}>  $toSign  Each document that must be signed that the event asks and they have still to sign, in the event's order, by its id and the number of its current version, the one signed; empty for none.
+     * @param  list<array{documentId: string, versionNumber: int, title: string}>  $toSign  Each document that must be signed that the event asks and they have still to sign, in the event's order, by its id, the number of its current version, the one signed, and that version's title; empty for none.
      * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats they bought for the event is open with its charge not settled.
      * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.

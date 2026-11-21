@@ -11,11 +11,12 @@ use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Support\System\SystemSettings;
 use Tests\ApiTestCase;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\CourseAgreementsAsked;
 
 /**
  * What a class asks to be signed, at an event walk-in code (docs/design.md CNT-7, EVT-40, AGR-6): the code's read
- * names the waiver and the course's agreement still to sign, as the event's own answer does, in an organization
+ * names the waiver and the course's agreement still to sign, each by its title, as the event's own answer does, in an organization
  * whose time zone is not UTC; a person let in with it registers without either, and is held at the check-in
  * until the last is current.
  */
@@ -40,9 +41,10 @@ final class CourseAgreementWalkInTest extends EventWalkInsTestCase
         $code = $this->code($event, $teacher);
         $toSign = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $person)[1])->assertStatus(200)->json('yours.toSign'));
 
-        $this->assertSame([['documentId' => $this->waiver->public_id, 'versionNumber' => 1], ['documentId' => $rules->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags($toSign()), 'Before either.');
+        $waiver = ['documentId' => $this->waiver->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id]->title];
+        $this->assertSame([$waiver, ['documentId' => $rules->public_id, 'versionNumber' => 1, 'title' => 'Laser safety rules']], ApiTestCase::withoutTags($toSign()), 'Before either, each by its title.');
         $this->signDocument($rules, $person);
-        $this->assertSame([['documentId' => $this->waiver->public_id, 'versionNumber' => 1]], ApiTestCase::withoutTags($toSign()), 'After the course\'s agreement.');
+        $this->assertSame([$waiver], ApiTestCase::withoutTags($toSign()), 'After the course\'s agreement.');
 
         $this->answered($this->registerWith($person, $event, $code), 201, 'registers with the code, the waiver unsigned');
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();

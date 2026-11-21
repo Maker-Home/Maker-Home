@@ -972,6 +972,18 @@ final readonly class EventBook
     }
 
     /**
+     * What each of some events is and who can come, as {@see rulesOf()} reads one, read for them all at once,
+     * in a number of statements that does not grow with them.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, EventRuleSet> By the events' row keys.
+     */
+    public function rulesOfEach(array $events): array
+    {
+        return $this->rules->of($events);
+    }
+
+    /**
      * Who an event is for: a general event's own, a class's course's.
      *
      * @param  Event  $event  The event.

@@ -20,6 +20,7 @@ use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Services\Events\EventAudiences;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
@@ -78,6 +79,7 @@ final readonly class CalendarEvent
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
      * @param  ?bool  $over  Whether its last meeting has ended; left out of the short answer.
+     * @param  ?bool  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.
      * @param  ?CalendarMove  $move  Its last move after it was published; left out for none, and of the short answer.
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
@@ -133,6 +135,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?bool $waiverAsked = null,
         #[MayBeLeftOut] public ?bool $dateOfBirthAsked = null,
         #[MayBeLeftOut] public ?bool $over = null,
+        #[MayBeLeftOut] #[Derived] public ?bool $started = null,
         #[MayBeLeftOut] public ?CalendarMove $move = null,
         #[MayBeLeftOut] public ?CalendarTerms $terms = null,
         #[MayBeLeftOut] public ?CalendarYours $yours = null,

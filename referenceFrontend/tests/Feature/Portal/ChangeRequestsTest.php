@@ -77,7 +77,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'noShow' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], 2);
 
@@ -390,7 +390,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
         $this->scriptCard($this->taught(atOnce: true));
 
-        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1']))->assertRedirect(self::card());
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1', 'mayMessage' => false]))->assertRedirect(self::card());
 
         $this->assertSame(['type' => 'move', 'reason' => 'The saw is out for repair.', 'areaId' => A::id('lab')], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[0]['body']);
         $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class moved')->assertDontSeeText('Request sent');
@@ -404,7 +404,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
-        $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1'])
+        $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false])
             ->assertRedirect('http://localhost/portal/teaching');
 
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
@@ -420,7 +420,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->scriptCard($this->taught('cancel'));
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
 
-        $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1'])
+        $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false])
             ->assertRedirect(self::card());
 
         $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Someone has signed up, so your request was sent to an admin.', 'You asked to cancel this class.'])->assertDontSeeText('Request sent');
@@ -434,7 +434,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 409, A::refusal('areaClash', $words, ['meetings' => $words]));
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
-        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1']))->assertRedirect(self::card('/changeRequests/move'));
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1', 'mayMessage' => false]))->assertRedirect(self::card('/changeRequests/move'));
 
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
@@ -443,7 +443,7 @@ final class ChangeRequestsTest extends PortalTestCase
             ->assertSee('<option value="'.A::id('lab').'" selected', false)->assertDontSee('data-testid="meetingsFault"', false);
 
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
-        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1', 'allowDoubleBooking' => '1']))->assertRedirect(self::card());
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1', 'mayMessage' => false, 'allowDoubleBooking' => '1']))->assertRedirect(self::card());
 
         $this->assertSame(['type' => 'move', 'reason' => 'The saw is out for repair.', 'areaId' => A::id('lab'), 'allowDoubleBooking' => true], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[1]['body']);
     }

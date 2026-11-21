@@ -22,6 +22,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 use Tests\Support\TableText;
 
@@ -210,7 +211,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
 
         $person = $this->people->withSignIn();
         $read = $this->callOperation('GET', $path, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => [['documentId' => $this->waiver->public_id, 'versionNumber' => 1]]], ApiTestCase::withoutTags($read->json('yours')), 'A full class is lifted, and the waiver is still to sign.');
+        $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => [['documentId' => $this->waiver->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id]->title]]], ApiTestCase::withoutTags($read->json('yours')), 'A full class is lifted, and the waiver is still to sign.');
 
         $member = $this->member();
         $this->registerWith($member, $event, $code)->assertStatus(201);

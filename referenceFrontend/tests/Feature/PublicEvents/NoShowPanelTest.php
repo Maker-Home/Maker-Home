@@ -123,7 +123,7 @@ final class NoShowPanelTest extends PortalTestCase
             'priceFor' => 'member',
             'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
             'yours' => ['registrationId' => A::id('missed'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [],
-                'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => $noShow, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
+                'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => $noShow, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
         ]));
     }
 

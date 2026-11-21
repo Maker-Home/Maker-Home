@@ -11,6 +11,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EventGround\RegistrationState;
+use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -139,8 +140,9 @@ final readonly class RegistrationAnswers
         $owed = $this->refundsNotMade->owedOfEach($registrations);
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, array_values($events->all())), static fn (?int $key): bool => $key !== null)));
         $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses($courseKeys, $presentedTo);
+        $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -185,8 +187,48 @@ final readonly class RegistrationAnswers
                 $person->publicId(),
                 $registration,
                 $presentedTo === null || $event->course_id === null ? null : $documents[$event->course_id] ?? [],
+                isset($toSign[$registration->id]) ? array_map(CalendarToSign::of(...), $toSign[$registration->id]) : null,
             );
         }, $registrations);
+    }
+
+    /**
+     * What each registration's person has still to sign for its event, as the one decider gives it
+     * ({@see RegistrationChecks::toSignOfEach()}), told only to a caller who may read that person's agreements,
+     * as the read of a person's agreements decides it (`members.agreement.view`: the person, their guardian, and
+     * a role that holds it): what a person has and has not signed is theirs. Empty for a registration canceled or
+     * whose event has ended. Each person is asked once, the permission and what is left alike, so a person's list
+     * costs the same whatever the number of their registrations.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @param  array<int, Event>  $events  Their events, by their row keys.
+     * @param  array<int, Person>  $people  The people they name, by their row keys.
+     * @param  array<int, list<EventMeeting>>  $meetings  The events' meetings, by their row keys.
+     * @param  Caller  $caller  Who reads them.
+     * @return array<int, list<array{documentId: string, versionNumber: int, title: string}>> By the registrations' row keys; none for one whose person's agreements the caller may not read.
+     */
+    private function toSignOf(array $registrations, array $events, array $people, array $meetings, Caller $caller): array
+    {
+        $byPerson = [];
+        foreach ($registrations as $registration) {
+            $byPerson[$registration->person_id][] = $registration;
+        }
+        $mayRead = $this->permissions->forOperation($caller, Permission::MembersAgreementView) === true;
+        $toSign = [];
+        foreach ($byPerson as $personKey => $theirs) {
+            $person = $people[$personKey] ?? throw new \LogicException('A registration names a person on file.');
+            if (! $mayRead || $this->permissions->forRecord($caller, Permission::MembersAgreementView, $person) !== true) {
+                continue;
+            }
+            $coming = array_values(array_filter($theirs, fn (Registration $registration): bool => $registration->canceled_at === null && ! $this->events->isOver($meetings[$registration->event_id] ?? [])));
+            $eventsOf = array_values(array_intersect_key($events, array_flip(array_map(static fn (Registration $registration): int => $registration->event_id, $coming))));
+            $left = $eventsOf === [] ? [] : $this->checks->toSignOfEach($eventsOf, $person);
+            foreach ($theirs as $registration) {
+                $toSign[$registration->id] = in_array($registration, $coming, true) ? $left[$registration->event_id] ?? [] : [];
+            }
+        }
+
+        return $toSign;
     }
 
     /**

@@ -68,7 +68,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     use CourseAgreementsAsked;
 
     /** At most how many statements each further class adds to a signed-in person's list of events: the event's own check of whether the person may register. */
-    private const int LIST_STATEMENTS_A_CLASS = 47;
+    private const int LIST_STATEMENTS_A_CLASS = 42;
 
     /** How many statements a class's check-in list costs, however many check-ins it holds. */
     private const int CHECK_IN_LIST_STATEMENTS = 51;
@@ -589,15 +589,18 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     }
 
     /**
-     * What `yours.toSign` names a document as.
+     * What `yours.toSign` names a document as: its id, the number of the version asked and that version's title.
      *
      * @param  Document  $document  The document.
      * @param  int  $versionNumber  The number of its current version.
-     * @return array{documentId: string, versionNumber: int}
+     * @return array{documentId: string, versionNumber: int, title: string}
      */
     private function named(Document $document, int $versionNumber): array
     {
-        return ['documentId' => $document->public_id, 'versionNumber' => $versionNumber];
+        $version = $this->app->make(TestAgreements::class)->findVersion($document, $versionNumber);
+        $this->assertNotNull($version);
+
+        return ['documentId' => $document->public_id, 'versionNumber' => $versionNumber, 'title' => $version->title];
     }
 
     /**
