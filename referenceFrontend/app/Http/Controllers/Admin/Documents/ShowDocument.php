@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\DocumentFile;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\View\Factory;
@@ -27,7 +24,12 @@ use Illuminate\Http\Response;
  * disabled for a person who may not manage agreements. An agreement is read by everyone and holds no
  * file, so its Change and its Add file are drawn disabled with the words that say so. A deleted document
  * offers none of these, and says it is listed nowhere. Each other control is drawn disabled where the
- * document says the person may not change it (`yours.mayChange`). Versions leads to every version of it.
+ * document says the person may not change it (`yours.mayChange`), and Delete and the menu's button also
+ * where the person's roles do not manage documents, or, on an agreement, agreements
+ * ({@see DocumentScreen::managesIt()}), as for an area's steward, who writes the documents of
+ * their certifications and opens this page for them ({@see DocumentScreen::opened()}). Where it is shown
+ * says, under the menu's line, each course and certification that carries it, each a link to its page.
+ * Versions leads to every version of it.
  *
  * Every press acts in place (public/assets/parts.js). Each form of the page that changes the document
  * carries its version tag as the page read it (App\Support\Admin\RecordTags), and every press that changes
@@ -73,18 +75,14 @@ final readonly class ShowDocument
     public const string TITLE = 'Document';
 
     /**
-     * @param  DocumentScreen  $screen  Whether the screen opens for the person.
-     * @param  ApiClient  $api  The API.
+     * @param  DocumentScreen  $screen  Whether the screen opens for the person, the document's read, whether they may delete it and change its menu, and where its head leads back to.
      * @param  DocumentAudiences  $audiences  The name of the plan, role or certification it is for.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
-     * @param  CurrentPerson  $access  Whether the person may manage agreements, which the Signing card's presses ask.
+     * @param  CurrentPerson  $access  Whether the person's roles manage agreements, which the Signing card's presses ask.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private DocumentScreen $screen,
-        private ApiClient $api,
         private DocumentAudiences $audiences,
-        private AdminAnswers $pages,
         private CurrentPerson $access,
         private Factory $views,
     ) {}
@@ -96,14 +94,10 @@ final readonly class ShowDocument
      */
     public function __invoke(string $documentId): Response
     {
-        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now.
-        $unopened = $this->screen->unopened(self::TITLE);
-        if ($unopened !== null) {
-            return $unopened;
-        }
-        $document = $this->api->readDocument($documentId);
-        if ($document instanceof Refusal) {
-            return $this->pages->refusedPage($document, 'readDocument', self::TITLE);
+        // The reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now, or for a person the document says may change it.
+        $document = $this->screen->opened($documentId, self::TITLE);
+        if ($document instanceof Response) {
+            return $document;
         }
 
         return new Response($this->views->make('admin.documents.show', [
@@ -112,6 +106,8 @@ final readonly class ShowDocument
             'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? [])),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $document->files ?? []), 'file', 'id'),
             'mayManageSigning' => $this->access->holds(PermissionKey::MembersAgreementManage),
+            'managesIt' => $this->screen->managesIt($document),
+            'back' => $this->screen->backTo($document),
         ])->render());
     }
 }

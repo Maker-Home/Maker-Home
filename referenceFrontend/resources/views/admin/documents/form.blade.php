@@ -1,6 +1,10 @@
 {{--
     The text form (App\Http\Controllers\Admin\Documents\DocumentForm, CNT-1, CNT-7): $document is the
-    document edited, as it stands, or null for a new one; $input what the form holds (DocumentInput). It
+    document edited, as it stands, or null for a new one; $input what the form holds (DocumentInput);
+    $certification the certification a new document is made for from its page (createCertificationDocument),
+    or null. A certification's new document is called New document, starts for the holders of that
+    certification, is sent to the certification's own route, goes back to its page, and asks nothing of
+    the menu, since the server makes it not in the menu. It
     asks the title and the body, with the marks it may use listed under it. A new document also asks who can
     read it (admin.documents.audienceFields, with $choices) and whether it is shown in the menu, ticked to
     start, its hidden "0" before the tick so an unticked box is sent as no. A document edited asks nothing
@@ -24,7 +28,7 @@
 @php
     $form = DocumentForm::FORM;
     $agreement = $document?->signing !== null;
-    $title = $document === null ? 'Create document' : ($agreement ? 'Publish a new version of '.$document->title : 'Edit '.$document->title);
+    $title = $document === null ? ($certification === null ? 'Create document' : 'New document') : ($agreement ? 'Publish a new version of '.$document->title : 'Edit '.$document->title);
     $fromPlain = $agreement && $document->bodyFormat === \App\ApiClient\DocumentBodyFormat::Plain;
     $save = $document === null ? 'Create document' : ($agreement ? 'Publish version '.($document->version + 1) : 'Save');
     $inMenu = $faults->form === $form ? old(DocumentInput::IN_MENU, $input->inMenu ? '1' : '0') === '1' : $input->inMenu;
@@ -35,10 +39,10 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="pageForm" testid="pageForm" :save="$save" :method="$document === null ? 'post' : 'patch'"
-                  :back="$document === null ? route('admin.documents.index') : route('admin.documents.show', ['documentId' => $document->id])"
-                  :action="$document === null ? route('admin.documents.store') : route('admin.documents.change', ['documentId' => $document->id])"
+                  :back="$document !== null ? route('admin.documents.show', ['documentId' => $document->id]) : ($certification !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : route('admin.documents.index'))"
+                  :action="$document !== null ? route('admin.documents.change', ['documentId' => $document->id]) : ($certification !== null ? route('admin.certifications.documents.store', ['certificationId' => $certification->id]) : route('admin.documents.store'))"
                   :refusal="$faults->refusalFor($form)" :etag="$etag">
-        <x-slot:line>{{ $document === null ? 'It is kept as version 1. Its files are added from its page once it is created.' : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
+        <x-slot:line>{{ $document === null ? ($certification !== null ? 'For '.$certification->name.'. It is kept as version 1, not in the menu, and added last to its documents. Its files are added from its page once it is created.' : 'It is kept as version 1. Its files are added from its page once it is created.') : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
         @if ($document !== null && in_array($faults->refusalFor($form)?->knownCode(), [\App\ApiClient\RefusalCode::ChangedSinceRead, \App\ApiClient\RefusalCode::IfMatchNeeded], true))
             <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
         @endif
@@ -75,6 +79,8 @@
         @endif
         @if ($document === null)
             @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices])
+        @endif
+        @if ($document === null && $certification === null)
             <div class="mb-3">
                 <input type="hidden" name="{{ DocumentInput::IN_MENU }}" value="0">
                 <label class="form-check">

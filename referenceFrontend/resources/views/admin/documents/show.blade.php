@@ -11,7 +11,10 @@
     ($names, by id), the warning where the one it is for is gone, and Change, which opens its form in a
     modal and redraws the card (ShowDocument::AUDIENCE); and the card Where it is shown, whether it is in
     the menu, with the one button that adds it or removes it in place (ShowDocument::MENU), its refusal in
-    that card. Every form drawn here that changes the document carries its version tag as this page read
+    that card, drawn disabled as well where the person's roles do not manage documents ($managesIt; on an agreement, managing agreements),
+    as for the steward of the certifications that carry it, who opens this page for those; and under the
+    menu's line, "Carried by:" and each course and certification that carries it
+    (admin.documents.carriedBy), each a link to its page. Every form drawn here that changes the document carries its version tag as this page read
     it (App\Support\Admin\RecordTags), and every press redraws each part that holds one. Each control is drawn disabled where the document says the person may not change it
     ($document->yours->mayChange). A deleted document offers none of them, and says it is listed nowhere.
 
@@ -79,7 +82,8 @@
                             <p class="mb-0" data-testid="inMenu">A deleted document is listed nowhere.</p>
                         @else
                             <p data-testid="inMenu">{{ $document->inMenu ? 'In the menu, on Documents.' : 'Not in the menu.' }}</p>
-                            <x-permitted-action :when="$mayChange" :label="$document->inMenu ? 'Remove from the menu' : 'Add to the menu'" testid="changeMenu" small>
+                            @include('admin.documents.carriedBy')
+                            <x-permitted-action :when="$mayChange && $managesIt" :label="$document->inMenu ? 'Remove from the menu' : 'Add to the menu'" testid="changeMenu" small>
                                 <form method="post" action="{{ route('admin.documents.menu.change', ['documentId' => $document->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::MENU }}" data-testid="changeMenu">
                                     @csrf
                                     @method('PATCH')

@@ -5,6 +5,8 @@
     from, each list by id, or its refusal, drawn in the server's words in place of its choices. The plan,
     the role or the certification is asked for the choice that names one; formFits.js shows only the list
     the choice takes, and with script off every list shows. After a refusal the choice sent is put back.
+    The people registered for a class of its course follow the courses that carry the document: where
+    $carriedByCourse is not given true, its choice says that nobody reads it until a course carries it.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
@@ -27,6 +29,9 @@
         <label class="form-check">
             <input @class(['form-check-input', 'is-invalid' => $audienceFault !== null]) type="radio" name="{{ DocumentInput::AUDIENCE }}" value="{{ $value }}" @checked($chosen === $value)>
             <span class="form-check-label">{{ $label }}</span>
+            @if ($value === 'courseRegistrants' && ! ($carriedByCourse ?? false))
+                <span class="form-hint d-block" data-testid="noCourseYet">{{ DocumentWords::NO_COURSE_YET }}</span>
+            @endif
         </label>
     @endforeach
     <div class="form-hint">Everyone means anyone, signed in or not. A member who is not in the audience is told who the document is for.</div>

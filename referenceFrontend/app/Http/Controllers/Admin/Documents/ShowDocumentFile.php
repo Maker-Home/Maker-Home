@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Portal\PictureData;
@@ -16,6 +15,8 @@ use Illuminate\Http\Response;
  * (docs/design.md CNT-3, SEC-19, readDocumentFile), one call. Its bytes are given as the API gave them, as
  * an attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
  * the document's text can draw it, and any other file is given as bytes alone, which a browser only saves.
+ * It is given to a person whose role reads every document, and to one the document says may change it
+ * ({@see DocumentScreen::unopenedFile()}).
  */
 final readonly class ShowDocumentFile
 {
@@ -23,10 +24,12 @@ final readonly class ShowDocumentFile
     public const string BYTES = 'application/octet-stream';
 
     /**
+     * @param  DocumentScreen  $screen  Whether the file is given to the person.
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      */
     public function __construct(
+        private DocumentScreen $screen,
         private ApiClient $api,
         private AdminAnswers $pages,
     ) {}
@@ -39,8 +42,8 @@ final readonly class ShowDocumentFile
      */
     public function __invoke(string $documentId, string $fileId): Response
     {
-        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every document, live now.
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, 'File');
+        // The reads answer anyone what they may read, so the file is given only to a role that reads every document, live now, or to a person the document says may change it.
+        $unopened = $this->screen->unopenedFile($documentId, 'File');
         if ($unopened !== null) {
             return $unopened;
         }

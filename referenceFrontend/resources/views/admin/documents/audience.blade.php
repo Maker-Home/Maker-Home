@@ -21,6 +21,6 @@
                   :back="route('admin.documents.show', ['documentId' => $document->id])" :action="route('admin.documents.audience.change', ['documentId' => $document->id])"
                   :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>Of {{ $document->title }}. The text and its versions stay as they are.</x-slot:line>
-        @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices])
+        @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByCourse' => ($document->courses ?? []) !== []])
     </x-modal-page>
 </x-layouts.admin>

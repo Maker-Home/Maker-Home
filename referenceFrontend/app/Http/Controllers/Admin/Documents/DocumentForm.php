@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
+use App\ApiClient\Certification;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentFile;
 use App\Services\Admin\OrganizationTime;
@@ -23,6 +24,8 @@ use Psr\Clock\ClockInterface;
  * marks into markup of the frontend's own, so nothing typed becomes markup (SEC-19). For an agreement, a
  * document that must be signed, the text form publishes its next version (AGR-1, AGR-3): it asks as well
  * whether everyone must sign again and by which day, tomorrow or later in the organization's time zone.
+ * A new document of a certification is drawn on the same form from the certification's page, its audience
+ * starting at the holders of that certification, and asks nothing of the menu, since it is made not in it.
  * The audience form, for Change, asks who can read the document and nothing else.
  */
 final readonly class DocumentForm
@@ -57,14 +60,16 @@ final readonly class DocumentForm
      * @param  bool  $preview  Whether to show the text as members see it.
      * @param  ?string  $idempotencyKey  The key the form sends: a new document's, or its new version's.
      * @param  ?string  $etag  The tag of the document an edit's form was drawn with ({@see RecordTags}); null for a new document.
+     * @param  ?Certification  $certification  The certification a new document is made for (createCertificationDocument); null for any other.
      */
-    public function draw(?Document $document, DocumentInput $input, bool $preview, ?string $idempotencyKey, ?string $etag): Response
+    public function draw(?Document $document, DocumentInput $input, bool $preview, ?string $idempotencyKey, ?string $etag, ?Certification $certification = null): Response
     {
         $files = $document === null ? [] : ($document->files ?? []);
         $fileIds = array_map(static fn (DocumentFile $file): string => $file->id, $files);
 
         return new Response($this->views->make('admin.documents.form', [
             'document' => $document,
+            'certification' => $certification,
             'input' => $input,
             'choices' => $document === null ? $this->audiences->choices() : null,
             'preview' => $preview ? DocumentMarks::blocks($input->body, $fileIds) : null,

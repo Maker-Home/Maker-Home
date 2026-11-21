@@ -18,12 +18,13 @@ use Illuminate\Http\Response;
  * Each row is a link to the version, read only, with its title, how many files it held, who made it and
  * when. The document's title heads the list, from the document as it stands (readDocument). It is the
  * Versions tab of the document's page, under its head with Edit, Add file and Delete, as its Overview
- * draws them ({@see ShowDocument}).
+ * draws them ({@see ShowDocument}). It opens for a person the documents' screens open for, and for one the
+ * document says may change it ({@see DocumentScreen::opened()}).
  */
 final readonly class ListDocumentVersions
 {
     /**
-     * @param  DocumentScreen  $screen  Whether the screen opens for the person.
+     * @param  DocumentScreen  $screen  Whether the screen opens for the person, whether they may delete it, and where its head leads back to.
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
@@ -43,14 +44,10 @@ final readonly class ListDocumentVersions
      */
     public function __invoke(Request $request, string $documentId): Response
     {
-        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now.
-        $unopened = $this->screen->unopened('Versions');
-        if ($unopened !== null) {
-            return $unopened;
-        }
-        $document = $this->api->readDocument($documentId);
-        if ($document instanceof Refusal) {
-            return $this->pages->refusedPage($document, 'readDocument', 'Versions');
+        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now, or for a person the document says may change it.
+        $document = $this->screen->opened($documentId, 'Versions');
+        if ($document instanceof Response) {
+            return $document;
         }
         $cursor = FormInput::query($request, 'cursor');
         $versions = $this->api->listDocumentVersions($documentId, $cursor);
@@ -62,6 +59,8 @@ final readonly class ListDocumentVersions
             'document' => $document,
             'versions' => $versions,
             'cursor' => $cursor,
+            'managesIt' => $this->screen->managesIt($document),
+            'back' => $this->screen->backTo($document),
         ])->render());
     }
 }

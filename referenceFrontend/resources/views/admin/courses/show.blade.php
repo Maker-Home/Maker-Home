@@ -19,6 +19,10 @@
     except on a retired course, which takes none. Each is drawn disabled, with the kit's sentence, where the
     admin lacks its permission (<x-permitted-action>); "No instructors yet" for none. The header says
     "Needs more instructors" where the API says the course does, which a retired course never does. Then
+    its documents (#courseDocuments, admin/documents/carriedList.blade.php), in their order, each a link to
+    the document's page with "Must be signed" beside each that must be, or "No document."; Choose documents,
+    on a course not retired, opens the form that ticks them in a modal and redraws the card on its save
+    (ChangeCourseDocuments::PART), drawn disabled where the admin may not manage courses. Then
     its chat channel ($channel, App\Http\Controllers\Admin\Courses\CourseChannelCard): each automatic
     channel of the people who completed it, with Private where it is, Last synced and Status, and Delete,
     the Channels page's confirm, which redraws the card; with none, "No channel." and Add a channel, on a course not
@@ -204,6 +208,21 @@
                     </x-table>
                     <x-admin.pager target="instructorsList" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
                 @endif
+            </section>
+            <section id="courseDocuments" data-mh-part class="card mt-3" aria-labelledby="courseDocumentsTitle" data-testid="courseDocuments">
+                <div class="card-header">
+                    <h2 class="card-title" id="courseDocumentsTitle">Documents</h2>
+                    @if ($course->retiredAt === null)
+                        <div class="card-actions">
+                            <x-permitted-action :when="$mayManage" label="Choose documents" testid="chooseCourseDocuments">
+                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.documents', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ChangeCourseDocuments::PART }}" data-testid="chooseCourseDocuments">Choose documents</a>
+                            </x-permitted-action>
+                        </div>
+                    @endif
+                </div>
+                <div class="card-body">
+                    @include('admin.documents.carriedList', ['documents' => $course->documents])
+                </div>
             </section>
             <section id="courseChannel" data-mh-part class="card mt-3" aria-labelledby="courseChannelTitle" data-testid="courseChannel">
                 <div class="card-header">

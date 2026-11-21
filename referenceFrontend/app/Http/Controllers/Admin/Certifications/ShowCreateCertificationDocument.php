@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Certifications;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Documents\DocumentForm;
+use App\Http\Controllers\Admin\Documents\DocumentInput;
+use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/certifications/{certificationId}/documents/new`: New document, the document form drawn for a
+ * certification (docs/design.md CNT-7, PRM-5, readCertification, createCertificationDocument): its title,
+ * its body with the marks it may use and Preview, and who can read it, starting at the holders of this
+ * certification ({@see DocumentForm}), as an area's steward writes a tool's procedure. It asks nothing of
+ * the menu, since the server makes the document not in it. It carries an idempotency key
+ * ({@see IdempotencyKeys}), so a second press makes no second document. A form's own page, which the
+ * certification's page opens in a modal.
+ */
+final readonly class ShowCreateCertificationDocument
+{
+    /** The page's title where it is refused. */
+    public const string TITLE = 'New document';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  DocumentForm  $form  The form.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $pages,
+        private DocumentForm $form,
+        private IdempotencyKeys $keys,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with what the form's last sending left.
+     * @param  string  $certificationId  The certification's id, from the path.
+     */
+    public function __invoke(Request $request, string $certificationId): Response
+    {
+        $certification = $this->api->readCertification($certificationId);
+        if ($certification instanceof Refusal) {
+            return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
+        }
+
+        return $this->form->draw(null, DocumentInput::forCertification($certification->id), false, $this->keys->forForm($request, DocumentForm::FORM), null, $certification);
+    }
+}

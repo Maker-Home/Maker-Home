@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\ChangeDocumentRequestAudience;
 use App\ApiClient\ChangeDocumentRequestAudienceSet;
+use App\ApiClient\CreateCertificationDocumentRequest;
+use App\ApiClient\CreateCertificationDocumentRequestAudience;
 use App\ApiClient\CreateDocumentRequest;
 use App\ApiClient\CreateDocumentRequestAudience;
 use App\ApiClient\Document;
@@ -122,6 +124,18 @@ final readonly class DocumentInput
     }
 
     /**
+     * An empty form, for a new document of a certification (createCertificationDocument): for the holders
+     * of the certification until another audience is chosen. It asks nothing of the menu, since the server
+     * makes such a document not in the menu.
+     *
+     * @param  string  $certificationId  The certification's id.
+     */
+    public static function forCertification(string $certificationId): self
+    {
+        return new self('', '', PeopleSetKey::CertificationHolders->value, '', '', $certificationId, false);
+    }
+
+    /**
      * Whether the form was sent with Preview, to be drawn again, and not to be saved.
      *
      * @param  Request  $request  The form.
@@ -147,6 +161,25 @@ final readonly class DocumentInput
         return new CreateDocumentRequest($this->title, $this->body,
             $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
             $this->inMenu);
+    }
+
+    /**
+     * The new document of a certification, as createCertificationDocument takes it: its title, its text and
+     * who can read it.
+     *
+     * @return CreateCertificationDocumentRequest|ShownRefusal `malformed`, on the plan, the role or the
+     *                                                         certification, for one of them chosen as the
+     *                                                         audience with none named.
+     */
+    public function toCertificationDocument(): CreateCertificationDocumentRequest|ShownRefusal
+    {
+        $audience = $this->audience();
+        if ($audience instanceof ShownRefusal) {
+            return $audience;
+        }
+
+        return new CreateCertificationDocumentRequest($this->title, $this->body,
+            $audience === null ? null : new CreateCertificationDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
     }
 
     /**

@@ -28,7 +28,14 @@ final class DocumentWords
         'onPlan' => 'Members on one plan',
         'roleHolders' => 'People who hold one role',
         'certificationHolders' => 'Holders of one certification',
+        'courseRegistrants' => self::COURSE_REGISTRANTS,
     ];
+
+    /** The audience of the people registered for a class of a course that carries the document, in words. */
+    public const string COURSE_REGISTRANTS = 'People registered for a class of its course';
+
+    /** What the forms say of that audience for a document no course carries yet. */
+    public const string NO_COURSE_YET = 'Nobody reads it until a course carries it.';
 
     /**
      * Who can read a document, in a sentence's words.
@@ -51,6 +58,7 @@ final class DocumentWords
             PeopleSetKey::CertificationHolders => $name !== null ? 'Holders of the certification '.$name : 'Holders of a certification',
             PeopleSetKey::EventRegistrants => 'People registered for an event',
             PeopleSetKey::Instructors => 'Instructors',
+            PeopleSetKey::CourseRegistrants => self::COURSE_REGISTRANTS,
             default => Words::of($audience->set),
         };
     }

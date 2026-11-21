@@ -4,28 +4,44 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
+use App\ApiClient\ApiClient;
+use App\ApiClient\Document;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
 /**
- * Who the documents' screens open for (docs/design.md CNT-7, AGR-1): a person whose role reads every
- * document, and a person whose role manages agreements, since an agreement is a document that must be
+ * Who the documents' screens open for (docs/design.md CNT-7, AGR-1, PRM-5): a person whose role reads
+ * every document, and a person whose role manages agreements, since an agreement is a document that must be
  * signed and these screens are the one place it is written. The list and the reads answer anyone what
  * they may read, so a screen opens only through a role whose powers count now
  * ({@see AdminAnswers::unlessRoleGives()}); a person who manages agreements and reads no document as an
  * admin is read what everyone is, the agreements among it.
+ *
+ * One document's page, its Edit, its files and its versions open as well to a person the document itself
+ * says may change it (`yours.mayChange`), such as the steward of the certifications that carry it: the read
+ * is asked for a person whose role manages certifications or documents, and the page opens only where the
+ * server answers that they may change it; where it does not and their role's powers do not count now, they
+ * are asked for the second factor, as the server asks it of their writes. Anyone else is refused as
+ * before, and nothing is read for them. The list of every document stays behind its role, so the page of
+ * such a person leads back to the certification that carries the document.
  */
 final readonly class DocumentScreen
 {
     /**
      * @param  AdminAnswers  $pages  The refused page.
      * @param  CurrentPerson  $person  The permissions the person's roles give.
+     * @param  ApiClient  $api  The document's read.
+     * @param  UrlGenerator  $urls  Where a document's page leads back to.
      */
     public function __construct(
         private AdminAnswers $pages,
         private CurrentPerson $person,
+        private ApiClient $api,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -40,5 +56,126 @@ final readonly class DocumentScreen
             : PermissionKey::MessagesDocumentViewAll;
 
         return $this->pages->unlessRoleGives($permission, $title);
+    }
+
+    /**
+     * One document as its screen reads it (readDocument), for a person the screen opens for
+     * ({@see self::unopened()}), or for one the document says may change it; otherwise the refused page, or
+     * the page of the API's refusal of the read.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $title  The screen's title.
+     */
+    public function opened(string $documentId, string $title): Document|Response
+    {
+        return $this->read($documentId, $title, $this->unopened($title));
+    }
+
+    /**
+     * One document as a form of it reads it (readDocument), for a person whose role reads every document,
+     * or for one the document says may change it: the forms of who can read it and of its files, which an
+     * agreement, the one document that managing agreements alone writes, never takes. Otherwise the refused
+     * page, or the page of the API's refusal of the read.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $title  The form's title.
+     */
+    public function openedToWriters(string $documentId, string $title): Document|Response
+    {
+        return $this->read($documentId, $title, $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, $title));
+    }
+
+    /**
+     * The refused page of a document's file, or null where it may be fetched: for a person whose role reads
+     * every document, as before, or one the document says may change it.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $title  The page's title where it is refused.
+     */
+    public function unopenedFile(string $documentId, string $title): ?Response
+    {
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, $title);
+        if ($unopened === null) {
+            return null;
+        }
+        $read = $this->read($documentId, $title, $unopened);
+
+        return $read instanceof Document ? null : $read;
+    }
+
+    /**
+     * Whether the person's roles give what deleting a document and putting it in the menu or taking it off
+     * ask, beside its `yours.mayChange`: managing agreements for one that must be signed, which is written
+     * with that alone, and managing documents for any other. An area's steward writes the documents of
+     * their certifications and holds neither.
+     *
+     * @param  Document  $document  The document, as it was read.
+     */
+    public function managesIt(Document $document): bool
+    {
+        return $this->person->holds($document->signing !== null ? PermissionKey::MembersAgreementManage : PermissionKey::MessagesDocumentManage);
+    }
+
+    /**
+     * Where the document's page leads back to, with its words: the list of every document for a person the
+     * documents' screens open for; for anyone else, who opened it because the document says they may
+     * change it, the page of the first certification its read names among those that carry it; the list
+     * where it names none.
+     *
+     * @param  Document  $document  The document, as it was read.
+     * @return array{href: string, label: string}
+     */
+    public function backTo(Document $document): array
+    {
+        $certification = $document->certifications[0] ?? null;
+        if ($certification === null || ($this->person->holds(PermissionKey::MessagesDocumentViewAll) || $this->person->holds(PermissionKey::MembersAgreementManage))) {
+            return ['href' => $this->urls->route('admin.documents.index'), 'label' => 'Documents'];
+        }
+
+        return ['href' => $this->urls->route('admin.certifications.show', ['certificationId' => $certification->id]), 'label' => $certification->name];
+    }
+
+    /**
+     * The document, where the role opens the screen or the read says the person may change it.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $title  The screen's title.
+     * @param  ?Response  $unopened  The role's refused page; null where the role opens the screen.
+     */
+    private function read(string $documentId, string $title, ?Response $unopened): Document|Response
+    {
+        if ($unopened !== null && ! $this->mayWrite()) {
+            return $unopened;
+        }
+        $document = $this->api->readDocument($documentId);
+        if ($unopened !== null) {
+            if ($document instanceof Document && $document->yours->mayChange) {
+                return $document;
+            }
+
+            // A role whose powers do not count now writes nothing: the person is asked for the second factor, as the server asks it of their writes.
+            return $this->pages->unlessRoleGives($this->writingPermission(), $title) ?? $unopened;
+        }
+
+        return $document instanceof Refusal ? $this->pages->refusedPage($document, 'readDocument', $title) : $document;
+    }
+
+    /**
+     * Whether the person's role could let them write a document they do not read as an admin: one that
+     * manages certifications, whose steward writes the documents those carry, or one that manages documents.
+     * Whether they may write this one is the read's to answer.
+     */
+    private function mayWrite(): bool
+    {
+        return $this->person->holds(PermissionKey::CertificationsCertificationManage) || $this->person->holds(PermissionKey::MessagesDocumentManage);
+    }
+
+    /**
+     * The permission by which the person could write a document they do not read as an admin, of those
+     * {@see self::mayWrite()} asks.
+     */
+    private function writingPermission(): PermissionKey
+    {
+        return $this->person->holds(PermissionKey::MessagesDocumentManage) ? PermissionKey::MessagesDocumentManage : PermissionKey::CertificationsCertificationManage;
     }
 }

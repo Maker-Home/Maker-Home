@@ -17,7 +17,12 @@
     $mayRevoke, $mayGrant and $mayManage. $zone is the organization's time zone.
 
     After the facts, what it gives (admin.certifications.givesCard), with Edit permissions, whose save
-    redraws that card.
+    redraws that card. Then its documents (#certificationDocuments, admin/documents/carriedList.blade.php),
+    in their order, each a link to the document's page with "Must be signed" beside each that must be, or
+    "No document."; on one not deleted, New document, which opens the document form for it in a modal and
+    goes on to the new document's page, and Choose documents, which opens the form that ticks them in a
+    modal and redraws the card on its save (ChangeCertificationDocuments::PART), each drawn disabled where
+    the caller may not manage certifications ($mayManage), as an area's steward does for its own.
 
     Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts and
     the holders; Revoke's save redraws the holders, and so does a grant made from Grant, which opens the
@@ -94,6 +99,24 @@
         </dl>
     </x-card>
     @include('admin.certifications.givesCard')
+    <section id="certificationDocuments" data-mh-part class="card" aria-labelledby="certificationDocumentsTitle" data-testid="certificationDocuments">
+        <div class="card-header">
+            <h2 class="card-title" id="certificationDocumentsTitle">Documents</h2>
+            @if (! $deleted)
+                <div class="card-actions btn-list">
+                    <x-permitted-action :when="$mayManage" label="New document" testid="newCertificationDocument">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents.create', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-page data-testid="newCertificationDocument">New document</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="$mayManage" label="Choose documents" testid="chooseCertificationDocuments">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ChangeCertificationDocuments::PART }}" data-testid="chooseCertificationDocuments">Choose documents</a>
+                    </x-permitted-action>
+                </div>
+            @endif
+        </div>
+        <div class="card-body">
+            @include('admin.documents.carriedList', ['documents' => $certification->documents])
+        </div>
+    </section>
     <x-card title="Required by" id="certificationRequiredBy" testid="certificationRequiredBy">
         @php
             $requiringTools = $certification->requiredBy === null ? [] : $certification->requiredBy->tools;

@@ -252,7 +252,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, self::MANAGER));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        // While the role's powers do not count, the server answers that the person may change nothing.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false]]));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
         foreach (['/admin/documents', '/admin/documents/'.A::id('page')] as $path) {
@@ -261,7 +262,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
             self::assertAdminPage($refused, 403);
             $refused->assertSee('data-code="secondFactorNeeded"', false)->assertSee('data-testid="secondFactorAgain"', false)->assertSee('data-testid="confirmDialog"', false)->assertDontSee('Sample shop rules');
         }
-        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/documents'), ...$this->api->callsTo('GET', '/api/v1/documents/'.A::id('page'))]);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents'));
     }
 
     public function test_the_create_form_asks_the_title_the_body_who_can_read_it_and_the_menu_with_a_key(): void

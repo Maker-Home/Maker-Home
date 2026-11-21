@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\Request;
@@ -21,22 +18,19 @@ use Illuminate\Http\Response;
  * is published under, so a second press publishes no second version. Drawn again after its own refusal, it
  * holds what was typed, put back, and the tag of the document as it now stands: after "someone changed
  * this since you opened it" the writer opens the current version, from the link the form draws, and the
- * next press is made knowing of it.
+ * next press is made knowing of it. It opens for a person the screens open for, and for one the document
+ * says may change it, such as the steward of the certifications that carry it ({@see DocumentScreen::opened()}).
  */
 final readonly class ShowEditDocument
 {
     /**
-     * @param  DocumentScreen  $screen  Whether the screen opens for the person.
-     * @param  ApiClient  $api  The API.
+     * @param  DocumentScreen  $screen  Whether the screen opens for the person, and the document's read.
      * @param  DocumentForm  $form  The form.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      */
     public function __construct(
         private DocumentScreen $screen,
-        private ApiClient $api,
         private DocumentForm $form,
-        private AdminAnswers $pages,
         private IdempotencyKeys $keys,
     ) {}
 
@@ -48,14 +42,10 @@ final readonly class ShowEditDocument
      */
     public function __invoke(Request $request, string $documentId): Response
     {
-        // The reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now.
-        $unopened = $this->screen->unopened('Edit the document');
-        if ($unopened !== null) {
-            return $unopened;
-        }
-        $document = $this->api->readDocument($documentId);
-        if ($document instanceof Refusal) {
-            return $this->pages->refusedPage($document, 'readDocument', 'Edit the document');
+        // The reads answer anyone what they may read, so the screen opens only for a role that reads every document or manages agreements, live now, or for a person the document says may change it.
+        $document = $this->screen->opened($documentId, 'Edit the document');
+        if ($document instanceof Response) {
+            return $document;
         }
 
         return $this->form->draw($document, DocumentInput::fromDocument($document), false, $this->keys->forForm($request, DocumentForm::FORM), RecordTags::forForm($request, DocumentForm::FORM, $document->etag));
