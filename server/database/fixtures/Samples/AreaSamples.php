@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Models\Areas\Area;
+use App\Services\Areas\AreaHours;
 use App\Services\Areas\Areas;
 use App\Services\EventCategories\EventCategories;
 use App\Services\EventGround\EventAreas;
@@ -19,7 +20,8 @@ use Database\Fixtures\AccessBenchFixture;
  * not there yet; each area events are held in is found by its name, and one that is not there is made
  * inside the building. The retired area is made inside the site and retired once, where no area of its
  * name is there yet. Each category is found by its name among those in use,
- * and made where it is not there.
+ * and made where it is not there. An area the set gives hours is given them where it has none, and left
+ * alone where it has some.
  */
 final readonly class AreaSamples implements SampleChapter
 {
@@ -28,12 +30,14 @@ final readonly class AreaSamples implements SampleChapter
      * @param  Areas  $areas  Finds and makes the areas.
      * @param  EventAreas  $eventAreas  Each area as the events part reads it.
      * @param  EventCategories  $categories  The categories.
+     * @param  AreaHours  $hours  The areas' hours.
      */
     public function __construct(
         private AccessBenchFixture $bench,
         private Areas $areas,
         private EventAreas $eventAreas,
         private EventCategories $categories,
+        private AreaHours $hours,
     ) {}
 
     /**
@@ -63,6 +67,12 @@ final readonly class AreaSamples implements SampleChapter
     public function start(SampleContext $context): int
     {
         $this->bench->places();
+        foreach (SampleSetWords::AREA_HOURS as $name => $periods) {
+            $area = $this->inUse($name) ?? throw new \LogicException("The sample area {$name} is not there.");
+            if (! isset($this->hours->ofAreas([$area->id])[$area->id])) {
+                self::accepted($this->hours->set($area, SampleHours::of($periods)));
+            }
+        }
         $made = 0;
         foreach (SampleSetWords::EVENT_AREAS as $key => $name) {
             $area = $this->inUse($name);

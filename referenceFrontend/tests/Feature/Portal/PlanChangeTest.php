@@ -53,7 +53,7 @@ final class PlanChangeTest extends PortalTestCase
     private static function plan(string $word, string $name, int $price, string $term = 'monthly'): array
     {
         return ['id' => A::id($word), 'etag' => '"rcf821743f5eba36cba4fbcbe89dc97f7"', 'name' => $name, 'price' => self::money($price), 'term' => $term, 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800,
-            'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
     }
 
     /**

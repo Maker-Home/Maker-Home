@@ -4,8 +4,9 @@
  * The operations of the areas tag (docs/design.md ACC-29, ACC-12, R598, D284, D285): the areas that
  * access is controlled to, each inside another or at the top, the mark that takes one out of service with
  * everything inside it, what each requires (CERT-2) and its line for each age band, which holds for
- * everything inside it too (AGE-4). An area's steward keeps their own area and every
- * area inside it. Loaded under /api/v1 in the api group.
+ * everything inside it too (AGE-4), and its weekly hours, which hold for everything inside it as well
+ * (ACC-16). An area's steward keeps their own area and every area inside it. Loaded under /api/v1 in the
+ * api group.
  */
 
 declare(strict_types=1);
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\Areas\ReadArea;
 use App\Http\Controllers\Api\Areas\RetireArea;
 use App\Http\Controllers\Api\Areas\ReturnAreaToService;
 use App\Http\Controllers\Api\Areas\SetAreaAgeLines;
+use App\Http\Controllers\Api\Areas\SetAreaHours;
 use App\Http\Controllers\Api\Areas\SetAreaRequirements;
 use App\Http\Controllers\Api\Areas\TakeAreaOutOfService;
 use App\Http\Middleware\AnswerStatus;
@@ -76,5 +78,12 @@ Route::put('/areas/{areaId}/ageLines', [SetAreaAgeLines::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AgeBandUnknown, RefusalCode::Unavailable),
+    RequireIfMatch::of('areaId'),
+]);
+Route::put('/areas/{areaId}/hours', [SetAreaHours::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessAreaManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('areaId'),
 ]);

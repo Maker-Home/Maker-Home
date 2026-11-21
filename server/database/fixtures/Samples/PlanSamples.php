@@ -7,6 +7,8 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Memberships\Plan;
+use App\Services\Areas\Areas;
+use App\Services\Memberships\PlanAccessLimits;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -19,17 +21,22 @@ use App\Support\System\SystemSettings;
 /**
  * The fifth chapter of the sample set: the plans, with the prices the organization states and a short
  * description of each, each found by its name and made where it is not there. A plan found with no
- * description is given the set's. The public can buy every plan, and its grace period is the set's.
+ * description is given the set's. The public can buy every plan, and its grace period is the set's. A plan
+ * the set limits is given its areas and its hours where it has none, and left alone where it has some.
  */
 final readonly class PlanSamples implements SampleChapter
 {
     /**
      * @param  PlanService  $plans  The plans.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  PlanAccessLimits  $limits  The areas a plan grants and its hours.
+     * @param  Areas  $areas  Finds the areas a plan grants by name.
      */
     public function __construct(
         private PlanService $plans,
         private SettingsReader $settings,
+        private PlanAccessLimits $limits,
+        private Areas $areas,
     ) {}
 
     /**
@@ -85,10 +92,35 @@ final readonly class PlanSamples implements SampleChapter
             if ($plan instanceof Refusal) {
                 throw new \LogicException("The sample plan {$name} was refused: {$plan->devMessage}");
             }
+            $this->limit($key, $plan);
             $context->plans[$key] = $plan;
         }
 
         return $made;
+    }
+
+    /**
+     * Give a plan the areas and the hours the set gives it, each where the plan has none.
+     *
+     * @param  string  $key  The plan's key.
+     * @param  Plan  $plan  The plan.
+     *
+     * @throws \LogicException When an area of the set is not there, or a setting is refused.
+     */
+    private function limit(string $key, Plan $plan): void
+    {
+        $names = SampleSetWords::PLAN_AREAS[$key] ?? [];
+        if ($names !== [] && ($this->limits->areasOf([$plan])[$plan->id] ?? []) === []) {
+            $ids = array_map(fn (string $name): string => $this->areas->named($name)->public_id ?? throw new \LogicException("The sample area {$name} is not there."), $names);
+            $set = $this->limits->setAreas($plan, $ids);
+            if ($set instanceof Refusal) {
+                throw new \LogicException("The areas of the sample plan {$plan->name} were refused: {$set->devMessage}");
+            }
+        }
+        $periods = SampleSetWords::PLAN_HOURS[$key] ?? [];
+        if ($periods !== [] && ! isset($this->limits->hoursOf([$plan])[$plan->id])) {
+            $this->limits->setHours($plan, SampleHours::of($periods));
+        }
     }
 
     /**

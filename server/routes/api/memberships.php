@@ -37,6 +37,8 @@ use App\Http\Controllers\Api\Memberships\RemoveMembershipPerson;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\SendMembershipPersonSetUpLink;
 use App\Http\Controllers\Api\Memberships\SetMembershipInvitationResponse;
+use App\Http\Controllers\Api\Memberships\SetPlanAreas;
+use App\Http\Controllers\Api\Memberships\SetPlanHours;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -97,6 +99,23 @@ Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::StillDependedOn),
+    RequireIfMatch::of('planId'),
+]);
+// What a plan grants (ACC-16): the areas and the weekly hours a membership on it lets its people in, each
+// set whole by whoever changes a plan.
+Route::put('/plans/{planId}/areas', [SetPlanAreas::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPlanManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('planId'),
+]);
+Route::put('/plans/{planId}/hours', [SetPlanHours::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPlanManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('planId'),
 ]);
 Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([

@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
 use App\Services\Joining\MembershipJoins;
+use App\Services\Memberships\PlanAnswers;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -26,8 +27,12 @@ final readonly class ReadPlan
 {
     /**
      * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
+     * @param  PlanAnswers  $answers  The plan's answer.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(
+        private PermissionAnswer $permissions,
+        private PlanAnswers $answers,
+    ) {}
 
     /**
      * The plan.
@@ -42,6 +47,6 @@ final readonly class ReadPlan
             return StandardRefusals::notFound();
         }
 
-        return Plan::of($planId);
+        return $this->answers->one($planId);
     }
 }

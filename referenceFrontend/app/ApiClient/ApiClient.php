@@ -2104,6 +2104,52 @@ final readonly class ApiClient
     }
 
     /**
+     * Set the areas a plan grants, sent whole.
+     *
+     * `PUT /api/v1/plans/{planId}/areas`, permission money.plan.manage.
+     *
+     * @param  string  $planId  The plan's id.
+     * @param  SetPlanAreasRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPlanAreas(string $planId, SetPlanAreasRequest $body, string $ifMatch): Plan|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/plans/{planId}/areas', ['{planId}' => rawurlencode((string) $planId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Plan::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set a plan's weekly hours, sent whole.
+     *
+     * `PUT /api/v1/plans/{planId}/hours`, permission money.plan.manage.
+     *
+     * @param  string  $planId  The plan's id.
+     * @param  SetPlanHoursRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPlanHours(string $planId, SetPlanHoursRequest $body, string $ifMatch): Plan|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/plans/{planId}/hours', ['{planId}' => rawurlencode((string) $planId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Plan::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Start to join online on a plan.
      *
      * `POST /api/v1/plans/{planId}/purchases`, public.
@@ -10305,6 +10351,29 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/ageLines', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set an area's weekly hours, sent whole.
+     *
+     * `PUT /api/v1/areas/{areaId}/hours`, permission access.area.manage.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  SetAreaHoursRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setAreaHours(string $areaId, SetAreaHoursRequest $body, string $ifMatch): AccessArea|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/hours', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

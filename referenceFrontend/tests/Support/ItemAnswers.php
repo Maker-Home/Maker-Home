@@ -113,7 +113,7 @@ final class ItemAnswers
     public static function plan(string $word, string $name): array
     {
         return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'price' => self::money(2500), 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 14 * 86400,
-            'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
     }
 
     /**

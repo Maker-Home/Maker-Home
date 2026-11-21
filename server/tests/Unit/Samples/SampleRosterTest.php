@@ -45,7 +45,8 @@ final class SampleRosterTest extends TestCase
         $this->assertSame(114, $count(static fn (SamplePerson $person): bool => $person->isCovered()));
         $standings = array_count_values(array_map(static fn (SamplePerson $person): string => (string) $person->standing, $holders));
         $this->assertEquals(['good' => 66, 'grace' => 8, 'lapsed' => 10, 'assigned' => 6, 'pending' => 4], $standings);
-        $this->assertSame(50, $count(static fn (SamplePerson $person): bool => $person->planKey === 'regularMonthly' && $person->assignment === null && $person->standing !== SamplePerson::PENDING));
+        $this->assertSame(49, $count(static fn (SamplePerson $person): bool => $person->planKey === 'regularMonthly' && $person->assignment === null && $person->standing !== SamplePerson::PENDING));
+        $this->assertSame(1, $count(static fn (SamplePerson $person): bool => $person->planKey === 'weekdayDaytime' && $person->standing === SamplePerson::GOOD));
         $this->assertSame(16, $count(static fn (SamplePerson $person): bool => $person->planKey === 'regularYearly'));
         $this->assertSame(6, $count(static fn (SamplePerson $person): bool => $person->planKey === 'supporting'));
         $this->assertSame(8, $count(static fn (SamplePerson $person): bool => $person->planKey === 'familyMonthly'));

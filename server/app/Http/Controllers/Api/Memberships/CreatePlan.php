@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Http\Requests\Memberships\CreatePlanRequest;
 use App\Http\Resources\Memberships\Plan;
+use App\Services\Memberships\PlanAnswers;
 use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
@@ -18,8 +19,12 @@ final readonly class CreatePlan
 {
     /**
      * @param  PlanService  $plans  The plans.
+     * @param  PlanAnswers  $answers  The plan's answer.
      */
-    public function __construct(private PlanService $plans) {}
+    public function __construct(
+        private PlanService $plans,
+        private PlanAnswers $answers,
+    ) {}
 
     /**
      * Make it.
@@ -31,6 +36,6 @@ final readonly class CreatePlan
     {
         $plan = $this->plans->create($request->plan());
 
-        return $plan instanceof Refusal ? $plan : Plan::of($plan);
+        return $plan instanceof Refusal ? $plan : $this->answers->one($plan);
     }
 }

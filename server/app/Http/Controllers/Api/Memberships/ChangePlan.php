@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Memberships;
 use App\Http\Requests\Memberships\ChangePlanRequest;
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
+use App\Services\Memberships\PlanAnswers;
 use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
@@ -17,8 +18,12 @@ final readonly class ChangePlan
 {
     /**
      * @param  PlanService  $plans  The plans.
+     * @param  PlanAnswers  $answers  The plan's answer.
      */
-    public function __construct(private PlanService $plans) {}
+    public function __construct(
+        private PlanService $plans,
+        private PlanAnswers $answers,
+    ) {}
 
     /**
      * Change it.
@@ -33,6 +38,6 @@ final readonly class ChangePlan
     {
         $plan = $this->plans->change($planId, $request->change());
 
-        return $plan instanceof Refusal ? $plan : Plan::of($plan);
+        return $plan instanceof Refusal ? $plan : $this->answers->one($plan);
     }
 }

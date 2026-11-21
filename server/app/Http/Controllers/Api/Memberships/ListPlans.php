@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Memberships\Plan;
+use App\Services\Memberships\PlanAnswers;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -27,10 +28,12 @@ final readonly class ListPlans
     /**
      * @param  PlanService  $plans  The plans.
      * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
+     * @param  PlanAnswers  $answers  The plans' answers.
      */
     public function __construct(
         private PlanService $plans,
         private PermissionAnswer $permissions,
+        private PlanAnswers $answers,
     ) {}
 
     /**
@@ -47,6 +50,6 @@ final readonly class ListPlans
             return $page;
         }
 
-        return new Page(array_map(Plan::of(...), $page->items), $page->nextCursor);
+        return new Page($this->answers->page($page->items), $page->nextCursor);
     }
 }

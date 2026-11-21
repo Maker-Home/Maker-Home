@@ -263,6 +263,8 @@ abstract class AdminTestCase extends TestCase
             'description' => null,
             'createdAt' => self::at('-10 days'),
             'updatedAt' => self::at('-9 days'),
+            'areas' => [],
+            'hours' => [],
             ...$fields,
         ];
     }

@@ -10,8 +10,11 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
+use App\Http\Resources\Areas\AreaHoursAbove;
+use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Areas\PlaceAgeLine;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
+use App\Http\Resources\Hours\HoursPeriod;
 use App\Http\Resources\Tools\Tool as ToolAnswer;
 use App\Http\Resources\Tools\ToolYours;
 use App\Models\Areas\Area;
@@ -20,6 +23,7 @@ use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Access\ToolSessions;
+use App\Services\Areas\AreaHours;
 use App\Services\Hardware\HardwareAnswers;
 use App\Support\Access\AccessQuestion;
 use App\Support\Api\Caller;
@@ -44,7 +48,9 @@ use Psr\Clock\ClockInterface;
  * member sees what it would take to use it (CERT-10, P5), a tool another person holds now asked about as
  * in use. A caller who is no person is given no such answer. Whether a tool is in use, which names nobody,
  * is read for every tool of an answer in one statement (ACC-9). A read carries the line in force for every age band too, as the access decision reads it
- * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4).
+ * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4). An area's read carries its
+ * weekly hours and those of each area above it that has some, the nearest first, read for the whole chain in
+ * one statement (ACC-16).
  */
 final readonly class PlaceAnswers
 {
@@ -60,6 +66,7 @@ final readonly class PlaceAnswers
      * @param  ClockInterface  $clock  The moment the caller is answered for.
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a tool or an area.
      * @param  ToolSessions  $sessions  Who holds each tool now.
+     * @param  AreaHours  $hours  The weekly hours of an area and of each area above it.
      */
     public function __construct(
         private HardwareAnswers $hardware,
@@ -70,6 +77,7 @@ final readonly class PlaceAnswers
         private ClockInterface $clock,
         private AccessAgeLines $ageLines,
         private ToolSessions $sessions,
+        private AreaHours $hours,
     ) {}
 
     /**
@@ -114,7 +122,15 @@ final readonly class PlaceAnswers
         $chain = AreaChain::of($area, Area::above([$area]));
         $area->knowChain($chain);
 
-        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)));
+        $hours = $this->hours->ofAreas(array_map(static fn (Area $each): int => $each->id, $chain->areas));
+        $above = [];
+        foreach (array_slice($chain->areas, 1) as $each) {
+            if (isset($hours[$each->id])) {
+                $above[] = new AreaHoursAbove(new AreaSummary($each->publicId(), $each->name), HoursPeriod::list($hours[$each->id]));
+            }
+        }
+
+        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
     }
 
     /**

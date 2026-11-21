@@ -217,6 +217,20 @@ final class SampleSetWords
         'familyYearly' => ['Family Annual', 75000, 'yearly', 3, "Up to three people who live together, paid once a year by one of them.\nThe same as Family Monthly, and cheaper over the year."],
         'supporting' => ['Supporting Monthly', 10000, 'monthly', 1, 'The same as Regular Monthly, for one adult who wants to give more each month to keep the space running.'],
         'supportingYearly' => ['Supporting Annual', 100000, 'yearly', 1, 'The same as Regular Annual, for one adult who wants to give more each year to keep the space running.'],
+        'weekdayDaytime' => ['Weekday Daytime Monthly', 3500, 'monthly', 1, "One adult member, paid each month.\nCome in on weekdays from 9 to 5, to the wood shop."],
+    ];
+
+    /** The areas a sample plan grants, by the plan's key and the areas' names. A plan not named grants every area. */
+    public const array PLAN_AREAS = ['weekdayDaytime' => ['Wood shop']];
+
+    /** The weekly hours of a sample plan, by the plan's key, each period as its day, when it opens and when it closes. A plan not named grants every hour. */
+    public const array PLAN_HOURS = [
+        'weekdayDaytime' => [['monday', '09:00', '17:00'], ['tuesday', '09:00', '17:00'], ['wednesday', '09:00', '17:00'], ['thursday', '09:00', '17:00'], ['friday', '09:00', '17:00']],
+    ];
+
+    /** The weekly hours of a sample area, by its name, each period as its day, when it opens and when it closes. An area not named is open at every hour. */
+    public const array AREA_HOURS = [
+        'Welding shop' => [['monday', '08:00', '22:00'], ['tuesday', '08:00', '22:00'], ['wednesday', '08:00', '22:00'], ['thursday', '08:00', '22:00'], ['friday', '08:00', '22:00'], ['saturday', '08:00', '22:00'], ['sunday', '08:00', '22:00']],
     ];
 
     /** The days of grace of every plan. */

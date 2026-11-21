@@ -56,6 +56,7 @@ use App\Services\Memberships\MembershipRecordAnswer;
 use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\NoMembershipImportFreshness;
+use App\Services\Memberships\PlanAnswers;
 use App\Services\Memberships\PlanChangeNotices;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\Memberships\PlanChangePathResolver;
@@ -154,7 +155,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->registerAnswer(MembershipRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipRecordAnswer::class));
         $paths->registerAnswer(MembershipInvitationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipInvitationRecordAnswer::class));
         // A plan is answered as its read answers it: to a caller who may not view every plan, only one joined online.
-        $paths->registerAnswer('planId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPlanView) === true ? PlanAnswer::of($plan) : null));
+        $paths->registerAnswer('planId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPlanView) === true ? $this->app->make(PlanAnswers::class)->one($plan) : null));
 
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MembershipInvitation, fn (string $id): ?LinkSubject => $this->app->make(MembershipInvitationLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));

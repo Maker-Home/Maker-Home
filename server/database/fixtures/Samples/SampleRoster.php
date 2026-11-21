@@ -10,14 +10,17 @@ namespace Database\Fixtures\Samples;
  * written. The whole set is 150 people; the small one is fifteen of them, one or more of every type.
  *
  * Of the 94 memberships, 72 are in good standing today, 8 in grace, 10 lapsed and 4 pending.
- * They cover 114 people: 50 on the regular plan by the month, 16 by the year, 6 supporting, 32 in twelve
- * family households (eight paid by the month, four by the year), 6 given a membership at no charge and 4
- * whose joining is not finished. Thirty more took a class and hold no membership, and six are on record
+ * They cover 114 people: 49 on the regular plan by the month, one on the weekday daytime plan, 16 on the
+ * regular plan by the year, 6 supporting, 32 in twelve family households (eight paid by the month, four by
+ * the year), 6 given a membership at no charge and 4 whose joining is not finished. Thirty more took a class and hold no membership, and six are on record
  * with nothing else, two of them likely duplicates of a member by their number. Every lapsed member pays
  * by the month, so each has two terms overdue. Three members are suspended.
  */
 final class SampleRoster
 {
+    /** The place among the members by the month of the one on the weekday daytime plan: the last, in good standing. */
+    private const int WEEKDAY_DAYTIME_PLACE = 49;
+
     /** The starting roles five members hold, by their keys. */
     public const array ROLES = ['boardMember', 'membership', 'treasurer', 'events', 'communications'];
 
@@ -61,11 +64,12 @@ final class SampleRoster
             ]);
         };
 
-        // The regular plan by the month: 37 in good standing, 5 in grace, 8 lapsed.
+        // The regular plan by the month: 36 in good standing, 5 in grace, 8 lapsed; the last, in good
+        // standing, is on the weekday daytime plan, which grants the wood shop alone on weekdays.
         $regular = [SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::GOOD, ...array_fill(0, 33, SamplePerson::GOOD), ...array_fill(0, 4, SamplePerson::GRACE), ...array_fill(0, 7, SamplePerson::LAPSED), ...array_fill(0, 2, SamplePerson::GOOD)];
         foreach ($regular as $place => $standing) {
             $make([
-                'planKey' => 'regularMonthly',
+                'planKey' => $place === self::WEEKDAY_DAYTIME_PLACE ? 'weekdayDaytime' : 'regularMonthly',
                 'standing' => $standing,
                 'joins' => self::joining($standing, $place),
                 'phase' => self::phaseOf($standing, $place),

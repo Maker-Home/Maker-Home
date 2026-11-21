@@ -30,6 +30,8 @@ final readonly class AccessArea
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  list<PlaceRequirement>|null  $requirements  The certifications attached to it, by name, each saying whether it marks it as required, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. A person who holds one attached to it, or to anything inside it, may come in, and nobody without each required one. Given by the read alone.
      * @param  list<PlaceAgeLine>|null  $ageLines  The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it, this one included. Given by the read alone.
+     * @param  list<HoursPeriod>|null  $hours  Its own weekly hours, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's hours hold for everything inside it, every area and tool there, beside the hours of the plan a person comes in on; a class's registration and a class pass keep to their class's window and never to an area's hours. Given by the read alone.
+     * @param  list<AreaHoursAbove>|null  $hoursAbove  Each area above it that has hours of its own, the nearest first, with those hours, which hold for this area too. Empty where none above has hours. Given by the read alone.
      */
     public function __construct(
         public string $id,
@@ -48,6 +50,8 @@ final readonly class AccessArea
         public \DateTimeImmutable $updatedAt,
         public ?array $requirements,
         public ?array $ageLines,
+        public ?array $hours,
+        public ?array $hoursAbove,
     ) {}
 
     /**
@@ -76,6 +80,8 @@ final readonly class AccessArea
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             requirements: ($data['requirements'] ?? null) === null ? null : array_map(static fn (mixed $item): PlaceRequirement => PlaceRequirement::fromArray(Decode::asObject($item)), Decode::asList($data['requirements'] ?? null)),
             ageLines: ($data['ageLines'] ?? null) === null ? null : array_map(static fn (mixed $item): PlaceAgeLine => PlaceAgeLine::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines'] ?? null)),
+            hours: ($data['hours'] ?? null) === null ? null : array_map(static fn (mixed $item): HoursPeriod => HoursPeriod::fromArray(Decode::asObject($item)), Decode::asList($data['hours'] ?? null)),
+            hoursAbove: ($data['hoursAbove'] ?? null) === null ? null : array_map(static fn (mixed $item): AreaHoursAbove => AreaHoursAbove::fromArray(Decode::asObject($item)), Decode::asList($data['hoursAbove'] ?? null)),
         );
     }
 
@@ -103,6 +109,8 @@ final readonly class AccessArea
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['requirements'] = $this->requirements === null ? null : array_map(static fn (PlaceRequirement $item): array => $item->toArray(), $this->requirements);
         $fields['ageLines'] = $this->ageLines === null ? null : array_map(static fn (PlaceAgeLine $item): array => $item->toArray(), $this->ageLines);
+        $fields['hours'] = $this->hours === null ? null : array_map(static fn (HoursPeriod $item): array => $item->toArray(), $this->hours);
+        $fields['hoursAbove'] = $this->hoursAbove === null ? null : array_map(static fn (AreaHoursAbove $item): array => $item->toArray(), $this->hoursAbove);
 
         return $fields;
     }
