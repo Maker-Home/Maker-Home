@@ -9301,6 +9301,123 @@ final readonly class ApiClient
     }
 
     /**
+     * List the announcements, the newest first.
+     *
+     * `GET /api/v1/announcements`, public.
+     *
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so. `current` is taken from anyone; `retired` only from a caller who reads every blast, and from anyone else is refused with permissionMissing. Left out, every announcement the caller may read: to a caller who does not read every blast, the current ones.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAnnouncements(?AnnouncementStatus $status = null, ?string $cursor = null, ?int $limit = null): AnnouncementList|Refusal
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/announcements', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AnnouncementList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Post an announcement.
+     *
+     * `POST /api/v1/announcements`, permission messages.blast.send.
+     *
+     * @param  PostAnnouncementRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function postAnnouncement(PostAnnouncementRequest $body, string $idempotencyKey): Announcement|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/announcements', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Announcement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read an announcement.
+     *
+     * `GET /api/v1/announcements/{announcementId}`, public.
+     *
+     * @param  string  $announcementId  The announcement's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readAnnouncement(string $announcementId): Announcement|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/announcements/{announcementId}', ['{announcementId}' => rawurlencode((string) $announcementId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Announcement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change an announcement's title or body.
+     *
+     * `PATCH /api/v1/announcements/{announcementId}`, permission messages.blast.send.
+     *
+     * @param  string  $announcementId  The announcement's id.
+     * @param  ChangeAnnouncementRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeAnnouncement(string $announcementId, ChangeAnnouncementRequest $body, string $ifMatch): Announcement|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/announcements/{announcementId}', ['{announcementId}' => rawurlencode((string) $announcementId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Announcement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire an announcement.
+     *
+     * `DELETE /api/v1/announcements/{announcementId}`, permission messages.blast.send.
+     *
+     * @param  string  $announcementId  The announcement's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireAnnouncement(string $announcementId, string $ifMatch): Announcement|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/announcements/{announcementId}', ['{announcementId}' => rawurlencode((string) $announcementId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Announcement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the automatic channels.
      *
      * `GET /api/v1/automaticChannels`, permission messages.channel.view.

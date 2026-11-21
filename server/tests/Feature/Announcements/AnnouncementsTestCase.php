@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Announcements;
+
+use App\Contracts\Capabilities\MessagePlace;
+use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
+use App\Http\Requests\Announcements\ListAnnouncementsRequest;
+use App\Http\Requests\Announcements\PostAnnouncementRequest;
+use App\Models\Announcements\Announcement;
+use App\Models\Blasts\Blast;
+use App\Services\Announcements\AnnouncementBook;
+use App\Services\Blasts\BlastBook;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Blasts\BlastsTestCase;
+use Tests\Support\FakeActorContext;
+
+/**
+ * The base of the announcements part's tests, on the blasts part's base: real callers, the real permission
+ * function over real roles, the blasts part's own sending, and one message transport of the test's own that
+ * carries email, text and posts, and lists the places a test names for it, so nothing leaves the machine.
+ *
+ * The run's tests share one database and every home lists the newest announcements, so each announcement a
+ * test posts is retired when the test ends, and the send of its blast canceled where it is not finished, so
+ * no other test's tick starts it.
+ */
+abstract class AnnouncementsTestCase extends BlastsTestCase
+{
+    /** The form requests an operation of the tag binds, forgotten after each call. */
+    private const array FORM_REQUESTS = [PostAnnouncementRequest::class, ChangeAnnouncementRequest::class, ListAnnouncementsRequest::class];
+
+    /** @var list<string> The public ids of the announcements this test posted. */
+    private array $posted = [];
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $ids = array_values(array_unique($this->posted));
+        if ($ids !== []) {
+            $book = $this->app->make(AnnouncementBook::class);
+            $blasts = $this->app->make(BlastBook::class);
+            $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $blasts, $ids): bool {
+                foreach ((new Announcement)->newQuery()->whereIn('public_id', $ids)->get() as $announcement) {
+                    // A send left ordered or under way would go to every member at another test's tick.
+                    $blast = $announcement->blast_id === null ? null : $blasts->findByKey($announcement->blast_id);
+                    if ($blast !== null) {
+                        $blasts->cancelSend($blast);
+                    }
+                    if ($announcement->retired_at === null) {
+                        $book->retire($announcement);
+                    }
+                }
+
+                return true;
+            });
+        }
+        parent::tearDown();
+    }
+
+    /**
+     * Call an operation, as the base class does, forgetting the part's form requests after it and keeping
+     * the id of an announcement it posted.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach (self::FORM_REQUESTS as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+        if ($method === 'POST' && $uri === '/api/v1/announcements' && is_string($response->json('id'))) {
+            $this->posted[] = (string) $response->json('id');
+        }
+
+        return $response;
+    }
+
+    /**
+     * Post an announcement through the operation, under a key of its own.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  array<string, mixed>  $body  The announcement; a title of the test's own and a body are added where it names none.
+     * @param  ?string  $key  The idempotency key; a new one when null.
+     * @return TestResponse<Response>
+     */
+    protected function announce(array $as, array $body = [], ?string $key = null): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/announcements', [
+            'title' => 'Notice '.$this->unknownId()->value,
+            'body' => 'The space opens late tonight.',
+            'onWebsite' => false,
+            ...$body,
+        ], [...$as, 'Idempotency-Key' => $key ?? 'announcement-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * Keep an announcement made other than through the operation, so it is retired when the test ends.
+     *
+     * @param  Announcement  $announcement  The announcement.
+     */
+    protected function keep(Announcement $announcement): Announcement
+    {
+        $this->posted[] = $announcement->public_id;
+
+        return $announcement;
+    }
+
+    /**
+     * Have the test's transport list these places, by their ids, each named after its id.
+     *
+     * @param  string  ...$places  The ids.
+     */
+    protected function listing(string ...$places): void
+    {
+        $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (string $place): MessagePlace => new MessagePlace($place, 'Name of '.$place, false), array_values($places));
+    }
+
+    /**
+     * A shared place at the test's transport, as the operation takes it.
+     *
+     * @param  string  $place  Its id.
+     * @return array{pluginId: string, place: string}
+     */
+    protected function placeAt(string $place): array
+    {
+        return ['pluginId' => $this->transport->id->value, 'place' => $place];
+    }
+
+    /**
+     * The announcement of a public id, as stored.
+     *
+     * @param  string  $publicId  The id.
+     */
+    protected function announcement(string $publicId): Announcement
+    {
+        return (new Announcement)->newQuery()->where('public_id', $publicId)->firstOrFail();
+    }
+
+    /**
+     * The blast an announcement made, as stored.
+     *
+     * @param  string  $publicId  The announcement's id.
+     */
+    protected function blastOf(string $publicId): Blast
+    {
+        $blast = (new Blast)->newQuery()->whereKey($this->announcement($publicId)->blast_id)->first();
+        $this->assertInstanceOf(Blast::class, $blast);
+
+        return $blast;
+    }
+}

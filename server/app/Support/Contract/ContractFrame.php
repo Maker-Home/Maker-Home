@@ -283,6 +283,7 @@ TEXT;
         'legacySubscriptions' => 'Subscriptions a payment company runs itself, the payments they bring and the move to a saved method (PAY-52 to PAY-60).',
         'readIn' => 'Sales and payments read in from outside, reconciliation and the plain file for the books (PAY-14, PAY-15, PAY-61 to PAY-63).',
         'blasts' => 'Blasts to mailing lists, by email, text or a shared place (MSG-4, MSG-7).',
+        'announcements' => 'Announcements on the homes, sent once beyond them where that is ticked (MSG-12).',
         'channels' => 'Automatic channels at a chat transport, which follow a set of people (SLK-3, SLK-4).',
         'handOvers' => 'A hand-over, in which a person fills in their own forms on an admin\'s screen (ADM-10, SEC-33).',
         'shadowBilling' => 'What this system would charge while the import source bills, and how it compares (MIG-15).',

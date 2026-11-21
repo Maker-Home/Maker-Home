@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
+use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Models\Announcements\Announcement;
+use App\Services\Announcements\AnnouncementAnswers;
+use App\Services\Announcements\AnnouncementPathResolver;
+use App\Services\Announcements\AnnouncementReferenceHolder;
+use App\Support\Api\Caller;
+use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
+use App\Support\People\PersonReferenceHolders;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The announcements part (docs/design.md MSG-12): a title and a body shown on the homes until it is retired,
+ * sent once beyond them by one blast where that is ticked.
+ *
+ * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the
+ * check of a write's `If-Match`, to a caller signed in, which every writer is; and registers its references
+ * to people for a merge. Its operations are in `routes/api/announcements.php`.
+ */
+final class AnnouncementsServiceProvider extends ServiceProvider
+{
+    /**
+     * Declare the path parameter, its record's answer and the references.
+     */
+    public function boot(): void
+    {
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('announcementId', fn (): PathRecordResolver => $this->app->make(AnnouncementPathResolver::class));
+        $paths->registerAnswer('announcementId', fn (): PathRecordAnswer => new LockedRowAnswer(
+            $this->app->make(ReadPermission::class),
+            'announcementId',
+            Announcement::class,
+            ReadAnnouncement::class,
+            function (Announcement $announcement, Caller $caller): ?AnnouncementAnswer {
+                $answers = $this->app->make(AnnouncementAnswers::class);
+                $readsAll = $answers->readsAll($caller);
+
+                return AnnouncementAnswers::reads($announcement, ! $caller->isNobody(), $readsAll) ? $answers->of([$announcement], $caller, $readsAll)[0] : null;
+            },
+        ));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AnnouncementReferenceHolder::class));
+    }
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
+use App\Enums\Blasts\SharedPlaceState;
 use App\Enums\Notifications\MessageState;
 use App\Http\Resources\Blasts\BlastChannelResults;
 use App\Models\Blasts\Blast;
@@ -57,6 +58,30 @@ final readonly class BlastResults
         }
 
         return $results;
+    }
+
+    /**
+     * Where the post to each of a blast's shared places stands, from the message its send recorded for the
+     * place, a test left out: waiting while none is recorded or it waits, sent once a transport took it,
+     * failed where it will not be handed over. Read in one statement, and never kept (P6).
+     *
+     * @param  Blast  $blast  The blast.
+     * @return array<string, SharedPlaceState> By the transport's row key and the place, as `key:place`; a place with no message is not named.
+     */
+    public function placeStates(Blast $blast): array
+    {
+        $rows = Message::query()->where('blast_id', $blast->id)->where('test', false)->whereNotNull('place')
+            ->orderBy('id')->get(['plugin_id', 'place', 'state']);
+        $states = [];
+        foreach ($rows as $row) {
+            $states[$row->plugin_id.':'.$row->place] = match (true) {
+                $row->state === MessageState::Failed => SharedPlaceState::Failed,
+                $row->state->wasTaken() => SharedPlaceState::Sent,
+                default => SharedPlaceState::Waiting,
+            };
+        }
+
+        return $states;
     }
 
     /**

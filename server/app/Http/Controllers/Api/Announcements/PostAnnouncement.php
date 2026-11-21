@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Announcements;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Http\Requests\Announcements\PostAnnouncementRequest;
+use App\Http\Resources\Announcements\Announcement;
+use App\Models\Blasts\Blast;
+use App\Services\Announcements\AnnouncementAnswers;
+use App\Services\Announcements\AnnouncementBook;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+
+/**
+ * Post an announcement (docs/design.md MSG-12): the admin's form, New announcement. It shows on the homes
+ * of everyone signed in, and on the visitors' home where the website is ticked, until it is retired. Where
+ * email, text or a shared place is ticked, it is sent there once, now, by one blast to the members in good
+ * standing and the places ticked, which the blasts part sends at the pace the transports allow, with the
+ * unsubscribes, the do-not-send list and consent to texts it keeps for every blast; the answer's `blastId`
+ * reads where each went. The caller must hold the permission to send a blast with no limit to a mailing
+ * list, and must have confirmed it is them a little while ago, as a blast's send asks. The idempotency key
+ * is required: a repeat answers the first announcement and sends nothing again. A post refused makes
+ * nothing.
+ *
+ * An integration key given the permission posts as an admin does, and the announcement and its blast record
+ * the key as who posted and sent it (API-22).
+ */
+final readonly class PostAnnouncement
+{
+    /**
+     * @param  AnnouncementBook  $announcements  The announcements.
+     * @param  AnnouncementAnswers  $answers  The answer.
+     * @param  ActedByCaller  $actors  Who posts it: the caller's person, or an integration key.
+     * @param  PermissionAnswer  $permissions  Whether the caller may still send the blast, asked of it locked.
+     */
+    public function __construct(
+        private AnnouncementBook $announcements,
+        private AnnouncementAnswers $answers,
+        private ActedByCaller $actors,
+        private PermissionAnswer $permissions,
+    ) {}
+
+    /**
+     * Post it.
+     *
+     * @param  PostAnnouncementRequest  $request  The announcement and its ticks.
+     * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a shared place
+     *                              its plugin does not list, or at no plugin that is on and posts to one;
+     *                              `unavailable` when a plugin cannot list its places now; `settingsNeeded`
+     *                              naming each setting an email needs that is empty; `noWorkingChannel` for
+     *                              a channel no transport in use carries now.
+     */
+    public function __invoke(PostAnnouncementRequest $request): Announcement|Refusal
+    {
+        $caller = Caller::of($request);
+        $poster = $this->actors->of($caller);
+        if ($poster === null) {
+            return StandardRefusals::noCredential();
+        }
+        $announcement = $this->announcements->post($request->writing(), $poster, function (Blast $blast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+
+            return $allowed instanceof Refusal ? $allowed : null;
+        });
+
+        return $announcement instanceof Refusal ? $announcement : $this->answers->one($announcement, $caller);
+    }
+}

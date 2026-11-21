@@ -76,7 +76,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
     public function test_a_draft_shows_its_message_whom_it_goes_to_and_the_actions_of_a_draft(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::blast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements']]]));
+        $this->api->answer('GET', self::API, 200, self::blast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements', 'state' => 'waiting']]]));
 
         $page = $this->get(self::PAGE);
 

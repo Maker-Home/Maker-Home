@@ -8,7 +8,6 @@ use App\Enums\Blasts\BlastChannel;
 use App\Enums\Blasts\BlastStatus;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\MailingLists\MailingListSummary;
-use App\Http\Resources\Messages\SharedPlace;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\Derived;
 use App\Support\Contract\ReadAlone;
@@ -30,7 +29,7 @@ final readonly class Blast
      * @param  ?BlastLongVersion  $longVersion  The subject and body an email carries; null until written.
      * @param  ?BlastShortVersion  $shortVersion  The body a text and a post carry; null until written.
      * @param  ?list<MailingListSummary>  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
-     * @param  ?list<SharedPlace>  $sharedPlaces  The shared places a post goes to. Given by the read alone.
+     * @param  ?list<BlastSharedPlace>  $sharedPlaces  The shared places a post goes to, each with where its post stands. Given by the read alone.
      * @param  ?\DateTimeInterface  $sendAt  When its send is to start, or started; null while no send is ordered.
      * @param  ?PersonSummary  $sendOrderedBy  Who ordered the send; null while none is, where the caller may not see their name, or where an integration key ordered it.
      * @param  ?PublicId  $sendOrderedByIntegrationKeyId  The integration key that ordered the send, where a key did; null while none is, or where a person did. Given only to a caller who may see integration keys.
@@ -50,7 +49,7 @@ final readonly class Blast
         public ?BlastShortVersion $shortVersion,
         /** @var list<MailingListSummary>|null The mailing lists it goes to, in the order they were chosen. Given by the read alone. */
         #[ReadAlone] public ?array $lists,
-        /** @var list<SharedPlace>|null The shared places a post goes to. Given by the read alone. */
+        /** @var list<BlastSharedPlace>|null The shared places a post goes to, each with where its post stands. Given by the read alone. */
         #[ReadAlone] public ?array $sharedPlaces,
         public ?\DateTimeInterface $sendAt,
         public ?PersonSummary $sendOrderedBy,

@@ -6,12 +6,13 @@ namespace App\Services\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
 use App\Enums\Blasts\BlastStatus;
+use App\Enums\Blasts\SharedPlaceState;
 use App\Http\Resources\Blasts\Blast as BlastAnswer;
 use App\Http\Resources\Blasts\BlastLongVersion;
 use App\Http\Resources\Blasts\BlastRecipientCount;
+use App\Http\Resources\Blasts\BlastSharedPlace;
 use App\Http\Resources\Blasts\BlastShortVersion;
 use App\Http\Resources\MailingLists\MailingListSummary;
-use App\Http\Resources\Messages\SharedPlace;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Blasts\Blast;
 use App\Models\People\Person;
@@ -22,7 +23,7 @@ use App\Support\Api\Caller;
 /**
  * The answer for a blast (docs/design.md MSG-4, MSG-8): its record, its results counted now, who ordered
  * its send where the caller may see their name, and, before its send starts, how many each channel would
- * reach now, counted as its preview counts them. A row of the list is answered without its lists, its
+ * reach now, counted as its preview counts them, and where its post to each shared place stands. A row of the list is answered without its lists, its
  * shared places and those counts, and a page's results and orderers are read in a fixed number of
  * statements.
  */
@@ -92,7 +93,7 @@ final readonly class BlastAnswers
                 $blast->subject === null || $blast->body === null ? null : new BlastLongVersion($blast->subject, $blast->body),
                 $blast->short_body === null ? null : new BlastShortVersion($blast->short_body),
                 $asRows ? null : array_map(MailingListSummary::of(...), $this->blasts->listsOf($blast)),
-                $asRows ? null : array_map(static fn (array $place): SharedPlace => SharedPlace::of($place['place']), $this->blasts->placesOf($blast)),
+                $asRows ? null : $this->placesOf($blast),
                 $blast->send_at,
                 $orderer instanceof Person && $shown($orderer) ? PersonSummary::of($orderer) : null,
                 $orderingKeys[$blast->ordered_by_integration_key_id ?? 0] ?? null,
@@ -106,6 +107,23 @@ final readonly class BlastAnswers
         }
 
         return $answers;
+    }
+
+    /**
+     * A blast's shared places, each with where its post stands.
+     *
+     * @param  Blast  $blast  The blast.
+     * @return list<BlastSharedPlace>
+     */
+    private function placesOf(Blast $blast): array
+    {
+        $states = $this->results->placeStates($blast);
+
+        return array_map(static fn (array $place): BlastSharedPlace => new BlastSharedPlace(
+            $place['place']->pluginId,
+            $place['place']->place,
+            $states[$place['pluginRecordId'].':'.$place['place']->place] ?? SharedPlaceState::Waiting,
+        ), $this->blasts->placesOf($blast));
     }
 
     /**

@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Announcements;
+
+use App\Enums\Announcements\AnnouncementStatus;
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
+use Illuminate\Validation\Rule;
+
+/**
+ * The input of listing the announcements (docs/design.md MSG-12): only those that stand one way, if wanted,
+ * the retired ones only to a caller who reads every blast, and the page.
+ */
+#[Describes('Only announcements that stand so. `current` is taken from anyone; `retired` only from a caller who reads every blast, and from anyone else is refused with permissionMissing. Left out, every announcement the caller may read: to a caller who does not read every blast, the current ones.', field: 'status')]
+#[Filter('status')]
+final class ListAnnouncementsRequest extends ApiRequest
+{
+    use PagedRequest;
+
+    /**
+     * The filter, then the page.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'status' => ['sometimes', Rule::enum(AnnouncementStatus::class)],
+            ...$this->pageRules(),
+        ];
+    }
+
+    /**
+     * Only announcements that stand so; null for all.
+     */
+    public function status(): ?AnnouncementStatus
+    {
+        $status = $this->validated('status');
+
+        return is_string($status) ? AnnouncementStatus::from($status) : null;
+    }
+}

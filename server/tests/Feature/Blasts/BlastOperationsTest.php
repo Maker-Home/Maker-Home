@@ -42,7 +42,7 @@ final class BlastOperationsTest extends BlastsTestCase
         $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
-            ->assertJsonPath('sharedPlaces', [['pluginId' => $this->transport->id->value, 'place' => 'sample-news']])
+            ->assertJsonPath('sharedPlaces', [['pluginId' => $this->transport->id->value, 'place' => 'sample-news', 'state' => 'waiting']])
             ->assertJsonPath('results.0.recipients', 0);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
