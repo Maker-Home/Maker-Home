@@ -12,6 +12,7 @@ use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ final readonly class AddRequirement
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `certificationId` and, for an area, `required`.
+     * @param  Request  $request  The form, with `certificationId`, for an area `required`, and the tag it was drawn with.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -53,13 +54,17 @@ final readonly class AddRequirement
         $placeId = PlaceType::requiredId($request);
         $routes = PlaceWords::routes($type);
         $backTo = $this->urls->route($routes.'requirements.new', ['placeId' => $placeId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, PlaceRequirements::operation($type), self::FORM, $backTo);
+        }
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
             return $this->outcome->refused($request, $place, Places::operation('read', $type), self::FORM, $backTo);
         }
         $own = PlaceRequirements::own($place);
         $own[FormInput::text($request, 'certificationId')] = $type === HardwareLocationType::Tool || FormInput::ticked($request, 'required');
-        $set = $this->requirements->set($type, $placeId, $own);
+        $set = $this->requirements->setRequirements($type, $placeId, $own, $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }

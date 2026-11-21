@@ -9,6 +9,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,16 +38,21 @@ final readonly class MarkPlace
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `reason`.
+     * @param  Request  $request  The form, with `reason` and the tag it was drawn with.
      */
     public function __invoke(Request $request): RedirectResponse
     {
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
         $routes = PlaceWords::routes($type);
-        $marked = $this->places->takeOutOfService($type, $placeId, FormInput::text($request, 'reason'));
+        $backTo = $this->urls->route($routes.'outOfService', ['placeId' => $placeId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, Places::operation('takeOutOfService', $type), self::FORM, $backTo);
+        }
+        $marked = $this->places->takePlaceOutOfService($type, $placeId, FormInput::text($request, 'reason'), $etag);
         if ($marked instanceof Refusal) {
-            return $this->outcome->refused($request, $marked, Places::operation('takeOutOfService', $type), self::FORM, $this->urls->route($routes.'outOfService', ['placeId' => $placeId]));
+            return $this->outcome->refused($request, $marked, Places::operation('takeOutOfService', $type), self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId]), 'Out of service. Every scan there is refused until it is returned to service.');

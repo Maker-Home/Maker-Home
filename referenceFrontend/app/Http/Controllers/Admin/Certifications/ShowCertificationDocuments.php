@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -60,6 +61,7 @@ final readonly class ShowCertificationDocuments
             'action' => $this->urls->route('admin.certifications.documents.change', ['certificationId' => $certificationId]),
             'signedInOrder' => false,
             'rows' => $this->documents->rows($certification->documents, $request),
+            'etag' => RecordTags::forForm($request, CarriedDocuments::FORM, $certification->etag),
         ])->render());
     }
 }

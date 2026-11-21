@@ -50,7 +50,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
         $form->assertSee('value="onOnly" checked', false)->assertDontSee('value="onAndOff" checked', false)->assertSee('value="90"', false);
         $this->api->answer('PATCH', self::TOOL, 200, P::tool('laser', 'Laser cutter'));
-        $this->patch('/admin/tools/'.A::id('laser'), ['name' => 'Laser cutter', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240'])->assertRedirect('/admin/tools');
+        $this->patch('/admin/tools/'.A::id('laser'), ['name' => 'Laser cutter', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => '"rd36b7b3110816836da70cca8c8386b79"'])->assertRedirect('/admin/tools');
         $this->assertSame(['name' => 'Laser cutter', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', self::TOOL)[0]['body']);
     }
 

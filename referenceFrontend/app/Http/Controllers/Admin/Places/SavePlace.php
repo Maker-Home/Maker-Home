@@ -16,6 +16,7 @@ use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -67,7 +68,7 @@ final readonly class SavePlace
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: `name`, `areaId`, for a tool its `sessionMode` and `sessionMinutes`, for an area the `drawnAreaId` it was drawn with and the `address`, and a new one's idempotency key.
+     * @param  Request  $request  The form: `name`, `areaId`, for a tool its `sessionMode` and `sessionMinutes`, for an area the `drawnAreaId` it was drawn with and the `address`, and a new one's idempotency key or the tag an edit was drawn with.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -89,9 +90,15 @@ final readonly class SavePlace
             return new RedirectResponse($backTo, 303);
         }
         $seconds = $minutes === null ? Omitted::Field : $minutes * self::MINUTE;
-        $saved = $placeId === null
-            ? $this->places->create($type, $name, $areaId, $address, FormInput::text($request, IdempotencyKeys::FIELD), $mode, $seconds)
-            : $this->places->change($type, $placeId, $name, $changedArea, $address, $mode, $seconds);
+        if ($placeId === null) {
+            $saved = $this->places->create($type, $name, $areaId, $address, FormInput::text($request, IdempotencyKeys::FIELD), $mode, $seconds);
+        } else {
+            $etag = RecordTags::sent($request);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, Places::operation('change', $type), self::FORM, $backTo);
+            }
+            $saved = $this->places->changePlace($type, $placeId, $name, $changedArea, $address, $etag, $mode, $seconds);
+        }
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, $saved, Places::operation($placeId === null ? 'create' : 'change', $type), self::FORM, $backTo);
         }

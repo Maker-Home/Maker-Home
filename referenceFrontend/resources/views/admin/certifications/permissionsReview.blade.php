@@ -4,7 +4,8 @@
     form was opened in shows it: "{n} people hold this now and would gain: {permissions}", and where
     something is lost "… and would lose: {permissions}", from the server's preview ($preview), each
     permission named by $meanings; then what it would carry after saving. Its one form sends the set as
-    it was typed ($sent), with the key the form drew ($idempotencyKey), and may ask the person to
+    it was typed ($sent), with the key the form drew ($idempotencyKey) and the certification's version tag
+    the form was drawn with ($etag, App\Support\Admin\RecordTags), and may ask the person to
     confirm it is them.
 --}}
 @use('App\Support\Admin\CertificationPermissionsForm')
@@ -19,7 +20,7 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="certificationPermissionsReview" testid="certificationPermissionsReview" save="Save permissions" method="put"
                   :back="route('admin.certifications.show', ['certificationId' => $certification->id])"
-                  :action="route('admin.certifications.permissions.save', ['certificationId' => $certification->id])">
+                  :action="route('admin.certifications.permissions.save', ['certificationId' => $certification->id])" :etag="$etag">
         <x-slot:line>Nothing is saved yet. Check the change, then save.</x-slot:line>
         <div data-testid="certificationPermissionsPreview">
             @if ($gained !== '')

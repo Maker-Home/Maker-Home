@@ -15,6 +15,7 @@ use App\ApiClient\RenewalMethod;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ final readonly class SaveCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, `removesFromCourseChannel`, and the hidden fields above.
+     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, `removesFromCourseChannel`, the hidden fields above, and an edit's tag it was drawn with.
      * @param  ?string  $certificationId  The certification edited, from the path; null for a new one.
      */
     public function __invoke(Request $request, ?string $certificationId = null): RedirectResponse
@@ -100,6 +101,10 @@ final readonly class SaveCertification
                 $removesFromChannel,
             ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
         } else {
+            $etag = RecordTags::sent($request);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, $operation, self::FORM, $backTo);
+            }
             $drawn = FormInput::sent($request, self::DRAWN_VALIDITY);
             $saved = $this->api->changeCertification($certificationId, new ChangeCertificationRequest(
                 FormInput::text($request, 'name'),
@@ -114,7 +119,7 @@ final readonly class SaveCertification
                 $byHand,
                 $idCheck,
                 $removesFromChannel,
-            ));
+            ), $etag);
         }
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, $saved, $operation, self::FORM, $backTo, $certificationId === null ? null : ['certificationId' => $certificationId]);

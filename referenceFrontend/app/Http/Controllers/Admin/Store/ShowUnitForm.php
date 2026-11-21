@@ -42,7 +42,7 @@ final readonly class ShowUnitForm
             return $this->pages->refusedPage($item, 'readItem', 'Add a unit');
         }
 
-        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $item->id, 'itemName' => $item->name, 'unit' => null])->render());
+        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $item->id, 'itemName' => $item->name, 'unit' => null, 'etag' => null])->render());
     }
 
     /**
@@ -57,6 +57,6 @@ final readonly class ShowUnitForm
             return $this->pages->refusedPage($read, 'readItemUnit', 'Edit the unit');
         }
 
-        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $read->unit->itemId, 'itemName' => null, 'unit' => $read->unit])->render());
+        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $read->unit->itemId, 'itemName' => null, 'unit' => $read->unit, 'etag' => $read->etag])->render());
     }
 }

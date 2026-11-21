@@ -16,6 +16,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +61,7 @@ final readonly class SaveItem
     /**
      * Send it.
      *
-     * @param  Request  $request  The form ({@see ItemInput}).
+     * @param  Request  $request  The form ({@see ItemInput}), and an edit's tag it was drawn with.
      * @param  ?string  $itemId  The item edited, from the path; null for a new one.
      */
     public function __invoke(Request $request, ?string $itemId = null): RedirectResponse
@@ -81,11 +82,15 @@ final readonly class SaveItem
             }
             $saved = $this->api->createItem($body);
         } else {
+            $etag = RecordTags::sent($request);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, $operation, self::FORM, $backTo);
+            }
             $body = $input->toChange();
             if ($body instanceof Refusal) {
                 return $this->outcome->refused($request, $body, $operation, self::FORM, $backTo);
             }
-            $saved = $this->api->changeItem($itemId, $body);
+            $saved = $this->api->changeItem($itemId, $body, $etag);
         }
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, $saved, $operation, self::FORM, $backTo);

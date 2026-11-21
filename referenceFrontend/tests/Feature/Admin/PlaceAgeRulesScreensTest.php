@@ -41,7 +41,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Requires', 'Age rules', 'Edit age rules', 'Under 16', 'Shut out', '16 to 17', 'Let in only while their guardian is present', '18 and over', 'Let in by themselves', 'Hardware']);
-        $page->assertSee('href="http://localhost/admin/tools/'.$id.'/ageLines/edit" data-mh-modal data-mh-target="placeAgeRules" data-testid="editAgeRules"', false);
+        $page->assertSee('href="http://localhost/admin/tools/'.$id.'/ageLines/edit" data-mh-modal data-mh-target="placeHead placeRequires placeAgeRules" data-testid="editAgeRules"', false);
         $page->assertDontSee('Every age is let in by themselves.')->assertDontSee('data-testid="ageRuleFrom"', false);
     }
 

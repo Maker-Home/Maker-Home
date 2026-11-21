@@ -215,13 +215,15 @@ final readonly class Places
      * @param  string|null|Omitted  $areaId  For a tool, the area it belongs to; for an area, the area it goes inside, left out where it stays; null for none.
      * @param  ?PostalAddressInput  $address  For an area, its own address; null for none.
      * @param  ToolSessionMode|Omitted  $sessionMode  For a tool, how its sessions run (ACC-9); left out for an area.
+     * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
+     * @param  ToolSessionMode|Omitted  $sessionMode  For a tool, how its sessions run (ACC-9); left out for an area.
      * @param  int|Omitted  $sessionSeconds  For a tool, how long a session runs, in seconds; left out for an area.
      */
-    public function change(HardwareLocationType $type, string $id, string $name, string|null|Omitted $areaId, ?PostalAddressInput $address, ToolSessionMode|Omitted $sessionMode = Omitted::Field, int|Omitted $sessionSeconds = Omitted::Field): PlaceShown|Refusal
+    public function changePlace(HardwareLocationType $type, string $id, string $name, string|null|Omitted $areaId, ?PostalAddressInput $address, string $etag, ToolSessionMode|Omitted $sessionMode = Omitted::Field, int|Omitted $sessionSeconds = Omitted::Field): PlaceShown|Refusal
     {
         return self::answered($type === HardwareLocationType::Tool
-            ? $this->api->changeTool($id, new ChangeToolRequest($name, $areaId, $sessionMode, $sessionSeconds))
-            : $this->api->changeArea($id, new ChangeAreaRequest($name, $areaId, $address)));
+            ? $this->api->changeTool($id, new ChangeToolRequest($name, $areaId, $sessionMode, $sessionSeconds), $etag)
+            : $this->api->changeArea($id, new ChangeAreaRequest($name, $areaId, $address), $etag));
     }
 
     /**
@@ -230,12 +232,13 @@ final readonly class Places
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
      * @param  string  $reason  The reason.
+     * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      */
-    public function takeOutOfService(HardwareLocationType $type, string $id, string $reason): PlaceShown|Refusal
+    public function takePlaceOutOfService(HardwareLocationType $type, string $id, string $reason, string $etag): PlaceShown|Refusal
     {
         return self::answered($type === HardwareLocationType::Tool
-            ? $this->api->takeToolOutOfService($id, new TakeToolOutOfServiceRequest($reason))
-            : $this->api->takeAreaOutOfService($id, new TakeAreaOutOfServiceRequest($reason)));
+            ? $this->api->takeToolOutOfService($id, new TakeToolOutOfServiceRequest($reason), $etag)
+            : $this->api->takeAreaOutOfService($id, new TakeAreaOutOfServiceRequest($reason), $etag));
     }
 
     /**
@@ -243,10 +246,11 @@ final readonly class Places
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
+     * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      */
-    public function returnToService(HardwareLocationType $type, string $id): PlaceShown|Refusal
+    public function returnPlaceToService(HardwareLocationType $type, string $id, string $etag): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->returnToolToService($id) : $this->api->returnAreaToService($id));
+        return self::answered($type === HardwareLocationType::Tool ? $this->api->returnToolToService($id, $etag) : $this->api->returnAreaToService($id, $etag));
     }
 
     /**
@@ -254,11 +258,12 @@ final readonly class Places
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
+     * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      * @param  ?string  $moveTo  For an area, the area that takes what is inside it; null for none.
      */
-    public function retire(HardwareLocationType $type, string $id, ?string $moveTo = null): PlaceShown|Refusal
+    public function retirePlace(HardwareLocationType $type, string $id, string $etag, ?string $moveTo = null): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id) : $this->api->retireArea($id, $moveTo));
+        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, $etag, $moveTo));
     }
 
     /**

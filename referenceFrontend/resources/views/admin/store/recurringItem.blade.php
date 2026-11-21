@@ -9,7 +9,9 @@
     ($holding->yours->mayEnd) and drawn disabled where not; one that has ended or expired with its unit not yet
     emptied offers "Unit is empty", which sends $emptyKey once, drawn disabled, with the kit's sentence, where
     the person may not manage units ($mayEmpty). Each "are you sure" is
-    <x-confirm-action>. Each acts in place (public/assets/parts.js): Confirm redraws the card
+    <x-confirm-action>, carrying the version tag of what it changes (App\Support\Admin\RecordTags): End the
+    holding's, and "Unit is empty" the unit's as its own read gives it ($unitTag; null where that read was
+    not made or refused). Each acts in place (public/assets/parts.js): Confirm redraws the card
     (recurringFacts), with the sentence as the notice, and a refusal of either is drawn in the card, over its
     buttons.
 --}}
@@ -68,7 +70,8 @@
             @if (ItemWords::mayEnd($holding))
                 <x-permitted-action :when="$holding->yours?->mayEnd ?? false" :label="$verb" testid="endRecurring">
                     <x-confirm-action id="endRecurring" testid="endRecurring" :label="$verb" title="{{ $verb }} {{ $holding->item->name }} for {{ $holding->holder->name }}?" :confirm="$verb" method="put"
-                                      :action="route('admin.store.recurring.end', ['recurringItemId' => $holding->id])" target="recurringFacts">
+                                      :action="route('admin.store.recurring.end', ['recurringItemId' => $holding->id])" target="recurringFacts"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), EndRecurringItem::FORM, $holding->etag)">
                         @if ($holding->item->donation)
                             <p class="mb-0">It ends now and is not charged again.</p>
                         @else
@@ -80,7 +83,8 @@
             @if (ItemWords::waitsToBeEmptied($holding))
                 <x-permitted-action :when="$mayEmpty" label="Unit is empty" testid="confirmEmpty">
                     <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="Unit is empty" title="Is unit {{ $holding->unit->number }} empty?" tone="primary" confirm="It is empty"
-                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])" target="recurringFacts">
+                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])" target="recurringFacts"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), ConfirmUnitEmpty::FORM, $unitTag)">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emptyKey }}">
                             <input type="hidden" name="{{ ConfirmUnitEmpty::FROM_HOLDING }}" value="{{ $holding->id }}">

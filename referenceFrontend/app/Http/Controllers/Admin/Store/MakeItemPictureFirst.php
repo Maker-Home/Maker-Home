@@ -9,6 +9,7 @@ use App\ApiClient\ChangeItemRequest;
 use App\ApiClient\ItemPicture;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `PUT /admin/store/{itemId}/pictures/{itemPictureId}/first`: make a picture of an item its first, the one
  * the Store shows (docs/design.md SVC-1), from Make first in the card Pictures. It reads the item for the
  * order its pictures stand in now (`readItem`) and sends that order with this one moved to the front
- * (`changeItem`, `pictureIds`), the others keeping theirs. A picture the item does not have is not found.
+ * (`changeItem`, `pictureIds`), the others keeping theirs, with the item's version tag the page was drawn
+ * with ({@see RecordTags}), so an order changed since is refused and not overwritten. A picture the item does not have is not found.
  * Back to the item's page, which says so, or shows the API's refusal in the card.
  */
 final readonly class MakeItemPictureFirst
@@ -37,7 +39,7 @@ final readonly class MakeItemPictureFirst
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
+     * @param  Request  $request  The form's request, with the item's tag it was drawn with.
      * @param  string  $itemId  The item.
      * @param  string  $itemPictureId  The picture to put first.
      *
@@ -46,6 +48,10 @@ final readonly class MakeItemPictureFirst
     public function __invoke(Request $request, string $itemId, string $itemPictureId): RedirectResponse
     {
         $back = $this->urls->route('admin.store.show', ['itemId' => $itemId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeItem', AddItemPicture::FORM, $back);
+        }
         $item = $this->api->readItem($itemId);
         if ($item instanceof Refusal) {
             return $this->outcome->refused($request, $item, 'readItem', AddItemPicture::FORM, $back);
@@ -54,7 +60,7 @@ final readonly class MakeItemPictureFirst
         if (count($others) === count($item->pictures)) {
             throw new NotFoundHttpException;
         }
-        $changed = $this->api->changeItem($itemId, new ChangeItemRequest(pictureIds: [$itemPictureId, ...$others]));
+        $changed = $this->api->changeItem($itemId, new ChangeItemRequest(pictureIds: [$itemPictureId, ...$others]), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeItem', AddItemPicture::FORM, $back);
         }

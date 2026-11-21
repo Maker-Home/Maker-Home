@@ -48,7 +48,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $dialog->assertSee('Each reader keeps working. From then on it lets people in by what the area you choose requires.');
 
         $this->api->answer('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
-        $this->call('DELETE', $page, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex')], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', $page, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->assertSame(['moveTo' => A::id('annex')], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
@@ -67,7 +67,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->answer('DELETE', '/api/v1/areas/'.$id, 422, A::refusal('parentNotAllowed', 'The areas inside can\'t move to that area: they would be more than four levels deep. Choose an area with fewer levels above it.', ['moveTo' => 'Choose another area.']));
 
-        $answer = $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex')]);
+        $answer = $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']]);
 
         $this->assertBackWithRefusal($answer, '/admin/areas/'.$id.'/delete', 'they would be more than four levels deep', 'retireMoveTo');
     }
@@ -84,7 +84,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->get('/admin/areas/'.$id.'/delete')->assertOk()->assertSee('Nothing is inside this area.')->assertDontSee('Move what is inside to');
 
         $this->api->answer('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $shed);
-        $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1'])->assertRedirect('/admin/areas/'.$id);
+        $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
     }
 
@@ -96,7 +96,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [self::piece('door', 'Shop door reader')]] + $wood);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([$wood, PlaceScreensTest::area('annex', 'Annex')]));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
-        $form = ['fromDialog' => '1', 'moveTo' => A::id('annex')];
+        $form = ['fromDialog' => '1', 'moveTo' => A::id('annex'), 'etag' => $wood['etag']];
 
         $this->sendThroughReauthentication('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood, '/admin/areas/'.$id.'/delete', 'DELETE', '/admin/areas/'.$id, $form, 'retireArea', ['areaId' => $id])
             ->assertRedirect('/admin/areas/'.$id);

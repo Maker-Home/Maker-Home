@@ -4,7 +4,7 @@
     $areaTools, its tools that are not deleted; $hardware, the pieces located at it), it names each, and
     asks "Move what is inside to" from $areas, the areas the person may manage that may take them, drawn as
     their tree. Where hardware moves it says that each reader keeps working and guards its new place. It asks the same where $unseen says the person may not see the tools or the hardware there.
-    A refusal is drawn at its top in the API's words. It is a form's own page (<x-modal-page>): the area's
+    It carries the area's version tag as it was read (App\Support\Admin\RecordTags). A refusal is drawn at its top in the API's words. It is a form's own page (<x-modal-page>): the area's
     page and the Areas page open it in a modal, and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Places\PlaceAct')
@@ -16,7 +16,7 @@
 <x-layouts.admin title="Delete an area" width="reading">
     <x-modal-page :title="'Delete '.$place->name" id="retireArea" testid="retireAreaForm" save="Delete it" method="delete"
                   :back="route('admin.areas.show', ['placeId' => $place->id])" :action="route('admin.areas.retire', ['placeId' => $place->id])"
-                  :refusal="$refused">
+                  :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), PlaceAct::RETIRE_FORM, $place->etag)">
         <x-slot:line>It is kept in the history and can no longer be used.</x-slot:line>
         <input type="hidden" name="{{ PlaceAct::DIALOG_FIELD }}" value="1">
         @if ($something || $unseen)

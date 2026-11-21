@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ final readonly class ConfirmUnitEmpty
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with its idempotency key and the recurring item whose page it is on.
+     * @param  Request  $request  The form, with its idempotency key the recurring item whose page it is on, and the unit's tag it was drawn with.
      * @param  string  $itemUnitId  The unit's id, from the path.
      */
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
@@ -53,8 +54,12 @@ final readonly class ConfirmUnitEmpty
         $page = $holdingId !== null && preg_match('/^[A-Za-z0-9]{22}$/', $holdingId) === 1
             ? $this->urls->route('admin.store.recurring', ['recurringItemId' => $holdingId])
             : $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'confirmUnitEmpty', self::FORM, $page);
+        }
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM);
-        $released = $this->api->confirmUnitEmpty($itemUnitId, $key);
+        $released = $this->api->confirmUnitEmpty($itemUnitId, $key, $etag);
         if ($released instanceof Refusal) {
             return $this->outcome->refused($request, $released, 'confirmUnitEmpty', self::FORM, $page);
         }

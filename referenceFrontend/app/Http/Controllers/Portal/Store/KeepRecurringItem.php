@@ -12,6 +12,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +56,7 @@ final readonly class KeepRecurringItem
     /**
      * Keep it.
      *
-     * @param  Request  $request  The form, with its idempotency key and the page the card was drawn on.
+     * @param  Request  $request  The form, with its idempotency key the page the card was drawn on, and the tag it was drawn with.
      * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
@@ -69,7 +70,11 @@ final readonly class KeepRecurringItem
         if ($shown === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $kept = $this->api->renewRecurringItem($recurringItemId, new RenewRecurringItemRequest($shown), PaymentForms::keyOf($request, $this->keys));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'renewRecurringItem', self::FORM, $backTo);
+        }
+        $kept = $this->api->renewRecurringItem($recurringItemId, new RenewRecurringItemRequest($shown), PaymentForms::keyOf($request, $this->keys), $etag);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'renewRecurringItem', self::FORM, $backTo, ['recurringItemId' => $recurringItemId]);
         }

@@ -5,7 +5,8 @@
     after it come its Session, On and off or On only, and its Time limit in minutes (ACC-9), a new tool's
     at On and off and 240 minutes, an edited tool's at what it holds. An
     area's Inside starts at Nothing, for a building or a site, and its address is its own, left empty to
-    take the address above. $idempotencyKey is a new one's key. It is a form's own page (<x-modal-page>):
+    take the address above. $idempotencyKey is a new one's key, and $etag an edit's version tag of the place it was drawn with
+    (App\Support\Admin\RecordTags), empty for a new one. It is a form's own page (<x-modal-page>):
     the list opens it in a modal, and it is a page of its own with script off.
 --}}
 @use('App\ApiClient\HardwareLocationType')
@@ -30,7 +31,7 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="place" testid="placeForm" :save="$place === null ? 'Add it' : 'Save'" :method="$place === null ? 'post' : 'patch'"
                   :back="route($routes.'index')" :action="$place === null ? route($routes.'add') : route($routes.'change', ['placeId' => $place->id])"
-                  :refusal="$refused">
+                  :refusal="$refused" :etag="$etag">
         <x-slot:line>Name it the way people here call it, so they know where to go.</x-slot:line>
         @if ($idempotencyKey !== null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

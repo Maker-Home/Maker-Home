@@ -98,8 +98,8 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         $this->carriedBy($other, [$theirOwn]);
         $path = '/api/v1/certifications/'.$ours->public_id;
 
-        $refused = $this->callOperation('PATCH', $path, ['documentIds' => [$carried->public_id, $page->public_id]], $steward);
-        $taken = $this->callOperation('PATCH', $path, ['documentIds' => [$theirOwn->public_id, $carried->public_id]], $steward);
+        $refused = $this->callOperation('PATCH', $path, ['documentIds' => [$carried->public_id, $page->public_id]], $this->withTagOf($path, $steward));
+        $taken = $this->callOperation('PATCH', $path, ['documentIds' => [$theirOwn->public_id, $carried->public_id]], $this->withTagOf($path, $steward));
 
         $this->assertSame([403, 'permissionMissing', Permission::MessagesDocumentManage->value], self::outcome($refused), 'A page the steward does not write.');
         $this->assertSame([200, null, null], self::outcome($taken), 'A document of their own other certification.');

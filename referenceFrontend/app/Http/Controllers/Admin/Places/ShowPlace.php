@@ -36,6 +36,18 @@ final readonly class ShowPlace
     public const string WHOLE = 'placeHead placeBody';
 
     /**
+     * The parts the Requires card's Add and Remove redraw: the card, and the head, whose Return to service
+     * carries the place's version tag, which every save changes.
+     */
+    public const string REQUIRES = 'placeHead placeRequires';
+
+    /** The parts the Age rules card's save redraws: the card, and the head and the Requires card, whose boxes carry the place's version tag. */
+    public const string AGE_RULES = 'placeHead placeRequires placeAgeRules';
+
+    /** The parts the Hours card's save redraws: the card, and the head and the Requires card, whose boxes carry the place's version tag. */
+    public const string HOURS = 'placeHead placeRequires placeHours';
+
+    /**
      * @param  Places  $places  The tools and areas.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.

@@ -9,6 +9,7 @@ use App\ApiClient\ChangeCertificationRequest;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,15 +42,19 @@ final readonly class ChangeCertificationDocuments
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with the documents ticked.
+     * @param  Request  $request  The form, with the documents ticked and the tag it was drawn with.
      * @param  string  $certificationId  The certification's id, from the path.
      */
     public function __invoke(Request $request, string $certificationId): RedirectResponse
     {
-        $changed = $this->api->changeCertification($certificationId, new ChangeCertificationRequest(documentIds: CarriedDocuments::sent($request)));
+        $backTo = $this->urls->route('admin.certifications.documents', ['certificationId' => $certificationId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeCertification', CarriedDocuments::FORM, $backTo);
+        }
+        $changed = $this->api->changeCertification($certificationId, new ChangeCertificationRequest(documentIds: CarriedDocuments::sent($request)), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeCertification', CarriedDocuments::FORM,
-                $this->urls->route('admin.certifications.documents', ['certificationId' => $certificationId]), ['certificationId' => $certificationId]);
+            return $this->outcome->refused($request, $changed, 'changeCertification', CarriedDocuments::FORM, $backTo, ['certificationId' => $certificationId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId]), 'The documents were saved.');

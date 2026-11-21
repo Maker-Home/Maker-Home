@@ -8,7 +8,8 @@
     courses, and whether it may be granted by hand and whether it requires an ID check. Where $areas or
     $courses is null, the caller may not list them: the field is drawn disabled with what the certification
     holds now and the kit's sentence as its hint, and is not sent. Each field is named as App\Http\Controllers\Admin\Certifications\SaveCertification
-    reads it. $idempotencyKey is a new one's key. It is a form's own page (<x-modal-page>).
+    reads it. $idempotencyKey is a new one's key; an edit carries the certification's version tag as it was read
+    (App\Support\Admin\RecordTags). It is a form's own page (<x-modal-page>).
 --}}
 @use('App\ApiClient\RenewalMethod')
 @use('App\Http\Controllers\Admin\Certifications\SaveCertification')
@@ -34,7 +35,7 @@
     <x-modal-page :title="$title" id="certification" testid="certificationForm" :save="$certification === null ? 'Define it' : 'Save'" :method="$certification === null ? 'post' : 'patch'"
                   :back="$certification === null ? route('admin.certifications.index') : route('admin.certifications.show', ['certificationId' => $certification->id])"
                   :action="$certification === null ? route('admin.certifications.add') : route('admin.certifications.change', ['certificationId' => $certification->id])"
-                  :refusal="$refused">
+                  :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $certification?->etag)">
         <x-slot:line>Name it the way people here call it, such as Laser cutter or Orientation.</x-slot:line>
         @if ($idempotencyKey !== null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

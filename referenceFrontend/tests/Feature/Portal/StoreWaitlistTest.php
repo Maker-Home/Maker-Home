@@ -24,6 +24,9 @@ use Tests\Support\ItemAnswers as S;
  */
 final class StoreWaitlistTest extends CheckoutTestCase
 {
+    /** The version tag a form here is drawn with and sends back. */
+    private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
+
     /** The words no page of the Store shows a person, as the Store's own tests hold them. */
     private const string NEVER_SHOWN = '/\b(services?|take|takes|taken|taking|took)\b/i';
 
@@ -225,7 +228,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $id = A::id('wait');
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('wait', 'left'));
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('wait', 'left'));
-        $form = ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'idempotencyKey' => str_repeat('ef', 16)];
+        $form = ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'idempotencyKey' => str_repeat('ef', 16), 'etag' => self::TAG];
 
         $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, $form, [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::palletPage());
@@ -245,7 +248,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $id = A::id('offer');
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('offer', 'left'));
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('offer', 'left'));
-        $form = ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'idempotencyKey' => str_repeat('ef', 16)];
+        $form = ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'idempotencyKey' => str_repeat('ef', 16), 'etag' => self::TAG];
 
         $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, $form, [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
@@ -266,7 +269,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $id = A::id('offer');
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('offer', 'left'));
 
-        $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'turnedDown' => '1'])->assertRedirect(self::palletPage());
+        $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG])->assertRedirect(self::palletPage());
         $this->assertSame('You turned down the unit.', session('admin.done'));
     }
 
@@ -351,16 +354,34 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 404, A::refusal('notFound', 'There is no such waitlist entry.'));
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 404, A::refusal('notFound', 'There is no such waitlist entry.'));
 
-        $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id])->assertRedirect(self::palletPage());
+        $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'etag' => self::TAG])->assertRedirect(self::palletPage());
         $this->scriptPallet([$this->entry('offer', 'offered')]);
         $this->assertStringContainsString('There is no such waitlist entry.', self::waitlist((string) $this->get(self::palletPage())->getContent()));
 
-        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1'], [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
+        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
             ->assertRedirect('/portal/store');
         $this->scriptStore([$this->entry('offer2', 'offered', 'tote', 'Storage tote'), $this->entry('offer', 'offered')]);
         $card = InPlace::part((string) $this->get('/portal/store')->getContent(), ShowStore::OFFERS);
         $this->assertMatchesRegularExpression('#A unit of Pallet space.*?data-testid="storeOfferRefused">.*?There is no such waitlist entry\.#s', $card);
         $this->assertSame(1, substr_count($card, 'There is no such waitlist entry.'));
+    }
+
+    public function test_leave_sends_the_entrys_tag_and_a_change_since_is_drawn_in_the_part_as_it_stands(): void
+    {
+        $this->signIn();
+        $id = A::id('waiting');
+        $entry = ['etag' => '"r0000000000000000000000000000cafe"'] + $this->entry('waiting', 'waiting');
+        $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+
+        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'etag' => $entry['etag']], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
+            ->assertRedirect(self::palletPage());
+        $this->scriptPallet([['etag' => '"r0000000000000000000000000000beef"'] + $this->entry('waiting', 'offered')]);
+        $part = self::waitlist((string) $this->get(self::palletPage())->getContent());
+
+        $this->assertSame($entry['etag'], $this->api->callsTo('DELETE', '/api/v1/itemWaitlistEntries/'.$id)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $part);
+        $this->assertStringContainsString('data-testid="storeOffered"', $part, 'The part is drawn from the entry as it stands.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($entry['etag']).'">', $part, 'No thanks goes on carrying the tag Leave was sent with.');
     }
 
     public function test_join_and_no_thanks_are_offered_to_a_member_with_no_role(): void

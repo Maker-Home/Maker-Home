@@ -10,6 +10,7 @@ use App\ApiClient\SetHardwareScreenRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HardwareWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ final readonly class ChangeScreen
     /**
      * Change it.
      *
-     * @param  Request  $request  The form: `layout`, and `lineName0` to `lineName7` with `lineText0` to `lineText7`.
+     * @param  Request  $request  The form: `layout`, and `lineName0` to `lineName7` with `lineText0` to `lineText7`, and the tag it was drawn with.
      * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
@@ -57,9 +58,14 @@ final readonly class ChangeScreen
                 $values[$name] = $text;
             }
         }
-        $set = $this->api->setHardwareScreen($hardwareId, new SetHardwareScreenRequest(trim(FormInput::text($request, 'layout')), $values));
+        $backTo = $this->urls->route('admin.hardware.screen', ['hardwareId' => $hardwareId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setHardwareScreen', self::FORM, $backTo);
+        }
+        $set = $this->api->setHardwareScreen($hardwareId, new SetHardwareScreenRequest(trim(FormInput::text($request, 'layout')), $values), $etag);
         if ($set instanceof Refusal) {
-            return $this->outcome->refused($request, $set, 'setHardwareScreen', self::FORM, $this->urls->route('admin.hardware.screen', ['hardwareId' => $hardwareId]));
+            return $this->outcome->refused($request, $set, 'setHardwareScreen', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), match (true) {

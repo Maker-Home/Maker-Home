@@ -7,7 +7,8 @@
     for a place not deleted, each drawn disabled, with the kit's sentence, where $mayManage says the caller
     may not manage the place. Each from above names the area that marks it as required, which is that
     area's to change. The card is a part of the place's page (placeRequires): Add's save and Remove
-    redraw it in place, and Remove's refusal is drawn in it, in the server's words. Remove keeps its "are
+    redraw it in place, with the page's head (ShowPlace::REQUIRES), each carrying the place's version tag
+    as it was read (App\Support\Admin\RecordTags), and Remove's refusal is drawn in it, in the server's words. Remove keeps its "are
     you sure", since what it takes away is added again only by another form. It is drawn empty where the
     read left the requirements out.
 --}}
@@ -34,7 +35,7 @@
             @if ($changeable)
                 <div class="card-actions">
                     <x-permitted-action :when="$mayManage" label="Add" testid="addRequirement">
-                        <a class="btn btn-outline-primary" href="{{ route($routes.'requirements.new', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placeRequires" data-testid="addRequirement">Add</a>
+                        <a class="btn btn-outline-primary" href="{{ route($routes.'requirements.new', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES }}" data-testid="addRequirement">Add</a>
                     </x-permitted-action>
                 </div>
             @endif
@@ -59,8 +60,9 @@
                         @if ($changeable)
                             <td>
                                 <x-permitted-action :when="$mayManage" label="Remove" testid="removeRequirement" small>
-                                    <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" target="placeRequires"
-                                                      :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id])">
+                                    <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES"
+                                                      :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id])"
+                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\RemoveRequirement::FORM, $place->etag)">
                                         <p class="mb-0">It is no longer asked here from the next scan.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

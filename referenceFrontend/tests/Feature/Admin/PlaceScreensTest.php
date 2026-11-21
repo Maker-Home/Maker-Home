@@ -26,6 +26,9 @@ use Tests\Support\InPlace;
  */
 final class PlaceScreensTest extends AdminScreenTestCase
 {
+    /** The version tag every place and piece of hardware here is answered with, which its forms send back. */
+    private const string TAG = '"rd36b7b3110816836da70cca8c8386b79"';
+
     public function test_the_tools_page_names_each_tools_area_and_status_and_offers_what_the_person_may_do(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.outOfService.mark']);
@@ -205,7 +208,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser cutter'));
         $this->get('/admin/tools/'.$id.'/edit')->assertSee('Edit a tool')->assertSee('value="Laser cutter"', false);
         $this->api->answer('PATCH', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser 2'));
-        $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240'])->assertRedirect('/admin/tools');
+        $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => self::TAG])->assertRedirect('/admin/tools');
         $this->assertSame(['name' => 'Laser 2', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', '/api/v1/tools/'.$id)[0]['body']);
     }
 
@@ -239,10 +242,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $edit->assertSee('value="'.A::id('main').'" selected', false)->assertSee('value="2 Side Street"', false)->assertSee('name="drawnAreaId" value="'.A::id('main').'"', false);
         $edit->assertDontSee('value="'.A::id('room').'"', false)->assertDontSee('<option value="'.$id.'"', false)->assertSee('Classroom');
         $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, self::area('wood', 'Woodworking', parent: 'main'));
-        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => A::id('main'), 'drawnAreaId' => A::id('main'), 'address' => ['lines' => ['2 Side Street', ''], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00002', 'country' => 'US']])->assertRedirect('/admin/areas');
+        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => A::id('main'), 'drawnAreaId' => A::id('main'), 'address' => ['lines' => ['2 Side Street', ''], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00002', 'country' => 'US'], 'etag' => self::TAG])->assertRedirect('/admin/areas');
         $this->assertSame(['name' => 'Woodworking', 'address' => $address], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id)[0]['body'], 'Inside is sent only where it changed.');
         $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, self::area('wood', 'Woodworking'));
-        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => '', 'drawnAreaId' => A::id('main')])->assertRedirect('/admin/areas');
+        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => '', 'drawnAreaId' => A::id('main'), 'etag' => self::TAG])->assertRedirect('/admin/areas');
         $this->assertSame(['name' => 'Woodworking', 'parentId' => null, 'address' => null], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id)[1]['body']);
     }
 
@@ -268,11 +271,30 @@ final class PlaceScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSee('Take Main building out of service')->assertSee('Every scan here is refused until it is returned to service. A reader here shows the reason.')->assertSee('Reason');
         $this->api->answer('PUT', '/api/v1/areas/'.$id.'/outOfServiceMark', 200, ['inService' => false, 'outOfServiceReason' => 'Lock broken', 'outOfServiceSince' => self::moment()] + self::area('door', 'Main building'));
-        $this->put('/admin/areas/'.$id.'/outOfService', ['reason' => 'Lock broken'])->assertRedirect('/admin/areas/'.$id);
+        $this->put('/admin/areas/'.$id.'/outOfService', ['reason' => 'Lock broken', 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['reason' => 'Lock broken'], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/outOfServiceMark')[0]['body']);
         $this->api->answer('DELETE', '/api/v1/areas/'.$id.'/outOfServiceMark', 200, self::area('door', 'Main building'));
-        $this->delete('/admin/areas/'.$id.'/outOfService')->assertRedirect('/admin/areas/'.$id);
+        $this->delete('/admin/areas/'.$id.'/outOfService', ['etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/areas/'.$id.'/outOfServiceMark'));
+    }
+
+    public function test_take_out_of_service_sends_the_tag_it_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_area_as_it_stands(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage', 'access.outOfService.mark']);
+        $id = A::id('door');
+        $page = 'http://localhost/admin/areas/'.$id;
+        $newer = '"r0000000000000000000000000000beef"';
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, self::area('door', 'Main building'));
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/outOfServiceMark', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['etag' => $newer, 'name' => 'Main hall'] + self::area('door', 'Main building'));
+
+        $this->get($page.'/outOfService')->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        $this->call('PUT', $page.'/outOfService', ['reason' => 'Lock broken', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertRedirect($page.'/outOfService');
+
+        $this->assertSame(self::TAG, $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/outOfServiceMark')[0]['headers']['If-Match'] ?? null);
+        $form = $this->get($page.'/outOfService')->assertOk();
+        $form->assertSeeInOrder(['Take Main hall out of service', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $form->assertSee('value="Lock broken"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
     }
 
     public function test_retiring_a_tool_with_hardware_shows_the_apis_words(): void
@@ -282,7 +304,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
 
-        $this->from('/admin/tools')->delete('/admin/tools/'.$id)->assertRedirect('/admin/tools');
+        $this->from('/admin/tools')->delete('/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/tools');
         $this->get('/admin/tools')->assertSee('Hardware is still located at this tool. Move it or delete it first.');
     }
 
@@ -295,13 +317,13 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Table saw')]));
 
-        $this->call('DELETE', $list.'/'.$id.'/outOfService', [], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('DELETE', $list.'/'.$id.'/outOfService', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('placesList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="placesList" data-testid="takeOutOfService"', InPlace::part($html, 'placesList'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Back in service. Scans there are checked as usual.</div>', $html);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/tools/'.$id.'/outOfServiceMark'), 'Return to service makes one call.');
 
-        $this->call('DELETE', $list.'/'.$id, [], [], [], InPlace::pressed('placesList', $list))->assertRedirect($list);
+        $this->call('DELETE', $list.'/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertRedirect($list);
         $refused = InPlace::part((string) $this->get($list, InPlace::read('placesList'))->getContent(), 'placesList');
         $this->assertStringContainsString('data-testid="placeActRefused"', $refused);
         $this->assertStringContainsString('Hardware is still located at this tool. Move it or delete it first.', $refused);
@@ -316,14 +338,14 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/outOfServiceMark', 200, ['inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Table saw'));
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Table saw'));
 
-        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="returnToService"', $parts['placeHead']);
         $this->assertStringContainsString('Blade', $parts['placeBody']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Out of service.', $html);
 
-        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade'], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
+        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
     }
 
@@ -335,11 +357,11 @@ final class PlaceScreensTest extends AdminScreenTestCase
             $this->api->answer('DELETE', '/api/v1/tools/'.$id, 200, ['retiredAt' => self::moment()] + self::tool('saw', 'Table saw'));
         }
 
-        $this->call('DELETE', 'http://localhost/admin/tools/'.$id, [], [], [], InPlace::pressed('placesList', 'http://localhost/admin/tools?cursor=next'))
+        $this->call('DELETE', 'http://localhost/admin/tools/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', 'http://localhost/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
-        $this->call('DELETE', 'http://localhost/admin/tools/'.$id, [], [], [], InPlace::pressed('placesList', 'http://elsewhere.example/admin/tools?cursor=next'))
+        $this->call('DELETE', 'http://localhost/admin/tools/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', 'http://elsewhere.example/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools');
-        $this->delete('http://localhost/admin/tools/'.$id)->assertRedirect('http://localhost/admin/tools');
+        $this->delete('http://localhost/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('http://localhost/admin/tools');
     }
 
     public function test_giving_a_role_offers_limited_to_everything_or_one_area_and_sends_the_limit(): void
@@ -374,11 +396,11 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', '<label class="form-label" for="moveLocation">Location</label>', 'None', 'Main building</option>', "\u{00A0}\u{00A0}\u{00A0}Laser cutter (tool)</option>"], false);
         $form->assertSee('value="area:'.A::id('door').'" selected', false);
         $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
-        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser')], 'setHardwareLocation', ['hardwareId' => $id])
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser'), 'etag' => self::TAG], 'setHardwareLocation', ['hardwareId' => $id])
             ->assertRedirect('/admin/hardware');
         $this->assertSame(['type' => 'tool', 'id' => A::id('laser')], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location')[1]['body']);
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 200, self::piece('front', 'Door reader'));
-        $this->put('/admin/hardware/'.$id.'/location', ['location' => ''])->assertRedirect('/admin/hardware');
+        $this->put('/admin/hardware/'.$id.'/location', ['location' => '', 'etag' => self::TAG])->assertRedirect('/admin/hardware');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id.'/location'));
     }
 

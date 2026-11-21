@@ -29,6 +29,12 @@ use Tests\Support\ItemAnswers as S;
  */
 final class StoreScreensTest extends AdminScreenTestCase
 {
+    /** The version tag a form here is drawn with and sends back. */
+    private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
+
+    /** The version tag of a unit as its own read gives it. */
+    private const string UNIT_TAG = '"r9a8b7c6d5e4f30211203f4e5d6c7b8a9"';
+
     /** Every permission of the Store's pages. */
     private const array ALL = ['money.item.manage', 'members.itemUnit.view', 'members.itemUnit.manage', 'members.recurringItem.list', 'members.recurringItem.view',
         'members.recurringItem.take', 'money.taxTable.view', 'money.taxTable.manage'];
@@ -237,7 +243,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $toteId = A::id('tote');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['taxClassKey' => 'goods']));
 
-        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods'])
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods', 'etag' => self::TAG])
             ->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.$toteId.'/taxClass'));
@@ -308,6 +314,26 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'));
     }
 
+    public function test_an_edit_sends_the_tag_it_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_item_as_it_stands(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $page = url('/admin/store/'.$toteId);
+        $drawn = S::item('tote', 'Storage tote')['etag'];
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.']));
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, ['etag' => '"r0000000000000000000000000000beef"'] + S::item('tote', 'Big tote', ['description' => 'A bigger tote.']));
+
+        $this->get($page.'/edit')->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+        $this->call('PATCH', $page, ['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'amount' => '6']], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '14', 'etag' => $drawn],
+            [], [], InPlace::fromModal($page))->assertRedirect($page.'/edit');
+
+        $this->assertSame($drawn, $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['headers']['If-Match'] ?? null);
+        $form = $this->get($page.'/edit')->assertOk();
+        $form->assertSeeInOrder(['Edit Big tote', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $form->assertSee('A tote.')->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+    }
+
     public function test_editing_an_item_starts_from_it_and_sends_every_price_left(): void
     {
         $this->signInHolding(['money.item.manage']);
@@ -323,7 +349,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'value="50.00"', 'id="item-prices-2-amount"', 'id="item-prices-4-amount"'], false);
         $this->assertSame(5, substr_count((string) $form->getContent(), 'data-testid="priceRow"'), 'A row for each price, and three empty rows.');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
-        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'amount' => '6'], ['term' => 'yearly', 'amount' => '50', 'remove' => '1'], ['term' => 'monthly', 'amount' => '']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'])
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'amount' => '6'], ['term' => 'yearly', 'amount' => '50', 'remove' => '1'], ['term' => 'monthly', 'amount' => '']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7', 'etag' => self::TAG])
             ->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame(['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
@@ -343,7 +369,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['value="once" selected', 'value="25.00"', 'value="monthly" selected', 'value="3.00"'], false)->assertSee('<option value="once"', false)->assertDontSee('Any amount');
         $form->assertDontSee('data-mh-shown-when="numbered', false);
         $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false]));
-        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'monthly', 'amount' => '3.00', 'remove' => '1'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']],
+        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'monthly', 'amount' => '3.00', 'remove' => '1'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']], 'etag' => self::TAG,
             'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$kitId);
 
         $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2500], ['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
@@ -371,12 +397,12 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/items/'.$fundId, 400, A::refusal('malformed', 'Each amount is given once on a term.', ['prices' => 'Each price is given once.']));
         $rows = [['term' => 'once', 'amount' => '1'], ['term' => 'once', 'amount' => '1.50'], ['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'monthly', 'amount' => '5']];
 
-        $this->patch('/admin/store/'.$fundId, ['name' => 'Tool fund', 'prices' => $rows, 'takenBy' => 'anyone', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$fundId);
+        $this->patch('/admin/store/'.$fundId, ['name' => 'Tool fund', 'prices' => $rows, 'takenBy' => 'anyone', 'gracePeriodDays' => '0', 'offered' => '1', 'etag' => self::TAG])->assertRedirect('/admin/store/'.$fundId);
 
         $this->assertSame([['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => 500]],
             ((array) $this->api->callsTo('PATCH', '/api/v1/items/'.$fundId)[0]['body'])['prices'] ?? null);
         $this->api->fallback('GET', '/api/v1/items/'.$fundId, 200, self::donation());
-        $this->patch('/admin/store/'.$fundId, ['name' => 'Tool fund', 'prices' => [...$rows, ['term' => 'once', 'amount' => '1']], 'takenBy' => 'anyone', 'gracePeriodDays' => '0'])
+        $this->patch('/admin/store/'.$fundId, ['name' => 'Tool fund', 'prices' => [...$rows, ['term' => 'once', 'amount' => '1']], 'takenBy' => 'anyone', 'gracePeriodDays' => '0', 'etag' => self::TAG])
             ->assertRedirect('/admin/store/'.$fundId.'/edit');
         $page = $this->get('/admin/store/'.$fundId.'/edit')->assertSee('Each amount is given once on a term.')->assertSee('Each price is given once.')
             ->assertSee('name="prices[2][anyAmount]" value="1" checked', false)->assertSee('value="1.50"', false);
@@ -501,8 +527,8 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
 
         $this->get('/admin/store/units/'.$unitId.'/edit')->assertSee('Edit unit 14')->assertSee('value="Rack B"', false);
-        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['location' => 'Rack C']));
-        $this->patch('/admin/store/units/'.$unitId, ['number' => '14', 'location' => 'Rack C'])->assertRedirect('/admin/store/'.A::id('tote'));
+        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['location' => 'Rack C']), 'holding' => null, 'paid' => false]);
+        $this->patch('/admin/store/units/'.$unitId, ['number' => '14', 'location' => 'Rack C', 'etag' => self::TAG])->assertRedirect('/admin/store/'.A::id('tote'));
 
         $this->assertSame(['number' => '14', 'location' => 'Rack C'], $this->api->callsTo('PATCH', '/api/v1/itemUnits/'.$unitId)[0]['body']);
     }
@@ -525,7 +551,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $key = $found[1] ?? '';
 
         $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/releases', 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
-        $this->post('/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => $key])->assertRedirect('/admin/store/units/'.$unitId);
+        $this->post('/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => $key, 'etag' => self::TAG])->assertRedirect('/admin/store/units/'.$unitId);
 
         $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/itemUnits/'.$unitId.'/releases')[0]['headers']['Idempotency-Key']);
         $this->assertSame('Unit 14 is free again.', session('admin.done'));
@@ -542,7 +568,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/releases', 409, A::refusal('recurringItemStillRuns', 'This unit is still assigned, so it is found empty only once that has ended or expired.'));
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, $read);
-        $this->assertBackWithRefusal($this->post('/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => str_repeat('ab', 16)]), '/admin/store/units/'.$unitId,
+        $this->assertBackWithRefusal($this->post('/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => str_repeat('ab', 16), 'etag' => self::TAG]), '/admin/store/units/'.$unitId,
             'This unit is still assigned, so it is found empty only once that has ended or expired.');
     }
 
@@ -553,8 +579,8 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
 
         $this->get('/admin/store/units/'.$unitId)->assertSee('data-testid="retireUnit"', false)->assertSee('data-testid="unitState">Free<', false);
-        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]));
-        $this->delete('/admin/store/units/'.$unitId)->assertRedirect('/admin/store/'.A::id('tote'));
+        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null, 'paid' => false]);
+        $this->delete('/admin/store/units/'.$unitId, ['etag' => self::TAG])->assertRedirect('/admin/store/'.A::id('tote'));
         $this->assertSame('Unit 14 was deleted. It is not given out again.', session('admin.done'));
     }
 
@@ -564,7 +590,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $unitId = A::id('unit');
         $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is assigned, so it is deleted only once it is found empty.'));
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
-        $this->assertBackWithRefusal($this->delete('/admin/store/units/'.$unitId), '/admin/store/units/'.$unitId, 'This unit is assigned, so it is deleted only once it is found empty.');
+        $this->assertBackWithRefusal($this->delete('/admin/store/units/'.$unitId, ['etag' => self::TAG]), '/admin/store/units/'.$unitId, 'This unit is assigned, so it is deleted only once it is found empty.');
     }
 
     public function test_a_recurring_item_names_whose_it_is_and_ending_it_says_until_when(): void
@@ -584,7 +610,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertSee('action="http://localhost/admin/store/recurring/'.$id.'/ending"', false)->assertDontSee('data-testid="endRecurring">End<span', false);
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, ['etag' => '"rc60c79964055e4a080178510c64aa198"', ...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
 
-        $this->put('/admin/store/recurring/'.$id.'/ending')->assertRedirect('/admin/store/recurring/'.$id);
+        $this->put('/admin/store/recurring/'.$id.'/ending', ['etag' => self::TAG])->assertRedirect('/admin/store/recurring/'.$id);
 
         $this->assertSame('Storage tote renews no more. It runs until '.MembershipWords::day(S::day('+16 days')).'.', session('admin.done'));
     }
@@ -600,7 +626,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $page->assertSeeInOrder(['Tool fund', 'Monthly Giver', 'Stop', 'Stop Tool fund for Monthly Giver?', 'It ends now and is not charged again.']);
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, ['etag' => '"r37410ee651d468a505b4b7fb46df4ae8"', ...$gift, 'state' => 'ended', 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
-        $this->put('/admin/store/recurring/'.$id.'/ending')->assertRedirect('/admin/store/recurring/'.$id);
+        $this->put('/admin/store/recurring/'.$id.'/ending', ['etag' => self::TAG])->assertRedirect('/admin/store/recurring/'.$id);
         $this->assertSame('Tool fund was stopped.', session('admin.done'));
     }
 
@@ -616,19 +642,23 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertDontSee('action="http://localhost/admin/store/recurring/'.$id.'/ending"', false);
     }
 
-    public function test_an_ended_recurring_item_whose_unit_was_not_emptied_offers_emptying_and_comes_back_to_it(): void
+    public function test_an_ended_recurring_item_whose_unit_was_not_emptied_offers_emptying_with_the_units_own_tag_and_comes_back_to_it(): void
     {
         $this->signInHolding(['members.recurringItem.view', 'members.itemUnit.manage']);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true, 'renewal' => null]]));
+        $holding = S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true, 'renewal' => null]]);
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $holding);
+        $this->api->answer('GET', '/api/v1/itemUnits/'.A::id('unit'), 200, ['etag' => self::UNIT_TAG, 'unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => $holding, 'paid' => false]);
 
         $page = $this->get('/admin/store/recurring/'.$id);
 
         $page->assertSee('data-testid="confirmEmpty"', false)->assertDontSee('data-testid="endRecurring"', false)->assertSee('Not charged again');
         $page->assertSee('name="fromHolding" value="'.$id.'"', false);
+        $page->assertSee('<input type="hidden" name="etag" value="'.e(self::UNIT_TAG).'">', false);
         $this->api->answer('POST', '/api/v1/itemUnits/'.A::id('unit').'/releases', 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
-        $this->post('/admin/store/units/'.A::id('unit').'/releases', ['idempotencyKey' => str_repeat('cd', 16), 'fromHolding' => $id])
+        $this->post('/admin/store/units/'.A::id('unit').'/releases', ['idempotencyKey' => str_repeat('cd', 16), 'fromHolding' => $id, 'etag' => self::UNIT_TAG])
             ->assertRedirect('/admin/store/recurring/'.$id);
+        $this->assertSame(self::UNIT_TAG, $this->api->callsTo('POST', '/api/v1/itemUnits/'.A::id('unit').'/releases')[0]['headers']['If-Match'] ?? null);
     }
 
     public function test_a_recurring_item_of_someone_the_admin_may_not_see_is_answered_as_one_that_does_not_exist(): void
@@ -828,7 +858,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, $item);
 
-        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic3').'/first')->assertRedirect('/admin/store/'.$toteId);
+        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic3').'/first', ['etag' => self::TAG])->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame(['pictureIds' => [A::id('pic3'), A::id('pic1'), A::id('pic2')]], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
         $this->assertSame('The picture is now first.', session('admin.done'));
@@ -844,9 +874,9 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 400, A::refusal('malformed', 'The pictures have changed. Try again.'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
 
-        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('other').'/first')->assertNotFound();
+        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('other').'/first', ['etag' => self::TAG])->assertNotFound();
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId));
-        $this->assertBackWithRefusal($this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first'), '/admin/store/'.$toteId, 'The pictures have changed. Try again.');
+        $this->assertBackWithRefusal($this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first', ['etag' => self::TAG]), '/admin/store/'.$toteId, 'The pictures have changed. Try again.');
     }
 
     public function test_removing_a_picture_goes_back_to_the_item_and_a_refusal_is_shown_in_the_apis_words(): void
@@ -869,7 +899,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.item.manage']);
         $toteId = A::id('tote');
         $list = url('/admin/store').'?cursor=second';
-        $sent = ['name' => 'Big tote', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'];
+        $sent = ['name' => 'Big tote', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7', 'etag' => self::TAG];
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote'));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Big tote')]));
@@ -895,7 +925,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote', ['description' => 'Now bigger.']));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Big tote', ['description' => 'Now bigger.']));
 
-        $this->call('PATCH', '/admin/store/'.$toteId, ['name' => 'Big tote', 'description' => 'Now bigger.', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'], [], [], InPlace::fromModal($page))
+        $this->call('PATCH', '/admin/store/'.$toteId, ['name' => 'Big tote', 'description' => 'Now bigger.', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read('itemHead'))->getContent();
 
@@ -930,10 +960,10 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.itemUnit.manage']);
         $unitId = A::id('unit');
         $page = url('/admin/store/units/'.$unitId);
-        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['number' => '15', 'location' => 'Rack C']));
+        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['number' => '15', 'location' => 'Rack C']), 'holding' => null, 'paid' => false]);
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['number' => '15', 'location' => 'Rack C']), 'holding' => null, 'paid' => false]);
 
-        $this->call('PATCH', '/admin/store/units/'.$unitId, ['number' => '15', 'location' => 'Rack C'], [], [], InPlace::fromModal($page))
+        $this->call('PATCH', '/admin/store/units/'.$unitId, ['number' => '15', 'location' => 'Rack C', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowUnit::UNIT))->getContent();
 
@@ -952,14 +982,14 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
         $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is assigned, so it is deleted only once it is found empty.'));
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
-        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]));
+        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null, 'paid' => false]);
 
-        $this->call('POST', '/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowUnit::UNIT, $page))
+        $this->call('POST', '/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => str_repeat('ab', 16), 'etag' => self::TAG], [], [], InPlace::pressed(ShowUnit::UNIT, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $emptied = (string) $this->get($page, InPlace::read(ShowUnit::UNIT))->getContent();
-        $this->call('DELETE', '/admin/store/units/'.$unitId, [], [], [], InPlace::pressed(ShowUnit::UNIT, $page))->assertRedirect($page);
+        $this->call('DELETE', '/admin/store/units/'.$unitId, ['etag' => self::TAG], [], [], InPlace::pressed(ShowUnit::UNIT, $page))->assertRedirect($page);
         $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowUnit::UNIT))->getContent(), 'unitFacts');
-        $deleted = $this->call('DELETE', '/admin/store/units/'.$unitId, [], [], [], InPlace::pressed(ShowUnit::UNIT, $page));
+        $deleted = $this->call('DELETE', '/admin/store/units/'.$unitId, ['etag' => self::TAG], [], [], InPlace::pressed(ShowUnit::UNIT, $page));
 
         $this->assertStringContainsString('data-testid="unitState">Free<', InPlace::part($emptied, 'unitFacts'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 14 is free again.</div>', $emptied);
@@ -979,9 +1009,9 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, ['etag' => '"rc60c79964055e4a080178510c64aa198"', ...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, ['etag' => '"rc60c79964055e4a080178510c64aa198"', ...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
 
-        $this->call('PUT', '/admin/store/recurring/'.$id.'/ending', [], [], [], InPlace::pressed('recurringFacts', $page))->assertRedirect($page);
+        $this->call('PUT', '/admin/store/recurring/'.$id.'/ending', ['etag' => self::TAG], [], [], InPlace::pressed('recurringFacts', $page))->assertRedirect($page);
         $refused = InPlace::part((string) $this->get($page, InPlace::read('recurringFacts'))->getContent(), 'recurringFacts');
-        $this->call('PUT', '/admin/store/recurring/'.$id.'/ending', [], [], [], InPlace::pressed('recurringFacts', $page))
+        $this->call('PUT', '/admin/store/recurring/'.$id.'/ending', ['etag' => self::TAG], [], [], InPlace::pressed('recurringFacts', $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read('recurringFacts'))->getContent();
 
@@ -1005,7 +1035,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic2')]]));
 
-        $this->call('PUT', '/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first', [], [], [], InPlace::pressed('itemPictures', $page))
+        $this->call('PUT', '/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first', ['etag' => self::TAG], [], [], InPlace::pressed('itemPictures', $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $first = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
         $this->call('DELETE', '/admin/store/'.$toteId.'/pictures/'.A::id('pic1'), [], [], [], InPlace::pressed('itemPictures', $page))
@@ -1069,6 +1099,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             });
         }
         $this->assertControlsDisabledNotLeftOut('/admin/store/recurring/'.$holdingId, [PermissionKey::MembersRecurringItemView], function () use ($holdingId): void {
+            $this->api->answer('GET', '/api/v1/itemUnits/'.A::id('unit'), 200, ['etag' => self::UNIT_TAG, 'unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => null, 'paid' => false]);
             $this->api->answer('GET', '/api/v1/recurringItems/'.$holdingId, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true, 'renewal' => null]]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/store/'.$toteId.'/edit', [PermissionKey::MoneyItemManage], function () use ($toteId): void {

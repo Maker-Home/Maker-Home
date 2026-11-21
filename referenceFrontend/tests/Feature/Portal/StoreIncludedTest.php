@@ -25,6 +25,9 @@ use Tests\Support\ItemAnswers as S;
  */
 final class StoreIncludedTest extends CheckoutTestCase
 {
+    /** The version tag a form here is drawn with and sends back. */
+    private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
+
     /**
      * The member's path at the API.
      */
@@ -203,7 +206,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $key = $drawn[1] ?? '';
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
-        $this->call('POST', self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250)], [], [], InPlace::fromModal(url('/portal/store')))
+        $this->call('POST', self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store/charges/'.A::id('charge'));
 
         $sent = $this->api->callsTo('POST', self::renewals());
@@ -222,7 +225,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $kept = S::holding('holding', 'signedIn', 'Sample Member', ['includedWith' => S::includedWithPlan('supporting', 'Supporting'), 'paidThrough' => S::day('+12 days')]);
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => $kept, 'charge' => null]);
 
-        $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0)], [], [], InPlace::fromModal(url('/portal/store')))
+        $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
         $this->scriptStore([$kept]);
         $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::RECURRING))->assertOk()->getContent();
@@ -254,7 +257,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(['state' => 'active']), 'charge' => null]);
 
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0)])->assertRedirect('/portal/store');
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0), 'etag' => self::TAG])->assertRedirect('/portal/store');
 
         $this->assertSame(['expectedTotal' => ['amount' => 0, 'currency' => 'USD']], $this->api->callsTo('POST', self::renewals())[0]['body']);
     }
@@ -263,8 +266,8 @@ final class StoreIncludedTest extends CheckoutTestCase
     {
         $this->signInAsMember();
 
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store'])->assertRedirect(self::keepPage());
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => '2.50'])->assertRedirect(self::keepPage());
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'etag' => self::TAG])->assertRedirect(self::keepPage());
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => '2.50', 'etag' => self::TAG])->assertRedirect(self::keepPage());
 
         $this->assertSame([], $this->api->callsTo('POST', self::renewals()));
     }
@@ -276,7 +279,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $changed['error']['total'] = S::money(300);
         $this->api->answer('POST', self::renewals(), 409, $changed);
 
-        $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(250)], [], [], InPlace::fromModal(url('/portal/store')))
+        $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertRedirect(self::keepPage());
         $this->scriptHolding(self::renewal(300));
         $page = $this->get(self::keepPage());
@@ -314,7 +317,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
         $chargeId = A::id('charge');
 
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments', 'shownTotal' => self::shown(250)])
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments', 'shownTotal' => self::shown(250), 'etag' => self::TAG])
             ->assertRedirect('/portal/store/charges/'.$chargeId.'?from=payments');
         $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, S::charge('succeeded', 'signedIn'));
 
@@ -337,7 +340,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(['state' => 'active', 'paidThrough' => S::day('+12 days')]), 'charge' => null]);
 
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments', 'shownTotal' => self::shown(0)])->assertRedirect('/portal/payments');
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments', 'shownTotal' => self::shown(0), 'etag' => self::TAG])->assertRedirect('/portal/payments');
     }
 
     public function test_where_someone_else_pays_and_the_server_answers_no_renewal_keep_it_is_drawn_disabled_saying_who_can(): void
@@ -368,7 +371,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', self::renewals(), 422, A::refusal('noSavedMethod', 'Save a card first, then keep it.'));
         $first = str_repeat('ab', 16);
 
-        $this->call('POST', self::keepPress(), ['idempotencyKey' => $first, 'from' => 'store', 'shownTotal' => self::shown(250)], [], [], InPlace::fromModal(url('/portal/store')))
+        $this->call('POST', self::keepPress(), ['idempotencyKey' => $first, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertRedirect(self::keepPage());
         $this->scriptHolding(self::renewal(250));
         $page = $this->get(self::keepPage());
@@ -384,11 +387,11 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', self::renewals(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
-        $this->post(self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250)])->assertRedirect(self::keepPage());
+        $this->post(self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect(self::keepPage());
         $this->scriptHolding(self::renewal(250));
         $page = $this->get(self::keepPage());
         $page->assertSee('The member system is not answering.')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
-        $this->post(self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250)])->assertRedirect('/portal/store/charges/'.A::id('charge'));
+        $this->post(self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect('/portal/store/charges/'.A::id('charge'));
 
         $sent = $this->api->callsTo('POST', self::renewals());
         $this->assertCount(2, $sent);
@@ -400,7 +403,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
-        $this->post(self::keepPress(), ['idempotencyKey' => 'not-a-key', 'from' => 'store', 'shownTotal' => self::shown(250)])->assertRedirect('/portal/store/charges/'.A::id('charge'));
+        $this->post(self::keepPress(), ['idempotencyKey' => 'not-a-key', 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect('/portal/store/charges/'.A::id('charge'));
 
         $sent = $this->api->callsTo('POST', self::renewals())[0]['headers']['Idempotency-Key'];
         $this->assertNotSame('not-a-key', $sent);
@@ -414,14 +417,14 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', self::renewals(), 404, A::refusal('notFound', 'There is no such recurring item.'));
 
         $this->get(self::keepPage())->assertNotFound()->assertSee('There is no such recurring item.')->assertDontSee('Keep it for');
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(250)])->assertRedirect(self::keepPage());
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect(self::keepPage());
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/charges/'.A::id('charge')));
     }
 
     public function test_the_press_and_the_modal_ask_a_sign_in(): void
     {
         $this->get(self::keepPage())->assertRedirect();
-        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect();
+        $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'etag' => self::TAG])->assertRedirect();
         $this->assertSame([], $this->api->callsTo('POST', self::renewals()));
     }
 }

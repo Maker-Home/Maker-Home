@@ -1,7 +1,7 @@
 {{--
     The form that changes what a piece of hardware shows while it waits
     (App\Http\Controllers\Admin\Hardware\ShowChangeScreen): the name of a screen the hardware knows, and up
-    to $lines named lines, filled in with what it shows now. It is a form's own page (<x-modal-page>): the
+    to $lines named lines, filled in with what it shows now. It carries the piece's version tag as it was read (App\Support\Admin\RecordTags). It is a form's own page (<x-modal-page>): the
     Hardware page opens it in a modal, and it is a page of its own with script off. A screen's name left
     empty with no lines clears it, and the hardware shows its default screen. The words are read by whoever
     stands near. For a type that states its layouts ($layouts, in the catalogue's order; null for any other
@@ -17,7 +17,7 @@
     <x-modal-page title="Edit screen" id="changeScreen" testid="screenForm" save="Save screen" method="put"
                   :back="route('admin.hardware.index')"
                   :action="route('admin.hardware.changeScreen', ['hardwareId' => $hardware->id])"
-                  :refusal="$refused">
+                  :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ChangeScreen::FORM, $hardware->etag)">
         @if ($layouts !== null)
             @php($chosen = old('layout', $hardware->screen->layout))
             <x-slot:line>Choose what {{ $hardware->name }} shows. Whoever stands near can read it.</x-slot:line>

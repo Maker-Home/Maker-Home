@@ -43,7 +43,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     private static function toteForm(array $rows): array
     {
         return ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14',
-            'includedUnitsDrawn' => '1', 'includedUnits' => $rows];
+            'includedUnitsDrawn' => '1', 'includedUnits' => $rows, 'etag' => '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"'];
     }
 
     public function test_the_form_of_an_item_with_numbered_units_draws_its_rows_and_sends_them_whole(): void

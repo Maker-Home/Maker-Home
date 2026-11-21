@@ -11,6 +11,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ final readonly class RemoveRequirement
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form, whose path names the place and the certification removed.
+     * @param  Request  $request  The box's form, whose path names the place and the certification removed, with the tag it was drawn with.
      *
      * @throws \LogicException When the path names no certification, which the route never leaves out.
      */
@@ -60,13 +61,17 @@ final readonly class RemoveRequirement
             throw new \LogicException('The route names the certification removed.');
         }
         $backTo = $this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, PlaceRequirements::operation($type), self::FORM, $backTo);
+        }
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
             return $this->outcome->refused($request, $place, Places::operation('read', $type), self::FORM, $backTo, [$type->value.'Id' => $placeId]);
         }
         $own = PlaceRequirements::own($place);
         unset($own[$certificationId]);
-        $set = $this->requirements->set($type, $placeId, $own);
+        $set = $this->requirements->setRequirements($type, $placeId, $own, $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }

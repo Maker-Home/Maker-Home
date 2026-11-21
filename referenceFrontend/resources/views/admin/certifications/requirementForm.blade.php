@@ -5,7 +5,8 @@
     $certificationsRefusal where it refused. For a tool, a person must hold each one it lists to use it. For
     an area, a person who holds one attached to it, or to anything inside it, may come in; Required marks
     one that nobody enters it or uses anything inside it without, meant for the building. It is a form's
-    own page (<x-modal-page>): the place's page opens it in a modal.
+    own page (<x-modal-page>): the place's page opens it in a modal. It carries the place's version tag as
+    it was read (App\Support\Admin\RecordTags).
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Http\Controllers\Admin\Certifications\AddRequirement')
@@ -19,7 +20,7 @@
 <x-layouts.admin title="Add certification" width="reading">
     <x-modal-page :title="'Add a certification to '.$place->name" id="addRequirement" testid="addRequirementForm" save="Add it"
                   :back="route($routes.'show', ['placeId' => $place->id])" :action="route($routes.'requirements.add', ['placeId' => $place->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $place->etag)">
         <x-slot:line>
             @if ($area)
                 A person who holds it, or one attached to anything inside this area, may come in.

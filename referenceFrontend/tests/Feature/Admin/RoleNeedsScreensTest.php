@@ -222,7 +222,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', $words));
         $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
 
-        $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id)->assertRedirect('/admin/certifications/'.$id);
+        $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id, ['etag' => self::certification('laser', 'Laser cutter')['etag']])->assertRedirect('/admin/certifications/'.$id);
 
         $this->assertMatchesRegularExpression('#id="deleteCertification".*'.preg_quote($words, '#').'#s', (string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent());
     }

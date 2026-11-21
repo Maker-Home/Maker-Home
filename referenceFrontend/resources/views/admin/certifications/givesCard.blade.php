@@ -7,7 +7,7 @@
     levels and extra permissions and where they reach (App\Support\Admin\Roles\PowerWords), or "Permissions:
     none."; and, where it carries something, who may grant it. $meanings names each extra permission by the
     catalogue, empty where it was not read. Edit permissions opens the form of what it carries in a modal
-    over the page, whose save redraws this card (ShowCertification::GIVES); it is drawn disabled, with the
+    over the page, whose save redraws this card with the page's head (ShowCertification::PERMISSIONS_SAVED); it is drawn disabled, with the
     kit's sentence, for anyone who does not hold the global admin permission ($mayEditPermissions), and not
     drawn for a deleted certification.
 --}}
@@ -28,7 +28,7 @@
         @if ($certification->retiredAt === null)
             <div class="card-actions">
                 <x-permitted-action :when="$mayEditPermissions" label="Edit permissions" testid="editCertificationPermissions">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.certifications.permissions', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::GIVES }}" data-testid="editCertificationPermissions">Edit permissions</a>
+                    <a class="btn btn-outline-primary" href="{{ route('admin.certifications.permissions', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::PERMISSIONS_SAVED }}" data-testid="editCertificationPermissions">Edit permissions</a>
                 </x-permitted-action>
             </div>
         @endif

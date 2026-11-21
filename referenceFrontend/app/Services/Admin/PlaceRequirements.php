@@ -74,23 +74,25 @@ final readonly class PlaceRequirements
     }
 
     /**
-     * Set the place's own list whole.
+     * Set the place's own list whole, with the place's version tag the form was drawn with, so a list
+     * changed meanwhile is refused and not overwritten.
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $placeId  Its id.
      * @param  array<string, bool>  $own  Each certification it lists, by id, and for an area whether it marks it as required; ignored for a tool.
+     * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      */
-    public function set(HardwareLocationType $type, string $placeId, array $own): Tool|AccessArea|Refusal
+    public function setRequirements(HardwareLocationType $type, string $placeId, array $own, string $etag): Tool|AccessArea|Refusal
     {
         if ($type === HardwareLocationType::Tool) {
-            return $this->api->setToolRequirements($placeId, new SetToolRequirementsRequest(array_map('strval', array_keys($own))));
+            return $this->api->setToolRequirements($placeId, new SetToolRequirementsRequest(array_map('strval', array_keys($own))), $etag);
         }
         $certifications = [];
         foreach ($own as $certificationId => $required) {
             $certifications[] = new SetAreaRequirementsRequestCertifications((string) $certificationId, $required);
         }
 
-        return $this->api->setAreaRequirements($placeId, new SetAreaRequirementsRequest($certifications));
+        return $this->api->setAreaRequirements($placeId, new SetAreaRequirementsRequest($certifications), $etag);
     }
 
     /**

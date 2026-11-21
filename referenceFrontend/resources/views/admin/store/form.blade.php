@@ -15,8 +15,9 @@
     for a donation), and whether it is offered in the Store. Each field is named as
     App\Http\Controllers\Admin\Store\ItemInput reads it. A field that does not fit the choice of donation or
     of numbered units is hidden by formFits.js (data-mh-shown-when); with script off every field shows and
-    the server judges. It is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a
-    page of its own with script off.
+    the server judges. An edit carries the item's version tag as it was read (App\Support\Admin\RecordTags).
+    It is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a page of its own with
+    script off.
 --}}
 @use('App\ApiClient\ItemPriceTerm')
 @use('App\ApiClient\ItemTakenBy')
@@ -66,7 +67,7 @@
     <x-modal-page :title="$title" id="item" testid="itemForm" save="Save" :method="$item === null ? 'post' : 'patch'"
                   :back="$item === null ? route('admin.store.index') : route('admin.store.show', ['itemId' => $item->id])"
                   :action="$item === null ? route('admin.store.add') : route('admin.store.change', ['itemId' => $item->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $item?->etag)">
         @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $item?->name])
         @include('admin.shared.field', ['form' => $form, 'field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'value' => $item?->description])
         @if ($item === null)

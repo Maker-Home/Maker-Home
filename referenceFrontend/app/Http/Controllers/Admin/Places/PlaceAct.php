@@ -11,6 +11,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ final readonly class PlaceAct
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
+     * @param  Request  $request  The box's form, with the tag it was drawn with.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -63,12 +64,17 @@ final readonly class PlaceAct
         $routes = PlaceWords::routes($type);
         $retiring = $request->route('act') === 'retire';
         if ($retiring && $type === HardwareLocationType::Area && FormInput::sent($request, self::DIALOG_FIELD) !== null) {
-            return $this->retireArea($request, $placeId);
+            return $this->retireFromDialog($request, $placeId);
         }
-        $done = $retiring ? $this->places->retire($type, $placeId) : $this->places->returnToService($type, $placeId);
+        $operation = Places::operation($retiring ? 'retire' : 'returnToService', $type);
+        $backTo = $this->urls->route($retiring ? $routes.'index' : $routes.'show', $retiring ? [] : ['placeId' => $placeId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, $operation, self::FORM, $backTo);
+        }
+        $done = $retiring ? $this->places->retirePlace($type, $placeId, $etag) : $this->places->returnPlaceToService($type, $placeId, $etag);
         if ($done instanceof Refusal) {
-            return $this->outcome->refused($request, $done, Places::operation($retiring ? 'retire' : 'returnToService', $type), self::FORM,
-                $this->urls->route($retiring ? $routes.'index' : $routes.'show', $retiring ? [] : ['placeId' => $placeId]), [($type->value).'Id' => $placeId]);
+            return $this->outcome->refused($request, $done, $operation, self::FORM, $backTo, [($type->value).'Id' => $placeId]);
         }
 
         return $retiring
@@ -79,14 +85,19 @@ final readonly class PlaceAct
     /**
      * Delete an area from its dialog, with the area that takes what is inside where one was chosen.
      *
-     * @param  Request  $request  The dialog's form, with `moveTo`.
+     * @param  Request  $request  The dialog's form, with `moveTo` and the tag it was drawn with.
      * @param  string  $placeId  The area.
      */
-    private function retireArea(Request $request, string $placeId): RedirectResponse
+    private function retireFromDialog(Request $request, string $placeId): RedirectResponse
     {
-        $done = $this->places->retire(HardwareLocationType::Area, $placeId, FormInput::filled($request, 'moveTo'));
+        $backTo = $this->urls->route('admin.areas.retire.confirm', ['placeId' => $placeId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'retireArea', self::RETIRE_FORM, $backTo);
+        }
+        $done = $this->places->retirePlace(HardwareLocationType::Area, $placeId, $etag, FormInput::filled($request, 'moveTo'));
         if ($done instanceof Refusal) {
-            return $this->outcome->refused($request, $done, 'retireArea', self::RETIRE_FORM, $this->urls->route('admin.areas.retire.confirm', ['placeId' => $placeId]), ['areaId' => $placeId]);
+            return $this->outcome->refused($request, $done, 'retireArea', self::RETIRE_FORM, $backTo, ['areaId' => $placeId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.areas.show', ['placeId' => $placeId]), 'Area deleted. It is kept in the history and can no longer be used.');

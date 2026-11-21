@@ -11,6 +11,7 @@ use App\ApiClient\SetHardwareCredentialTypesRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HardwareWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,14 +46,19 @@ final readonly class SetCredentialTypes
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `credentialTypes[]`.
+     * @param  Request  $request  The form, with `credentialTypes[]` and the tag it was drawn with.
      * @param  string  $hardwareId  The piece's id, from the path.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $set = $this->api->setHardwareCredentialTypes($hardwareId, new SetHardwareCredentialTypesRequest(self::ticked($request)));
+        $backTo = $this->urls->route('admin.hardware.credentialTypes', ['hardwareId' => $hardwareId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setHardwareCredentialTypes', self::FORM, $backTo);
+        }
+        $set = $this->api->setHardwareCredentialTypes($hardwareId, new SetHardwareCredentialTypesRequest(self::ticked($request)), $etag);
         if ($set instanceof Refusal) {
-            return $this->outcome->refused($request, $set, 'setHardwareCredentialTypes', self::FORM, $this->urls->route('admin.hardware.credentialTypes', ['hardwareId' => $hardwareId]), ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $set, 'setHardwareCredentialTypes', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $set->name.' reads '.HardwareWords::reads($set).' now.');

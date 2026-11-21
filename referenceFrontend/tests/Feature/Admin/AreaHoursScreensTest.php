@@ -41,7 +41,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Facts', 'Hours', 'Edit hours', 'Monday 9:00 am – 5:00 pm', 'Also limited by', 'Building', 'Friday 6:00 pm – midnight',
             'These hours hold for members. A class&#039;s registration and a class pass keep to the class&#039;s times.', 'Areas inside'], false);
-        $page->assertSee('href="http://localhost/admin/areas/'.$id.'/hours/edit" data-mh-modal data-mh-target="placeHours" data-testid="editHours">Edit hours</a>', false);
+        $page->assertSee('href="http://localhost/admin/areas/'.$id.'/hours/edit" data-mh-modal data-mh-target="placeHead placeRequires placeHours" data-testid="editHours">Edit hours</a>', false);
         $card = InPlace::part((string) $page->getContent(), 'placeHours');
         $this->assertStringContainsString('<a href="http://localhost/admin/areas/'.A::id('building').'">Building</a>:', $card);
         $this->assertStringNotContainsString('Every hour', $card);

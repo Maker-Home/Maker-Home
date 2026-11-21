@@ -23,7 +23,7 @@
             @if (! $place->retired)
                 <div class="card-actions">
                     <x-permitted-action :when="$mayManage" label="Edit hours" testid="editHours">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.areas.hours.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placeHours" data-testid="editHours">Edit hours</a>
+                        <a class="btn btn-outline-primary" href="{{ route('admin.areas.hours.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::HOURS }}" data-testid="editHours">Edit hours</a>
                     </x-permitted-action>
                 </div>
             @endif

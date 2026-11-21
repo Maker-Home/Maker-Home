@@ -11,6 +11,7 @@ use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -63,6 +64,7 @@ final readonly class ShowPlaceForm
             'place' => $place,
             'areas' => AreaTree::of($areas)->choicesFor($type === HardwareLocationType::Area ? $placeId : null)->rows,
             'idempotencyKey' => $placeId === null ? $this->keys->forForm($request, SavePlace::FORM) : null,
+            'etag' => RecordTags::forForm($request, SavePlace::FORM, $place?->etag),
         ])->render());
     }
 }

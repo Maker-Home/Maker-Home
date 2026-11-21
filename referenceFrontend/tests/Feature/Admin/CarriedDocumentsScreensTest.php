@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Certifications\ChangeCertificationDocuments;
+use App\Http\Controllers\Admin\Certifications\ShowCertification;
 use App\Http\Controllers\Admin\Courses\ChangeCourseDocuments;
 use App\Http\Controllers\Admin\Documents\DocumentWords;
 use App\Http\Controllers\Admin\Documents\ShowDocument;
@@ -181,7 +182,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $form = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();
         $this->call('PUT', $this->certificationPage().'/documents', [
-            'documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1'],
+            'etag' => self::TAG, 'documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1'],
         ], [], [], InPlace::fromModal($page))->assertNoContent();
 
         $this->assertStringContainsString('Tick the documents and put them in order. They are shown in this order, up to 20.', $form);
@@ -207,7 +208,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('procedure')).'">Table saw procedure</a>', $card);
         $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents/new').'" data-mh-modal="" data-mh-page="" data-testid="newCertificationDocument">New document</a>', $card);
-        $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents').'" data-mh-modal="" data-mh-target="'.ChangeCertificationDocuments::PART.'" data-testid="chooseCertificationDocuments">Choose documents</a>', $card);
+        $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents').'" data-mh-modal="" data-mh-target="'.ShowCertification::DOCUMENTS_SAVED.'" data-testid="chooseCertificationDocuments">Choose documents</a>', $card);
     }
 
     public function test_new_document_and_choose_documents_are_drawn_disabled_for_a_person_who_may_not_manage_certifications(): void
@@ -233,9 +234,9 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
 
         $form = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();
-        $this->call('PUT', $this->certificationPage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure')]], [], [], InPlace::fromModal($page))
+        $this->call('PUT', $this->certificationPage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure')], 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->from($page)->put($this->certificationPage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('handbook')]], [AnswerModal::HEADER => '1'])
+        $this->from($page)->put($this->certificationPage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('handbook')], 'etag' => self::TAG], [AnswerModal::HEADER => '1'])
             ->assertRedirect($this->certificationPage().'/documents');
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
         $refused = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();

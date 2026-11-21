@@ -1,6 +1,8 @@
 {{--
     The card of the tools or the areas on their page (admin.places.index), the part #placesList: its rows
-    and, for tools, its pager. It is given what the page is given.
+    and, for tools, its pager. It is given what the page is given. Each row's box that asks first carries
+    the row's version tag as the list read it (App\Support\Admin\RecordTags), so a press after a refusal
+    acts on the row as the list now draws it.
 --}}
 @use('App\Support\Admin\PlaceWords')
 @php
@@ -45,7 +47,7 @@
                                 @if ($place->markedHere())
                                     <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService" small>
                                         <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
-                                                          :action="route($routes.'returnToService', ['placeId' => $place->id])" target="placesList">
+                                                          :action="route($routes.'returnToService', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
                                             <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
@@ -58,7 +60,7 @@
                                 <x-permitted-action :when="$mayManage && $lacking === null" label="Delete" testid="retirePlace" small :words="$mayManage && $lacking !== null ? $lacking : \App\Support\Kit\NoPermission::WORDS">
                                     @if ($tools)
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
-                                                          :action="route($routes.'retire', ['placeId' => $place->id])" target="placesList">
+                                                          :action="route($routes.'retire', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
                                             <p class="mb-0">It is kept in the history and can no longer be used. Move or delete its hardware first.</p>
                                         </x-confirm-action>
                                     @else

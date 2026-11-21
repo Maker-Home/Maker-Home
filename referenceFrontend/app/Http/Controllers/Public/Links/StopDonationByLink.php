@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Links;
 
-use App\ApiClient\Refusal;
+use App\ApiClient\RecurringItem;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
  * `PUT /donate/stop/{recurringItemId}/ending`: Stop donation, the press on a stop link's page
- * (docs/design.md PAY-18, SEC-32, `endRecurringItem`), sent with the link's token. Once stopped the link's
+ * (docs/design.md PAY-18, SEC-32, `endRecurringItem`), sent with the link's token and the donation's
+ * version tag the page was drawn with ({@see RecordTags}). Once stopped the link's
  * token is dropped, since the link works no more, and the page says the donation is stopped. A refusal
  * goes back to the page in the server's words. Where the browser holds no token for it, the page says to
  * open the link again.
@@ -43,9 +46,10 @@ final readonly class StopDonationByLink
     /**
      * Stop the donation.
      *
+     * @param  Request  $request  The press, with the donation's tag the page was drawn with.
      * @param  string  $recurringItemId  The recurring item the link is for.
      */
-    public function __invoke(string $recurringItemId): RedirectResponse
+    public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {
         $page = new RedirectResponse($this->urls->route('donate.stop.show', ['recurringItemId' => $recurringItemId], false), 303);
         $type = SinglePurposeLinkType::StopDonation->value;
@@ -53,9 +57,11 @@ final readonly class StopDonationByLink
         if ($token === null) {
             return $page;
         }
-        $stopped = $this->links->client($token)->endRecurringItem($recurringItemId);
-        if ($stopped instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($stopped, 'endRecurringItem'), ShowStopDonationLink::FORM);
+        $etag = RecordTags::sent($request);
+        $stopped = $etag === null ? null : $this->links->client($token)->endRecurringItem($recurringItemId, $etag);
+        if (! $stopped instanceof RecurringItem) {
+            $this->feedback->refused($stopped === null ? $this->refusals->untagged('endRecurringItem') : $this->refusals->forPerson($stopped, 'endRecurringItem'), ShowStopDonationLink::FORM);
+            $request->flashOnly([RecordTags::FIELD]);
 
             return $page;
         }

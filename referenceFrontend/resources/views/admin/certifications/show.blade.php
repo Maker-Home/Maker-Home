@@ -21,7 +21,7 @@
     in their order, each a link to the document's page with "Must be signed" beside each that must be, or
     "No document."; on one not deleted, New document, which opens the document form for it in a modal and
     goes on to the new document's page, and Choose documents, which opens the form that ticks them in a
-    modal and redraws the card on its save (ChangeCertificationDocuments::PART), each drawn disabled where
+    modal and redraws the card with the page's head on its save (ShowCertification::DOCUMENTS_SAVED), each drawn disabled where
     the caller may not manage certifications ($mayManage), as an area's steward does for its own. The page
     loads public/assets/orderRows.js, which orders the documents ticked in that modal.
 
@@ -56,7 +56,8 @@
                     </x-permitted-action>
                     <x-permitted-action :when="$mayManage" label="Delete" testid="deleteCertification">
                         <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete" :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HEAD"
-                                          :action="route('admin.certifications.delete', ['certificationId' => $certification->id])">
+                                          :action="route('admin.certifications.delete', ['certificationId' => $certification->id])"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\DeleteCertification::FORM, $certification->etag)">
                             <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
                         </x-confirm-action>
                     </x-permitted-action>
@@ -112,7 +113,7 @@
                         <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents.create', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-page data-testid="newCertificationDocument">New document</a>
                     </x-permitted-action>
                     <x-permitted-action :when="$mayManage" label="Choose documents" testid="chooseCertificationDocuments">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ChangeCertificationDocuments::PART }}" data-testid="chooseCertificationDocuments">Choose documents</a>
+                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::DOCUMENTS_SAVED }}" data-testid="chooseCertificationDocuments">Choose documents</a>
                     </x-permitted-action>
                 </div>
             @endif

@@ -5,7 +5,8 @@
     item, whether it is paid and where the holding stands, with a link to the holding. It offers Edit, Delete
     for a unit nobody holds, and "It is empty" for a unit whose holding has ended or expired, which sends
     $emptyKey once, each drawn disabled, with the kit's sentence, for a person who may not manage units
-    ($mayManage). Each "are you sure" is <x-confirm-action>. Each acts in place (public/assets/parts.js):
+    ($mayManage). Each "are you sure" is <x-confirm-action>, carrying the unit's version tag as it was read
+    (App\Support\Admin\RecordTags). Each acts in place (public/assets/parts.js):
     Edit's save and "It is empty" redraw the header and the unit's card (ShowUnit::UNIT), with the sentence
     as the notice; Delete goes to the item's page, since the unit is gone. A refusal of either box is drawn
     in the card, over its buttons.
@@ -57,7 +58,8 @@
             @if ($holding !== null && ItemWords::waitsToBeEmptied($holding))
                 <x-permitted-action :when="$mayManage" label="It is empty" testid="confirmEmpty">
                     <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="It is empty" title="Is unit {{ $unit->number }} empty?" tone="primary" confirm="It is empty"
-                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $unit->id])" :target="\App\Http\Controllers\Admin\Store\ShowUnit::UNIT">
+                                      :action="route('admin.store.unit.empty', ['itemUnitId' => $unit->id])" :target="\App\Http\Controllers\Admin\Store\ShowUnit::UNIT"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), ConfirmUnitEmpty::FORM, $read->etag)">
                         <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emptyKey }}"></x-slot:fields>
                         <p class="mb-0">It is free from now on.</p>
                     </x-confirm-action>
@@ -66,7 +68,8 @@
             @if ($unit->retiredAt === null && ! $unit->held)
                 <x-permitted-action :when="$mayManage" label="Delete" testid="retireUnit">
                     <x-confirm-action id="retireUnit" testid="retireUnit" label="Delete" title="Delete unit {{ $unit->number }}?" confirm="Delete it" method="delete"
-                                      :action="route('admin.store.unit.retire', ['itemUnitId' => $unit->id])" :target="\App\Http\Controllers\Admin\Store\ShowUnit::UNIT">
+                                      :action="route('admin.store.unit.retire', ['itemUnitId' => $unit->id])" :target="\App\Http\Controllers\Admin\Store\ShowUnit::UNIT"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), RetireUnit::FORM, $read->etag)">
                         <p class="mb-0">It can no longer be assigned. Its number can be given to another unit.</p>
                     </x-confirm-action>
                 </x-permitted-action>

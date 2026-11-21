@@ -14,7 +14,7 @@
     waitlist. Under the units, for an item with numbered units and a person the item's answer gives its
     included units, what plans, roles and certifications include its units, or that none does (IncludedWords::itemLine). Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
     in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
-    first) and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
+    first), which carries the item's version tag as it was read (App\Support\Admin\RecordTags), and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
     with its limits under the field and a refusal of the file in the API's words. Its field is a picture
     field (App\Enums\PictureField, public/assets/camera.js, which this page loads): a chosen picture longer
     than the kit draws one, or larger in bytes than the API takes, is made smaller in the browser before it
@@ -80,6 +80,7 @@
                                         <form method="post" action="{{ route('admin.store.pictures.first', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" data-testid="makeFirst" data-mh-target="itemPictures">
                                             @csrf
                                             @method('PUT')
+                                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Store\AddItemPicture::FORM, $item->etag)" />
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Make first<span class="visually-hidden"> picture {{ $loop->iteration }}</span></button>
                                         </form>
                                     </x-permitted-action>

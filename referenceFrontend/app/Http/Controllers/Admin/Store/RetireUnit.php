@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,16 +36,21 @@ final readonly class RetireUnit
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, which carries nothing but its token.
+     * @param  Request  $request  The form, with the tag it was drawn with.
      * @param  string  $itemUnitId  The unit's id, from the path.
      */
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
     {
-        $retired = $this->api->retireItemUnit($itemUnitId);
+        $page = $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'retireItemUnit', self::FORM, $page);
+        }
+        $retired = $this->api->retireItemUnit($itemUnitId, $etag);
         if ($retired instanceof Refusal) {
-            return $this->outcome->refused($request, $retired, 'retireItemUnit', self::FORM, $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId]));
+            return $this->outcome->refused($request, $retired, 'retireItemUnit', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $retired->itemId]), 'Unit '.$retired->number.' was deleted. It is not given out again.');
+        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $retired->unit->itemId]), 'Unit '.$retired->unit->number.' was deleted. It is not given out again.');
     }
 }

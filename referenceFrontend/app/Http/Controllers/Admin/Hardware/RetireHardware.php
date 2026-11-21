@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,12 +36,16 @@ final readonly class RetireHardware
     /**
      * Retire it.
      *
-     * @param  Request  $request  The form.
+     * @param  Request  $request  The form, with the tag it was drawn with.
      * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $retired = $this->api->retireHardware($hardwareId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'retireHardware', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'));
+        }
+        $retired = $this->api->retireHardware($hardwareId, $etag);
         if ($retired instanceof Refusal) {
             return $this->outcome->refused($request, $retired, 'retireHardware', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
         }

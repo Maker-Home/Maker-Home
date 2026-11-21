@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RevokeCertificationHoldingRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,14 +43,18 @@ final readonly class RevokeCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `reason` and whether it came from the certification's page.
+     * @param  Request  $request  The form, with `reason` and whether it came from the certification's page, and the tag it was drawn with.
      * @param  string  $certificationHoldingId  The holding's id, from the path.
      */
     public function __invoke(Request $request, string $certificationHoldingId): RedirectResponse
     {
         $fromCertification = FormInput::ticked($request, self::FROM_CERTIFICATION);
         $backTo = $this->urls->route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $certificationHoldingId] + ($fromCertification ? ShowRevokeCertification::FROM : []));
-        $revoked = $this->api->revokeCertificationHolding($certificationHoldingId, new RevokeCertificationHoldingRequest(FormInput::text($request, 'reason')));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'revokeCertificationHolding', self::FORM, $backTo);
+        }
+        $revoked = $this->api->revokeCertificationHolding($certificationHoldingId, new RevokeCertificationHoldingRequest(FormInput::text($request, 'reason')), $etag);
         if ($revoked instanceof Refusal) {
             return $this->outcome->refused($request, $revoked, 'revokeCertificationHolding', self::FORM, $backTo, ['certificationHoldingId' => $certificationHoldingId]);
         }

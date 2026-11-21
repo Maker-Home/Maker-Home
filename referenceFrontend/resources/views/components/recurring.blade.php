@@ -14,7 +14,9 @@
     (public/assets/parts.js): each names the parts of that page its answer redraws, which the page gives as
     `target` (the card first, then what else on the page shows what recurs), and keeps its "are you sure",
     since it ends something. Its refusal is drawn in the row of the item it was about, which the form names
-    (EndRecurringItem::ITEM), or above the list where that item is no longer in it.
+    (EndRecurringItem::ITEM), or above the list where that item is no longer in it. Each End and Stop
+    carries its row's version tag as the list read it, but the one refused carries what the kit keeps for
+    it (App\Support\Admin\RecordTags).
 
         <x-recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
 --}}
@@ -65,7 +67,8 @@
                         @endif
                         @if (StoreWords::mayEnd($row))
                             <x-confirm-action :id="'end'.$row->id" testid="endRecurring" :label="StoreWords::end($row)" :title="StoreWords::end($row).' '.$row->item->name.'?'" :confirm="StoreWords::end($row)" small method="put"
-                                              :action="route('portal.store.end', ['recurringItemId' => $row->id])" :target="$target">
+                                              :action="route('portal.store.end', ['recurringItemId' => $row->id])" :target="$target"
+                                              :etag="$refusedFor === $row->id ? \App\Support\Admin\RecordTags::forForm(request(), EndRecurringItem::FORM, $row->etag) : $row->etag">
                                 <x-slot:fields>
                                     <input type="hidden" name="{{ RecurringPage::FIELD }}" value="{{ $page->value }}">
                                     <input type="hidden" name="{{ EndRecurringItem::ITEM }}" value="{{ $row->id }}">

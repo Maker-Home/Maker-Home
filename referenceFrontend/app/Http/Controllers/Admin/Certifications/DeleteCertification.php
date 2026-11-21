@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,14 +40,19 @@ final readonly class DeleteCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
+     * @param  Request  $request  The box's form, with the tag it was drawn with.
      * @param  string  $certificationId  The certification's id, from the path.
      */
     public function __invoke(Request $request, string $certificationId): RedirectResponse
     {
-        $deleted = $this->api->deleteCertification($certificationId);
+        $backTo = $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'deleteCertification', self::FORM, $backTo);
+        }
+        $deleted = $this->api->deleteCertification($certificationId, $etag);
         if ($deleted instanceof Refusal) {
-            return $this->outcome->refused($request, $deleted, 'deleteCertification', self::FORM, $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId]), ['certificationId' => $certificationId]);
+            return $this->outcome->refused($request, $deleted, 'deleteCertification', self::FORM, $backTo, ['certificationId' => $certificationId]);
         }
 
         return $this->answers->done($this->urls->route('admin.certifications.index'), $deleted->name.' deleted. It is kept on record with its holdings and is granted to nobody.');

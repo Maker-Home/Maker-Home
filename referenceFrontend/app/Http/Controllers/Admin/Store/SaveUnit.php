@@ -10,6 +10,7 @@ use App\ApiClient\ChangeItemUnitRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -60,19 +61,24 @@ final readonly class SaveUnit
     /**
      * Change the unit.
      *
-     * @param  Request  $request  The form, with `number` and `location`.
+     * @param  Request  $request  The form, with `number`, `location` and the tag it was drawn with.
      * @param  string  $itemUnitId  The unit's id, from the path.
      */
     public function change(Request $request, string $itemUnitId): RedirectResponse
     {
-        $changed = $this->api->changeItemUnit($itemUnitId, new ChangeItemUnitRequest(FormInput::text($request, 'number'), FormInput::text($request, 'location')));
+        $backTo = $this->urls->route('admin.store.unit.edit', ['itemUnitId' => $itemUnitId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeItemUnit', self::FORM, $backTo);
+        }
+        $changed = $this->api->changeItemUnit($itemUnitId, new ChangeItemUnitRequest(FormInput::text($request, 'number'), FormInput::text($request, 'location')), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeItemUnit', self::FORM, $this->urls->route('admin.store.unit.edit', ['itemUnitId' => $itemUnitId]));
+            return $this->outcome->refused($request, $changed, 'changeItemUnit', self::FORM, $backTo);
         }
 
-        $units = $this->urls->route('admin.store.show', ['itemId' => $changed->itemId]);
+        $units = $this->urls->route('admin.store.show', ['itemId' => $changed->unit->itemId]);
         $page = RefererPage::at($request, $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId])) ?? RefererPage::at($request, $units);
 
-        return $this->outcome->done($request, $page ?? $units, 'Unit '.$changed->number.' was changed.');
+        return $this->outcome->done($request, $page ?? $units, 'Unit '.$changed->unit->number.' was changed.');
     }
 }

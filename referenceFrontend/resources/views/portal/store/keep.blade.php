@@ -5,7 +5,8 @@
     renewing it now would charge the member, or null where it answers none. With one, the item, its unit and
     the days it would be kept, and one press: Keep it for the amount the server answers, with the saved card
     it goes to ($method), or Keep it where it charges nothing. The form sends $keepKey once, the amount drawn
-    ($shown) and the page the card was drawn on ($from), and its refusal is drawn at the top, in the server's
+    ($shown), the page the card was drawn on ($from) and the recurring item's version tag as it was read
+    (App\Support\Admin\RecordTags), and its refusal is drawn at the top, in the server's
     words. Where it would charge and no card is saved, Save a card, with the ways to pay offered for saving one
     where there is more than one ($saveChoice, <x-pay-with>), goes to the checkout page, which comes back
     to that page ($methodsRefused, where the list was refused, in its place). With none, the press is drawn
@@ -24,7 +25,8 @@
     @php($pays = $renewal !== null && $renewal->charges && $renewal->amountDue->amount > 0)
     @if ($renewal !== null && (! $pays || $method !== null))
         <x-modal-page :title="$holding->item->name" id="keepRecurring" testid="keepForm" :save="$pays ? 'Keep it for '.MembershipWords::money($renewal->amountDue) : 'Keep it'"
-                      :back="$back" :action="route('portal.store.keepIt', ['recurringItemId' => $holding->id])" :refusal="$faults->refusalFor(KeepRecurringItem::FORM)">
+                      :back="$back" :action="route('portal.store.keepIt', ['recurringItemId' => $holding->id])" :refusal="$faults->refusalFor(KeepRecurringItem::FORM)"
+                      :etag="\App\Support\Admin\RecordTags::forForm(request(), KeepRecurringItem::FORM, $holding->etag)">
             <p class="mb-0" data-testid="keepDays">Keep {{ $what }} from {{ MembershipWords::day($renewal->startsOn) }} to {{ MembershipWords::day($renewal->endsOn) }}.</p>
             @if ($renewal->creditApplied->amount > 0)
                 <p class="d-flex justify-content-between mt-2 mb-1" data-testid="keepTotal"><span>Total</span><span>{{ MembershipWords::money($renewal->total) }}</span></p>

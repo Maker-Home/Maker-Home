@@ -13,6 +13,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\ReaderDemonstrations;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +56,7 @@ final readonly class StartDemonstration
     /**
      * Start the demonstration.
      *
-     * @param  Request  $request  The form.
+     * @param  Request  $request  The form, with the tag it was drawn with.
      * @param  string  $hardwareId  The reader's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
@@ -71,7 +72,11 @@ final readonly class StartDemonstration
 
             return new RedirectResponse($backTo, 303);
         }
-        $set = $this->api->setHardwareDemonstration($hardwareId, new SetHardwareDemonstrationRequest($name, $endsAt ?? Omitted::Field));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setHardwareDemonstration', self::FORM, $backTo);
+        }
+        $set = $this->api->setHardwareDemonstration($hardwareId, new SetHardwareDemonstrationRequest($name, $endsAt ?? Omitted::Field), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setHardwareDemonstration', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -44,14 +45,18 @@ final readonly class EndRecurringItem
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, which carries its token and the page it was sent from.
+     * @param  Request  $request  The form, which carries its token, the page it was sent from and the tag it was drawn with.
      * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {
         $from = RecurringPage::tryFrom(FormInput::text($request, RecurringPage::FIELD)) ?? RecurringPage::Store;
         $page = $this->urls->route($from->route(), [], false);
-        $ended = $this->api->endRecurringItem($recurringItemId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'endRecurringItem', self::FORM, $page);
+        }
+        $ended = $this->api->endRecurringItem($recurringItemId, $etag);
         if ($ended instanceof Refusal) {
             return $this->outcome->refused($request, $ended, 'endRecurringItem', self::FORM, $page, ['recurringItemId' => $recurringItemId]);
         }

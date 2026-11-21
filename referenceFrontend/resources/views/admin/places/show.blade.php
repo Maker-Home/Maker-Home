@@ -18,7 +18,10 @@
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
     (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
-    (ShowPlace::WHOLE), a refusal of Return to service drawn at the top of the body. An area's Delete opens
+    (ShowPlace::WHOLE), a refusal of Return to service drawn at the top of the body. Return to service and
+    the Requires card's Remove carry the place's version tag as it was read (App\Support\Admin\RecordTags),
+    which every save of the place changes, so the saves of the Requires, Age rules and Hours cards redraw
+    the head and the Requires card with their own (ShowPlace::REQUIRES, AGE_RULES, HOURS). An area's Delete opens
     its dialog (admin.places.retire), which asks where what is inside moves, draws a refusal in itself, and
     once done redraws both parts, the area drawn deleted. Each comes back here
     (App\Http\Middleware\BackToPlaces). Add hardware here leads to a page that shows the new hardware's
@@ -45,7 +48,8 @@
                 @if ($place->markedHere())
                     <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService">
                         <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
-                                          :action="route($routes.'returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE">
+                                          :action="route($routes.'returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Places\PlaceAct::FORM, $place->etag)">
                             <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                         </x-confirm-action>
                     </x-permitted-action>

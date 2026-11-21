@@ -8,6 +8,7 @@
 
     Add hardware leads, and each piece that is not retired offers Edit screen and to start or end a
     demonstration, each a form that opens in a modal, and Revoke and Delete, each an "are you sure" box.
+    Each box carries the piece's version tag as the row read it (App\Support\Admin\RecordTags).
     Each is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the permission
     to manage hardware. Set up is offered only where the server takes
     it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
@@ -116,7 +117,7 @@
                                     @if ($piece->demonstration !== null)
                                         <x-permitted-action :when="$mayManage" label="End the demonstration" testid="endDemonstration" small>
                                             <x-confirm-action :id="'endDemonstration'.$loop->index" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary" small target="hardwareList"
-                                                              :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id])">
+                                                              :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                                 <p class="mb-0">It goes back to checking codes and letting people in as usual.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>
@@ -124,14 +125,14 @@
                                     @if ($setUp)
                                         <x-permitted-action :when="$mayManage" label="Revoke" testid="revokeHardware" small>
                                             <x-confirm-action :id="'revoke'.$loop->index" testid="revokeHardware" label="Revoke" :title="'Revoke '.$piece->name.'?'" confirm="Revoke it" method="delete" small target="hardwareList"
-                                                              :action="route('admin.hardware.revoke', ['hardwareId' => $piece->id])">
+                                                              :action="route('admin.hardware.revoke', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                                 <p class="mb-0">It stops working immediately. Set it up again to bring it back. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>
                                     @endif
                                     <x-permitted-action :when="$mayManage" label="Delete" testid="retireHardware" small>
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete it" method="delete" small target="hardwareList"
-                                                          :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])">
+                                                          :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                             <p class="mb-0">It is kept in the history and can no longer be used. It stops working immediately. You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

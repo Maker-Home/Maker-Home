@@ -13,7 +13,8 @@
     match. After a refusal the ticks and positions sent are drawn back, the ticked ones first in the order
     sent, the server's refusal above the form and its words for one document beside it. A form's own page
     (<x-modal-page>), which the record's page opens in a modal; its save redraws the record's card of
-    documents.
+    documents. Where it is given $etag, the record's version tag as it was read, the form sends it back
+    (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Admin\Documents\CarriedDocuments')
 @use('App\Support\Api\ShownRefusal')
@@ -26,7 +27,7 @@
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page title="Choose documents" id="chooseDocuments" testid="chooseDocumentsForm" save="Save" method="put"
-                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
+                  :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag ?? null">
         <x-slot:line>Of {{ $name }}. Tick the documents and put them in order. They are shown in this order, up to {{ CarriedDocuments::MOST }}.@if ($signedInOrder) A check-in asks them to be signed in this order.@endif</x-slot:line>
         <input type="hidden" name="{{ CarriedDocuments::DRAWN }}" value="1">
         @if ($rows instanceof ShownRefusal)

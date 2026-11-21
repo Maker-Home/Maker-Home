@@ -28,6 +28,9 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 {
     private const string ADMIN = 'system.globalAdmin';
 
+    /** The version tag a form here is drawn with and sends back. */
+    private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
+
     public function test_a_certification_that_carries_permissions_says_what_it_opens_what_it_carries_and_who_may_grant_it(): void
     {
         $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
@@ -46,7 +49,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Opens: Laser cutter, Wood shop.', $card);
         $this->assertStringContainsString('Permissions: Members: View, Certifications: Edit; also reset another person\'s second factor, within its course.', $card);
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
-        $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/permissions" data-mh-modal data-mh-target="'.ShowCertification::GIVES.'" data-testid="editCertificationPermissions"', false);
+        $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/permissions" data-mh-modal data-mh-target="'.ShowCertification::PERMISSIONS_SAVED.'" data-testid="editCertificationPermissions"', false);
     }
 
     public function test_the_card_names_the_courses_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void
@@ -97,7 +100,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $form->assertSee('data-mh-modal-body', false)->assertSeeInOrder(['Edit permissions of Orientation instructor', 'Level in each area', 'Extra permissions', 'Reset another person', 'Within', 'Everywhere', 'Its area', 'Its course', 'Review the change'], false);
         $form->assertSee('name="levels[members]" value="view" checked', false)->assertSee('name="within" value="everywhere" checked', false)->assertSee('name="idempotencyKey"', false);
 
-        $sent = ['levels' => self::levels(['members' => 'view', 'system' => 'view']), 'permissionsApart' => ['members.secondFactor.reset'], 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('a', 32)];
+        $sent = ['levels' => self::levels(['members' => 'view', 'system' => 'view']), 'permissionsApart' => ['members.secondFactor.reset'], 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('a', 32), 'etag' => self::TAG];
         $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissionsPreviews', 200, ['holdersNow' => 3, 'gained' => ['system.role.view', 'members.secondFactor.reset'], 'lost' => []]);
         $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissionsPreviews', 200, ['holdersNow' => 1, 'gained' => ['system.role.view'], 'lost' => ['members.person.list']]);
         $gainOnly = $this->post('/admin/certifications/'.$id.'/permissions/review', $sent)->assertOk();
@@ -120,7 +123,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $id = A::id('guide');
         $page = 'http://localhost/admin/certifications/'.$id;
         $carrying = self::certification('guide', 'Orientation instructor', ['levels' => self::levels(['members' => 'view']), 'permissionsWithin' => 'course']);
-        $input = ['levels' => self::levels(['members' => 'view']), 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('b', 32)];
+        $input = ['levels' => self::levels(['members' => 'view']), 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('b', 32), 'etag' => self::TAG];
 
         $this->sendThroughReauthentication('PUT', '/api/v1/certifications/'.$id.'/permissions', 200, $carrying, '/admin/certifications/'.$id.'/permissions', 'PUT', '/admin/certifications/'.$id.'/permissions',
             $input, 'setCertificationPermissions', ['certificationId' => $id])->assertRedirect($page);
@@ -144,7 +147,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $form = '/admin/certifications/'.$id.'/permissions';
         $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor'));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list([...A::catalogue(), A::permission('system.globalAdmin', 'system', 'apart', 'Do everything.')]));
-        $input = ['levels' => self::levels(['system' => 'manage']), 'permissionsApart' => ['system.globalAdmin'], 'within' => 'area', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('c', 32)];
+        $input = ['levels' => self::levels(['system' => 'manage']), 'permissionsApart' => ['system.globalAdmin'], 'within' => 'area', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('c', 32), 'etag' => self::TAG];
         $refusals = [
             ['globalAdminOnCertification', 'A certification can\'t carry the global admin permission, because a certification can run out. Give it with a role.'],
             ['limitNotAllowed', 'Only a certification managed from an area can carry permissions within its area.'],
@@ -177,7 +180,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', ['levels' => self::levels(['members' => 'view'])]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
 
-        $answer = $this->from('/admin/certifications/'.$id.'/edit')->patch('/admin/certifications/'.$id, ['name' => 'Orientation instructor', 'validityDays' => '400', 'drawnValidityDays' => '']);
+        $answer = $this->from('/admin/certifications/'.$id.'/edit')->patch('/admin/certifications/'.$id, ['name' => 'Orientation instructor', 'validityDays' => '400', 'drawnValidityDays' => '', 'etag' => self::TAG]);
 
         $this->assertBackWithRefusal($answer, '/admin/certifications/'.$id.'/edit', 'You can\'t change how long Orientation instructor lasts: it carries permissions, so a system admin changes it.');
     }

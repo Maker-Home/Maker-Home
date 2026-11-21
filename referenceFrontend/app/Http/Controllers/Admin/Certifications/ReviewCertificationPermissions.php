@@ -14,6 +14,7 @@ use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\CertificationPermissionsForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\PermissionMeanings;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -27,7 +28,8 @@ use Illuminate\Http\Response;
  * carries is saved (docs/design.md PRM-7, CERT-2), as a role's review is: the server's preview of the set
  * (previewCertificationPermissions), how many hold it now and what they would gain and lose, each
  * permission named by the catalogue (listPermissions), beside what it would carry after saving. Its one
- * form sends the set as it was typed, with the key the form drew, to the save
+ * form sends the set as it was typed, with the key the form drew and the certification's version tag the
+ * form was drawn with (App\Support\Admin\RecordTags), to the save
  * ({@see SaveCertificationPermissions}), which asks for the reauthentication. The step is drawn as a
  * form's own page, so the modal the form was opened in shows it. A refusal of the preview, or a form that
  * cannot be sent, goes back to the form in the server's words, with what was typed. Nothing is saved here.
@@ -56,12 +58,16 @@ final readonly class ReviewCertificationPermissions
     /**
      * The step.
      *
-     * @param  Request  $request  The form, as typed.
+     * @param  Request  $request  The form, as typed, with the tag it was drawn with.
      * @param  string  $certificationId  The certification's id, from the path.
      */
     public function __invoke(Request $request, string $certificationId): Response|RedirectResponse
     {
         $backTo = $this->urls->route('admin.certifications.permissions', ['certificationId' => $certificationId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setCertificationPermissions', CertificationPermissionsForm::FORM, $backTo);
+        }
         $sent = CertificationPermissionsForm::read($request);
         if ($sent instanceof ShownRefusal) {
             $this->feedback->refused($sent, CertificationPermissionsForm::FORM);
@@ -84,6 +90,7 @@ final readonly class ReviewCertificationPermissions
             'preview' => $preview,
             'meanings' => PermissionMeanings::of($this->catalogue->all()),
             'idempotencyKey' => FormInput::filled($request, IdempotencyKeys::FIELD) ?? '',
+            'etag' => $etag,
         ])->render());
     }
 }

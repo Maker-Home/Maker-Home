@@ -25,7 +25,7 @@
             @if (! $place->retired)
                 <div class="card-actions">
                     <x-permitted-action :when="$mayManage" label="Edit age rules" testid="editAgeRules">
-                        <a class="btn btn-outline-primary" href="{{ route($routes.'ageLines.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placeAgeRules" data-testid="editAgeRules">Edit age rules</a>
+                        <a class="btn btn-outline-primary" href="{{ route($routes.'ageLines.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::AGE_RULES }}" data-testid="editAgeRules">Edit age rules</a>
                     </x-permitted-action>
                 </div>
             @endif

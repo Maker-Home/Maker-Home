@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,12 +35,16 @@ final readonly class RevokeHardware
     /**
      * Revoke it.
      *
-     * @param  Request  $request  The form.
+     * @param  Request  $request  The form, with the tag it was drawn with.
      * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $revoked = $this->api->revokeHardwareKey($hardwareId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'revokeHardwareKey', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'));
+        }
+        $revoked = $this->api->revokeHardwareKey($hardwareId, $etag);
         if ($revoked instanceof Refusal) {
             return $this->outcome->refused($request, $revoked, 'revokeHardwareKey', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
         }

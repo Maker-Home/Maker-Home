@@ -43,7 +43,8 @@ use Illuminate\Http\Response;
  * its own ({@see GIVES}): what it opens, and what it carries, its extra permissions named by the catalogue
  * (listPermissions), read only where it carries some and the caller may read the catalogue. Edit
  * permissions there is drawn for a holder of the global admin permission alone, and its save redraws
- * that card.
+ * that card with the head ({@see PERMISSIONS_SAVED}). Delete carries the certification's version tag as the
+ * page read it (App\Support\Admin\RecordTags).
  *
  * Required by is not drawn from the API: no operation lists the tools and areas that require one
  * certification, and a list of tools or areas carries no requirements, so the card says where to see them.
@@ -62,8 +63,14 @@ final readonly class ShowCertification
      */
     public const string EDITED = 'certificationHead certificationFactsCard certificationHoldersList';
 
-    /** The part that holds what it gives, which a save of what it carries redraws. */
+    /** The part that holds what it gives. */
     public const string GIVES = 'certificationGivesCard';
+
+    /** The parts a save of what it carries redraws: that card, and the head, whose Delete carries the certification's version tag, which the save changes. */
+    public const string PERMISSIONS_SAVED = 'certificationHead certificationGivesCard';
+
+    /** The parts a save of its documents redraws: their card, and the head, whose Delete carries the certification's version tag, which the save changes. */
+    public const string DOCUMENTS_SAVED = 'certificationHead certificationDocuments';
 
     /** The most channels of the course that grants it that are named. */
     private const int MOST_COURSE_CHANNELS = 10;

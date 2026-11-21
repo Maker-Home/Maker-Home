@@ -12,6 +12,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\CertificationPermissionsForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -60,8 +61,12 @@ final readonly class SaveCertificationPermissions
 
             return new RedirectResponse($backTo, 303);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setCertificationPermissions', CertificationPermissionsForm::FORM, $backTo);
+        }
         $set = $this->api->setCertificationPermissions($certificationId, new SetCertificationPermissionsRequest($sent->levels, $sent->apart, $sent->within),
-            FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, CertificationPermissionsForm::FORM));
+            $etag, FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, CertificationPermissionsForm::FORM));
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setCertificationPermissions', CertificationPermissionsForm::FORM, $backTo, ['certificationId' => $certificationId]);
         }

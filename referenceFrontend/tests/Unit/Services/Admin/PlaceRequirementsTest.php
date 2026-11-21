@@ -45,8 +45,8 @@ final class PlaceRequirementsTest extends TestCase
         $api->answer('PUT', '/api/v1/areas/'.$area['id'].'/requirements', 200, $area);
         $requirements = new PlaceRequirements(new ApiClient($api));
 
-        $requirements->set(HardwareLocationType::Tool, $tool['id'], ['CertCertCertCertCert01' => true, 'CertCertCertCertCert02' => false]);
-        $requirements->set(HardwareLocationType::Area, $area['id'], ['CertCertCertCertCert01' => false, 'CertCertCertCertCert02' => true]);
+        $requirements->setRequirements(HardwareLocationType::Tool, $tool['id'], ['CertCertCertCertCert01' => true, 'CertCertCertCertCert02' => false], $tool['etag']);
+        $requirements->setRequirements(HardwareLocationType::Area, $area['id'], ['CertCertCertCertCert01' => false, 'CertCertCertCertCert02' => true], $area['etag']);
 
         $this->assertSame(['certificationIds' => ['CertCertCertCertCert01', 'CertCertCertCertCert02']], $api->callsTo('PUT', '/api/v1/tools/'.$tool['id'].'/requirements')[0]['body']);
         $this->assertSame(['certifications' => [['certificationId' => 'CertCertCertCertCert01', 'required' => false], ['certificationId' => 'CertCertCertCertCert02', 'required' => true]]],

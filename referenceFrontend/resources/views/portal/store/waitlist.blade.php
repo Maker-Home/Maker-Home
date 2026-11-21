@@ -9,7 +9,8 @@
     - offered: until when the unit is held, the buttons of its prices (portal.store.prices), each to the
       page that buys it, and No thanks behind an "are you sure", which passes the unit on.
     Leave and No thanks are sent to App\Http\Controllers\Portal\Store\LeaveItemWaitlist, each naming this
-    page, its entry and which press it was, with a key of its own. Each press redraws the part in place
+    page, its entry and which press it was, with a key of its own and the entry's version tag as it was
+    read (App\Support\Admin\RecordTags). Each press redraws the part in place
     (public/assets/parts.js), at whose top the item's page draws a refusal of a press.
 --}}
 @use('App\Http\Controllers\Portal\Store\LeaveItemWaitlist')
@@ -32,7 +33,7 @@
         <div class="mt-2">
             <x-confirm-action :id="'noThanks'.$entry->id" testid="storeNoThanks" :label="StoreWords::NO_THANKS" :title="StoreWords::NO_THANKS_TITLE" :confirm="StoreWords::NO_THANKS"
                               tone="secondary" method="delete" :target="\App\Http\Controllers\Portal\Store\ShowStoreItem::WAITLIST"
-                              :action="route('portal.store.leaveWaitlist', ['itemWaitlistEntryId' => $entry->id])">
+                              :action="route('portal.store.leaveWaitlist', ['itemWaitlistEntryId' => $entry->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), LeaveItemWaitlist::FORM, $entry->etag)">
                 <x-slot:fields>
                     <input type="hidden" name="{{ LeaveItemWaitlist::FROM }}" value="{{ $item->id }}">
                     <input type="hidden" name="{{ LeaveItemWaitlist::ENTRY }}" value="{{ $entry->id }}">
@@ -46,7 +47,7 @@
         <p class="mb-2 fw-bold" data-testid="storePosition">{{ StoreWords::position($entry) }}</p>
         <x-confirm-action :id="'leaveWaitlist'.$entry->id" testid="storeLeaveWaitlist" :label="StoreWords::LEAVE_WAITLIST" :title="StoreWords::LEAVE_WAITLIST_TITLE" :confirm="StoreWords::LEAVE_WAITLIST"
                           tone="secondary" method="delete" :target="\App\Http\Controllers\Portal\Store\ShowStoreItem::WAITLIST"
-                          :action="route('portal.store.leaveWaitlist', ['itemWaitlistEntryId' => $entry->id])">
+                          :action="route('portal.store.leaveWaitlist', ['itemWaitlistEntryId' => $entry->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), LeaveItemWaitlist::FORM, $entry->etag)">
             <x-slot:fields>
                 <input type="hidden" name="{{ LeaveItemWaitlist::FROM }}" value="{{ $item->id }}">
                 <input type="hidden" name="{{ LeaveItemWaitlist::ENTRY }}" value="{{ $entry->id }}">

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -56,7 +57,7 @@ final readonly class LeaveItemWaitlist
     /**
      * Leave.
      *
-     * @param  Request  $request  The form: the page it was sent from, its entry and which press it was.
+     * @param  Request  $request  The form: the page it was sent from, its entry which press it was, and the tag it was drawn with.
      * @param  string  $itemWaitlistEntryId  The entry's id, from the path.
      */
     public function __invoke(Request $request, string $itemWaitlistEntryId): RedirectResponse
@@ -65,7 +66,11 @@ final readonly class LeaveItemWaitlist
         $backTo = preg_match('/^[A-Za-z0-9]{22}$/', $from) === 1
             ? $this->urls->route('portal.store.item', ['itemId' => $from], false)
             : $this->urls->route('portal.store', [], false);
-        $left = $this->api->leaveItemWaitlist($itemWaitlistEntryId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'leaveItemWaitlist', self::FORM, $backTo);
+        }
+        $left = $this->api->leaveItemWaitlist($itemWaitlistEntryId, $etag);
         if ($left instanceof Refusal) {
             return $this->outcome->refused($request, $left, 'leaveItemWaitlist', self::FORM, $backTo);
         }

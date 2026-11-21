@@ -10,6 +10,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\CertificationPermissionsForm;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\UnreadableAnswer;
 use Illuminate\Contracts\View\Factory;
@@ -69,6 +70,7 @@ final readonly class ShowCertificationPermissions
             'certification' => $certification,
             'apart' => PermissionCatalogue::apart($permissions),
             'idempotencyKey' => $this->keys->forForm($request, CertificationPermissionsForm::FORM),
+            'etag' => RecordTags::forForm($request, CertificationPermissionsForm::FORM, $certification->etag),
         ])->render());
     }
 }
