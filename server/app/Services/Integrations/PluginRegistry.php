@@ -124,11 +124,8 @@ final readonly class PluginRegistry
             $readsOnly = $development && $found->unfit === null && $found->manifest->devModeReadsOnly;
             // D292: a plugin whose company marks no test account is used by the credentials its manifest says to give it; nothing checks them.
             $credentials = $development && $found->unfit === null ? $found->manifest->devModeCredentials : null;
-            $devModeValue = $found->unfit !== null || $found->manifest->devModeSetting === null ? null : match ($this->environment->name) {
-                EnvironmentName::Local => true,
-                EnvironmentName::Production => false,
-                EnvironmentName::Testing => null,
-            };
+            // D278: a development site forces the sandbox on; elsewhere it is an ordinary setting an admin switches.
+            $devModeValue = $development && $found->unfit === null && $found->manifest->devModeSetting !== null ? true : null;
             $held = $development && $found->unfit === null && ! $readsOnly && $credentials === null && $devModeValue === null && ! PluginFolders::runsOnDevelopment($found);
             // OPS-6: a development site runs on fake plugins, so one that may reach an outside system is held back here.
             $heldReason = $held ? 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.' : null;

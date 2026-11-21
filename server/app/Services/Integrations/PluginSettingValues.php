@@ -22,7 +22,7 @@ use App\Support\Secrets\Keyring;
  * even when a newer manifest no longer calls it a secret. The views an admin reads never carry a secret's
  * value; only the plugin is handed it, decrypted, in its {@see PluginSettings}.
  *
- * Where the site decides a plugin's dev mode setting ({@see InstalledPlugin::$devModeValue}), that setting
+ * Where a development site forces a plugin's dev mode setting on ({@see InstalledPlugin::$devModeValue}), that setting
  * reads as the site decides, for the plugin and for an admin alike, whatever is stored, and an admin's view
  * of it marks it as one that cannot be changed here (D278).
  */

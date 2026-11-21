@@ -22,9 +22,9 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
 
 /**
- * A plugin's dev mode (docs/design.md OPS-6, D278, D289, R675). Where the site runs decides the setting a
- * manifest names for its dev mode: on a development site it reads as on for every call, in production as
- * off, whatever is stored, and neither lets it be saved the other way; a test run leaves it to the test. A
+ * A plugin's dev mode (docs/design.md OPS-6, D278, D289, R675). On a development site the setting a
+ * manifest names for its dev mode reads as on for every call, whatever is stored, and is not saved off; on
+ * a production site and in a test run it is an ordinary setting an admin switches. A
  * manifest may say instead that its dev mode only reads, which only a plugin whose type of work cannot
  * write may say: a development site then uses it as it is, as production does.
  */
@@ -68,20 +68,24 @@ final class DevModeTest extends IntegrationsTestCase
         $this->assertSame(false, $this->app->make(PluginSettingValues::class)->settingsOf($this->plugin($name))->boolean('sandbox'), 'What was stored is kept as it was.');
     }
 
-    public function test_on_a_production_site_a_stored_on_reads_off_and_cannot_be_saved_on(): void
+    public function test_on_a_production_site_an_admin_switches_the_setting_on_and_off_and_the_plugin_obeys_it(): void
     {
         $name = $this->placeWithDevMode();
-        $this->enable($name, PluginState::Off, ['sandbox' => true]);
         $this->onMachine(EnvironmentName::Production);
         [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys, Permission::SystemPluginPageView, Permission::SystemPluginView]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
+        $values = $this->app->make(PluginSettingValues::class);
+        $path = '/api/v1/plugins/'.$this->plugin($name)->id->value;
 
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => true]], $as)->assertStatus(400);
-        $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
+        $before = $this->callOperation('GET', $path, null, $as)->assertStatus(200);
+        $this->callOperation('PUT', $path.'/settings', ['settings' => ['sandbox' => true]], $as)->assertStatus(200);
+        $on = $values->settingsOf($this->plugin($name))->boolean('sandbox');
+        $read = $this->callOperation('GET', $path, null, $as)->assertStatus(200);
+        $this->callOperation('PUT', $path.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(200);
 
-        $this->assertSame(false, $this->app->make(PluginSettingValues::class)->settingsOf($this->plugin($name))->boolean('sandbox'));
-        $this->assertSame('On this site the plugin never uses its company\'s test account, so this stays off.', $refused->json('error.fields')['settings.sandbox'] ?? null);
-        $this->assertSame([false, false, false], [$read->json('sections.0.settings.devMode'), $read->json('sections.0.settings.settings.4.value'), $read->json('sections.0.settings.settings.4.changeable')]);
+        $this->assertSame([false, null, true], [$before->json('sections.0.settings.settings.4.isSet'), $before->json('sections.0.settings.settings.4.value'), $before->json('sections.0.settings.settings.4.changeable')], 'It starts off, unset, as an ordinary setting.');
+        $this->assertSame([true, false], [$on, $values->settingsOf($this->plugin($name))->boolean('sandbox')], 'Every call the plugin makes reads the setting through its context, made from these settings.');
+        $this->assertSame([true, true, false], [$read->json('sections.0.settings.settings.4.value'), $read->json('sections.0.settings.settings.4.changeable'), $read->json('sections.0.settings.devMode')]);
     }
 
     public function test_in_a_test_run_the_setting_is_an_ordinary_one(): void

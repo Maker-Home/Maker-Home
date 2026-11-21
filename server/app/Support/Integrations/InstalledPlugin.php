@@ -29,10 +29,10 @@ final readonly class InstalledPlugin
      * @param  bool  $heldOnDevelopment  Whether it does not fit because it may reach an outside system and
      *                                   this is a developer's machine.
      * @param  ?bool  $devModeValue  The value where the site decides its dev mode setting, whatever is
-     *                               stored: true on a development site, which runs it in its dev mode,
-     *                               false on a production site, which never does; null where an admin
-     *                               decides it as any other setting, in a test run, and for a plugin
-     *                               with no such setting.
+     *                               stored: true on a development site, which always runs it in its dev
+     *                               mode; null where an admin switches it as any other setting, on a
+     *                               production site and in a test run, and for a plugin with no such
+     *                               setting.
      * @param  bool  $readsOnlyInDevMode  Whether this development site uses it in a dev mode that is reading
      *                                    alone, as it is (D289).
      * @param  ?string  $devModeCredentials  The manifest's words on which credentials to give it, where this

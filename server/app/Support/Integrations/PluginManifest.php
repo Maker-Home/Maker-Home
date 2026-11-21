@@ -67,8 +67,9 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * whatever library it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and
  * the registry still holds one that names a way out. `devModeSetting`, left out or null for a plugin that
  * has none, names the key of one of its own yes-or-no settings: the one that, on, confines every call to
- * its outside company's test account, such as a payment company's sandbox (OPS-6, D278, R675). Where the
- * site runs decides that setting and an admin does not ({@see InstalledPlugin::$devModeValue}); whether it
+ * its outside company's test account, such as a payment company's sandbox (OPS-6, D278, R675). A
+ * development site forces that setting on and an admin does not change it there; on a production site it
+ * is an ordinary setting an admin switches ({@see InstalledPlugin::$devModeValue}); whether it
  * names a yes-or-no setting of its own is a question the registry asks. `devModeReadsOnly`, false when it
  * is left out, says instead that its dev mode is reading alone (D289): a development site uses it as it
  * is, and a write it could make in production, as an import source's of its roll, is refused there
