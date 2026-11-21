@@ -8,6 +8,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarToSign;
 use App\ApiClient\Registration;
 use App\Http\Controllers\Portal\Agreements\AgreementReturn;
+use App\Http\Controllers\Portal\Agreements\ChildAgreementReturn;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -68,7 +69,8 @@ final readonly class EventToSign
     /**
      * What a registration's person still has to sign of its event, as the registration's own `toSign`
      * names it (AGR-5), in the server's order, each by its title with the page that signs it: for a
-     * child, the guardian's page that signs it for them; otherwise the person's own, which comes back to
+     * child, the guardian's page that signs it for them, which comes back to the child's registrations
+     * ({@see ChildAgreementReturn}); otherwise the person's own, which comes back to
      * the event. Empty where the server names nothing, or tells the caller nothing (null).
      *
      * @param  Registration  $registration  The registration, as the list of a person's registrations answers it.
@@ -83,7 +85,7 @@ final readonly class EventToSign
                 'title' => $sign->title,
                 'href' => $childId === null
                     ? $this->urls->route('portal.agreements.sign', ['documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::EVENT => $registration->eventId], false)
-                    : $this->urls->route('portal.profile.child.agreement', ['personId' => $childId, 'documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber], false),
+                    : $this->urls->route('portal.profile.child.agreement', ['personId' => $childId, 'documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::FROM => ChildAgreementReturn::FROM_REGISTRATIONS], false),
             ];
         }
 

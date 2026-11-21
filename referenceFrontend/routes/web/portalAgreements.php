@@ -9,8 +9,9 @@
  * (App\Http\Controllers\Portal\Agreements\ShowSignedAgreement): the text of the version signed. And the
  * page on which a parent or guardian signs their part of a child's agreement
  * (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), with its form
- * (App\Http\Controllers\Portal\Agreements\SignChildAgreement), opened from the child's page and from the
- * notice that asks them to sign a new version. Each names the agreement by its document's id; a link sent
+ * (App\Http\Controllers\Portal\Agreements\SignChildAgreement), opened from the child's page, from the
+ * notice that asks them to sign a new version and from the child's registrations, and coming back to the
+ * child's registrations where it was opened from them, and to the child's page otherwise. Each names the agreement by its document's id; a link sent
  * before named a key, and lands on the profile.
  */
 

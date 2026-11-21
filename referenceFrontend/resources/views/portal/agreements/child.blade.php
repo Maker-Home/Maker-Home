@@ -1,7 +1,8 @@
 {{--
     The page on which a parent or guardian signs their part of their child's agreement
-    (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), at the reading width: the way back to the
-    child's page, whom it is for, who has signed its two parts so far ($signedBy), the whole text of the
+    (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), at the reading width: the way back
+    ($back, $backLabel) to where it was opened from, the child's registrations or the child's page, kept in
+    the form ($carried), whom it is for, who has signed its two parts so far ($signedBy), the whole text of the
     version it signs, drawn as that version is drawn ($text, <x-version-body>), and at its foot the guardian's part: the required tick box,
     their full legal name, and Sign. Where the guardian's part is signed already ($signed), it says who
     has signed, as the agreements card does, and draws no form. A refusal of the form is drawn inside it, in the server's words, with the name typed put
@@ -19,7 +20,7 @@
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <section data-mh-modal-body data-mh-modal-title-id="childAgreementTitle" aria-labelledby="childAgreementTitle" data-testid="childAgreementPage">
-        <x-page-header :title="$title" :back="$back" back-label="{{ $childName }}" title-id="childAgreementTitle" />
+        <x-page-header :title="$title" :back="$back" :back-label="$backLabel" title-id="childAgreementTitle" />
         <p data-testid="childAgreementFor">For {{ $childName }}. {{ $childName }} signs, and a parent or guardian signs.</p>
         @if ($signed && $signedBy !== null)
             <div class="alert alert-success" role="status" data-testid="childAgreementSigned">{{ $signedBy }}</div>
@@ -37,6 +38,9 @@
                     <h2 class="card-title">A parent or guardian signs</h2>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+                    @foreach ($carried as $field => $value)
+                        <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                    @endforeach
                     @if ($refusal !== null)
                         <x-refusal :refusal="$refusal->withoutFields([AgreementTick::FIELD, 'nameAsSigned'])" />
                     @endif

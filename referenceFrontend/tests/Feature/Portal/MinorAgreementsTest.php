@@ -20,6 +20,8 @@ use Tests\Support\InPlace;
  * takes their part, or says theirs is signed and offers nothing; their profile says who has signed; and a
  * guardian's page of their child lists the child's agreements with what is still to sign and Sign for
  * {child}, whose page signs the guardian's part for the child, and offers nothing where it is signed.
+ * Opened from the child's registrations (`from=registrations`), that page and its signature come back to
+ * them; with no word, or any other value, they come back to the child's page.
  */
 final class MinorAgreementsTest extends PortalTestCase
 {
@@ -138,6 +140,65 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child)->assertSessionMissing('admin.done');
         $this->assertSame($words, session(AdminFeedback::REFUSAL)['message'] ?? null);
+    }
+
+    public function test_sign_for_the_child_opened_from_their_registrations_leads_back_to_them_and_keeps_the_word_in_its_form(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->scriptText();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
+
+        $this->get('/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3?from=registrations')->assertOk()
+            ->assertSee('<a class="mh-page-header__back" href="http://localhost/portal/profile/children/'.$child.'/registrations">', false)
+            ->assertSee("Sample Child's registrations")
+            ->assertSee('<input type="hidden" name="from" value="registrations">', false);
+    }
+
+    public function test_signing_for_the_child_from_their_registrations_lands_on_them_with_the_notice(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
+
+        $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => 'registrations'])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/registrations')->assertSessionHas('admin.done', 'Signed for Sample Child.');
+    }
+
+    public function test_signing_for_the_child_from_their_registrations_a_document_no_longer_asked_lands_on_them(): void
+    {
+        $child = $this->signInAsGuardian();
+        $words = 'This is no longer asked. Nothing was signed.';
+        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+
+        $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => 'registrations'])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/registrations');
+        $this->assertSame($words, session(AdminFeedback::REFUSAL)['message'] ?? null);
+    }
+
+    public function test_a_refusal_of_sign_for_the_child_from_their_registrations_comes_back_to_the_page_with_the_word(): void
+    {
+        $child = $this->signInAsGuardian();
+
+        $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Jane Sample', 'from' => 'registrations'])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3?from=registrations');
+    }
+
+    public function test_sign_for_the_child_ignores_any_other_way_back_and_comes_back_to_the_childs_page(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->scriptText();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
+        $page = '/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3';
+
+        foreach (['home', 'Registrations', 'https://elsewhere.example/portal', '/portal/profile/children/'.$child.'/registrations'] as $from) {
+            $html = (string) $this->get($page.'?from='.urlencode($from))->assertOk()
+                ->assertSee('<a class="mh-page-header__back" href="http://localhost/portal/profile/children/'.$child.'">', false)->getContent();
+            $this->assertStringNotContainsString('name="from"', $html);
+            $this->assertStringNotContainsString('elsewhere.example', $html);
+
+            $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
+            $this->post($page.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => $from])
+                ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child);
+        }
     }
 
     public function test_a_person_who_is_not_their_child_is_answered_as_not_found_and_the_api_is_not_asked(): void

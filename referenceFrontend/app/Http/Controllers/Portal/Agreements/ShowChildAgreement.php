@@ -31,7 +31,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `GET /portal/profile/children/{personId}/agreements/{documentId}/versions/{versionNumber}`: the page
  * on which a parent or guardian signs their part of their child's agreement (docs/design.md AGR-1, AGR-8,
  * W-87, CNT-7, `readDocument`, `readDocumentVersion`, `listPersonAgreements`), opened from Sign for {child}
- * on the child's page and from the notice that asks them to sign a new version. The title and the whole
+ * on the child's page, from the notice that asks them to sign a new version, and from Still to sign on the
+ * child's registrations. It comes back to where it was opened from ({@see ChildAgreementReturn}): the
+ * child's registrations where its address names them, and the child's page otherwise. The title and the whole
  * text of the version the address names, drawn as that version is drawn ({@see VersionBody}), and at its
  * foot the guardian's part: the box that says they agree, their full legal
  * name, and Sign. Where the guardian's part is signed already, it says who has signed, in the words of
@@ -79,7 +81,7 @@ final readonly class ShowChildAgreement
     /**
      * The page.
      *
-     * @param  Request  $request  The page's request, for the key of a form refused.
+     * @param  Request  $request  The page's request, for the key of a form refused, which may name the child's registrations to come back to.
      * @param  string  $personId  The child's id.
      * @param  string  $documentId  The agreement's document id; a key, in a link sent before.
      * @param  string  $versionNumber  The version's number.
@@ -92,6 +94,7 @@ final readonly class ShowChildAgreement
         if ($child === null) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonAgreements', 'Your child');
         }
+        $back = ChildAgreementReturn::of($request);
         if (preg_match(ShowSignAgreement::DOCUMENT_ID, $documentId) !== 1) {
             return $this->moved($personId);
         }
@@ -107,7 +110,7 @@ final readonly class ShowChildAgreement
             return $this->moved($personId);
         }
         if ((int) $versionNumber < $document->version) {
-            return new RedirectResponse($this->urls->route('portal.profile.child.agreement', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $document->version]), 303);
+            return new RedirectResponse($this->urls->route('portal.profile.child.agreement', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $document->version, ...$back->carried()]), 303);
         }
         $version = $this->api->readDocumentVersion($documentId, $versionNumber);
         if ($version instanceof Refusal) {
@@ -125,7 +128,9 @@ final readonly class ShowChildAgreement
             'text' => VersionBody::of($version->body, $version->bodyFormat),
             'signedBy' => $standing === null ? null : MinorSignatures::sentence($standing, $child->name),
             'signed' => $standing !== null && ! MinorSignatures::guardianToSign($standing),
-            'back' => $this->urls->route('portal.profile.child', ['personId' => $personId]),
+            'back' => $back->address($this->urls, $personId),
+            'backLabel' => $back->label($child->name),
+            'carried' => $back->carried(),
             'action' => $this->urls->route('portal.profile.child.agreementSignature', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $version->number]),
             'key' => $this->keys->forForm($request, SignChildAgreement::FORM),
             'faults' => FormFaults::fromSession($this->session),

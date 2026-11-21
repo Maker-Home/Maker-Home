@@ -20,8 +20,8 @@ use Tests\Support\InPlace;
  * page and redraws its registrations; Acknowledge on the warning of a missed class, in place; a person who
  * is not the caller's child (a guardian of another child, the child themselves) answered as not found with
  * the list not asked, and one the server no longer lets the guardian read answered the same way; what is
- * still to sign for the child, as each registration's `toSign` names it, with Sign for {child}, and
- * nothing where the server names nothing or tells nothing; and the ways to the page, from the child's
+ * still to sign for the child, as each registration's `toSign` names it, with Sign for {child}, whose
+ * page comes back to the child's registrations, and nothing where the server names nothing or tells nothing; and the ways to the page, from the child's
  * page and from My registrations, drawn only for a guardian.
  */
 final class ChildRegistrationsTest extends PortalTestCase
@@ -75,8 +75,8 @@ final class ChildRegistrationsTest extends PortalTestCase
         $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
 
         $this->assertInOrder($part, ['A coming class', 'data-testid="childStillToSign"', 'Still to sign:',
-            'Shop liability waiver', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('waiver').'/versions/4">Sign for '.self::CHILD,
-            'Laser safety rules', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2">Sign for '.self::CHILD,
+            'Shop liability waiver', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('waiver').'/versions/4?from=registrations">Sign for '.self::CHILD,
+            'Laser safety rules', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2?from=registrations">Sign for '.self::CHILD,
             'A signed class', 'Past and canceled', 'A dropped class']);
         $this->assertSame(1, substr_count($part, 'data-testid="childStillToSign"'), 'A registration with nothing left, and a canceled one, say nothing of signing.');
         $this->assertSame(2, substr_count($part, 'data-testid="childStillToSignItem"'));
@@ -94,7 +94,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
 
         $this->assertInOrder($part, ['Past and canceled', 'A class under way', 'data-testid="earlierStillToSign"', 'Still to sign:', 'Laser safety rules',
-            '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2">Sign for '.self::CHILD, 'A signed class', 'An untold class']);
+            '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2?from=registrations">Sign for '.self::CHILD, 'A signed class', 'An untold class']);
         $this->assertSame(1, substr_count($part, 'data-testid="earlierStillToSign"'), 'An empty list and null draw nothing.');
     }
 
