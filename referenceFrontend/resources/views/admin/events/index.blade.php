@@ -1,6 +1,6 @@
 {{--
     The list of events (App\Http\Controllers\Admin\Events\ListEvents, ADM-1, W-39, W-54): $events is a page
-    of listManagedEvents, drafts and private ones among them, by first meeting. Over it stands the list's
+    of listEvents, drafts and private ones among them, by first meeting. Over it stands the list's
     bar (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Events\EventList):
     Views, with the built-in views and the saved views of the list's report; then one form with Status,
     Category and Meets, the rest under Add filter, sent by its one Apply; then Clear all. Export of the
@@ -69,14 +69,13 @@
         @else
             <div class="card">
                 <x-table label="Events" :headings="['Event', 'First meets', 'Location', 'Status', 'Who it is for', 'Registration']" data-testid="events">
-                    @foreach ($events->items as $managed)
-                        @php($event = $managed->event)
+                    @foreach ($events->items as $event)
                         <tr data-testid="eventRow">
                             <td>
                                 <a href="{{ route('admin.events.show', ['eventId' => $event->id, ...$bar->from]) }}" data-testid="eventLink">{{ $event->title }}</a>
                                 <div class="text-secondary small">{{ EventWords::type($event) }}</div>
-                                @if ($managed->runEndsOn !== null)
-                                    <div class="text-secondary small" data-testid="runEnds">Its run ends on {{ EventWords::day($managed->runEndsOn) }}</div>
+                                @if ($event->runEndsOn !== null)
+                                    <div class="text-secondary small" data-testid="runEnds">Its run ends on {{ EventWords::day($event->runEndsOn) }}</div>
                                 @endif
                             </td>
                             <td>
@@ -87,8 +86,8 @@
                                 @endif
                             </td>
                             <td>{{ EventWords::place($event->place) }}</td>
-                            <td><span class="badge {{ EventWords::stateBadge($managed->state) }}">{{ EventWords::state($managed->state) }}</span></td>
-                            <td>{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</td>
+                            <td><span class="badge {{ EventWords::stateBadge($event->state) }}">{{ EventWords::state($event->state) }}</span></td>
+                            <td>{{ $event->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</td>
                             <td data-minor>{{ EventWords::registration($event->registration) }}</td>
                         </tr>
                     @endforeach

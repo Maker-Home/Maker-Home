@@ -29,7 +29,7 @@ final class DoubleBookingTest extends EventsTestCase
         $this->callOperation('POST', '/api/v1/events', $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
         $this->callOperation('POST', '/api/v1/events', [...$body, 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('event.title', $title)->assertJsonPath('event.place.area.id', $area->id);
+            ->assertStatus(201)->assertJsonPath('title', $title)->assertJsonPath('place.area.id', $area->id);
 
         $this->assertSame(1, DB::table('events')->where('title', $title)->count());
         $this->callOperation('POST', '/api/v1/events', [...$body, 'title' => 'Third', 'meetings' => [['startsAt' => self::iso($this->at(3, 21)), 'endsAt' => self::iso($this->at(3, 23))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
@@ -49,7 +49,7 @@ final class DoubleBookingTest extends EventsTestCase
 
         $this->callOperation('PUT', $path, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
         $this->callOperation('PUT', $path, [...$body, 'allowDoubleBooking' => true], $as)
-            ->assertStatus(200)->assertJsonPath('event.meetings.0.startsAt', self::iso($this->at(7, 11)));
+            ->assertStatus(200)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(7, 11)));
 
         $this->assertSame(self::iso($this->at(7, 11)), self::iso($this->stored(EventMeeting::class)->whereKey($meeting->id)->sole()->starts_at));
     }
@@ -79,6 +79,6 @@ final class DoubleBookingTest extends EventsTestCase
         $category = $this->ground->category();
 
         $this->callOperation('POST', '/api/v1/events', ['title' => 'Alone', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(4, 19)), 'endsAt' => self::iso($this->at(4, 21))]], 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('event.place.area.id', $area->id)->assertJsonPath('event.meetings.0.startsAt', self::iso($this->at(4, 19)));
+            ->assertStatus(201)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(4, 19)));
     }
 }

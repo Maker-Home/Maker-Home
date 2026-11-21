@@ -59,7 +59,7 @@ final class ClassNeedsInstructorTest extends EventsTestCase
         $this->assertCount(2, $repeats);
         foreach ($repeats as $repeat) {
             $this->assertSame('published', $repeat['state']);
-            $made = $this->stored(Event::class)->where('public_id', $repeat['event']['id'])->firstOrFail();
+            $made = $this->stored(Event::class)->where('public_id', $repeat['id'])->firstOrFail();
             $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $made->id)->pluck('person_id')->all());
         }
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\EventType;
-use App\ApiClient\ManagedEvent;
 use App\ApiClient\PayShare;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
@@ -62,13 +62,13 @@ final readonly class InstructorPayCard
     /**
      * The card of an event's page.
      *
-     * @param  ManagedEvent  $managed  The event, as readManagedEvent answered it.
+     * @param  CalendarEvent  $managed  The event, as readEvent answered it.
      * @return ?array{line: string, fromCourse: bool, shares: list<PayShare>, sharesEqual: bool, edit: ?string, clear: ?string, mayChange: bool} Null where the card is not drawn.
      */
-    public function ofEvent(ManagedEvent $managed): ?array
+    public function ofEvent(CalendarEvent $managed): ?array
     {
         $arrangement = $managed->payArrangement;
-        $event = $managed->event;
+        $event = $managed;
         if ($arrangement === null || $event->type !== EventType::ClassValue) {
             return null;
         }

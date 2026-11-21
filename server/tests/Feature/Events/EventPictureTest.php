@@ -146,7 +146,7 @@ final class EventPictureTest extends EventsTestCase
         $this->managed($draft, $id, $reader)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->managed($draft, $replaced, $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->managed($draft, $replaced)->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$draft->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('event.picture.id', $replaced);
+        $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('picture.id', $replaced);
     }
 
     public function test_an_admin_and_a_key_that_read_every_event_fetch_a_drafts_picture_where_the_event_is_read_and_a_member_is_refused_as_before(): void
@@ -325,7 +325,7 @@ final class EventPictureTest extends EventsTestCase
         $repeats = (array) $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $started = $this->callOperation('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]]], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
-        $copies = [...array_map(static fn (array $repeat): array => [$repeat['event']['id'], $repeat['event']['picture']['id']], $repeats), [$started->json('event.id'), $started->json('event.picture.id')]];
+        $copies = [...array_map(static fn (array $repeat): array => [$repeat['id'], $repeat['picture']['id']], $repeats), [$started->json('id'), $started->json('picture.id')]];
         $this->assertCount(3, $copies);
         $ids = array_column($copies, 1);
         $this->assertCount(4, array_unique([$id, ...$ids]), 'Each has a picture of its own.');
@@ -350,7 +350,7 @@ final class EventPictureTest extends EventsTestCase
             $this->app->instance(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
-            $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('event.picture');
+            $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('picture');
             $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
             $this->assertFalse(Schema::hasTable('event_pictures'), 'Nothing asked of a table that is not there.');
         } finally {

@@ -16,7 +16,9 @@ use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Events\EventStates;
 use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
 use App\Support\Events\RosterTypeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -32,7 +34,7 @@ use Psr\Clock\ClockInterface;
  * follows, a price not set told apart from zero. Its roster type is said by the name listRosterTypes
  * gives, read only where the course's type is declared, and by its key, with the sentence that its classes
  * use the standard roster, where it is not ({@see RosterTypeWords}). Under them stand its coming classes, each a link to its
- * page (listManagedEvents for the course, from today), for a person who may see every event, and, on a
+ * page (listEvents for the course, from today), for a person who may see every event, and, on a
  * course not retired, Schedule a class, which opens the event form with the course chosen, drawn disabled
  * for one who may not manage events. Under its
  * certifications stand its instructors ({@see CourseInstructorCard}), then the chat channel of the people who
@@ -108,8 +110,13 @@ final readonly class ShowCourse
         $classes = null;
         if ($this->access->holds(PermissionKey::EventsEventViewAll)) {
             $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone())->format('Y-m-d');
-            $listed = $this->api->listManagedEvents(from: $today, courseId: $courseId, limit: self::MOST_CLASSES);
-            $classes = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listManagedEvents') : $listed->items;
+            $unlisted = $this->pages->unlessRoleRefusal(PermissionKey::EventsEventViewAll);
+            $listed = $unlisted ?? $this->api->listEvents(from: $today, state: EventStates::every(), courseId: $courseId, limit: self::MOST_CLASSES);
+            $classes = match (true) {
+                $listed instanceof ShownRefusal => $listed,
+                $listed instanceof Refusal => $this->refusals->forPerson($listed, 'listEvents'),
+                default => $listed->items,
+            };
         }
 
         return new Response($this->views->make('admin.courses.show', [

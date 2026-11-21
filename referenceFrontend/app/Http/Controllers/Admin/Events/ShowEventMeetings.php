@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Events\EventChoices;
@@ -41,14 +42,17 @@ final readonly class ShowEventMeetings
      */
     public function __invoke(string $eventId): Response
     {
-        $event = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Times and location');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Times and location');
+            return $this->answers->refusedPage($event, 'readEvent', 'Times and location');
         }
 
         return new Response($this->views->make('admin.events.meetings', [
-            'managed' => $event,
-            'event' => $event->event,
+            'event' => $event,
             'areas' => $this->choices->areas(),
             'newRows' => EventInput::NEW_ROWS,
         ])->render());

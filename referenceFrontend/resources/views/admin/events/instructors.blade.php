@@ -3,7 +3,7 @@
     says (App\Http\Controllers\Admin\Events\EventInstructorCard): each instructor by name, in the order the
     server answers them, a link to their page where the card gives one, with Remove behind a box that
     asks first; "No instructors yet" for none. Beside each instructor the event names among those not
-    certified to teach its course now ($managed->instructorsNotCertified, CERT-11), it says so; the class
+    certified to teach its course now ($event->instructorsNotCertified, CERT-11), it says so; the class
     keeps them, and nothing is disabled for it. While fewer than eight are named, Add an instructor: for a
     class, a choice among its course's instructors not named on it yet and Add, or, where none is left to
     offer, a link to the course's page; for an event with no course, the page that finds a person, opened
@@ -43,7 +43,7 @@
                         @else
                             {{ $instructor->name }}
                         @endif
-                        @if (in_array($instructor->id, $managed->instructorsNotCertified, true))
+                        @if (in_array($instructor->id, $event->instructorsNotCertified ?? [], true))
                             <div class="form-hint" data-testid="instructorNotCertified">Not certified to teach this course now.</div>
                         @endif
                     </td>

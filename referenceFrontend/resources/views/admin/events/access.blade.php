@@ -2,7 +2,7 @@
     The form for what a registration for an event lets its holder into
     (App\Http\Controllers\Admin\Events\ShowEventAccess, EVT-34): a form's own page (<x-modal-page>), which
     the event's Access card opens in a modal and which is a page of its own with script off. Its fields
-    are the one partial admin/shared/eventAccessFields.blade.php, drawn from $managed's access and offered
+    are the one partial admin/shared/eventAccessFields.blade.php, drawn from $event's access and offered
     from $choices. $idempotencyKey is the key the form sends. A refusal is drawn above the fields in the
     server's words, and each field's at its place.
 --}}
@@ -18,6 +18,6 @@
                   :refusal="$faults->refusalFor(SetEventAccess::FORM)">
         <x-slot:line>{{ $event->title }}. The doors and tools a registration opens, and when.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @include('admin.shared.eventAccessFields', ['accessForm' => SetEventAccess::FORM, 'accessPrefix' => '', 'access' => $managed->access, 'accessChoices' => $choices, 'accessDrawn' => false, 'accessNote' => null])
+        @include('admin.shared.eventAccessFields', ['accessForm' => SetEventAccess::FORM, 'accessPrefix' => '', 'access' => $event->access, 'accessChoices' => $choices, 'accessDrawn' => false, 'accessNote' => null])
     </x-modal-page>
 </x-layouts.admin>

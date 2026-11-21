@@ -23,8 +23,7 @@ use App\Http\Controllers\Api\Events\ListEventAreas;
 use App\Http\Controllers\Api\Events\ListManagedEvents;
 use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadClassScheduling;
-use App\Http\Controllers\Api\Events\ReadManagedEvent;
-use App\Http\Controllers\Api\Events\ReadManagedEventNeighbors;
+use App\Http\Controllers\Api\Events\ReadEventNeighbors;
 use App\Http\Controllers\Api\Events\ReadManagedEventPicture;
 use App\Http\Controllers\Api\Events\RemoveEventPicture;
 use App\Http\Controllers\Api\Events\RepeatEvent;
@@ -163,12 +162,6 @@ Route::get('/managedEvents', [ListManagedEvents::class, '__invoke'])->middleware
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/managedEvents/{eventId}', [ReadManagedEvent::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventViewAll),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
 Route::get('/managedEvents/{eventId}/pictures/{eventPictureId}', [ReadManagedEventPicture::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),
     RateLimit::using(RateLimitClass::Admin),
@@ -176,7 +169,9 @@ Route::get('/managedEvents/{eventId}/pictures/{eventPictureId}', [ReadManagedEve
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
-Route::get('/managedEvents/{eventId}/neighbors', [ReadManagedEventNeighbors::class, '__invoke'])->middleware([
+// An event's place in the list of events, for the admins who step through the list an event's page was
+// opened from, with the list's own span and filters (ADM-1, R526).
+Route::get('/events/{eventId}/neighbors', [ReadEventNeighbors::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

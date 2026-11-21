@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events\Listings;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\ChangeEventRequestListingChoices;
 use App\ApiClient\CreateEventRequestListingChoices;
 use App\ApiClient\EventListing;
 use App\ApiClient\EventPublisher;
 use App\ApiClient\EventPublisherDefaults;
-use App\ApiClient\ManagedEvent;
 use App\ApiClient\Omitted;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
@@ -62,10 +62,10 @@ final readonly class ListingChoices
     /**
      * The ticks of a new event's form.
      *
-     * @param  ?ManagedEvent  $from  The event it starts from, as readManagedEvent answered it; null for none.
+     * @param  ?CalendarEvent  $from  The event it starts from, as readEvent answered it; null for none.
      * @param  bool  $classOnly  Whether the form makes a class alone, its course known as it is drawn.
      */
-    public function forNew(?ManagedEvent $from, bool $classOnly): ListingFieldset
+    public function forNew(?CalendarEvent $from, bool $classOnly): ListingFieldset
     {
         $places = $this->places();
         if (! $places instanceof ListingFieldset) {
@@ -90,14 +90,14 @@ final readonly class ListingChoices
     /**
      * The ticks of an event's edit form, as its listings say.
      *
-     * @param  ManagedEvent  $event  The event, as readManagedEvent answered it.
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
      */
-    public function forChange(ManagedEvent $event): ListingFieldset
+    public function forChange(CalendarEvent $event): ListingFieldset
     {
         if (! $this->person->holds(PermissionKey::EventsEventViewAll)) {
             return new ListingFieldset(false);
         }
-        if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->event->id) {
+        if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->id) {
             return new ListingFieldset(true, firstOfRunId: $event->firstOfRunId);
         }
         $places = $this->places();
@@ -231,11 +231,11 @@ final readonly class ListingChoices
     /**
      * The type of event of an event, as the defaults name it: a class has a course.
      *
-     * @param  ManagedEvent  $event  The event.
+     * @param  CalendarEvent  $event  The event.
      */
-    private static function typeOf(ManagedEvent $event): string
+    private static function typeOf(CalendarEvent $event): string
     {
-        return $event->event->course === null ? self::GENERAL_TYPE : self::CLASS_TYPE;
+        return $event->course === null ? self::GENERAL_TYPE : self::CLASS_TYPE;
     }
 
     /**

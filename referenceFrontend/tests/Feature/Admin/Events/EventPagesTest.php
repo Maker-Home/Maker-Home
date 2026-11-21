@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The list of events and an event's page (docs/design.md ADM-1, W-39, W-54, EVT-8, EVT-15): what each
- * asks the API, what it shows of the answer, and what it offers for each state the server answers.
+ * asks the API, what it shows of the answer, and what it offers for each state the server answers; and
+ * every admin page of an event asks for the role that reads every event before it reads anything.
  */
 final class EventPagesTest extends EventsScreenTestCase
 {
     public function test_the_list_shows_every_event_with_its_state_and_offers_new_event_and_book_an_area_to_who_may_manage(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([
             self::managed(),
             self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'type' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
         ], 'nextOne'));
@@ -38,7 +40,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_an_empty_list_says_what_to_do(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
 
         $this->get('/admin/events')->assertOk()->assertSee('No event yet.')->assertSee('data-testid="noEvents"', false);
@@ -47,9 +49,9 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_a_person_who_may_only_view_sees_the_list_and_an_event_with_each_action_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed()]));
         $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $list = $this->get('/admin/events')->assertOk();
         $page = $this->get('/admin/events/'.self::EVENT);
@@ -71,7 +73,7 @@ final class EventPagesTest extends EventsScreenTestCase
     {
         foreach ([[self::managed()], []] as $events) {
             $this->assertControlsDisabledNotLeftOut('/admin/events', [PermissionKey::EventsEventViewAll], function () use ($events): void {
-                $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list($events));
+                $this->api->answer('GET', '/api/v1/events', 200, A::list($events));
                 $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
                 $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
                 $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
@@ -79,7 +81,7 @@ final class EventPagesTest extends EventsScreenTestCase
         }
         foreach ([self::managed(), self::managed([], ['meetings' => []])] as $event) {
             $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function () use ($event): void {
-                $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event);
+                $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
                 $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r60767608d1518e52b58a9eb4ef381d2d"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
                 $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
                 $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
@@ -91,7 +93,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_a_draft_offers_publish_times_and_place_change_repeat_start_from_and_cancel(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $page = $this->get('/admin/events/'.self::EVENT);
 
@@ -107,7 +109,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_a_published_event_is_moved_canceled_and_repeated_and_never_published_again(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour')], [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour')], [
             'move' => ['movedAt' => self::at('-10 minutes'), 'reason' => 'The room was needed.'],
         ]));
 
@@ -120,7 +122,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_a_private_event_is_never_offered_publishing(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'private'], ['audience' => 'members', 'registration' => 'none']));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'private'], ['audience' => 'members', 'registration' => 'none']));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -131,7 +133,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_a_canceled_event_shows_why_and_offers_nothing(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
             'cancellation' => ['canceledAt' => self::at('-5 minutes'), 'reason' => 'The instructor is ill.'],
         ]));
 
@@ -149,7 +151,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_an_event_whose_last_meeting_ended_is_not_moved_published_or_canceled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['over' => true]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['over' => true]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -161,7 +163,7 @@ final class EventPagesTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $day = substr(self::at('+300 days'), 0, 10);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['runEndsOn' => $day, 'firstOfRunId' => 'FirstFirstFirstFirst01']));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['runEndsOn' => $day, 'firstOfRunId' => 'FirstFirstFirstFirst01']));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -172,8 +174,8 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_an_online_event_shows_its_link_and_a_place_elsewhere_its_words_as_plain_text(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['onlineLink' => 'https://meet.example.org/class'], ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>fair</b> grounds']]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['onlineLink' => 'https://meet.example.org/class'], ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>fair</b> grounds']]));
 
         $online = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $elsewhere = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -185,20 +187,76 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_an_event_the_api_does_not_find_is_its_refusal(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 404, self::refused('notFound', 'That was not found.'));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 404, self::refused('notFound', 'That was not found.'));
 
         $this->get('/admin/events/'.self::EVENT)->assertNotFound()->assertSee('That was not found.')->assertDontSee('A developer\'s message the page never shows.');
     }
 
-    public function test_the_menu_offers_events_only_to_who_may_see_every_event(): void
+    public function test_the_menu_offers_events_only_to_who_may_see_every_event_and_the_list_is_not_read_for_anyone_else(): void
     {
         $this->holding(PermissionKey::EventsCourseView);
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/managedEvents', 403, A::refusal('permissionMissing', 'You may not see every event.', [], 'events.event.viewAll'));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
 
-        $page = $this->get('/admin/events')->assertForbidden()->assertSee('You may not see every event.');
+        $page = $this->get('/admin/events')->assertForbidden()->assertSee('You do not have permission to do that.');
 
         self::assertMenuDisables($page, 'Events');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'The list, which answers anyone the calendar, is not read.');
+    }
+
+    public function test_an_events_page_is_not_read_for_a_person_whose_role_does_not_read_every_event(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView);
+
+        $this->get('/admin/events/'.self::EVENT)->assertForbidden()->assertSee('You do not have permission to do that.');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT), 'The event, which the read answers anyone published, is not read.');
+    }
+
+    /**
+     * Every admin page of an event, each as a person opens it: its method, its address and what it sends.
+     *
+     * @return array<string, array{0: string, 1: string, 2: array<string, string>}>
+     */
+    public static function eventPages(): array
+    {
+        $event = '/admin/events/'.self::EVENT;
+        $person = $event.'/attendance/meetings/'.A::id('meeting').'/registrations/'.A::id('registration');
+
+        return [
+            'the list' => ['GET', '/admin/events', []],
+            'the event' => ['GET', $event, []],
+            'a new event from another' => ['GET', '/admin/events/new?from='.self::EVENT, []],
+            'edit the event' => ['GET', $event.'/edit', []],
+            'times and location' => ['GET', $event.'/meetings', []],
+            'access' => ['GET', $event.'/access', []],
+            'repeat the event' => ['GET', $event.'/repeats/new', []],
+            'review the repeat' => ['POST', $event.'/repeats/review', ['pattern' => 'everyWeeks', 'weeks' => '1', 'times' => '2']],
+            'mark as posted' => ['GET', $event.'/listings/'.A::id('publisher').'/posting', []],
+            'a change request' => ['GET', $event.'/changeRequests/'.A::id('changeRequest'), []],
+            'the roster' => ['GET', $event.'/attendance', []],
+            'a meeting\'s roster' => ['GET', $event.'/attendance/meetings/'.A::id('meeting'), []],
+            'a person on the roster' => ['GET', $person, []],
+            'completing a person' => ['GET', $person.'/completion', []],
+            'the instructors\' pay' => ['GET', '/admin/events/'.self::EVENT.'/payArrangement', []],
+        ];
+    }
+
+    /**
+     * @param  string  $method  The page's method.
+     * @param  string  $path  Its address.
+     * @param  array<string, string>  $body  What it sends.
+     */
+    #[DataProvider('eventPages')]
+    public function test_an_admin_page_of_an_event_asks_for_the_role_before_it_reads_anything(string $method, string $path, array $body): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsEventManage);
+        $before = count($this->api->callsBesideTheOrganization());
+
+        $page = $method === 'GET' ? $this->get($path) : $this->post($path, $body);
+
+        $page->assertForbidden()->assertSee('data-code="permissionMissing"', false)->assertSee('You do not have permission to do that.');
+        $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_slice($this->api->callsBesideTheOrganization(), $before));
+        $this->assertSame([], array_values(array_diff($asked, ['GET /api/v1/tokens/current'])), 'Nothing is read but what the check itself reads.');
     }
 }

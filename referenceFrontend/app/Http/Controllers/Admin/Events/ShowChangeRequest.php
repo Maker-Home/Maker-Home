@@ -24,7 +24,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /admin/events/{eventId}/changeRequests/{eventChangeRequestId}`: an instructor's request to move or
  * cancel a class (docs/design.md EVT-11, QUE-3), read by itself (`readEventChangeRequest`) beside the
- * class as `readManagedEvent` answers it. The class by its title,
+ * class as `readEvent` answers it. The class by its title,
  * linked to its page; who asked; what is asked, a move as its meetings and its area as they stand and as
  * asked, side by side, a cancel in words; the reason; and the day. While it waits, Approve
  * ({@see ApproveChangeRequest}), with Approve anyway after a double booking, and Decline, which opens its
@@ -66,9 +66,13 @@ final readonly class ShowChangeRequest
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): Response
     {
-        $managed = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, self::TITLE);
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $managed = $this->api->readEvent($eventId);
         if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readManagedEvent', self::TITLE);
+            return $this->answers->refusedPage($managed, 'readEvent', self::TITLE);
         }
         $asked = $this->api->readEventChangeRequest($eventChangeRequestId);
         if ($asked instanceof Refusal) {
@@ -79,9 +83,9 @@ final readonly class ShowChangeRequest
         }
 
         return new Response($this->views->make('admin.events.changeRequest', [
-            'event' => $managed->event,
+            'event' => $managed,
             'asked' => $asked,
-            'rows' => self::rows($managed->event, $asked),
+            'rows' => self::rows($managed, $asked),
             'approveKey' => $this->keys->forForm($request, ApproveChangeRequest::FORM),
             'mayDecide' => $this->person->holds(PermissionKey::EventsChangeRequestDecide),
         ])->render());

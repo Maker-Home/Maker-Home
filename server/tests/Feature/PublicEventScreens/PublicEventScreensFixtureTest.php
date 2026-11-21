@@ -34,7 +34,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
 
         [, $admin] = $this->admin();
         foreach ($made as $event) {
-            $starts = (string) $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $admin)->assertStatus(200)->json('event.meetings.0.startsAt');
+            $starts = (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200)->json('meetings.0.startsAt');
             $this->assertGreaterThan($now, new \DateTimeImmutable($starts), 'Every event is after the moved clock.');
         }
         $read = fn (Event $event, array $headers = []): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->json();

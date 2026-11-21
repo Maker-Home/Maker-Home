@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/events/{eventId}`: one event as readManagedEvent answers it, a draft or a private one
+ * `GET /admin/events/{eventId}`: one event as readEvent answers it, a draft or a private one
  * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
  * move or give it its times and place, cancel, repeat, change its facts, and start a new event from it,
  * each offered only for a state that takes it ({@see EventActions}) and drawn disabled for a person the
@@ -42,7 +42,7 @@ use Illuminate\Http\Response;
  * with when it was submitted ({@see EventAttendance}); where it has a waiting list, who is waiting, in
  * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go. Above its head
  * stands the way back: opened from the list of events, Back, Previous and Next through that list with the
- * same filters, with its place and the total (readManagedEventNeighbors, {@see Stepping}); opened any
+ * same filters, with its place and the total (readEventNeighbors, {@see Stepping}); opened any
  * other way, Back alone, to the list with nothing set. For an event people register for here, what a
  * registration lets its holder into, after its place, with Edit access ({@see ShowEventAccess}), and
  * after who is registered, who came in on its passes ({@see EventAccessLog}); where that log is asked for
@@ -134,21 +134,24 @@ final readonly class ShowEvent
      */
     public function __invoke(Request $request, string $eventId): Response|RedirectResponse
     {
-        $event = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Event');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Event');
+            return $this->answers->refusedPage($event, 'readEvent', 'Event');
         }
 
         $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE));
         $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR));
-        $accessLog = $event->event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;
+        $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;
         if ($accessLog instanceof RedirectResponse) {
             return $accessLog;
         }
 
         return new Response($this->views->make('admin.events.show', [
-            'managed' => $event,
-            'event' => $event->event,
+            'event' => $event,
             'steps' => $steps,
             'actions' => new EventActions($event),
             'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
@@ -160,8 +163,8 @@ final readonly class ShowEvent
             'passKeys' => $this->passKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
             'passSent' => ReissueRegistrantPass::sentTo($this->feedback),
             'holds' => $this->holds->of($eventId),
-            'instructors' => $this->instructors->of($event->event),
-            'waitlist' => $this->waitlist->of($event->event),
+            'instructors' => $this->instructors->of($event),
+            'waitlist' => $this->waitlist->of($event),
             'pay' => $this->pay->ofEvent($event),
             'accessLog' => $accessLog,
             'pictureNotSaved' => EventPictureInput::notSaved($this->feedback),

@@ -8,7 +8,7 @@
     with its reason, and the rest open their forms in a modal. Below, the summary beside the event's
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
     they are paid (admin/instructorPay/card.blade.php), place and what it asks, every word from what
-    readManagedEvent answered: $managed, with its calendar part $event. A move and a canceling are said
+    readEvent answered: $event. A move and a canceling are said
     with their reasons; an event of a run says the day its run ends; a request of an instructor's to move
     or cancel it that waits is a line that leads to the request's page. A refusal of publishing, which names
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
@@ -158,7 +158,7 @@
                         @else
                             <p class="text-secondary mb-0" data-testid="noPicture">{{ EventWords::NO_PICTURE }}</p>
                         @endif
-                        @if ($managed->state === EventState::Canceled)
+                        @if ($event->state === EventState::Canceled)
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 @if ($event->picture !== null)
                                     <x-permitted-action :when="$mayManage" label="Remove the picture" testid="removeEventPicture" small>
@@ -177,9 +177,9 @@
                     </div>
                     <dl class="mb-0">
                         <dt>Status</dt>
-                        <dd><span class="badge {{ EventWords::stateBadge($managed->state) }}" data-testid="state">{{ EventWords::state($managed->state) }}</span></dd>
+                        <dd><span class="badge {{ EventWords::stateBadge($event->state) }}" data-testid="state">{{ EventWords::state($event->state) }}</span></dd>
                         <dt>Who it is for</dt>
-                        <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
+                        <dd data-testid="audience">{{ $event->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
                         @if ($event->course !== null)
                             <dt>Course</dt>
                             <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is, who can attend, its prices and its seats are set there.</dd>
@@ -200,19 +200,19 @@
                         <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
                         <dt>Categories</dt>
                         <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
-                        @if ($managed->runEndsOn !== null)
+                        @if ($event->runEndsOn !== null)
                             <dt>Its run</dt>
                             <dd data-testid="runEnds">
-                                The run ends on {{ EventWords::day($managed->runEndsOn) }}.
-                                @if ($managed->firstOfRunId !== null && $managed->firstOfRunId !== $event->id)
-                                    <a href="{{ route('admin.events.show', ['eventId' => $managed->firstOfRunId]) }}">The first of the run</a>
+                                The run ends on {{ EventWords::day($event->runEndsOn) }}.
+                                @if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->id)
+                                    <a href="{{ route('admin.events.show', ['eventId' => $event->firstOfRunId]) }}">The first of the run</a>
                                 @endif
                             </dd>
                         @endif
                         <dt>Created</dt>
-                        <dd><x-moment :at="$managed->createdAt" /></dd>
+                        <dd><x-moment :at="$event->createdAt" /></dd>
                         <dt>Published</dt>
-                        <dd class="mb-0">@if ($managed->publishedAt !== null)<x-moment :at="$managed->publishedAt" />@else Not published @endif</dd>
+                        <dd class="mb-0">@if ($event->publishedAt !== null)<x-moment :at="$event->publishedAt" />@else Not published @endif</dd>
                     </dl>
                 </x-card>
             </x-slot:side>
@@ -251,8 +251,8 @@
 
             <x-card title="Location" id="eventPlaceTitle" testid="place" class="mt-3">
                 <p class="mb-0" data-testid="placeWords">{{ EventWords::place($event->place) }}</p>
-                @if ($event->place !== null && $event->place->type === EventPlaceType::Online && $managed->onlineLink !== null)
-                    <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $managed->onlineLink }}</span></p>
+                @if ($event->place !== null && $event->place->type === EventPlaceType::Online && $event->onlineLink !== null)
+                    <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $event->onlineLink }}</span></p>
                 @endif
             </x-card>
             @if ($event->registration === EventRegistration::Here)

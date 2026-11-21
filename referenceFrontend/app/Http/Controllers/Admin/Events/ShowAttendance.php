@@ -37,7 +37,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /admin/events/{eventId}/attendance`, and `/meetings/{meetingId}` under it: an event's roster on
  * the admin's side, where an admin takes its attendance (docs/design.md EVT-9, EVT-10, POR-12). The event
- * as the admins' read of it answers it (`readManagedEvent`), so a draft or a private event has the page
+ * as its read answers an admin who reads every event (`readEvent`), so a draft or a private event has the page
  * too: its title, with the way back to its page, and under it, for a class whose instructors use another
  * roster type than the standard roster, the line that says which ({@see self::rosterLine()}); then
  * When, Where, Registered and Checked in. For an event of several meetings, the meetings as a choice by
@@ -121,11 +121,15 @@ final readonly class ShowAttendance
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
-        $managed = $this->api->readManagedEvent($eventId);
-        if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readManagedEvent', self::TITLE);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, self::TITLE);
+        if ($unopened !== null) {
+            return $unopened;
         }
-        $event = $managed->event;
+        $managed = $this->api->readEvent($eventId);
+        if ($managed instanceof Refusal) {
+            return $this->answers->refusedPage($managed, 'readEvent', self::TITLE);
+        }
+        $event = $managed;
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $meeting = MeetingChoice::chosen($event->meetings, $meetingId, $now, $zone);

@@ -7,8 +7,7 @@ namespace App\Http\Controllers\Api\Events;
 use App\Http\Requests\Events\RepeatEventRequest;
 use App\Http\Resources\Events\RepeatedEvents;
 use App\Models\Events\Event;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
+use App\Services\Events\EventReadAnswers;
 use App\Services\Events\EventRepeats;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -20,18 +19,18 @@ use App\Support\Refusal;
  * of its run, taught by those who teach it. Every repeat holds the area, and one clash makes none of them
  * unless the caller says to save the double booking anyway. A published class repeats only while somebody
  * teaches it (EVT-18). The idempotency key is required, so a repeat sent twice makes one set.
+ *
+ * It answers the events made, each as reading it gives it to the caller.
  */
 final readonly class RepeatEvent
 {
     /**
      * @param  EventRepeats  $repeats  Makes the repeats.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRepeats $repeats,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
     ) {}
 
     /**
@@ -50,6 +49,6 @@ final readonly class RepeatEvent
     {
         $made = $this->repeats->repeat($eventId, $request->pattern(), $request->weeks(), $request->times(), $request->allowDoubleBooking());
 
-        return $made instanceof Refusal ? $made : new RepeatedEvents($this->answers->managed($made, $this->audiences->viewerOf(Caller::of($request))));
+        return $made instanceof Refusal ? $made : new RepeatedEvents($this->answers->of($made, Caller::of($request)));
     }
 }

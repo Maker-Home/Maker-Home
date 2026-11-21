@@ -6,11 +6,10 @@ namespace App\Http\Controllers\Api\Events;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Events\ChangeEventTextRequest;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventReadAnswers;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -22,6 +21,8 @@ use App\Support\Refusal;
  * `event.changed`, which each place it is posted takes. A canceled event changes no more. A class has no
  * description of its own: it is its course's, changed with changeCourseText, so a class is refused
  * outright.
+ *
+ * It answers the event as reading it gives it to the caller.
  */
 final readonly class ChangeEventText
 {
@@ -30,13 +31,11 @@ final readonly class ChangeEventText
 
     /**
      * @param  EventBook  $book  The events.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventBook $book,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
     ) {}
 
     /**
@@ -44,10 +43,10 @@ final readonly class ChangeEventText
      *
      * @param  ChangeEventTextRequest  $request  The text.
      * @param  Event  $eventId  The event the path names.
-     * @return ManagedEvent|Refusal A refusal: `setOnTheCourse` naming `description` for a class;
-     *                              `eventCanceled` for a canceled event.
+     * @return CalendarEvent|Refusal A refusal: `setOnTheCourse` naming `description` for a class;
+     *                               `eventCanceled` for a canceled event.
      */
-    public function __invoke(ChangeEventTextRequest $request, Event $eventId): ManagedEvent|Refusal
+    public function __invoke(ChangeEventTextRequest $request, Event $eventId): CalendarEvent|Refusal
     {
         if ($eventId->course_id !== null) {
             return new Refusal(RefusalCode::SetOnTheCourse, self::ON_THE_COURSE, 'A class has no description of its own: its description is its course\'s, changed with changeCourseText.', ['description' => self::ON_THE_COURSE]);
@@ -55,6 +54,6 @@ final readonly class ChangeEventText
         $caller = Caller::of($request);
         $event = $this->book->change($eventId, $request->facts());
 
-        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf($caller), $caller)[0];
+        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
     }
 }

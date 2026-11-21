@@ -82,8 +82,8 @@ final readonly class CreateEvent
 
             return $back;
         }
-        $page = $this->urls->route('admin.events.show', ['eventId' => $made->event->id]);
-        $sent = $general ? $picture->send($this->api, $this->refusals, $made->event->id) : null;
+        $page = $this->urls->route('admin.events.show', ['eventId' => $made->id]);
+        $sent = $general ? $picture->send($this->api, $this->refusals, $made->id) : null;
         if ($sent instanceof ShownRefusal) {
             $this->feedback->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
 

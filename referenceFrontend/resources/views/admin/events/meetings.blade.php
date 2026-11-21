@@ -5,7 +5,7 @@
     published event the reason for the move, which people read on the calendar. Each time is drawn and
     typed in the organization's zone, through App\Services\Admin\OrganizationTime, and each row carries the
     moment it was drawn with, so a time sent back as drawn keeps its moment where the clocks repeat an
-    hour. $managed is the event as readManagedEvent answered it, $event its calendar part, $areas what the
+    hour. $event is the event as readEvent answered it, $areas what the
     API gave or a ShownRefusal. It is a form's own page (<x-modal-page>). A double booking is shown as a
     warning at the place, with Save anyway beside Save (admin.events.doubleBooking).
 --}}
@@ -18,7 +18,7 @@
     $refusal = $faults->refusalFor($form);
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $refused = $faults->form === $form;
-    $isMove = $managed->state === EventState::Published;
+    $isMove = $event->state === EventState::Published;
     $title = $isMove ? 'Move the event' : 'Times and location';
     $kept = $refused && is_array(old('meetings')) ? array_values(old('meetings')) : [];
     $rows = [];
@@ -35,7 +35,7 @@
     $values = [
         'place.type' => $place === null ? '' : ($place->type instanceof \BackedEnum ? $place->type->value : $place->type),
         'place.areaId' => $place?->area?->id ?? '',
-        'place.onlineLink' => $managed->onlineLink ?? '',
+        'place.onlineLink' => $event->onlineLink ?? '',
         'place.words' => $place?->words ?? '',
     ];
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Events;
 
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\EventState;
-use App\ApiClient\ManagedEvent;
 
 /**
  * What an event's page offers, from the state the API answers and whether its last meeting has ended
@@ -43,13 +43,13 @@ final readonly class EventActions
     public bool $startFrom;
 
     /**
-     * @param  ManagedEvent  $event  The event, as readManagedEvent answers it.
+     * @param  CalendarEvent  $event  The event, as readEvent answers it.
      */
-    public function __construct(ManagedEvent $event)
+    public function __construct(CalendarEvent $event)
     {
         $state = $event->state instanceof EventState ? $event->state : null;
         $open = $state !== null && $state !== EventState::Canceled;
-        $running = $open && ! $event->event->over;
+        $running = $open && $event->over !== true;
         $this->edit = $open;
         $this->publish = $running && $state === EventState::Draft;
         $this->meetings = $running;

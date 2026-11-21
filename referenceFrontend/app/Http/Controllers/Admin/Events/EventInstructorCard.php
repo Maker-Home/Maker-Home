@@ -49,7 +49,7 @@ final readonly class EventInstructorCard
     /**
      * The card's facts. `offered` is empty where nothing is chosen from it.
      *
-     * @param  CalendarEvent  $event  The event, as readManagedEvent answered it.
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
      * @return array{names: list<CalendarInstructor>, open: bool, room: bool, mayManage: bool, mayFind: bool, offered: list<PersonSummary>, links: array<string, string>}
      */
     public function of(CalendarEvent $event): array

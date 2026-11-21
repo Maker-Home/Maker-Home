@@ -34,7 +34,6 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $expected = [['id' => $first->public_id, 'name' => $first->name], ['id' => $second->public_id, 'name' => $second->name]];
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('grantedCertifications', $expected);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$class->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('event.grantedCertifications', $expected);
         $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('grantedCertifications', []);
     }
 
@@ -49,13 +48,13 @@ final class AttendanceFactsTest extends AttendanceTestCase
         [, $as] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
         $this->checkIn($class, $came, $meeting, $as)->assertStatus(201);
 
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$class->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('event.registeredCount', 2)
-            ->assertJsonPath('event.meetings.0.checkedInCount', 1)
-            ->assertJsonPath('event.meetings.0.noShowCount', 0)
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('registeredCount', 2)
+            ->assertJsonPath('meetings.0.checkedInCount', 1)
+            ->assertJsonPath('meetings.0.noShowCount', 0)
             ->assertJsonPath('mayTakeAttendance', true);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$draft->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('event.registeredCount', 0)
+        $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('registeredCount', 0)
             ->assertJsonPath('mayTakeAttendance', true);
         $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/managedEvents?'.$this->span(), headers: $as)->assertStatus(200)->json('items');
@@ -63,7 +62,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->assertIsString($row['event']['attendanceSubmittedAt']);
     }
 
-    public function test_a_caller_not_given_the_rosters_counts_on_the_calendar_is_not_given_them_on_the_admins_read(): void
+    public function test_a_key_that_reads_every_event_and_not_its_roster_is_not_given_the_rosters_counts(): void
     {
         $class = $this->aClass();
         $this->registered($class);
@@ -73,12 +72,11 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $as = ['MH-Integration-Key' => $made->text->text()];
 
         $calendar = (array) $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $as)->assertStatus(200)->json();
-        $managed = (array) $this->callOperation('GET', '/api/v1/managedEvents/'.$class->public_id, headers: $as)->assertStatus(200)->json();
 
         $this->assertArrayNotHasKey('registeredCount', $calendar);
-        $this->assertArrayNotHasKey('registeredCount', (array) $managed['event']);
-        $this->assertArrayNotHasKey('checkedInCount', (array) $managed['event']['meetings'][0]);
-        $this->assertArrayNotHasKey('mayTakeAttendance', $managed);
+        $this->assertArrayNotHasKey('checkedInCount', (array) $calendar['meetings'][0]);
+        $this->assertArrayHasKey('mayTakeAttendance', $calendar, 'A caller who reads every event is given the field.');
+        $this->assertNull($calendar['mayTakeAttendance'], 'Nothing says it may take the attendance.');
     }
 
     public function test_a_roster_row_says_when_its_person_was_last_checked_in(): void

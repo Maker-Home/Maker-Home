@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Admin\Closures;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\ClosureEventAction;
 use App\ApiClient\EventState;
-use App\ApiClient\ManagedEvent;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
@@ -41,6 +42,7 @@ final readonly class ClosurePages
      * @param  OrganizationTime  $time  Reads the period as typed.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Factory  $views  Blade.
+     * @param  AdminAnswers  $answers  Whether the person's role reads every event, which the period's events are listed for.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,6 +50,7 @@ final readonly class ClosurePages
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private AdminAnswers $answers,
     ) {}
 
     /**
@@ -200,9 +203,13 @@ final readonly class ClosurePages
         if ($period instanceof ShownRefusal) {
             return $period;
         }
+        $unlisted = $this->answers->unlessRoleRefusal(PermissionKey::EventsEventViewAll);
+        if ($unlisted !== null) {
+            return $unlisted;
+        }
         $events = $this->periodEvents->between($period[0], $period[1], [EventState::Published]);
 
-        return $events instanceof Refusal ? $this->refusals->forPerson($events, 'listManagedEvents') : $events;
+        return $events instanceof Refusal ? $this->refusals->forPerson($events, 'listEvents') : $events;
     }
 
     /**
@@ -212,9 +219,9 @@ final readonly class ClosurePages
      */
     private function titleOf(string $eventId): string
     {
-        $managed = $this->api->readManagedEvent($eventId);
+        $event = $this->api->readEvent($eventId);
 
-        return $managed instanceof ManagedEvent ? $managed->event->title : 'An event';
+        return $event instanceof CalendarEvent ? $event->title : 'An event';
     }
 
     /**

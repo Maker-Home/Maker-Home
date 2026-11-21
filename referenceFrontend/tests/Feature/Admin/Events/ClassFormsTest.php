@@ -20,9 +20,9 @@ final class ClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_edit_form_draws_its_courses_prices_and_seats_read_only_from_one_read_of_the_course(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'materialsFee' => ['amount' => 1250, 'currency' => 'USD'], 'seats' => null, 'nonmemberPrice' => null]);
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit');
@@ -33,7 +33,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertSee('data-mh-shown-when="courseId:'.self::COURSE.'"', false)->assertSee('name="guestLimit"', false);
         $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="prices[member]"', false)->assertDontSee('name="seats"', false);
         $this->assertSame(
-            ['/api/v1/managedEvents/'.self::EVENT, '/api/v1/courses/'.self::COURSE, '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/tokens/current'],
+            ['/api/v1/tokens/current', '/api/v1/events/'.self::EVENT, '/api/v1/courses/'.self::COURSE, '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/eventPublishers'],
             array_column($this->api->callsBesideTheOrganization(), 'path'),
             'The class\'s form reads its course once, beside what it read before.',
         );
@@ -41,9 +41,9 @@ final class ClassFormsTest extends EventsScreenTestCase
 
     public function test_a_course_the_api_does_not_answer_is_drawn_as_its_refusal_in_place_of_its_prices(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 404, A::refusal('notFound', 'There is no such course.'));
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
@@ -92,9 +92,9 @@ final class ClassFormsTest extends EventsScreenTestCase
 
     public function test_duplicate_of_a_class_shows_its_courses_facts_and_prices_while_its_course_is_kept_and_asks_none_of_them(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $page = $this->get('/admin/events/new?from='.self::EVENT)->assertOk();
 
@@ -197,9 +197,9 @@ final class ClassFormsTest extends EventsScreenTestCase
 
     public function test_edit_shows_the_location_and_change_the_location_opens_the_times_form(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
 
@@ -212,12 +212,12 @@ final class ClassFormsTest extends EventsScreenTestCase
 
     public function test_a_published_events_change_the_location_opens_the_move_and_one_that_is_over_has_no_link(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
         $published = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $published);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $published);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-9 days')], ['over' => true, 'place' => null]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $published);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $published);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-9 days')], ['over' => true, 'place' => null]));
 
         $edit = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
         $move = $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk();

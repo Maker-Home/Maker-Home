@@ -88,7 +88,7 @@ final class ClassPictureMoveTest extends EventsTestCase
             $this->assertInstanceOf(AuditedConnection::class, $connection);
             $made = array_filter($connection->heldAuditEntries(), static fn (object $entry): bool => $entry->actor->cause === 'migration:classPictureOnItsCourse');
             $this->assertGreaterThanOrEqual(4, count($made), 'Each change through the audit trail, as the system\'s doing.');
-            $this->assertSame($moved->public_id, $this->callOperation('GET', '/api/v1/managedEvents/'.$older->public_id, headers: $admin)->assertStatus(200)->json('event.picture.id'), 'Every class of the course shows it.');
+            $this->assertSame($moved->public_id, $this->callOperation('GET', '/api/v1/events/'.$older->public_id, headers: $admin)->assertStatus(200)->json('picture.id'), 'Every class of the course shows it.');
 
             $pictures = DB::table('course_pictures')->count();
             $window->during(static function (): void {

@@ -6,13 +6,12 @@ namespace App\Http\Controllers\Api\Events;
 
 use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Events\SetEventInstructorsRequest;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -27,21 +26,21 @@ use App\Support\Refusal;
  * instructor of a class lets that person take its attendance, and reach nothing of another
  * class; a person taken off it reaches it no more at once. A class's page names its instructors to everyone
  * who may read it. Each change is in the audit trail.
+ *
+ * It answers the event as reading it gives it to the caller.
  */
 final readonly class SetEventInstructors
 {
     /**
      * @param  PersonRecords  $people  Finds each person named.
      * @param  EventInstructors  $instructors  Who teaches each event.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see each person named.
      */
     public function __construct(
         private PersonRecords $people,
         private EventInstructors $instructors,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
         private PersonViews $views,
     ) {}
 
@@ -50,12 +49,12 @@ final readonly class SetEventInstructors
      *
      * @param  SetEventInstructorsRequest  $request  Who teaches it, whole.
      * @param  Event  $eventId  The event the path names.
-     * @return ManagedEvent|Refusal A refusal: `unknownReference` naming the field of a person not on
-     *                              record, or one the caller may not see who does not teach it already;
-     *                              `notCourseInstructor` naming the field of each person named newly
-     *                              on a class who is not on its course's list; `eventCanceled`.
+     * @return CalendarEvent|Refusal A refusal: `unknownReference` naming the field of a person not on
+     *                               record, or one the caller may not see who does not teach it already;
+     *                               `notCourseInstructor` naming the field of each person named newly
+     *                               on a class who is not on its course's list; `eventCanceled`.
      */
-    public function __invoke(SetEventInstructorsRequest $request, Event $eventId): ManagedEvent|Refusal
+    public function __invoke(SetEventInstructorsRequest $request, Event $eventId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
         $people = [];
@@ -78,6 +77,6 @@ final readonly class SetEventInstructors
             return $set;
         }
 
-        return $this->answers->managed([$eventId], $this->audiences->viewerOf($caller))[0];
+        return $this->answers->of([$eventId], $caller)[0];
     }
 }

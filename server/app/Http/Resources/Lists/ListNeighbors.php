@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Lists;
 
 use App\Support\Api\Neighbors;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 
 /**
  * Where a record stands in a list it was opened from (docs/design.md ADM-1, R526): the record before it
  * and the record after it under the list's own filter and order, its place and the list's total, worked
- * out afresh as the list stands now. The one answer of every list that offers stepping through.
+ * out afresh as the list stands now, so each moves with the clock for a list that keeps events until they
+ * are over. The one answer of every list that offers stepping through.
  */
 #[Example(['previous' => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'], 'next' => null, 'place' => 7, 'total' => 142, 'totalIsMore' => false, 'inList' => true])]
 final readonly class ListNeighbors
@@ -24,12 +26,12 @@ final readonly class ListNeighbors
      * @param  bool  $inList  Whether the record is in the list now. A record worked out of its list keeps its place by its own values of the order, and its neighbors are those in the list now.
      */
     public function __construct(
-        public ?ListNeighbor $previous,
-        public ?ListNeighbor $next,
-        public ?int $place,
-        public ?int $total,
-        public bool $totalIsMore,
-        public bool $inList,
+        #[Derived] public ?ListNeighbor $previous,
+        #[Derived] public ?ListNeighbor $next,
+        #[Derived] public ?int $place,
+        #[Derived] public ?int $total,
+        #[Derived] public bool $totalIsMore,
+        #[Derived] public bool $inList,
     ) {}
 
     /**

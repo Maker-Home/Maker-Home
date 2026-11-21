@@ -242,7 +242,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/courses/'.A::id('members'), [PermissionKey::EventsCourseView], function (): void {
             $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
             $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
-            $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
         }, ['scheduleClass', 'addCourseChannel']);
     }
@@ -261,7 +261,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, 'events.event.viewAll']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
-        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/courses/'.A::id('members'))->assertOk(), 'scheduleClass');
     }
@@ -755,13 +755,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, self::MANAGE, 'events.event.viewAll', 'events.event.manage']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
 
         $page = $this->get('/admin/courses/'.A::id('members'));
 
         $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/events/'.'EventEventEventEvent01'.'"', false);
         $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>', false);
-        $this->assertSame(['courseId' => A::id('members'), 'limit' => '20'], array_diff_key($this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'], ['from' => true]));
+        $this->assertSame(['state' => 'draft,published,private,canceled', 'courseId' => A::id('members'), 'limit' => '20'], array_diff_key($this->api->callsTo('GET', '/api/v1/events')[0]['query'], ['from' => true]));
     }
 
     public function test_the_edit_form_is_drawn_from_the_course_and_sends_only_what_was_typed_otherwise(): void
@@ -852,6 +852,22 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($refused, 403);
         $refused->assertSee('data-code="secondFactorNeeded"', false)->assertSee('data-testid="secondFactorAgain"', false)->assertSee('data-testid="confirmDialog"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'));
+    }
+
+    public function test_a_course_page_whose_roles_powers_have_lapsed_draws_the_refusal_in_place_of_its_classes_card_and_reads_no_event(): void
+    {
+        // The page asks for the role that reads every course before the classes card asks for the one that
+        // reads every event, so where the role's powers are not live the whole page, card and all, is refused.
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [self::VIEW, PermissionKey::EventsEventViewAll->value]));
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+
+        $refused = $this->get('/admin/courses/'.A::id('members'));
+
+        self::assertAdminPage($refused, 403);
+        $refused->assertSee('data-code="secondFactorNeeded"', false)->assertDontSee('Upcoming classes');
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/events'), ...$this->api->callsTo('GET', $this->coursePath('members'))], 'Neither the course nor its classes are read.');
     }
 
     public function test_a_refusal_of_retiring_is_shown_at_the_top_of_the_course_page(): void

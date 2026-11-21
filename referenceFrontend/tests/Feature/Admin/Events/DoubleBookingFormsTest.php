@@ -43,9 +43,9 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_the_times_form_that_clashes_offers_save_anyway_which_sends_the_meetings_again(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, self::managed());
         $typed = ['meetings' => [['startsAt' => self::typed(self::at('+5 days'))]], 'place' => ['type' => 'area', 'areaId' => self::AREA]];
@@ -60,8 +60,8 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_repeats_that_clash_come_back_to_the_repeat_form_whose_save_anyway_makes_them(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 409, self::refused('areaClash', self::WORDS, ['pattern' => self::WORDS]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
 

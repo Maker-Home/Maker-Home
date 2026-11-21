@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Events\RosterCompletion;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Mark completed on an event's roster on the admin's side where its course grants more than one
  * certification (docs/design.md EVT-10, CERT-3): which of them the person earned, every one ticked to
  * start with ({@see RosterCompletion}). It is sent to {@see AttendanceMarks::complete()}. The event is
- * read as the roster reads it (`readManagedEvent`).
+ * read as the roster reads it (`readEvent`).
  */
 final readonly class ShowAttendanceCompletion
 {
@@ -45,14 +46,18 @@ final readonly class ShowAttendanceCompletion
      */
     public function __invoke(string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $managed = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, RosterCompletion::TITLE);
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $managed = $this->api->readEvent($eventId);
         if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readManagedEvent', RosterCompletion::TITLE);
+            return $this->answers->refusedPage($managed, 'readEvent', RosterCompletion::TITLE);
         }
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
 
         return $this->completion->page(
-            $managed->event,
+            $managed,
             $eventRegistrationId,
             $this->urls->route('admin.events.attendance.completion', $at),
             $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]),

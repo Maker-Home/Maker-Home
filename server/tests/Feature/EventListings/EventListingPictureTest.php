@@ -100,9 +100,9 @@ final class EventListingPictureTest extends EventListingsTestCase
         $this->work([$event, $bare]);
         [, $admin] = $this->admin();
 
-        $read = $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $admin)->assertStatus(200);
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200);
         $this->assertSame(['address' => self::FRONTEND.'/events/'.$event->public_id.'/pictures/'.$picture->public_id, 'mediaType' => 'image/png', 'width' => 16, 'height' => 9], ApiTestCase::withoutTags($read->json('listings.0.prepared.picture')));
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$bare->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('listings.0.prepared.title', 'Bare night')->assertJsonMissingPath('listings.0.prepared.picture');
+        $this->callOperation('GET', '/api/v1/events/'.$bare->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('listings.0.prepared.title', 'Bare night')->assertJsonMissingPath('listings.0.prepared.picture');
     }
 
     /**

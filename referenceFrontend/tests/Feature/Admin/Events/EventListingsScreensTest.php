@@ -66,7 +66,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * A listing as readManagedEvent answers it.
+     * A listing as readEvent answers it.
      *
      * @param  string  $id  Its place's id.
      * @param  string  $name  Its place's name.
@@ -159,7 +159,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
         $this->scriptPlaces();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['listings' => [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['listings' => [
             self::listing(self::BOARD, 'Sample board', 'notPosted', ['posted' => false]),
             self::listing(self::CALENDAR, 'Sample calendar', 'notPosted'),
         ]]));
@@ -205,7 +205,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['firstOfRunId' => self::FIRST, 'listings' => []]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['firstOfRunId' => self::FIRST, 'listings' => []]));
 
         $page = $this->get(self::PAGE.'/edit')->assertOk();
 
@@ -243,7 +243,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     public function test_the_card_says_where_the_event_stands_at_each_place(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
             self::listing(A::id('posted'), 'Posted place', 'posted', ['address' => 'https://example.org/listing/1', 'postedAt' => self::at('-1 hour')]),
             self::listing(A::id('pending'), 'Sending place', 'pending', ['due' => 'post']),
             self::listing(A::id('failed'), 'Failed place', 'failed', ['due' => 'post', 'failure' => 'The place did not answer.']),
@@ -265,7 +265,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     public function test_a_listing_that_waits_shows_what_to_post_with_copy_and_the_mark_by_what_is_due(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
             self::listing(self::CHANNEL, 'Sample channel', 'waiting', ['due' => 'post', 'prepared' => self::prepared(true)]),
             self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
             self::listing(self::BOARD, 'Sample board', 'waiting', ['due' => 'cancel', 'prepared' => self::prepared(false)]),
@@ -288,7 +288,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     public function test_a_mark_opens_its_form_and_its_save_redraws_the_card_in_place_or_the_page_whole(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
             self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
         ]]));
         $marked = self::listing(self::CALENDAR, 'Sample calendar', 'posted', ['postedAt' => self::at('now')]);
@@ -309,10 +309,10 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     public function test_the_marks_and_the_posting_defaults_are_drawn_disabled_for_a_person_who_may_not_manage_events(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
             self::listing(self::CHANNEL, 'Sample channel', 'waiting', ['due' => 'post', 'prepared' => self::prepared(false)]),
         ]]));
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed()]));
 
         InPlace::assertDisabledIn(InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::LISTINGS), 'markListing');
         InPlace::assertDisabledIn((string) $this->get('/admin/events')->assertOk()->getContent(), 'postingDefaults');
@@ -322,7 +322,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $this->scriptPlaces();
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed()]));
         $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults', 200, self::place(self::CHANNEL, 'Sample channel', true, true));
         $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::BOARD.'/defaults', 200, self::place(self::BOARD, 'Sample board', false, false));
 

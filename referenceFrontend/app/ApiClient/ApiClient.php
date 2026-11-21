@@ -10927,7 +10927,7 @@ final readonly class ApiClient
      * `GET /api/v1/events`, public.
      *
      * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it. Left out for a span open after.
+     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
      * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
@@ -11018,7 +11018,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createEvent(CreateEventRequest $body, string $idempotencyKey): ManagedEvent|Refusal
+    public function createEvent(CreateEventRequest $body, string $idempotencyKey): CalendarEvent|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -11027,7 +11027,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11059,14 +11059,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeEvent(string $eventId, ChangeEventRequest $body): ManagedEvent|Refusal
+    public function changeEvent(string $eventId, ChangeEventRequest $body): CalendarEvent|Refusal
     {
         $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11079,14 +11079,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventAccess(string $eventId, SetEventAccessRequest $body): ManagedEvent|Refusal
+    public function setEventAccess(string $eventId, SetEventAccessRequest $body): CalendarEvent|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/access', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11100,7 +11100,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelEvent(string $eventId, CancelEventRequest $body, ?string $idempotencyKey = null): ManagedEvent|Refusal
+    public function cancelEvent(string $eventId, CancelEventRequest $body, ?string $idempotencyKey = null): CalendarEvent|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
@@ -11111,7 +11111,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11124,14 +11124,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventInstructors(string $eventId, SetEventInstructorsRequest $body): ManagedEvent|Refusal
+    public function setEventInstructors(string $eventId, SetEventInstructorsRequest $body): CalendarEvent|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/instructors', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11144,14 +11144,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventMeetings(string $eventId, SetEventMeetingsRequest $body): ManagedEvent|Refusal
+    public function setEventMeetings(string $eventId, SetEventMeetingsRequest $body): CalendarEvent|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/meetings', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11175,6 +11175,86 @@ final readonly class ApiClient
         }
 
         return Blast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an event stands in the list of events.
+     *
+     * `GET /api/v1/events/{eventId}/neighbors`, permission events.event.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
+     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
+     * @param  EventAudience|null  $audience  Only events for this audience.
+     * @param  string|null  $categoryId  Only events that name this category.
+     * @param  EventType|null  $type  Only events of this type.
+     * @param  string|null  $courseId  Only classes of this course.
+     * @param  string|null  $areaId  Only events held in this area.
+     * @param  string|null  $instructorId  Only events this person teaches.
+     * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
+     * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
+     * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
+     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($datePreset !== null) {
+            $query['datePreset'] = $datePreset->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($audience !== null) {
+            $query['audience'] = $audience->value;
+        }
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($instructorId !== null) {
+            $query['instructorId'] = $instructorId;
+        }
+        if ($free !== null) {
+            $query['free'] = $free ? 'true' : 'false';
+        }
+        if ($registration !== null) {
+            $query['registration'] = $registration->value;
+        }
+        if ($coming !== null) {
+            $query['coming'] = $coming ? 'true' : 'false';
+        }
+        if ($mine !== null) {
+            $query['mine'] = $mine ? 'true' : 'false';
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11228,7 +11308,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function publishEvent(string $eventId, ?string $idempotencyKey = null): ManagedEvent|Refusal
+    public function publishEvent(string $eventId, ?string $idempotencyKey = null): CalendarEvent|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
@@ -11239,7 +11319,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11275,14 +11355,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeEventText(string $eventId, ChangeEventTextRequest $body): ManagedEvent|Refusal
+    public function changeEventText(string $eventId, ChangeEventTextRequest $body): CalendarEvent|Refusal
     {
         $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}/text', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11346,81 +11426,6 @@ final readonly class ApiClient
         }
 
         return ManagedEventList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read any event, a draft or a private one included.
-     *
-     * `GET /api/v1/managedEvents/{eventId}`, permission events.event.viewAll.
-     *
-     * @param  string  $eventId  The event's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedEvent(string $eventId): ManagedEvent|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read where an event stands in the admins' list of every event.
-     *
-     * `GET /api/v1/managedEvents/{eventId}/neighbors`, permission events.event.viewAll.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  EventState|null  $state  Only events in this state.
-     * @param  EventAudience|null  $audience  Only events for this audience.
-     * @param  string|null  $from  Only events with a meeting that starts on this day or later, where the organization is.
-     * @param  string|null  $until  Only events with a meeting that starts on this day or earlier, where the organization is; not before from.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
-     * @param  string|null  $categoryId  Only events that name this category.
-     * @param  string|null  $courseId  Only classes of this course.
-     * @param  string|null  $areaId  Only events held in this area.
-     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedEventNeighbors(string $eventId, ?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null): ListNeighbors|Refusal
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($audience !== null) {
-            $query['audience'] = $audience->value;
-        }
-        if ($from !== null) {
-            $query['from'] = $from;
-        }
-        if ($until !== null) {
-            $query['until'] = $until;
-        }
-        if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
-        }
-        if ($categoryId !== null) {
-            $query['categoryId'] = $categoryId;
-        }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($areaId !== null) {
-            $query['areaId'] = $areaId;
-        }
-        if ($needsTeacher !== null) {
-            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -33,7 +33,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $list = app(ListRegistry::class)->named(EventList::ROUTE);
 
         $this->assertEquals(EventList::declaration(), $list);
-        $this->assertSame(['listManagedEvents', EventList::class, 'managedEventList', null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
+        $this->assertSame(['listEvents', EventList::class, 'managedEventList', null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
         $this->assertSame(
             [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['courseId', 'Course', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false]],
             array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown], $list->filters),
@@ -47,11 +47,13 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([self::managed()]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed(), self::managed(['state' => 'private'], ['id' => 'EventEventEventEvent02', 'title' => 'A private booking'])]));
 
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/managedEvents'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['state' => 'draft,published,private,canceled']], array_column($this->api->callsTo('GET', '/api/v1/events'), 'query'), 'Nothing narrows the list that its address does not say: every state is asked, since the list without one is the calendar.');
+        $this->assertStringContainsString('Safety class one', $html, 'A draft is listed.');
+        $this->assertStringContainsString('A private booking', $html, 'A private event is listed.');
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/eventCategories'), 'query'));
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/areas'), 'query'));
@@ -79,7 +81,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView);
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?categoryId='.self::CATEGORY)->assertOk()->getContent();
 
@@ -95,11 +97,11 @@ final class EventListBarTest extends EventsScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?from=2030-01-03&until=2030-01-09')->assertOk()->getContent();
 
-        $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09'], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'], 'Each a day, the last included.');
+        $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09', 'state' => 'draft,published,private,canceled'], $this->api->callsTo('GET', '/api/v1/events')[0]['query'], 'Each a day, the last included.');
         $meets = self::between($html, 'data-testid="pill-from"', '</details>');
         $this->assertStringContainsString('>Meets: Jan 3 – Jan 9<', $meets);
         $this->assertMatchesRegularExpression('#<label class="form-label" for="bar-until">To</label>#', $meets);
@@ -108,11 +110,11 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_a_filter_under_add_filter_is_sent_by_apply_and_drawn_as_a_pill(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?audience=members&courseId='.self::COURSE.'&areaId='.A::id('areaOne').'&needsTeacher=yes')->assertOk()->getContent();
 
-        $this->assertSame(['audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query']);
+        $this->assertSame(['state' => 'draft,published,private,canceled', 'audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $this->assertStringContainsString('>Course: Sample course', self::between($html, 'data-testid="pill-courseId"', '</details>'));
         $this->assertStringContainsString('>Area: Area one', self::between($html, 'data-testid="pill-areaId"', '</details>'));
         $this->assertStringContainsString('>Needs a teacher: Yes', self::between($html, 'data-testid="pill-needsTeacher"', '</details>'));
@@ -123,7 +125,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_views_holds_the_built_in_views_and_the_saved_ones_and_the_button_names_the_view_open(): void
     {
         $this->scriptBar();
-        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
 
         $plain = (string) $this->get('/admin/events')->assertOk()->getContent();
         $drafts = (string) $this->get('/admin/events?state=draft')->assertOk()->getContent();
@@ -152,7 +154,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->get('/admin/events?state=lost&needsTeacher=maybe&from=notADay&categoryId=&cursor=&bogus=1')->assertStatus(303)->assertRedirect(self::LIST);
         $this->get('/admin/events?state=draft&savedViewId='.A::id('mine'))->assertStatus(303)->assertRedirect(self::LIST.'?state=draft');
 
-        foreach (['/api/v1/managedEvents', '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/areas'] as $path) {
+        foreach (['/api/v1/events', '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/areas'] as $path) {
             $this->assertSame([], $this->api->callsTo('GET', $path), 'Nothing is read before the address is mended: '.$path);
         }
     }
@@ -166,10 +168,10 @@ final class EventListBarTest extends EventsScreenTestCase
         $home = (string) $this->get('/admin')->assertOk()->getContent();
         $this->assertStringContainsString('href="'.self::LIST.'?from='.$today.'&amp;until='.$today.'"', $home);
 
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $html = (string) $this->get('/admin/events?from='.$today.'&until='.$today)->assertOk()->getContent();
 
-        $this->assertSame(['from' => $today, 'until' => $today], $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query']);
+        $this->assertSame(['from' => $today, 'until' => $today, 'state' => 'draft,published,private,canceled'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $shown = (new \DateTimeImmutable($today))->format('M j');
         $this->assertStringContainsString('>Meets: '.$shown.'<', self::between($html, 'data-testid="pill-from"', '</details>'));
     }
@@ -177,8 +179,8 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_an_events_page_opened_from_the_list_steps_through_it_with_the_same_filters_above_its_head(): void
     {
         $this->scriptBar();
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, [
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open night'], 'next' => null,
             'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
@@ -187,7 +189,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from))->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'draft', 'from' => '2030-01-03', 'until' => '2030-01-09', 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and no page.');
+        $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09', 'state' => 'draft', 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and no page.');
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
         $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('before').'?from='.rawurlencode($from).'" rel="prev"', $steps);
@@ -201,7 +203,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_an_events_page_opened_from_a_search_steps_through_the_search_and_draws_no_place(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $path = '/api/v1/searchGroups/events/results/'.self::EVENT.'/neighbors';
         $this->api->answer('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true]);
         $from = '/admin/search/events?search=night';
@@ -214,14 +216,14 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('after').'?from='.rawurlencode($from).'&amp;at=2" rel="next"', $steps);
         $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Previous result" data-testid="previous">', $steps);
         $this->assertStringNotContainsString('data-testid="place"', $steps);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors'), 'The list\'s read is not asked.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors'), 'The list\'s read is not asked.');
     }
 
     public function test_an_event_no_longer_in_its_list_says_so(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode('/admin/events?state=draft'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }
@@ -242,7 +244,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_an_events_page_opened_another_way_draws_back_alone_to_the_list_with_nothing_set(string $query): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.$query)->assertOk()->getContent();
 
@@ -250,14 +252,14 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('aria-label="Back to the list"', $html);
         $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="'.self::LIST.'" data-testid="back">', $steps);
         $this->assertStringNotContainsString('data-testid="previous"', $steps);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/managedEvents/'.self::EVENT.'/neighbors'), 'An address that is not this list\'s is not read.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors'), 'An address that is not this list\'s is not read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::EVENT.'/neighbors'));
     }
 
     public function test_the_tour_of_the_bar_is_drawn_and_leaves_out_what_this_bar_does_not_draw(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 

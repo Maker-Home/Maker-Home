@@ -179,7 +179,7 @@ final readonly class EventTaxClasses
                 return ['set' => $set, 'refused' => $this->outcome->untagged($request, 'setEventTaxClass', $form, $backTo)];
             }
             if ($set) {
-                $read = $this->api->readManagedEvent($eventId);
+                $read = $this->api->readEvent($eventId);
                 $etag = $read instanceof Refusal ? '' : $read->etag;
             }
             $answer = $this->api->setEventTaxClass($eventId, $line, new SetEventTaxClassRequest($key, $advisedBy ?? Omitted::Field), $etag);

@@ -8,7 +8,9 @@ use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\SignIn\TokenGrant;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -25,7 +27,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     private const string CLOSURES = '/api/v1/closures';
 
     /** The events an admin lists over a span. */
-    private const string EVENTS = '/api/v1/managedEvents';
+    private const string EVENTS = '/api/v1/events';
 
     /** An idempotency key as the check draws one. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
@@ -63,7 +65,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * A published event with one meeting, as listManagedEvents answers it.
+     * A published event with one meeting, as listEvents answers it.
      *
      * @param  string  $id  Its id.
      * @param  string  $title  Its title.
@@ -231,7 +233,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_events_page_lists_the_periods_published_events_in_order_each_at_keep_and_carries_the_period(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->scriptPeriodEvents();
 
         $page = $this->post('/admin/closures/new/events', self::period());
@@ -254,7 +256,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_ask_the_instructor_is_not_offered_for_an_event_with_no_instructor(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->scriptPeriodEvents();
 
         $html = (string) $this->post('/admin/closures/new/events', self::period())->getContent();
@@ -266,7 +268,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_three_buttons_set_every_row_and_ask_all_instructors_leaves_an_event_with_none_as_it_was(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->scriptPeriodEvents();
 
         $canceled = (string) $this->post('/admin/closures/new/events', [...self::period(), 'all' => 'cancel'])->getContent();
@@ -284,7 +286,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_check_counts_a_mix_of_choices_and_carries_everything_with_a_key(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->scriptPeriodEvents();
 
         $page = $this->post('/admin/closures/new/review', self::chosen());
@@ -349,7 +351,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_check_keeps_the_key_it_sent_after_the_key_was_used_already_with_other_details(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->scriptPeriodEvents();
         $this->api->answer('POST', self::CLOSURES, 409, A::refusal('idempotencyKeyReused', 'That was already sent with different details.'));
 
@@ -376,7 +378,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_an_event_is_drawn_on_the_events_page_naming_the_event_by_its_title(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->scriptPeriodEvents();
         $this->api->answer('POST', self::CLOSURES, 422, A::refusal('unknownReference', 'One of the events cannot be closed.', ['events.1.eventId' => 'That event has no meeting in the period.']));
         $this->api->answer('GET', self::EVENTS.'/'.self::SECOND, 200, self::event(self::SECOND, 'Sample event two', '+3 days', 5, true));
@@ -390,7 +392,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_declared_closure_shows_its_facts_its_events_as_they_stand_and_the_lift_form(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->api->answer('GET', self::EVENTS, 200, A::list([
             self::event(self::FIRST, 'Sample event one', '+2 days', 3, true, 'canceled'),
@@ -409,9 +411,50 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertDontSee('Lifted by');
     }
 
+    public function test_a_closure_of_200_days_reads_its_events_as_one_list_page_by_page_each_once(): void
+    {
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure(fields: ['endsAt' => self::at('+201 days')]));
+        $this->api->answer('GET', self::EVENTS, 200, A::list([self::event(self::FIRST, 'Sample event one', '+2 days', 3, true)], 'nextPageOfEvents'));
+        $this->api->answer('GET', self::EVENTS, 200, A::list([self::event(self::SECOND, 'Sample event two', '+150 days', 5, true)]));
+
+        $page = $this->get('/admin/closures/'.A::id('closure'));
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        foreach ([self::FIRST, self::SECOND] as $id) {
+            $this->assertSame(1, substr_count($html, 'href="http://localhost/admin/events/'.$id.'"'), 'Each event is listed once.');
+        }
+        $zone = new \DateTimeZone(self::ZONE);
+        $span = [(new \DateTimeImmutable(self::at('+1 day')))->setTimezone($zone)->modify('-1 day')->format('Y-m-d'), (new \DateTimeImmutable(self::at('+201 days')))->setTimezone($zone)->format('Y-m-d')];
+        $calls = $this->api->callsTo('GET', self::EVENTS);
+        $this->assertCount(2, $calls, 'The two pages, and no part of the span asked apart.');
+        foreach ($calls as $call) {
+            $this->assertSame($span, [$call['query']['from'], $call['query']['until']], 'Each page asks the whole span.');
+        }
+        $this->assertArrayNotHasKey('cursor', $calls[0]['query']);
+        $this->assertSame('nextPageOfEvents', $calls[1]['query']['cursor']);
+    }
+
+    public function test_the_events_card_draws_its_refusal_where_the_roles_powers_are_not_live_and_reads_no_event(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [PermissionKey::EventsClosureView->value, PermissionKey::EventsEventViewAll->value]));
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization(self::ZONE));
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+
+        $page = $this->get('/admin/closures/'.A::id('closure'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('A storm is coming.')->assertSee('data-code="secondFactorNeeded"', false)->assertSee('Verify with your second factor to use this role');
+        $page->assertDontSee('data-testid="noPeriodEvents"', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::EVENTS), 'No event is read.');
+    }
+
     public function test_an_ended_closure_draws_lift_disabled_for_who_may_not_declare(): void
     {
-        $this->holding(PermissionKey::EventsClosureView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('ended', ['declaredBy' => null]));
         $this->api->answer('GET', self::EVENTS, 200, A::list([]));
 
@@ -426,7 +469,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_lifted_closure_shows_when_by_whom_and_the_reopening_announcement_and_no_form(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', [
             'liftedAt' => self::at('-10 minutes'),
             'liftedBy' => A::personSummary('chair', 'Sample Chair'),

@@ -62,7 +62,7 @@
                             <tr data-testid="periodEvent">
                                 <td><a href="{{ route('admin.events.show', ['eventId' => $event->id()]) }}">{{ $event->title() }}</a></td>
                                 <td><x-moment :at="$event->meeting->startsAt" /></td>
-                                <td><span class="badge {{ EventWords::stateBadge($event->managed->state) }}">{{ EventWords::state($event->managed->state) }}</span></td>
+                                <td><span class="badge {{ EventWords::stateBadge($event->event->state) }}">{{ EventWords::state($event->event->state) }}</span></td>
                             </tr>
                         @endforeach
                     </x-table>

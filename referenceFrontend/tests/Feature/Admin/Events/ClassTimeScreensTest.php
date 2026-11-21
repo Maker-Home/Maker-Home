@@ -63,7 +63,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(?array $entries, bool $started = true): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true], $started ? self::startedMeeting() : []));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true], $started ? self::startedMeeting() : []));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([]));
@@ -105,7 +105,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_the_card_lists_each_instructor_with_the_times_recorded_not_recorded_and_corrected(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll);
         $this->scriptPage([
             self::entry('ann', 'Ann Started', ['startedAt' => self::after('+2 minutes')]),
             self::entry('nell', 'Nell Never'),
@@ -130,7 +130,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_the_card_drawn_without_the_permission_to_correct_leaves_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut(self::roster(), [PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::roster(), [PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll], function (): void {
             $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
             $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/signatureRequests', 200, A::list([]));
         });
@@ -138,7 +138,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_no_card_is_drawn_where_the_list_gives_no_entry_and_submit_reads_submit_attendance(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll);
         $this->scriptPage([]);
 
         $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false)
@@ -147,7 +147,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_no_submit_is_drawn_before_the_last_meeting_has_started(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll);
         $this->scriptPage([self::entry('ann', 'Ann Started', ['startedAt' => self::after('+2 minutes')])], false);
 
         $this->get(self::roster())->assertOk()->assertSee('data-testid="classTime"', false)
@@ -156,7 +156,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_no_card_is_drawn_for_an_admin_who_may_not_read_the_times(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MoneyTimeEntryCorrect);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
         $this->scriptPage(null);
 
         $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false);
@@ -165,7 +165,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_edit_is_drawn_for_an_admin_who_may_correct_and_opens_the_form_filled(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
         $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
 
         $this->get(self::roster())->assertOk()
@@ -191,7 +191,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_save_goes_through_the_reauthentication_sends_an_emptied_time_as_null_and_says_so_once(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
         $stopped = self::after('+2 hours +10 minutes +15 seconds');
         $input = [
             'startedAt' => '', 'startedAtShown' => (new \DateTimeImmutable(self::after('+4 minutes +30 seconds')))->format(DATE_ATOM),
@@ -214,7 +214,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_a_save_from_the_modal_redraws_the_card_in_place_and_says_so(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
         $stopped = self::after('+2 hours +10 minutes +15 seconds');
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
         $this->api->answer('PUT', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));

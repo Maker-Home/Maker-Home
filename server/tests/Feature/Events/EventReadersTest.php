@@ -60,7 +60,8 @@ use Tests\Support\Files\LocalStorageInTest;
  * private event are not found and listed nowhere, an event for members is short outside its audience, and no
  * fact that manages an event, an online link included, is given. Without a state the list is the calendar's
  * for every caller; each state keeps exactly what it says, drafts and private events for a caller who reads
- * every event alone. The span may be open on either side, and the list is by the first meeting in it, those
+ * every event alone. The span may be open on either side, and lasts past 92 days only for a caller who reads
+ * every event. The list is by the first meeting in it, those
  * with none last, then by id, across its cursor. A filter by area leaves a short event out. A page costs the
  * same for three events as for thirty. A signed-in caller's answers are not stored.
  *
@@ -195,8 +196,24 @@ final class EventReadersTest extends EventsTestCase
         $this->assertSame($ids($sooner, $later), $this->walked($query.'&until='.$this->at(20)->format('Y-m-d'), $holder, 1), 'Until alone.');
         $this->assertSame($ids($later), $this->walked($query.'&from='.$this->at(10)->format('Y-m-d').'&until='.$this->at(20)->format('Y-m-d'), $holder, 1), 'A later meeting places an event in a span its first is before.');
         $today = CarbonImmutable::now()->utc();
-        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(93)->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         $this->callOperation('GET', '/api/v1/events?datePreset=thisMonth&from='.$today->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['datePreset']]]);
+    }
+
+    public function test_a_caller_who_reads_every_event_lists_a_span_of_a_year_and_any_other_caller_is_held_to_92_days(): void
+    {
+        $category = $this->ground->category();
+        $late = $this->events->event('Late in the year', [$category], EventFixture::area($this->ground->area()), $this->at(300), ['registration' => EventRegistration::None]);
+        [, $holder] = $this->admin();
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $span = $this->days(0, 365).'&categoryId='.$category->id;
+
+        foreach (['a holder' => $holder, 'a key given the permission' => $this->key([Permission::EventsEventViewAll])] as $who => $caller) {
+            $this->assertSame([$late->public_id], $this->listed($span, $caller), $who.' lists a span of a year.');
+        }
+        foreach (['nobody' => [], 'a member' => $member, 'a key without the permission' => $this->key([Permission::EventsCourseView])] as $who => $caller) {
+            $this->callOperation('GET', '/api/v1/events?'.$span, headers: $caller)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        }
+        $this->callOperation('GET', '/api/v1/events?from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
     }
 
     public function test_a_filter_by_area_leaves_an_event_answered_short_out_and_keeps_it_for_who_reads_it_whole(): void

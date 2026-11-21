@@ -107,18 +107,19 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * An event as readManagedEvent answers it: by default a draft class for everyone of a course, in an
-     * area, with one meeting two days from now, where people register here, with both prices.
+     * An event as readEvent answers an admin who reads every event: by default a draft class for everyone
+     * of a course, in an area, with one meeting two days from now, where people register here, with both
+     * prices, and the facts that manage it.
      *
-     * @param  array<string, mixed>  $managed  Fields of the managed answer to put in place of the defaults.
-     * @param  array<string, mixed>  $event  Fields of its calendar part to put in place of the defaults.
+     * @param  array<string, mixed>  $managed  The facts that manage it to put in place of the defaults.
+     * @param  array<string, mixed>  $event  Its other fields to put in place of the defaults.
      * @return array<string, mixed>
      */
     public static function managed(array $managed = [], array $event = []): array
     {
         return [
+            ...self::calendarEvent($event),
             'etag' => '"r651ecfa386656a77dbb83b11590b8f72"',
-            'event' => self::calendarEvent($event),
             'state' => 'draft',
             'private' => ($managed['state'] ?? null) === 'private',
             'onlineLink' => null,

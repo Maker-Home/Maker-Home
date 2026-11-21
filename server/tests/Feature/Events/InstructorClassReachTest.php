@@ -144,7 +144,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
     private function allThree(Event $event, array $as, string $who): void
     {
         $words = 'Words of '.$who.'.';
-        $this->answered($this->changeText($event, ['description' => $words], $as), 200, $who.', text')->assertJsonPath('event.description', $words);
+        $this->answered($this->changeText($event, ['description' => $words], $as), 200, $who.', text')->assertJsonPath('description', $words);
         $this->answered($this->setPicture($event, $as), 200, $who.', picture');
         $this->answered($this->removePicture($event, $as), 204, $who.', picture removed');
         $this->answered($this->message($event, $as), 201, $who.', message')->assertJsonPath('status', 'scheduled');

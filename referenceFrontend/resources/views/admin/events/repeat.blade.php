@@ -2,8 +2,8 @@
     The form that repeats an event (App\Http\Controllers\Admin\Events\ShowRepeatEvent, EVT-15): how it
     repeats as three plain choices, the weeks apart for the first, and how many events to make. Pressing
     on goes to a step that says how many events will be made before anything is made
-    (admin.events.repeatReview). $managed is the event as readManagedEvent answered it, $event its
-    calendar part. It is a form's own page (<x-modal-page>). Where the repeats were answered as a double
+    (admin.events.repeatReview). $event is the event as readEvent answered it.
+    It is a form's own page (<x-modal-page>). Where the repeats were answered as a double
     booking, it shows the warning, and Save anyway beside Continue makes them as they are, with
     $idempotencyKey, so a second press makes one set.
 --}}

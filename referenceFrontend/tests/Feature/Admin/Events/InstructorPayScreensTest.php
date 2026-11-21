@@ -77,7 +77,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
      */
     private function scriptEvent(?array $arrangement, array $managed = [], array $event = []): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([...$managed, ...($arrangement === null ? [] : ['payArrangement' => $arrangement])], $event));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([...$managed, ...($arrangement === null ? [] : ['payArrangement' => $arrangement])], $event));
     }
 
     /**
@@ -195,7 +195,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/courses/'.self::COURSE, [PermissionKey::EventsCourseView, PermissionKey::MoneyInstructorPayView], function (): void {
             $this->scriptCourse(self::arrangement(self::flat()));
             $this->api->fallback('GET', self::COURSE_PATH.'/instructors', 200, A::list([]));
-            $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
         }, ['scheduleClass', 'addCourseChannel']);
     }

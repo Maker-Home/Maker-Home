@@ -254,14 +254,14 @@ final class CalendarYoursTest extends RegistrationsTestCase
             'place' => ['type' => 'area', 'areaId' => $this->ground->area()->id], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z')]],
             'refundPercentAfter' => 50, 'registrationClosesAt' => $closes->format('Y-m-d\TH:i:s\Z'),
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
-        $id = (string) $made->json('event.id');
-        $made->assertJsonPath('event.terms.cancelHoursBefore', 48)->assertJsonPath('event.terms.refundPercentAfter', 50)
-            ->assertJsonPath('event.terms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
+        $id = (string) $made->json('id');
+        $made->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 50)
+            ->assertJsonPath('terms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 12);
 
         $this->callOperation('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 30, 'registrationClosesAt' => null], $admin)->assertStatus(200)
-            ->assertJsonPath('event.terms.cancelHoursBefore', 48)->assertJsonPath('event.terms.refundPercentAfter', 30)
-            ->assertJsonPath('event.terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'));
+            ->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 30)
+            ->assertJsonPath('terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'));
         $this->callOperation('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $stored = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame(48, $stored->cancel_hours_before, 'A later change to the setting changes no event already made.');

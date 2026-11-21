@@ -20,8 +20,10 @@ use App\Support\Refusal;
  *
  * Whether an event's lines are taxed is a decision of the tax table, so it is made under the tax table's
  * permission, `money.taxTable.manage`, with a standing reauthentication, and never by the operations that
- * make or change an event. It answers nothing of the event, to any caller: a caller who may keep the tax
- * table may not read the event, and one who reads it reads it again for its new version.
+ * make or change an event. It answers nothing of the event, to any caller, and a caller reads it again for
+ * its new version. A keeper of the tax table reads a published event as any caller does, and sends the tag
+ * of that read with the change; a draft or a private event they do not read, unless they read every event,
+ * and its change carries no tag.
  */
 final readonly class SetEventTaxClass
 {

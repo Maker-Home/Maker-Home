@@ -16,6 +16,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventInstructors;
@@ -63,6 +64,30 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         }
         $publishing = DB::table('audit_entries')->where('record_type', 'event')->where('record_public_id', $event->public_id)->where('operation_id', 'scheduleClass')->where('actor_person_id', $teacher->public_id)->where('action', 'updated')->sole();
         $this->assertStringContainsString('"publishedAt"', (string) $publishing->changes, 'Publishing it is audited as the instructor\'s.');
+    }
+
+    public function test_a_class_scheduled_is_answered_as_its_read_with_the_facts_to_who_reads_every_event_alone_and_stamps_no_role(): void
+    {
+        $course = $this->course();
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id];
+        [$holder] = $this->instructorOf($course);
+        $this->give($holder, [Permission::EventsEventViewAll]);
+        $grant = (int) $this->stored(RoleGrant::class)->where('person_id', $holder->id)->value('id');
+        $asHolder = $this->live($holder);
+        [, $asTeacher] = $this->instructorOf($course);
+
+        $made = $this->schedule($course, $body, $asHolder)->assertStatus(201);
+        $this->assertFalse(DB::table('role_grant_uses')->where('role_grant_id', $grant)->exists(), 'Answering the class stamps no use of the role.');
+        $taught = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(6))]], 'areaId' => $this->ground->area()->id], $asTeacher)->assertStatus(201);
+
+        $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$made->json('id'), headers: $asHolder)->assertStatus(200)->json(), $made->json(), 'The holder is answered what the read answers them.');
+        $made->assertJsonPath('state', 'published');
+        $this->assertIsString($made->json('createdAt'));
+        $this->assertArrayHasKey('access', (array) $made->json());
+        $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$taught->json('id'), headers: $asTeacher)->assertStatus(200)->json(), $taught->json(), 'The instructor is answered what the read answers them.');
+        foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings'] as $fact) {
+            $taught->assertJsonMissingPath($fact);
+        }
     }
 
     public function test_the_class_made_carries_nothing_the_body_did_not_state_but_what_its_course_states(): void

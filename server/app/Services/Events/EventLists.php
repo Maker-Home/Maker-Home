@@ -89,8 +89,81 @@ final readonly class EventLists
      */
     public function calendar(CalendarFilter $filter, bool $members, PageRequest $request, array $ownKeys = [], bool $everyEvent = false): ListPage|Refusal
     {
-        if ($filter->mine && $ownKeys === []) {
+        $inner = $this->calendarEvents($filter, $members, $ownKeys, $everyEvent);
+        if ($inner === null) {
             return new ListPage([], null);
+        }
+
+        return $this->paged($this->firstStarts($inner), $request);
+    }
+
+    /**
+     * Where an event stands in the list of events a filter keeps (docs/design.md ADM-1, R526), as
+     * {@see calendar()} lists them to the same caller: the events on either side, its place and the total.
+     * It is placed by its first meeting in the span, or its first at all where it has none there, whether
+     * or not the filter keeps it now.
+     *
+     * @param  CalendarFilter  $filter  The span, the states and the filters.
+     * @param  Event  $event  The event.
+     * @param  bool  $members  Whether the caller is a member, as {@see calendar()} takes it.
+     * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the events they hold a registration for.
+     * @param  bool  $everyEvent  Whether the caller reads every event.
+     * @return Neighbors<Event>
+     */
+    public function calendarNeighbors(CalendarFilter $filter, Event $event, bool $members, array $ownKeys = [], bool $everyEvent = false): Neighbors
+    {
+        $inner = $this->calendarEvents($filter, $members, $ownKeys, $everyEvent);
+        if ($inner === null) {
+            return Neighbors::none();
+        }
+        $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
+        $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
+        $row = $this->connections->connection()->table('events')
+            ->leftJoin('event_meetings', static function (JoinClause $join) use ($from, $until): void {
+                $join->on('event_meetings.event_id', '=', 'events.id');
+                if ($from !== null) {
+                    $join->where('event_meetings.starts_at', '>=', $from);
+                }
+                if ($until !== null) {
+                    $join->where('event_meetings.starts_at', '<', $until);
+                }
+            })
+            ->where('events.id', $event->id)
+            ->groupBy('events.id')
+            ->select(['events.id as event_id', $this->connections->connection()->raw("coalesce(min(event_meetings.starts_at), (select min(own_meetings.starts_at) from event_meetings as own_meetings where own_meetings.event_id = events.id), 'infinity'::timestamptz) as first_start")])
+            ->first();
+        if (! $row instanceof \stdClass) {
+            return Neighbors::none();
+        }
+        $placed = $this->pager->neighbors($this->ordered($this->firstStarts($inner)), $row);
+        $keys = [];
+        foreach ([$placed->previous, $placed->next] as $beside) {
+            if ($beside instanceof \stdClass && is_numeric($beside->event_id ?? null)) {
+                $keys[] = (int) $beside->event_id;
+            }
+        }
+        $events = [];
+        foreach ($this->book->byKeys($keys) as $found) {
+            $events[$found->id] = $found;
+        }
+
+        return $placed->map(static fn (mixed $beside): Event => $events[$beside instanceof \stdClass && is_numeric($beside->event_id ?? null) ? (int) $beside->event_id : 0]);
+    }
+
+    /**
+     * The query of the events a filter of the list keeps for a caller, joined to their meetings in the
+     * span; null where nothing is kept: a filter of the caller's own for one who holds no registration, or
+     * a category, a course, an area or a person who teaches that is not on file.
+     *
+     * @param  CalendarFilter  $filter  The span, the states and the filters.
+     * @param  bool  $members  Whether the caller is a member, as {@see calendar()} takes it.
+     * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the events they hold a registration for.
+     * @param  bool  $everyEvent  Whether the caller reads every event.
+     */
+    private function calendarEvents(CalendarFilter $filter, bool $members, array $ownKeys, bool $everyEvent): ?QueryBuilder
+    {
+        if ($filter->mine && $ownKeys === []) {
+            return null;
         }
         $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
         $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
@@ -124,28 +197,28 @@ final readonly class EventLists
         if ($filter->categoryId !== null) {
             $category = $this->categories->find($filter->categoryId);
             if ($category === null) {
-                return new ListPage([], null);
+                return null;
             }
             self::naming($inner, $category->key);
         }
         if ($filter->courseId !== null) {
             $course = $this->courses->find($filter->courseId);
             if ($course === null) {
-                return new ListPage([], null);
+                return null;
             }
             $inner->where('events.course_id', $course->key);
         }
         if ($filter->areaId !== null) {
             $area = $this->areas->find($filter->areaId);
             if ($area === null) {
-                return new ListPage([], null);
+                return null;
             }
             $inner->where('events.place_type', EventPlaceType::Area->value)->where('events.area_id', $area->key);
         }
         if ($filter->instructorId !== null) {
             $instructor = $this->people->find($filter->instructorId);
             if ($instructor === null) {
-                return new ListPage([], null);
+                return null;
             }
             $inner->whereExists(static function (QueryBuilder $taught) use ($instructor): void {
                 $taught->from('event_instructors')->whereColumn('event_instructors.event_id', 'events.id')->where('event_instructors.person_id', $instructor->id);
@@ -172,7 +245,7 @@ final readonly class EventLists
             });
         }
 
-        return $this->paged($this->firstStarts($inner), $request);
+        return $inner;
     }
 
     /**
@@ -240,40 +313,6 @@ final readonly class EventLists
         }
 
         return $this->paged($this->firstStarts($inner), $request);
-    }
-
-    /**
-     * Where an event stands in the admins' list a filter keeps (docs/design.md ADM-1, R526): the events on
-     * either side, its place and the total, placed by its own first meeting whether or not the filter
-     * keeps it now.
-     *
-     * @param  ManagedFilter  $filter  The filters.
-     * @param  Event  $event  The event.
-     * @return Neighbors<Event>
-     */
-    public function managedNeighbors(ManagedFilter $filter, Event $event): Neighbors
-    {
-        $inner = $this->managedEvents($filter);
-        if ($inner === null) {
-            return Neighbors::none();
-        }
-        $row = $this->firstStarts($this->connections->connection()->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id')->where('events.id', $event->id))->first();
-        if (! $row instanceof \stdClass) {
-            return Neighbors::none();
-        }
-        $placed = $this->pager->neighbors($this->ordered($this->firstStarts($inner)), $row);
-        $keys = [];
-        foreach ([$placed->previous, $placed->next] as $beside) {
-            if ($beside instanceof \stdClass && is_numeric($beside->event_id ?? null)) {
-                $keys[] = (int) $beside->event_id;
-            }
-        }
-        $events = [];
-        foreach ($this->book->byKeys($keys) as $found) {
-            $events[$found->id] = $found;
-        }
-
-        return $placed->map(static fn (mixed $beside): Event => $events[$beside instanceof \stdClass && is_numeric($beside->event_id ?? null) ? (int) $beside->event_id : 0]);
     }
 
     /**

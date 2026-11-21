@@ -196,9 +196,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_form_draws_its_courses_classes_read_only(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
@@ -213,9 +213,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_form_whose_course_sets_nothing_apart_reads_no_table(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => []]));
 
         $plain = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();

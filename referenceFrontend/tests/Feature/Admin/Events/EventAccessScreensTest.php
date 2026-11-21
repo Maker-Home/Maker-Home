@@ -69,7 +69,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('From 15 minutes before each meeting to 15 minutes after it ends', $card);
         $this->assertStringContainsString('data-testid="accessOutsideDoors">Wait for an instructor</dd>', $card);
 
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['registration' => 'none']));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['registration' => 'none']));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertStringNotContainsString('data-testid="eventAccess"', $html);
         $this->assertStringNotContainsString('data-testid="eventAccessLog"', $html);
@@ -101,7 +101,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     public function test_the_form_offers_the_areas_as_their_tree_and_the_tools_with_what_is_set_ticked(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
         $this->scriptPlaces();
 
         $page = $this->get(self::FORM);
@@ -163,7 +163,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $words = 'One of the places named is not on record.';
         $this->api->answer('PUT', self::API, 422, self::refused('unknownReference', $words, ['areaIds.0' => $words]));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->scriptPlaces();
 
         $response = $this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'areaIds' => [A::id('classroom')], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '20', 'instructorFirstAtOutsideDoors' => '1']]);
@@ -178,7 +178,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     public function test_a_window_that_is_not_whole_minutes_is_refused_on_its_field_and_nothing_is_sent(): void
     {
         $this->managing();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $response = $this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => 'soon', 'endsAfterMinutes' => '121']]);
 
@@ -195,7 +195,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->managing();
         $words = 'This event is canceled, so its access does not change.';
         $this->api->answer('PUT', self::API, 409, self::refused('eventCanceled', $words));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $this->assertBackWithRefusal($this->put(self::FORM, ['idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]), self::FORM, $words);
     }
@@ -203,7 +203,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     public function test_a_list_the_admin_may_not_see_is_disabled_with_the_kits_sentence_and_its_places_are_kept(): void
     {
         $this->managing();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
 
@@ -235,7 +235,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $access = [...self::access(), 'startsBeforeSeconds' => 90, 'endsAfterSeconds' => 45];
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['access' => $access]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => $access]));
         $this->scriptPlaces();
         $this->api->answer('PUT', self::API, 200, self::managed(['access' => $access]));
 
@@ -271,7 +271,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     public function test_both_lists_are_offered_only_under_the_permission_the_server_checks_places_against(): void
     {
         $this->managing(PermissionKey::AccessToolView);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
 
@@ -283,7 +283,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $access = [...self::access(), 'areas' => [['id' => A::id('retired'), 'etag' => '"r101b01543ff7e8be9819a05c2bc79db0"', 'name' => 'Retired room']]];
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['access' => $access]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => $access]));
         $this->scriptPlaces();
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
@@ -396,7 +396,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(array $managed = [], array $event = []): void
     {
-        $this->api->fallback('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed($managed, $event));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed($managed, $event));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));

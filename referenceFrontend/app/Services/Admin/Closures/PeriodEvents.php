@@ -5,20 +5,22 @@ declare(strict_types=1);
 namespace App\Services\Admin\Closures;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventState;
-use App\ApiClient\ManagedEvent;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Closures\PeriodEvent;
+use App\Support\Admin\Events\EventStates;
 
 /**
  * The events with a meeting in a closure's period (docs/design.md EVT-27), read with the operation that
- * lists every event for an admin over a span of days, `listManagedEvents`, page after page. A meeting is
- * in the period where it starts before the period ends and ends after it starts, as the server reads it.
- * The span asked starts the day before the period's first day, where the organization is, so a meeting
- * that began the evening before is found too. The events are in the order of their first meeting in the
- * period.
+ * lists events, `listEvents`, in every state, as it lists them to an admin who reads every event, over a
+ * span of days, page after page. A meeting is in the period where it starts before the period ends and ends
+ * after it starts, as the server reads it. The span asked starts the day before the period's first day,
+ * where the organization is, so a meeting that began the evening before is found too. The whole span is
+ * one list, however long the period: the list holds an admin who reads every event to its page alone. The
+ * events are in the order of their first meeting in the period.
  */
 final readonly class PeriodEvents
 {
@@ -55,16 +57,17 @@ final readonly class PeriodEvents
             $until = $from;
         }
         $found = [];
+        $every = EventStates::every();
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $events = $this->api->listManagedEvents(from: $from, until: $until, cursor: $cursor, limit: self::PAGE);
+            $events = $this->api->listEvents(from: $from, until: $until, state: $every, cursor: $cursor, limit: self::PAGE);
             if ($events instanceof Refusal) {
                 return $events;
             }
-            foreach ($events->items as $managed) {
-                $meeting = self::firstMeetingIn($managed, $startsAt, $endsAt);
-                if ($meeting !== null && in_array($managed->state, $states, true)) {
-                    $found[] = new PeriodEvent($managed, $meeting);
+            foreach ($events->items as $event) {
+                $meeting = self::firstMeetingIn($event, $startsAt, $endsAt);
+                if ($meeting !== null && in_array($event->state, $states, true)) {
+                    $found[] = new PeriodEvent($event, $meeting);
                 }
             }
             $cursor = $events->nextCursor;
@@ -80,14 +83,14 @@ final readonly class PeriodEvents
     /**
      * An event's first meeting in the period, or null where it has none there.
      *
-     * @param  ManagedEvent  $managed  The event.
+     * @param  CalendarEvent  $event  The event.
      * @param  \DateTimeImmutable  $startsAt  When the period starts.
      * @param  \DateTimeImmutable  $endsAt  When it ends.
      */
-    private static function firstMeetingIn(ManagedEvent $managed, \DateTimeImmutable $startsAt, \DateTimeImmutable $endsAt): ?CalendarMeeting
+    private static function firstMeetingIn(CalendarEvent $event, \DateTimeImmutable $startsAt, \DateTimeImmutable $endsAt): ?CalendarMeeting
     {
         $first = null;
-        foreach ($managed->event->meetings as $meeting) {
+        foreach ($event->meetings as $meeting) {
             if ($meeting->startsAt < $endsAt && $meeting->endsAt > $startsAt && ($first === null || $meeting->startsAt < $first->startsAt)) {
                 $first = $meeting;
             }

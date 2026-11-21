@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Events\ReadManagedEvent;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Controllers\Api\Calendar\ReadEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
 
 /**
- * An event as the admins' read gives it to the caller, built again under its row's lock, for the check of a
- * write's `If-Match` (docs/design.md API-26, ADM-1): what {@see ReadManagedEvent} answers, and nothing to a
- * caller the read would refuse ({@see ReadPermission}), asked for the event as the read's steps ask it, who
- * so drew no version: a caller who may keep the tax table and not read every event sets an
- * event's lines apart with no tag.
+ * An event as its read gives it to the caller, built again under its row's lock, for the check of a
+ * write's `If-Match` (docs/design.md API-26, API-25, ADM-1): what {@see ReadEvent} answers that caller, the
+ * facts that manage it to one who reads every event, and nothing to a caller the read would refuse
+ * ({@see ReadPermission}, {@see EventReadAnswers::readable()}), who so drew no version: a draft or a
+ * private event to a caller who does not read every event.
  */
 final readonly class EventRecordAnswer implements PathRecordAnswer
 {
@@ -25,13 +25,11 @@ final readonly class EventRecordAnswer implements PathRecordAnswer
     public const string PARAMETER = 'eventId';
 
     /**
-     * @param  EventAnswers  $answers  The read's answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay, as the read asks it.
+     * @param  EventReadAnswers  $answers  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller reaches the event by the permission the read declares.
      */
     public function __construct(
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
         private ReadPermission $reads,
     ) {}
 
@@ -43,14 +41,14 @@ final readonly class EventRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?ManagedEvent
+    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?CalendarEvent
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Event || ! $this->reads->holdsFor($caller, ReadManagedEvent::class, $named)) {
+        if (! $named instanceof Event || ! $this->reads->holdsFor($caller, ReadEvent::class, $named)) {
             return null;
         }
         $locked = Event::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked === null ? null : $this->answers->managed([$locked], $this->audiences->viewerOf($caller), $caller)[0];
+        return $locked === null ? null : $this->answers->readable($locked, $caller);
     }
 }

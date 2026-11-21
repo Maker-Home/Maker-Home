@@ -14,7 +14,7 @@ use App\Http\Requests\Events\CancelEventRequest;
 use App\Http\Requests\Events\ChangeEventRequest;
 use App\Http\Requests\Events\CreateEventRequest;
 use App\Http\Requests\Events\ListManagedEventsRequest;
-use App\Http\Requests\Events\ReadManagedEventNeighborsRequest;
+use App\Http\Requests\Events\ReadEventNeighborsRequest;
 use App\Http\Requests\Events\RepeatEventRequest;
 use App\Http\Requests\Events\ScheduleClassRequest;
 use App\Http\Requests\Events\SetEventAccessRequest;
@@ -43,7 +43,7 @@ use Tests\Support\Events\SetUpForEvents;
 abstract class EventsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the two tags binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventAccessRequest::class, SetEventInstructorsRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ScheduleClassRequest::class, ListManagedEventsRequest::class, ListEventsRequest::class, ListAreaBusyTimesRequest::class, ReadManagedEventNeighborsRequest::class];
+    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventAccessRequest::class, SetEventInstructorsRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ScheduleClassRequest::class, ListManagedEventsRequest::class, ListEventsRequest::class, ListAreaBusyTimesRequest::class, ReadEventNeighborsRequest::class];
 
     protected SetUpForEvents $ground;
 

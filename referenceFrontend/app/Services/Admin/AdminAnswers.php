@@ -76,12 +76,26 @@ final readonly class AdminAnswers
      */
     public function unlessRoleGives(PermissionKey $permission, string $title): ?Response
     {
+        $refusal = $this->unlessRoleRefusal($permission);
+
+        return $refusal === null ? null : $this->shownRefusedPage($refusal, $title);
+    }
+
+    /**
+     * The refusal of a part of a page that only a role shows, where the API's read of it is also open to
+     * people who hold no role, as {@see unlessRoleGives()} words it for a whole page: null where the person
+     * holds the permission through a role whose powers count now.
+     *
+     * @param  PermissionKey  $permission  The permission the part needs.
+     */
+    public function unlessRoleRefusal(PermissionKey $permission): ?ShownRefusal
+    {
         $token = $this->person->token();
         if (! $this->person->holds($permission) || ! $token instanceof CurrentToken) {
-            return $this->shownRefusedPage(new ShownRefusal(RefusalCode::PermissionMissing->value, 'You do not have permission to do that.', [], $permission->value), $title);
+            return new ShownRefusal(RefusalCode::PermissionMissing->value, 'You do not have permission to do that.', [], $permission->value);
         }
         if (! $token->rolePowersLive) {
-            return $this->shownRefusedPage(new ShownRefusal(RefusalCode::SecondFactorNeeded->value, 'Verify with your second factor to use this role, or set one up on the security page if you have none.'), $title);
+            return new ShownRefusal(RefusalCode::SecondFactorNeeded->value, 'Verify with your second factor to use this role, or set one up on the security page if you have none.');
         }
 
         return null;

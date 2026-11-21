@@ -21,8 +21,8 @@ use App\Support\Refusal;
  * over. A state, or several, keeps the events in one of them; drafts and private events are listed only to
  * a caller who reads every event, and any other caller gets only the published and canceled events they
  * could read. A span of days, days where the organization is, keeps the events with a meeting that starts
- * on one of them, at most 92 days where both ends are sent, and either end may be left out for a span open
- * on that side. Each event is listed once, in the order of the first meeting it has in the span, the first
+ * on one of them, at most 92 days where both ends are sent to a caller who does not read every event, and
+ * either end may be left out for a span open on that side. Each event is listed once, in the order of the first meeting it has in the span, the first
  * it has at all where no span is sent, those with no meeting last, then by its id. The list is filtered by
  * state, audience, category, type, course, area, who teaches them, whether they are free and how a person
  * comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site

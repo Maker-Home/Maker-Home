@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Events\Listings;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventListing;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\Events\ListingWords;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * hand (markEventListingPosted, docs/design.md EVT-38, QUE-3), a page of its own that opens in the modal
  * over the event's page: one field, "Address of the listing", optional, and Save ({@see MarkListing}). Its
  * title is the press that opened it, by what is due at the place: Mark as posted, Mark as changed or Mark
- * as canceled. The event and its listing are read with readManagedEvent.
+ * as canceled. The event and its listing are read with readEvent.
  */
 final readonly class ShowMarkListing
 {
@@ -43,9 +44,13 @@ final readonly class ShowMarkListing
      */
     public function __invoke(string $eventId, string $publisherId): Response
     {
-        $event = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Mark as posted');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Mark as posted');
+            return $this->answers->refusedPage($event, 'readEvent', 'Mark as posted');
         }
         $listing = array_values(array_filter($event->listings ?? [], static fn (EventListing $listing): bool => $listing->publisher->id === $publisherId))[0] ?? null;
         if ($listing === null) {
@@ -53,7 +58,7 @@ final readonly class ShowMarkListing
         }
 
         return new Response($this->views->make('admin.events.listings.mark', [
-            'event' => $event->event,
+            'event' => $event,
             'listing' => $listing,
             'title' => ListingWords::mark($listing->due) ?? 'Mark as posted',
         ])->render());

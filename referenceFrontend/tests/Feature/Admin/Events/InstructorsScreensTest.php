@@ -46,7 +46,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     public function test_an_instructor_no_longer_certified_to_teach_the_course_is_said_so_and_kept_with_nothing_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['instructorsNotCertified' => [A::id('blake')]], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['instructorsNotCertified' => [A::id('blake')]], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
         $this->api->answer('GET', self::COURSE_LIST, 200, A::list([]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -156,7 +156,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     public function test_a_canceled_event_shows_the_names_alone(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
             'cancellation' => ['canceledAt' => self::at('-5 minutes'), 'reason' => 'Nobody can teach it.'],
             'instructors' => [self::named('avery', 'Avery Example')],
         ]));
@@ -212,7 +212,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
      */
     private function scriptEvent(array $instructors, array $event = []): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['instructors' => $instructors, ...$event]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['instructors' => $instructors, ...$event]));
     }
 
     /**

@@ -28,7 +28,7 @@ final class EventsViewLevelTest extends EventsTestCase
             '/api/v1/courses',
             "/api/v1/courses/{$course->id}",
             '/api/v1/managedEvents',
-            "/api/v1/managedEvents/{$event->public_id}",
+            "/api/v1/events/{$event->public_id}/neighbors",
             '/api/v1/events?'.$span,
             "/api/v1/events/{$event->public_id}",
         ] as $read) {

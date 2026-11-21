@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Requests\Events\ChangeEventRequest;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\EventListings\EventListingChoices;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -25,21 +24,21 @@ use Illuminate\Database\ConnectionResolverInterface;
  * names them only where the caller may see each of their names (SEC-10). A change to a published event
  * announces `event.changed` with the fields that changed. Where it is posted is sent whole and replaces
  * every choice before (EVT-13, EVT-38).
+ *
+ * It answers the event as reading it gives it to the caller.
  */
 final readonly class ChangeEvent
 {
     /**
      * @param  EventBook  $book  The events.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction its facts and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventBook $book,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
         private PersonViews $views,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
@@ -50,13 +49,13 @@ final readonly class ChangeEvent
      *
      * @param  ChangeEventRequest  $request  What changes.
      * @param  Event  $eventId  The event the path names.
-     * @return ManagedEvent|Refusal A refusal: `eventCanceled`; `privateNotPublished` naming `audience`;
-     *                              `unknownReference`, `currencyRefused`, `ageBandUnknown` or `malformed`
-     *                              naming the fact at fault; `notCourseInstructor` naming `courseId`;
-     *                              `malformed` naming `listingChoices` for a repeat, and
-     *                              `unknownReference` naming the choice of a place that is no option of it.
+     * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `privateNotPublished` naming `audience`;
+     *                               `unknownReference`, `currencyRefused`, `ageBandUnknown` or `malformed`
+     *                               naming the fact at fault; `notCourseInstructor` naming `courseId`;
+     *                               `malformed` naming `listingChoices` for a repeat, and
+     *                               `unknownReference` naming the choice of a place that is no option of it.
      */
-    public function __invoke(ChangeEventRequest $request, Event $eventId): ManagedEvent|Refusal
+    public function __invoke(ChangeEventRequest $request, Event $eventId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
         $choices = $request->listingChoices();
@@ -76,6 +75,6 @@ final readonly class ChangeEvent
             return $event;
         });
 
-        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf($caller))[0];
+        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
     }
 }

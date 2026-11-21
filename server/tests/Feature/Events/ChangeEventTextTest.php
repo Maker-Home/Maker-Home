@@ -27,7 +27,7 @@ final class ChangeEventTextTest extends InstructorClassActsTestCase
         $before = $announced();
 
         $this->changeText($event, ['description' => 'Bring closed-toe shoes.'], $as)->assertStatus(200)
-            ->assertJsonPath('event.id', $event->public_id)->assertJsonPath('event.description', 'Bring closed-toe shoes.');
+            ->assertJsonPath('id', $event->public_id)->assertJsonPath('description', 'Bring closed-toe shoes.');
 
         $this->assertSame('Bring closed-toe shoes.', $this->stored(Event::class)->whereKey($event->id)->sole()->description);
         $entry = DB::table('audit_entries')->where('record_public_id', $event->public_id)->orderByDesc('sequence')->first();

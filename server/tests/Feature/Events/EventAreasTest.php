@@ -84,7 +84,7 @@ final class EventAreasTest extends EventsTestCase
             'categoryIds' => [$category->id],
             'place' => ['type' => 'area', 'areaId' => $shop->id],
             'meetings' => [['startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 21))]],
-        ], $this->making($as))->assertStatus(201)->assertJsonPath('event.place.area.id', $shop->id);
+        ], $this->making($as))->assertStatus(201)->assertJsonPath('place.area.id', $shop->id);
     }
 
     public function test_the_events_role_alone_is_refused_every_read_and_write_of_access(): void

@@ -112,7 +112,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_not_see_registrations_sees_no_list_and_nothing_is_asked(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $this->get('/admin/events/'.self::EVENT)->assertOk()->assertDontSee('Who is registered');
 
@@ -221,7 +221,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(array $first = []): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
             ['id' => A::id('first'), 'etag' => '"r202a155f97e2597f80e930ad7854a596"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
             ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],

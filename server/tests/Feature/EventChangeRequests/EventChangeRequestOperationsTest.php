@@ -147,7 +147,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $id = (string) $this->ask($event, $this->moveBody($event), $as)->json('id');
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('pendingChangeRequest', ['id' => $id, 'type' => 'move']);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $this->eventsAdmin())->assertStatus(200)->assertJsonPath('event.pendingChangeRequest.id', $id);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->eventsAdmin())->assertStatus(200)->assertJsonPath('pendingChangeRequest.id', $id);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $this->member(null))[1])->assertStatus(200)->assertJsonMissingPath('pendingChangeRequest');
     }
 

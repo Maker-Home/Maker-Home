@@ -88,7 +88,7 @@ final class EventAccessTest extends EventsTestCase
         $response = $this->callOperation('PUT', $path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['etag', 'event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'listings'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'type', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'waiverAsked', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'listings'], array_keys((array) $response->json()));
         $response->assertJsonPath('access', [
             'areas' => [['id' => $front, 'name' => $this->names[$front]], ['id' => $shop, 'name' => $this->names[$shop]]],
             'tools' => [['tool' => ['id' => $lathe, 'name' => $this->names[$lathe]], 'instructorFirst' => true], ['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false]],
@@ -96,7 +96,7 @@ final class EventAccessTest extends EventsTestCase
             'endsAfterSeconds' => 1800,
             'instructorFirstAtOutsideDoors' => false,
         ]);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access', $response->json('access'));
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access', $response->json('access'));
         $entries = DB::table('audit_entries')->where('operation_id', 'setEventAccess')->where('actor_person_id', $admin->public_id)->get();
         $actions = array_count_values($entries->pluck('action')->all());
         ksort($actions);
@@ -246,7 +246,7 @@ final class EventAccessTest extends EventsTestCase
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$other], [], 0, 0, true)], $as)->assertStatus(200)
             ->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.tools', []);
 
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$class->json('event.id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
+        $this->callOperation('GET', '/api/v1/events/'.$class->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
         $later = $this->callOperation('POST', '/api/v1/events', ['courseId' => $course->json('id')], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $later->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.startsBeforeSeconds', 0);
     }

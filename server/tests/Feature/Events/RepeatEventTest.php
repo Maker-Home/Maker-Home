@@ -38,20 +38,20 @@ final class RepeatEventTest extends EventsTestCase
 
         $this->assertCount(3, (array) $made->json('items'));
         foreach ((array) $made->json('items') as $index => $repeat) {
-            $local = CarbonImmutable::parse($repeat['event']['meetings'][0]['startsAt'])->setTimezone($zone);
+            $local = CarbonImmutable::parse($repeat['meetings'][0]['startsAt'])->setTimezone($zone);
             $this->assertSame('19:00', $local->format('H:i'), 'The time of day is kept where the organization is.');
             $this->assertSame(CarbonImmutable::instance($start)->setTimezone($zone)->addWeeks($index + 1)->format('Y-m-d'), $local->format('Y-m-d'));
             $this->assertSame($night->public_id, $repeat['firstOfRunId']);
             $this->assertSame('published', $repeat['state']);
         }
         $this->assertNotSame(
-            CarbonImmutable::parse((string) $made->json('items.0.event.meetings.0.startsAt'))->format('H:i'),
-            CarbonImmutable::parse((string) $made->json('items.2.event.meetings.0.startsAt'))->format('H:i'),
+            CarbonImmutable::parse((string) $made->json('items.0.meetings.0.startsAt'))->format('H:i'),
+            CarbonImmutable::parse((string) $made->json('items.2.meetings.0.startsAt'))->format('H:i'),
             'In UTC the hour moves with the clocks, so no fixed number of seconds was added.',
         );
         $this->assertCount(3, array_filter($this->eventHooks(), static fn (array $hook): bool => $hook[0] === HookName::EventPublished));
-        $last = CarbonImmutable::parse((string) $made->json('items.2.event.meetings.0.startsAt'))->setTimezone($zone)->format('Y-m-d');
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$night->public_id, headers: $as)->assertStatus(200)->assertJsonPath('runEndsOn', $last)->assertJsonPath('firstOfRunId', null);
+        $last = CarbonImmutable::parse((string) $made->json('items.2.meetings.0.startsAt'))->setTimezone($zone)->format('Y-m-d');
+        $this->callOperation('GET', '/api/v1/events/'.$night->public_id, headers: $as)->assertStatus(200)->assertJsonPath('runEndsOn', $last)->assertJsonPath('firstOfRunId', null);
     }
 
     public function test_the_second_saturday_repeats_as_the_second_saturday_the_last_as_the_last_and_a_fifth_only_as_the_last(): void
@@ -72,13 +72,13 @@ final class RepeatEventTest extends EventsTestCase
         $repeat = fn (Event $event, string $pattern, int $times): array => (array) $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => $pattern, 'times' => $times], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
 
         foreach ($repeat($workDay, 'monthlySameWeekday', 4) as $index => $made) {
-            $day = CarbonImmutable::parse($made['event']['meetings'][0]['startsAt']);
+            $day = CarbonImmutable::parse($made['meetings'][0]['startsAt']);
             $this->assertSame([CarbonImmutable::SATURDAY, 2], [$day->dayOfWeek, intdiv($day->day - 1, 7) + 1]);
             $this->assertSame($month->addMonths($index + 1)->format('Y-m'), $day->format('Y-m'));
             $this->assertSame('draft', $made['state']);
         }
         foreach ($repeat($lastDay, 'monthlyLastWeekday', 4) as $made) {
-            $day = CarbonImmutable::parse($made['event']['meetings'][0]['startsAt']);
+            $day = CarbonImmutable::parse($made['meetings'][0]['startsAt']);
             $this->assertSame(CarbonImmutable::SATURDAY, $day->dayOfWeek);
             $this->assertGreaterThan($day->daysInMonth - 7, $day->day, 'It is the last Saturday of its month.');
         }
@@ -107,7 +107,7 @@ final class RepeatEventTest extends EventsTestCase
         $first = $this->callOperation('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], $key)->assertStatus(201);
         $second = $this->callOperation('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], $key)->assertStatus(201);
 
-        $this->assertSame($first->json('items.0.event.id'), $second->json('items.0.event.id'));
+        $this->assertSame($first->json('items.0.id'), $second->json('items.0.id'));
         $this->assertSame(1, DB::table('events')->where('first_of_run_event_id', $night->id)->count());
     }
 
@@ -119,12 +119,12 @@ final class RepeatEventTest extends EventsTestCase
         $made = (array) $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 2, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $this->assertSame($this->at(30)->format('Y-m-d'), $made[1]['runEndsOn']);
 
-        $this->callOperation('POST', '/api/v1/events/'.$made[1]['event']['id'].'/cancellation', ['reason' => 'A holiday.'], $as)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/events/'.$made[1]['id'].'/cancellation', ['reason' => 'A holiday.'], $as)->assertStatus(200);
 
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$made[0]['event']['id'], headers: $as)->assertJsonPath('runEndsOn', $this->at(16)->format('Y-m-d'))->assertJsonPath('firstOfRunId', $first->public_id);
-        $this->callOperation('POST', '/api/v1/events/'.$made[1]['event']['id'].'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperation('GET', '/api/v1/events/'.$made[0]['id'], headers: $as)->assertJsonPath('runEndsOn', $this->at(16)->format('Y-m-d'))->assertJsonPath('firstOfRunId', $first->public_id);
+        $this->callOperation('POST', '/api/v1/events/'.$made[1]['id'].'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$this->events->event('Alone', [$category], self::elsewhere(), $this->at(2), publish: false)->public_id, headers: $as)->assertJsonPath('runEndsOn', null);
+        $this->callOperation('GET', '/api/v1/events/'.$this->events->event('Alone', [$category], self::elsewhere(), $this->at(2), publish: false)->public_id, headers: $as)->assertJsonPath('runEndsOn', null);
     }
 
     /**

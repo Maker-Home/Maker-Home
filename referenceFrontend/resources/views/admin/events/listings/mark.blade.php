@@ -2,7 +2,7 @@
     The form that marks a listing posted by hand (App\Http\Controllers\Admin\Events\Listings\ShowMarkListing,
     EVT-38), a form's own page (<x-modal-page>) opened in the modal over the event's page: its title is
     $title, the press that opened it; its one field, "Address of the listing", optional; and Save. $event
-    is the event's calendar part and $listing the listing, whose place the line names and whose due the
+    is the event as readEvent answered it and $listing the listing, whose place the line names and whose due the
     form carries, for the words of what was done. A refusal is drawn at the top in the server's words, and
     at the field where it names it, with what was typed kept.
 --}}

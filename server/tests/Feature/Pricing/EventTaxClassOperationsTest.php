@@ -71,11 +71,11 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
 
         foreach (['classSeat' => ['seat_tax_class_key', 'seat_tax_class_advised_by', 'seatTaxClassKey', 'seatTaxClassAdvisedBy'], 'materialsFee' => ['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by', 'materialsFeeTaxClassKey', 'materialsFeeTaxClassAdvisedBy']] as $type => [$keyColumn, $adviceColumn, $keyField, $adviceField]) {
             $path = $this->eventPath($event, $type);
-            $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $as)
+            $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $this->withEventTag($event, $as))
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
             $this->assertNull($this->stored(Event::class)->whereKey($event->id)->value($keyColumn), "{$type}: nothing is set apart without advice");
 
-            $response = $this->callOperation('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => self::ADVICE], $as);
+            $response = $this->callOperation('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as));
 
             $response->assertNoContent();
             $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -92,7 +92,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->quote('materialsFee', $event)->assertJsonPath('lines.0.taxes.0.amount.amount', 60);
 
         // A line put back keeps no advice, even where some is sent, since it is not set apart.
-        $this->callOperation('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => null, 'advisedBy' => self::ADVICE], $as)->assertNoContent();
+        $this->callOperation('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => null, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))->assertNoContent();
         $back = $this->stored(Event::class)->whereKey($event->id)->sole();
         $this->assertSame([null, null, $class->key], [$back->seat_tax_class_key, $back->seat_tax_class_advised_by, $back->materials_fee_tax_class_key], 'Only the seat is put back, with no advice.');
         $this->quote('classSeat', $event)->assertJsonPath('lines.0.taxes', []);
@@ -140,27 +140,27 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $seat = $this->eventPath($event, 'classSeat');
 
-        $this->callOperation('PUT', $seat, ['taxClassKey' => 'noSuchClass'], $as)
+        $this->callOperation('PUT', $seat, ['taxClassKey' => 'noSuchClass'], $this->withEventTag($event, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.message', 'There is no tax class with that key.')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->callOperation('PUT', $this->eventPath($event, 'fee'), ['taxClassKey' => $untaxed->key], $as)
+        $this->callOperation('PUT', $this->eventPath($event, 'fee'), ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', 'An event\'s own lines are its seat and its materials fee.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
         $this->callOperation('PUT', $this->coursePath($course, 'membershipTerm'), ['taxClassKey' => $untaxed->key], $this->withCourseTag($course, $as))
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', 'A course\'s own lines are its seat and its materials fee.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
-        $this->callOperation('PUT', $this->eventPath($class, 'classSeat'), ['taxClassKey' => $untaxed->key], $as)
+        $this->callOperation('PUT', $this->eventPath($class, 'classSeat'), ['taxClassKey' => $untaxed->key], $this->withEventTag($class, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse')->assertJsonPath('error.message', 'A class\'s lines are taxed as its course sets them. Change them on the course.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
         $this->callOperation('PUT', '/api/v1/events/'.$this->unknownId()->value.'/lineTypes/classSeat/taxClass', ['taxClassKey' => $untaxed->key], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $this->eventPath($event, 'noSuchType'), ['taxClassKey' => $untaxed->key], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $seat, ['taxClassKey' => $untaxed->key, 'advice' => 'Typed under another name.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['advice']]]);
-        $this->callOperation('PUT', $seat, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->callOperation('PUT', $seat, ['taxClassKey' => "{$untaxed->key}\n"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->callOperation('PUT', $this->eventPath($event, 'noSuchType'), ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', $seat, ['taxClassKey' => $untaxed->key, 'advice' => 'Typed under another name.'], $this->withEventTag($event, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['advice']]]);
+        $this->callOperation('PUT', $seat, [], $this->withEventTag($event, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->callOperation('PUT', $seat, ['taxClassKey' => "{$untaxed->key}\n"], $this->withEventTag($event, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
         $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $class->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
         $this->assertSame([null, null], array_values((array) DB::table('courses')->where('id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
 
-        $this->callOperation('PUT', $seat, ['taxClassKey' => $untaxed->key], $as)->assertNoContent();
+        $this->callOperation('PUT', $seat, ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))->assertNoContent();
         $this->assertSame([$untaxed->key, null], array_values((array) DB::table('events')->where('id', $event->id)->first(['seat_tax_class_key', 'seat_tax_class_advised_by'])));
         $entries = $this->auditEntries();
-        $this->callOperation('PUT', $seat, ['taxClassKey' => $untaxed->key], $as)->assertNoContent();
+        $this->callOperation('PUT', $seat, ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))->assertNoContent();
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
     }
 
@@ -209,7 +209,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         // course for members.
         [, $treasurer] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $records = [
-            'the event' => [$this->eventPath($event, 'classSeat'), '/api/v1/managedEvents/'.$event->public_id, $eventReader],
+            'the event' => [$this->eventPath($event, 'classSeat'), '/api/v1/events/'.$event->public_id, $eventReader],
             'the course' => [$this->coursePath($course, 'classSeat'), '/api/v1/courses/'.$course->public_id, $treasurer],
         ];
 
@@ -229,7 +229,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         foreach (['a draft event' => $this->eventPath($draft, 'materialsFee'), 'a course for members' => $this->coursePath($membersCourse, 'classSeat')] as $what => $path) {
             $set = $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $treasurer)->assertNoContent();
             $this->assertSame('', (string) $set->getContent(), "{$what}: nothing of the record is answered");
-            $this->callOperation('PUT', $path, ['taxClassKey' => null], [...$treasurer, 'If-Match' => (string) $this->withTagOf('/api/v1/managedEvents/'.$this->openClass()->public_id, $eventReader)['If-Match']])->assertNoContent();
+            $this->callOperation('PUT', $path, ['taxClassKey' => null], [...$treasurer, 'If-Match' => (string) $this->withTagOf('/api/v1/events/'.$this->openClass()->public_id, $eventReader)['If-Match']])->assertNoContent();
         }
         $this->assertSame([$other->key, null], array_values((array) DB::table('events')->where('id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
         $this->assertSame([$other->key, null], array_values((array) DB::table('courses')->where('id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
@@ -289,8 +289,8 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->work();
 
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
-        $this->callOperation('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => null], $as)->assertNoContent();
-        $this->callOperation('PUT', $this->eventPath($event, 'materialsFee'), ['taxClassKey' => null], $as)->assertNoContent();
+        $this->callOperation('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => null], $this->withEventTag($event, $as))->assertNoContent();
+        $this->callOperation('PUT', $this->eventPath($event, 'materialsFee'), ['taxClassKey' => null], $this->withEventTag($event, $as))->assertNoContent();
 
         $this->quote('classSeat', $event)->assertJsonPath('lines.0.taxes', []);
         $this->assertSame([[$seatClass->key, 188], [$feeClass->key, 48]], $this->pricedLinesOf($registration), 'the invoice keeps the class and the tax each line was priced with');
@@ -323,16 +323,16 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->callOperation('PUT', $this->coursePath($course, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertNoContent();
         [, $taxReader] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsCourseView, Permission::MoneyTaxTableView]);
         [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsCourseView]);
-        $plain = $this->callOperation('GET', '/api/v1/managedEvents/'.$this->openClass()->public_id, headers: $taxReader)->assertStatus(200);
+        $plain = $this->callOperation('GET', '/api/v1/events/'.$this->openClass()->public_id, headers: $taxReader)->assertStatus(200);
 
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $taxReader)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $taxReader)->assertStatus(200)
             ->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $seatClass->key], ['lineType' => 'materialsFee', 'taxClassKey' => $feeClass->key]]);
         $this->assertSame([], $plain->json('taxClasses'), 'An event with no line set apart gives none.');
-        $read = $this->callOperation('GET', '/api/v1/managedEvents/'.$class->public_id, headers: $taxReader)->assertStatus(200);
-        $this->assertTrue(array_key_exists('taxClasses', (array) $read->json()) && $read->json('taxClasses') === null, 'A class gives null: its course answers it.');
+        $read = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $taxReader)->assertStatus(200);
+        $this->assertArrayNotHasKey('taxClasses', (array) $read->json(), 'A class gives none of its own, and leaves the field out: its course answers it.');
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $taxReader)->assertStatus(200)
             ->assertJsonPath('taxClasses', [['lineType' => 'materialsFee', 'taxClassKey' => $feeClass->key]]);
-        $this->assertArrayNotHasKey('taxClasses', (array) $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $eventsAdmin)->assertStatus(200)->json());
+        $this->assertArrayNotHasKey('taxClasses', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $eventsAdmin)->assertStatus(200)->json());
         $this->assertArrayNotHasKey('taxClasses', (array) $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $eventsAdmin)->assertStatus(200)->json());
     }
 
@@ -348,8 +348,8 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $seatClass = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
         $feeClass = $this->pricing->taxClass(['Use tax' => self::FEE_RATE]);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
-        $this->callOperation('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => $seatClass->key, 'advisedBy' => self::ADVICE], $as)->assertNoContent();
-        $this->callOperation('PUT', $this->eventPath($event, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $as)->assertNoContent();
+        $this->callOperation('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => $seatClass->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))->assertNoContent();
+        $this->callOperation('PUT', $this->eventPath($event, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))->assertNoContent();
 
         return [$seatClass, $feeClass];
     }
@@ -389,6 +389,19 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
     private function coursePath(Course $course, string $lineType): string
     {
         return '/api/v1/courses/'.$course->public_id.'/lineTypes/'.$lineType.'/taxClass';
+    }
+
+    /**
+     * A caller's headers with the tag of an event as they read it now: a person signed in reads a published
+     * event.
+     *
+     * @param  Event  $event  The event.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return array<string, string>
+     */
+    private function withEventTag(Event $event, array $headers): array
+    {
+        return $this->withTagOf('/api/v1/events/'.$event->public_id, $headers);
     }
 
     /**

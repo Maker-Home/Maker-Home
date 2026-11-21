@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Closures;
 
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
-use App\ApiClient\ManagedEvent;
 
 /**
  * One event with a meeting in a closure's period, as the closure's pages draw it: the event as
- * listManagedEvents answers it, and its first meeting in the period, which says when.
+ * listEvents answers it, and its first meeting in the period, which says when.
  */
 final readonly class PeriodEvent
 {
     /**
-     * @param  ManagedEvent  $managed  The event.
+     * @param  CalendarEvent  $event  The event.
      * @param  CalendarMeeting  $meeting  Its first meeting in the period.
      */
     public function __construct(
-        public ManagedEvent $managed,
+        public CalendarEvent $event,
         public CalendarMeeting $meeting,
     ) {}
 
@@ -27,7 +27,7 @@ final readonly class PeriodEvent
      */
     public function id(): string
     {
-        return $this->managed->event->id;
+        return $this->event->id;
     }
 
     /**
@@ -35,7 +35,7 @@ final readonly class PeriodEvent
      */
     public function title(): string
     {
-        return $this->managed->event->title;
+        return $this->event->title;
     }
 
     /**
@@ -43,7 +43,7 @@ final readonly class PeriodEvent
      */
     public function hasInstructor(): bool
     {
-        return ($this->managed->event->instructors ?? []) !== [];
+        return ($this->event->instructors ?? []) !== [];
     }
 
     /**
@@ -51,6 +51,6 @@ final readonly class PeriodEvent
      */
     public function registered(): ?int
     {
-        return $this->managed->event->registeredCount;
+        return $this->event->registeredCount;
     }
 }

@@ -14,6 +14,7 @@ use App\Services\Admin\Closures\PeriodEvents;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -58,13 +59,18 @@ final readonly class ShowClosure
         if ($closure instanceof Refusal) {
             return $this->answers->refusedPage($closure, 'readClosure', 'Closure');
         }
-        $events = $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
+        $unlisted = $this->answers->unlessRoleRefusal(PermissionKey::EventsEventViewAll);
+        $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
         $liftable = $closure->state !== ClosureState::Lifted;
 
         return new Response($this->views->make('admin.closures.show', [
             'closure' => $closure,
-            'events' => $events instanceof Refusal ? [] : $events,
-            'eventsRefusal' => $events instanceof Refusal ? $this->refusals->forPerson($events, 'listManagedEvents') : null,
+            'events' => is_array($events) ? $events : [],
+            'eventsRefusal' => match (true) {
+                $events instanceof ShownRefusal => $events,
+                $events instanceof Refusal => $this->refusals->forPerson($events, 'listEvents'),
+                default => null,
+            },
             'liftable' => $liftable,
             'mayLift' => $this->person->holds(PermissionKey::EventsClosureDeclare),
             'idempotencyKey' => $liftable && $this->person->holds(PermissionKey::EventsClosureDeclare) ? $this->keys->forForm($request, LiftClosure::FORM) : null,

@@ -111,7 +111,7 @@ final class AreaClashTest extends EventsTestCase
         $path = '/api/v1/events/'.$event->public_id.'/meetings';
 
         $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)
-            ->assertStatus(200)->assertJsonPath('event.meetings.0.id', $meeting->public_id)->assertJsonPath('event.meetings.0.startsAt', self::iso($this->at(6, 12)));
+            ->assertStatus(200)->assertJsonPath('meetings.0.id', $meeting->public_id)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(6, 12)));
         $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
@@ -156,7 +156,7 @@ final class AreaClashTest extends EventsTestCase
         $place = ['type' => 'area', 'areaId' => $area->id];
 
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => $place], $as)
-            ->assertStatus(200)->assertJsonPath('event.place.area.id', $area->id)->assertJsonPath('event.place.area.name', $area->name);
+            ->assertStatus(200)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('place.area.name', $area->name);
         $this->callOperation('PUT', '/api/v1/events/'.$other->public_id.'/meetings', ['meetings' => [['id' => $otherMeeting->public_id, 'startsAt' => self::iso($this->at(6, 13)), 'endsAt' => self::iso($this->at(6, 15))]], 'place' => $place], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
     }

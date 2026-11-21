@@ -176,7 +176,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]]));
         $this->get('/admin/classDemand')->assertOk()->assertSeeInOrder(['Course', 'Interested', 'Waitlist'])->assertDontSeeText('expiring');
 
-        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]);
         $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSeeTextInOrder(['Interested', '5', 'Waitlist'])->assertDontSeeText('expiring');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/classDemandCountsExpiring'), 'A person who may not read the settings is not sent to read one.');
@@ -190,7 +190,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]]));
         $this->get('/admin/classDemand')->assertOk()->assertSeeInOrder(['Course', 'Interested', 'Certifications expiring', 'Waitlist']);
 
-        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]);
         $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSeeTextInOrder(['Interested', '5', 'Certifications expiring', '0', 'Waitlist']);
     }

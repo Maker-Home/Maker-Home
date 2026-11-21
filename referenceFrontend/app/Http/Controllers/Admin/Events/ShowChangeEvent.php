@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
@@ -65,20 +66,23 @@ final readonly class ShowChangeEvent
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $event = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Edit the event');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Edit the event');
+            return $this->answers->refusedPage($event, 'readEvent', 'Edit the event');
         }
 
-        $courseId = $event->event->course?->id;
+        $courseId = $event->course?->id;
         $read = $courseId === null ? null : $this->api->readCourse($courseId);
         $course = $read instanceof Refusal ? $this->refusals->forPerson($read, 'readCourse') : $read;
 
         return new Response($this->views->make('admin.events.edit', [
-            'managed' => $event,
             'classCourse' => $course,
             'classTaxClasses' => $this->courseTaxClasses->forClass($course),
-            'event' => $event->event,
+            'event' => $event,
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),

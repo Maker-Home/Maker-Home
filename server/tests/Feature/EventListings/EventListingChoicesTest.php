@@ -74,7 +74,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->defaults($left, true, false);
         [, $admin] = $this->admin();
         $made = $this->create(['listingChoices' => [['publisherId' => $left->id->value, 'posted' => true]]], $admin)->assertStatus(201);
-        $path = '/api/v1/events/'.$made->json('event.id');
+        $path = '/api/v1/events/'.$made->json('id');
 
         $changed = $this->callOperation('PATCH', $path, ['listingChoices' => [['publisherId' => $chosen->id->value, 'posted' => false]]], $admin)->assertStatus(200);
 
@@ -87,7 +87,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         [, $admin] = $this->admin();
         $first = $this->create(['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => false]]], $admin)->assertStatus(201);
 
-        $second = $this->create(['fromEventId' => $first->json('event.id')], $admin)->assertStatus(201);
+        $second = $this->create(['fromEventId' => $first->json('id')], $admin)->assertStatus(201);
 
         $this->assertSame([$publisher->id->value => false], $this->postedIn($second));
         $this->assertFalse($this->listing($this->eventOf($second), $publisher)->chosen_posted);
@@ -279,7 +279,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
      */
     private function read(Event $event, array $headers): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $headers)->assertStatus(200);
+        return $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200);
     }
 
     /**
@@ -289,7 +289,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
      */
     private function eventOf(TestResponse $answer): Event
     {
-        return $this->stored(Event::class)->where('public_id', (string) $answer->json('event.id'))->sole();
+        return $this->stored(Event::class)->where('public_id', (string) $answer->json('id'))->sole();
     }
 
     /**

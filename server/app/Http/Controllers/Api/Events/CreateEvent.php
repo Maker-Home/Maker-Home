@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Requests\Events\CreateEventRequest;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\EventListings\EventListingChoices;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventReadAnswers;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -23,20 +22,20 @@ use Illuminate\Database\ConnectionResolverInterface;
  * event, and saved only where the caller says to save it anyway. Where it is posted when it is published is
  * written with it, or taken from the previous event where none is sent (EVT-13, EVT-38). The idempotency key
  * is required, so an event sent twice is made once.
+ *
+ * It answers the event as reading it gives it to the caller.
  */
 final readonly class CreateEvent
 {
     /**
      * @param  EventBook  $book  The events.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction the event and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventBook $book,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
     ) {}
@@ -45,16 +44,16 @@ final readonly class CreateEvent
      * Make it.
      *
      * @param  CreateEventRequest  $request  The event, and the request, which names the caller.
-     * @return ManagedEvent|Refusal A refusal: `unknownReference` naming the field for a previous event, a
-     *                              category, a course or an area not on record or retired;
-     *                              `currencyRefused` naming the price; `ageBandUnknown` naming
-     *                              `ageLines`; `malformed` for no category, or a meeting with no end and
-     *                              no length to take it from; `areaClash` naming the event that holds the
-     *                              area and its time; `unknownReference` naming the choice of a place
-     *                              that is no option of it; `unavailable` where the previous event's
-     *                              picture, which the event begins with a copy of, cannot be read or kept now.
+     * @return CalendarEvent|Refusal A refusal: `unknownReference` naming the field for a previous event, a
+     *                               category, a course or an area not on record or retired;
+     *                               `currencyRefused` naming the price; `ageBandUnknown` naming
+     *                               `ageLines`; `malformed` for no category, or a meeting with no end and
+     *                               no length to take it from; `areaClash` naming the event that holds the
+     *                               area and its time; `unknownReference` naming the choice of a place
+     *                               that is no option of it; `unavailable` where the previous event's
+     *                               picture, which the event begins with a copy of, cannot be read or kept now.
      */
-    public function __invoke(CreateEventRequest $request): ManagedEvent|Refusal
+    public function __invoke(CreateEventRequest $request): CalendarEvent|Refusal
     {
         $choices = $request->listingChoices();
         $refused = $choices === null ? null : $this->choices->refusal(null, $choices);
@@ -73,6 +72,6 @@ final readonly class CreateEvent
             return $event;
         });
 
-        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf(Caller::of($request)))[0];
+        return $event instanceof Refusal ? $event : $this->answers->of([$event], Caller::of($request))[0];
     }
 }

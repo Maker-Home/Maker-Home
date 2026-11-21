@@ -4,7 +4,7 @@
     first meeting. It is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a
     page of its own with script off.
 
-    $from is the event it starts from, as readManagedEvent answered it, or null: the form then names it,
+    $from is the event it starts from, as readEvent answered it, or null: the form then names it,
     carries its id, and chooses nothing, so what is left empty is the server's to fill from it; started
     from a class, it draws the course's facts read only. $hold is Book an area: private and an area are
     chosen. $course is the course Schedule a class chose on a course's page, or null. $classCourse is the
@@ -52,8 +52,8 @@
     if ($classCourse instanceof Course) {
         $classCourses[] = ['id' => $classCourse->id, 'name' => $classCourse->name, 'picture' => $classCourse->picture, 'when' => null];
     } elseif ($classCourse !== null) {
-        $knownId = $from?->event->course->id ?? $course;
-        $classCourses[] = ['id' => (string) $knownId, 'name' => $from?->event->course->name ?? '', 'picture' => null, 'when' => null];
+        $knownId = $from?->course->id ?? $course;
+        $classCourses[] = ['id' => (string) $knownId, 'name' => $from?->course->name ?? '', 'picture' => null, 'when' => null];
     } else {
         $pictureWhen = 'courseId:'.($from !== null ? ' ' : '').EventInput::NO_COURSE;
         foreach ($courses instanceof \App\Support\Api\ShownRefusal ? [] : $courses as $offered) {
@@ -67,13 +67,13 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the area' : 'Create the event'" files
-                  :back="$from !== null ? route('admin.events.show', ['eventId' => $from->event->id]) : route('admin.events.index')"
+                  :back="$from !== null ? route('admin.events.show', ['eventId' => $from->id]) : route('admin.events.index')"
                   :action="route('admin.events.create')"
                   :refusal="$doubleBooked || $pictureOnly ? null : $refusal">
         <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal])</x-slot:actions>
         <x-slot:line>
             @if ($from !== null)
-                Starting from {{ $from->event->title }}: what you leave empty is taken from it, all but its meetings.
+                Starting from {{ $from->title }}: what you leave empty is taken from it, all but its meetings.
             @elseif ($hold)
                 A private use of an area. It books the area, and only admins see it.
             @else
@@ -82,7 +82,7 @@
         </x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @if ($from !== null)
-            <input type="hidden" name="fromEventId" value="{{ $from->event->id }}">
+            <input type="hidden" name="fromEventId" value="{{ $from->id }}">
         @endif
         @if ($hold)
             <input type="hidden" name="hold" value="1">
@@ -93,8 +93,8 @@
         @include('admin.events.facts', [
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
             'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null, 'courseFixed' => false, 'courseKnown' => $classCourse !== null,
-            'class' => $from !== null && $from->event->course !== null ? $from->event : null, 'group' => null,
-            'type' => $from !== null && $from->event->course !== null ? EventInput::CLASS_TYPE : '',
+            'class' => $from !== null && $from->course !== null ? $from : null, 'group' => null,
+            'type' => $from !== null && $from->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => $classCourse === null, 'taxChoices' => null, 'classTaxClasses' => $classTaxClasses,
         ])
@@ -107,7 +107,7 @@
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
         </fieldset>
         @if ($listingChoices !== null)
-            @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $from !== null && $from->event->course === null, 'drawn' => false])
+            @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $from !== null && $from->course === null, 'drawn' => false])
         @endif
         @if ($classCourse === null)
             <div class="mb-3" data-testid="eventPictureFields" data-mh-shown-when="{{ $pictureWhen }}">

@@ -99,7 +99,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
             $this->tableAsked();
 
             $this->callOperation('GET', '/api/v1/eventPublishers', headers: $headers)->assertStatus(200)->assertJsonPath('items.0.defaults', ['class' => true, 'generalEvent' => true]);
-            $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('listings.0.posted', true)->assertJsonPath('listings.0.publisher.id', $publisher->id->value);
+            $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('listings.0.posted', true)->assertJsonPath('listings.0.publisher.id', $publisher->id->value);
             $this->assertFalse(Schema::hasTable('event_publisher_defaults'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();

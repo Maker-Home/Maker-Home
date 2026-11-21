@@ -141,6 +141,6 @@ final class InstructorsNotCertifiedTest extends EventsTestCase
     private function notCertified(Event $event, array $as): array
     {
         /** @var list<string> */
-        return (array) $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(200)->json('instructorsNotCertified');
+        return (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('instructorsNotCertified');
     }
 }

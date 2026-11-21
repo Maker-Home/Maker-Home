@@ -1,8 +1,8 @@
 {{--
     The form that changes an event's facts (App\Http\Controllers\Admin\Events\ShowChangeEvent, W-39 step
     5): admin.events.facts, drawn with what the server holds now, and beside each field, under `drawn`,
-    the value it was drawn with, so only what is typed otherwise is sent. $managed is the event as
-    readManagedEvent answered it and $event its calendar part; $categories and $courses what the API gave,
+    the value it was drawn with, so only what is typed otherwise is sent. $event is the event as
+    readEvent answered it; $categories and $courses what the API gave,
     or a ShownRefusal each; $classCourse a class's course as readCourse answered it, or a ShownRefusal, or
     null for a general event; $classTaxClasses its course's tax classes drawn read only
     (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), or null; $taxChoices the tax classes a general event's lines are offered
@@ -45,7 +45,7 @@
         'description' => $event->description ?? '',
         'categoryIds' => implode(' ', $categoryIds),
         'courseId' => $event->course?->id ?? EventInput::NO_COURSE,
-        'private' => $managed->private ? '1' : '0',
+        'private' => $event->private ? '1' : '0',
         'registration' => $event->registration instanceof \BackedEnum ? $event->registration->value : (string) $event->registration,
         'guestLimit' => (string) ($event->guestLimit ?? 0),
         'waitlistMode' => $event->waitlistMode instanceof \BackedEnum ? $event->waitlistMode->value : (string) ($event->waitlistMode ?? ''),
@@ -59,13 +59,13 @@
             'prices.member' => $typed($event->prices?->member),
             'prices.nonmember' => $typed($event->prices?->nonmember),
             'prices.materialsFee' => $typed($event->prices?->materialsFee),
-            ...EventTaxClasses::values($managed->taxClasses),
+            ...EventTaxClasses::values($event->taxClasses),
         ];
     }
-    $published = $managed->publishedAt !== null;
+    $published = $event->publishedAt !== null;
     $placeOpen = ! $event->over && $event->cancellation === null;
     $refusal = $faults->refusalFor($form);
-    $canceled = $managed->state === EventState::Canceled;
+    $canceled = $event->state === EventState::Canceled;
     $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
     $pictureWhen = null;
     $classCourses = [];

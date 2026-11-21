@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Requests\Events\SetEventMeetingsRequest;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventReadAnswers;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -21,18 +20,18 @@ use App\Support\Refusal;
  * saved only where the caller says to save it anyway; an event moved within its own old time is not in its
  * own way. A published event moved keeps the moment and the reason, which the calendar shows, and announces
  * `event.changed`.
+ *
+ * It answers the event as reading it gives it to the caller.
  */
 final readonly class SetEventMeetings
 {
     /**
      * @param  EventBook  $book  The events.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventBook $book,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
     ) {}
 
     /**
@@ -40,16 +39,16 @@ final readonly class SetEventMeetings
      *
      * @param  SetEventMeetingsRequest  $request  The meetings, the place and the reason.
      * @param  Event  $eventId  The event the path names.
-     * @return ManagedEvent|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
-     *                              `malformed` naming `reason` for a published event moved with none;
-     *                              `unknownReference` for an area or a meeting not on record;
-     *                              `meetingHasAttendance` naming a meeting left out that holds
-     *                              attendance; `areaClash`.
+     * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
+     *                               `malformed` naming `reason` for a published event moved with none;
+     *                               `unknownReference` for an area or a meeting not on record;
+     *                               `meetingHasAttendance` naming a meeting left out that holds
+     *                               attendance; `areaClash`.
      */
-    public function __invoke(SetEventMeetingsRequest $request, Event $eventId): ManagedEvent|Refusal
+    public function __invoke(SetEventMeetingsRequest $request, Event $eventId): CalendarEvent|Refusal
     {
         $event = $this->book->schedule($eventId, $request->schedule(), $request->allowDoubleBooking());
 
-        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf(Caller::of($request)))[0];
+        return $event instanceof Refusal ? $event : $this->answers->of([$event], Caller::of($request))[0];
     }
 }

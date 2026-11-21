@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
@@ -57,14 +58,17 @@ final readonly class ReviewRepeat
         if ($repeat instanceof Refusal) {
             return $this->outcome->refused($request, $repeat, 'repeatEvent', RepeatEvent::FORM, $this->urls->route('admin.events.repeat', ['eventId' => $eventId]));
         }
-        $event = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Repeat the event');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Repeat the event');
+            return $this->answers->refusedPage($event, 'readEvent', 'Repeat the event');
         }
 
         return new Response($this->views->make('admin.events.repeatReview', [
-            'managed' => $event,
-            'event' => $event->event,
+            'event' => $event,
             'repeat' => $repeat,
             'idempotencyKey' => $this->keys->forForm($request, RepeatEvent::FORM),
         ])->render());

@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Requests\Events\SetEventAccessRequest;
-use App\Http\Resources\Events\ManagedEvent;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\EventGround\EventAccessPlaces;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventReadAnswers;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,20 +22,20 @@ use App\Support\Refusal;
  * area and tool is one the caller may see; another is refused as one that does not exist. Each change is in
  * the audit trail. It changes who may come in, so it is an operation of its own. It stores what was set and
  * decides nothing: whether a reader lets a person in is the access decision's.
+ *
+ * It answers the event as reading it gives it to the caller.
  */
 final readonly class SetEventAccess
 {
     /**
      * @param  EventAccessPlaces  $places  Finds each place and asks whether the caller reaches it.
      * @param  EventBook  $book  The events.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventAccessPlaces $places,
         private EventBook $book,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
     ) {}
 
     /**
@@ -44,10 +43,10 @@ final readonly class SetEventAccess
      *
      * @param  SetEventAccessRequest  $request  What its registrations open, whole.
      * @param  Event  $eventId  The event the path names.
-     * @return ManagedEvent|Refusal A refusal: `unknownReference` naming the field of an area or a tool not
-     *                              on record, retired, or not the caller's to see; `eventCanceled`.
+     * @return CalendarEvent|Refusal A refusal: `unknownReference` naming the field of an area or a tool not
+     *                               on record, retired, or not the caller's to see; `eventCanceled`.
      */
-    public function __invoke(SetEventAccessRequest $request, Event $eventId): ManagedEvent|Refusal
+    public function __invoke(SetEventAccessRequest $request, Event $eventId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
         $access = $this->places->resolve($caller, $request->access(), '');
@@ -56,6 +55,6 @@ final readonly class SetEventAccess
         }
         $event = $this->book->setAccess($eventId, $access);
 
-        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf($caller))[0];
+        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
     }
 }

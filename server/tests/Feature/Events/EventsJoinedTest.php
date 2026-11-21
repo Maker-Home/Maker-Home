@@ -63,7 +63,7 @@ final class EventsJoinedTest extends EventsTestCase
             'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(3))]],
         ], $this->making($as))->assertStatus(201);
-        $eventId = (string) $made->json('event.id');
+        $eventId = (string) $made->json('id');
         $this->callOperation('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(422)->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);
         $teacher = $this->people->person();
         $this->onCourseList($this->stored(Event::class)->where('public_id', $eventId)->firstOrFail(), [$teacher]);
@@ -125,7 +125,7 @@ final class EventsJoinedTest extends EventsTestCase
             'meetings' => [['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21))]],
         ]);
         $repeats = (array) $this->callOperation('POST', "/api/v1/events/{$night}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 3], $this->making($as))->assertStatus(201)->json('items');
-        $nights = [$night, ...array_map(static fn (array $repeat): string => (string) $repeat['event']['id'], $repeats)];
+        $nights = [$night, ...array_map(static fn (array $repeat): string => (string) $repeat['id'], $repeats)];
 
         $visitor = $this->listed($this->span($categoryId));
         $justCome = $this->listed($this->span($categoryId).'&registration=none');
@@ -151,7 +151,7 @@ final class EventsJoinedTest extends EventsTestCase
             'registration' => 'none',
             'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21))]],
-        ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('event.id');
+        ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('id');
 
         $this->callOperation('POST', '/api/v1/events', [
             'title' => 'A class at that time',
@@ -203,7 +203,7 @@ final class EventsJoinedTest extends EventsTestCase
      */
     private function published(array $as, array $body): string
     {
-        $id = (string) $this->callOperation('POST', '/api/v1/events', $body, $this->making($as))->assertStatus(201)->json('event.id');
+        $id = (string) $this->callOperation('POST', '/api/v1/events', $body, $this->making($as))->assertStatus(201)->json('id');
         $this->callOperation('POST', "/api/v1/events/{$id}/publication", null, $as)->assertStatus(200);
 
         return $id;

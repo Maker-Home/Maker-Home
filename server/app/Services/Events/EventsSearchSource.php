@@ -72,7 +72,7 @@ final readonly class EventsSearchSource implements SearchSource
 
     /**
      * @param  PermissionAnswer  $permissions  Who may see every event.
-     * @param  EventAudiences  $audiences  Whether the caller is a member.
+     * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
      * @param  EventAnswers  $answers  The calendar's and the admins' answers.
      * @param  EventBook  $book  The meetings, and whether an event is over.
      * @param  EventRules  $rules  What each event is, a class's from its course.
@@ -345,7 +345,7 @@ final readonly class EventsSearchSource implements SearchSource
             return [];
         }
         $viewer = $this->audiences->viewerOf($caller);
-        $answers = $all ? $this->forAdmins($events, $viewer) : $this->onCalendar($events, $viewer);
+        $answers = $all ? $this->forAdmins($events, $viewer, $this->audiences->readsEveryEvent($caller)) : $this->onCalendar($events, $viewer);
         $lines = [];
         foreach ($hits as $hit) {
             $answer = $answers[$hit->id] ?? null;
@@ -384,17 +384,20 @@ final readonly class EventsSearchSource implements SearchSource
     }
 
     /**
-     * The admins' answers of some events, by their ids.
+     * The admins' answers of some events, by their ids, as the list of events gives them to the caller: each
+     * whole, with the facts that manage it, to a caller who reads every event, and as the calendar answers
+     * it to any other.
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them.
+     * @param  bool  $everyEvent  Whether the caller reads every event.
      * @return array<string, CalendarEvent>
      */
-    private function forAdmins(array $events, CalendarViewer $viewer): array
+    private function forAdmins(array $events, CalendarViewer $viewer, bool $everyEvent): array
     {
         $answers = [];
-        foreach ($this->answers->managed($events, $viewer, rows: true) as $managed) {
-            $answers[$managed->event->id->value] = $managed->event;
+        foreach ($events === [] ? [] : $this->answers->calendar($events, $viewer, everyEvent: $everyEvent) as $answer) {
+            $answers[$answer->id->value] = $answer;
         }
 
         return $answers;

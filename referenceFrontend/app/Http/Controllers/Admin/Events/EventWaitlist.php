@@ -40,7 +40,7 @@ final readonly class EventWaitlist
     /**
      * The places for the page, where the card is drawn.
      *
-     * @param  CalendarEvent  $event  The event, as readManagedEvent answered it.
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
      * @return list<WaitlistEntry>|ShownRefusal|null The places waiting or offered; the refusal of their
      *                                               list; null where the card is not drawn.
      */

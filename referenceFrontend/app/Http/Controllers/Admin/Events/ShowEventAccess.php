@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -16,7 +17,7 @@ use Illuminate\Http\Response;
  * `GET /admin/events/{eventId}/access`: the form for what a registration for an event lets its holder into
  * (setEventAccess, docs/design.md EVT-34), a form's own page that the event's Access card opens in a modal:
  * the doors, the tools, each waiting for an instructor or not, the window before and after each meeting,
- * and whether outside doors wait for an instructor, drawn from what readManagedEvent answers and offered
+ * and whether outside doors wait for an instructor, drawn from what readEvent answers and offered
  * from the areas and tools the admin may see ({@see EventAccessChoices}). It carries its own idempotency
  * key, the one it last sent where that sending's outcome is not known.
  */
@@ -45,14 +46,17 @@ final readonly class ShowEventAccess
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $managed = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Access');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $managed = $this->api->readEvent($eventId);
         if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readManagedEvent', 'Access');
+            return $this->answers->refusedPage($managed, 'readEvent', 'Access');
         }
 
         return new Response($this->views->make('admin.events.access', [
-            'managed' => $managed,
-            'event' => $managed->event,
+            'event' => $managed,
             'choices' => $this->choices->around($managed->access),
             'idempotencyKey' => $this->keys->forForm($request, SetEventAccess::FORM),
         ])->render());

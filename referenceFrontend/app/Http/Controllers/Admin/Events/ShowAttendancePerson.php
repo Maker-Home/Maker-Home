@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * person's sheet on an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), which More on
  * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
  * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The event is read
- * as the roster reads it (`readManagedEvent`); the acts are offered as the roster offers its marks: where
+ * as the roster reads it (`readEvent`); the acts are offered as the roster offers its marks: where
  * the admin may take the attendance, and once it is submitted only to an admin who may manage events, and
  * the guests only while it is not submitted. For a person waiting on the waiver, while the event is not
  * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
@@ -60,11 +60,15 @@ final readonly class ShowAttendancePerson
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $managed = $this->api->readManagedEvent($eventId);
-        if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readManagedEvent', RosterSheet::TITLE);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, RosterSheet::TITLE);
+        if ($unopened !== null) {
+            return $unopened;
         }
-        $event = $managed->event;
+        $managed = $this->api->readEvent($eventId);
+        if ($managed instanceof Refusal) {
+            return $this->answers->refusedPage($managed, 'readEvent', RosterSheet::TITLE);
+        }
+        $event = $managed;
         if (! in_array($meetingId, array_map(static fn (CalendarMeeting $meeting): string => $meeting->id, $event->meetings), true)) {
             throw new NotFoundHttpException('The event has no such meeting.');
         }

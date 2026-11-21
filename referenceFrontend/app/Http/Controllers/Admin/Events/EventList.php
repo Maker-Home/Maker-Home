@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEventList;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventState;
 use App\ApiClient\ListNeighbors;
-use App\ApiClient\ManagedEventList;
 use App\ApiClient\Refusal;
+use App\Support\Admin\Events\EventStates;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -18,8 +19,9 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of events as it declares itself (docs/design.md ADM-1, W-39, W-54, listManagedEvents,
- * readManagedEventNeighbors): where an event stands, its category and the days it meets, shown from the
+ * The list of events as it declares itself (docs/design.md ADM-1, W-39, W-54, listEvents,
+ * readEventNeighbors), every state asked where its Status is not set, since the list without a state is
+ * the calendar's: where an event stands, its category and the days it meets, shown from the
  * start; who it is for, its course, its area and whether it needs a teacher, under Add filter. Its days
  * are each a day, as the operation takes them, and the last is included ("To"), or a preset. It has no search and
  * no orders, since the operation takes neither. Its report, `managedEventList`, takes its filters by the
@@ -59,7 +61,7 @@ final readonly class EventList implements NeighborsRead
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listManagedEvents',
+            operation: 'listEvents',
             neighbors: self::class,
             report: self::REPORT,
             filters: [
@@ -85,10 +87,10 @@ final readonly class EventList implements NeighborsRead
      *
      * @param  ListQuery  $query  The list's query, its page included.
      */
-    public function page(ListQuery $query): ManagedEventList|Refusal
+    public function page(ListQuery $query): CalendarEventList|Refusal
     {
-        return $this->api->listManagedEvents(
-            state: EventState::tryFrom($query->get('state') ?? ''),
+        return $this->api->listEvents(
+            state: EventState::tryFrom($query->get('state') ?? '')->value ?? EventStates::every(),
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
@@ -110,9 +112,9 @@ final readonly class EventList implements NeighborsRead
     #[\Override]
     public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
     {
-        return $this->api->readManagedEventNeighbors(
+        return $this->api->readEventNeighbors(
             $recordId,
-            state: EventState::tryFrom($query->get('state') ?? ''),
+            state: EventState::tryFrom($query->get('state') ?? '')->value ?? EventStates::every(),
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),

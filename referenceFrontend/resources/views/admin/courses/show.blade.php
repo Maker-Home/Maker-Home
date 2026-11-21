@@ -286,7 +286,7 @@
                     @else
                         <ul class="mb-0" data-testid="classList">
                             @foreach ($classes as $class)
-                                <li><a href="{{ route('admin.events.show', ['eventId' => $class->event->id]) }}">{{ $class->event->meetings === [] ? 'No meeting yet' : EventWords::day($class->event->meetings[0]->day) }}</a> · {{ EventWords::state($class->state) }}</li>
+                                <li><a href="{{ route('admin.events.show', ['eventId' => $class->id]) }}">{{ $class->meetings === [] ? 'No meeting yet' : EventWords::day($class->meetings[0]->day) }}</a> · {{ EventWords::state($class->state) }}</li>
                             @endforeach
                         </ul>
                     @endif

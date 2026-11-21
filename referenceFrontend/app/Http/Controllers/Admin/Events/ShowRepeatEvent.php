@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -44,11 +45,15 @@ final readonly class ShowRepeatEvent
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $event = $this->api->readManagedEvent($eventId);
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Repeat the event');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Repeat the event');
+            return $this->answers->refusedPage($event, 'readEvent', 'Repeat the event');
         }
 
-        return new Response($this->views->make('admin.events.repeat', ['managed' => $event, 'event' => $event->event, 'idempotencyKey' => $this->keys->forForm($request, RepeatEvent::FORM)])->render());
+        return new Response($this->views->make('admin.events.repeat', ['event' => $event, 'idempotencyKey' => $this->keys->forForm($request, RepeatEvent::FORM)])->render());
     }
 }

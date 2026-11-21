@@ -48,10 +48,10 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_classs_edit_form_asks_no_description_or_picture_and_draws_the_courses_with_a_link_to_edit_the_course(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsCourseManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsCourseManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]]));
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
 
@@ -72,9 +72,9 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
 
     public function test_edit_the_course_is_drawn_disabled_for_a_person_who_may_not_change_courses(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         self::assertControlDisabled($this->get('/admin/events/'.self::EVENT.'/edit')->assertOk(), 'editClassCourse');
     }

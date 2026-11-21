@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin\Events;
 
-use App\ApiClient\ManagedEvent;
+use App\ApiClient\CalendarEvent;
 use App\Support\Admin\Events\EventActions;
 use PHPUnit\Framework\TestCase;
 use Tests\Feature\Admin\Events\EventsScreenTestCase as Answers;
@@ -49,7 +49,7 @@ final class EventActionsTest extends TestCase
      */
     private static function actions(string $state, bool $over = false): EventActions
     {
-        return new EventActions(ManagedEvent::fromArray(Answers::managed(['state' => $state], ['over' => $over])));
+        return new EventActions(CalendarEvent::fromArray(Answers::managed(['state' => $state], ['over' => $over])));
     }
 
     /**

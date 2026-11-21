@@ -11,8 +11,7 @@ use App\Http\Requests\Events\ScheduleClassRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Courses\Course;
 use App\Services\Events\ClassScheduling;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventAudiences;
+use App\Services\Events\EventReadAnswers;
 use App\Support\Api\Caller;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
@@ -22,23 +21,21 @@ use App\Support\Refusal;
  * POR-12, EVT-1, EVT-25): made as an admin's making of a class of that course makes it, in the area named,
  * with the caller as its one instructor, and published at once, with no admin's step between. The events
  * role is told. A double booking of the area is answered `areaClash` until the caller says to save it
- * anyway. The idempotency key is required, so a class sent twice is made once. Answered as the calendar
- * answers the event.
+ * anyway. The idempotency key is required, so a class sent twice is made once. Answered as reading the
+ * event gives it to the caller.
  */
 final readonly class ScheduleClass
 {
     /**
      * @param  ClassScheduling  $scheduling  Schedules it.
      * @param  PersonRecords  $people  The caller's person.
-     * @param  EventAnswers  $answers  The answer.
-     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PermissionAnswer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private ClassScheduling $scheduling,
         private PersonRecords $people,
-        private EventAnswers $answers,
-        private EventAudiences $audiences,
+        private EventReadAnswers $answers,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -67,6 +64,6 @@ final readonly class ScheduleClass
         }
         $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->areaId(), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll) === true);
 
-        return $event instanceof Refusal ? $event : $this->answers->calendar([$event], $this->audiences->viewerOf($caller), $person, byId: true, asking: $caller)[0];
+        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
     }
 }

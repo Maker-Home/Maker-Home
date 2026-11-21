@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Changes who teaches an event (docs/design.md EVT-11, setEventInstructors), for the Instructors card of
- * its page: it reads the event's instructors as they stand (readManagedEvent), changes the list as it is
+ * its page: it reads the event's instructors as they stand (readEvent), changes the list as it is
  * asked, and sends it whole, in the order the server answered it. Each answer goes back to the event's
  * page, with the sentence for what was done or the refusal in the server's words at the card.
  */
@@ -43,11 +43,11 @@ final readonly class EventInstructorList
     public function change(Request $request, string $eventId, \Closure $change, string $done): RedirectResponse
     {
         $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
-        $managed = $this->api->readManagedEvent($eventId);
+        $managed = $this->api->readEvent($eventId);
         if ($managed instanceof Refusal) {
-            return $this->outcome->refused($request, $managed, 'readManagedEvent', EventInstructorCard::FORM, $backTo);
+            return $this->outcome->refused($request, $managed, 'readEvent', EventInstructorCard::FORM, $backTo);
         }
-        $now = array_map(static fn (CalendarInstructor $instructor): string => $instructor->id, $managed->event->instructors ?? []);
+        $now = array_map(static fn (CalendarInstructor $instructor): string => $instructor->id, $managed->instructors ?? []);
         $set = $this->api->setEventInstructors($eventId, new SetEventInstructorsRequest($change($now)));
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setEventInstructors', EventInstructorCard::FORM, $backTo);

@@ -61,7 +61,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(array $request): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->answer('GET', '/api/v1/eventChangeRequests/'.self::REQUEST, 200, $request);
     }
 
@@ -203,7 +203,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     public function test_the_events_page_says_a_request_waits_and_leads_to_it(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published'], ['pendingChangeRequest' => ['id' => self::REQUEST, 'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'type' => 'cancel']]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published'], ['pendingChangeRequest' => ['id' => self::REQUEST, 'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'type' => 'cancel']]));
 
         $page = $this->get('/admin/events/'.self::EVENT);
 

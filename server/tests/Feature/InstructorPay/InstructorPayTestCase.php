@@ -125,7 +125,8 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
     }
 
     /**
-     * Read a class as the admins who run events read it.
+     * Read a class as reading it gives it to the caller, the facts that manage it to one who reads every
+     * event.
      *
      * @param  Event  $event  The class.
      * @param  array<string, string>  $as  The caller's headers.
@@ -133,7 +134,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
      */
     protected function managed(Event $event, array $as): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as);
+        return $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as);
     }
 
     /**

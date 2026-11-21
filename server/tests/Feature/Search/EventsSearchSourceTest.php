@@ -18,8 +18,8 @@ use Tests\ApiTestCase;
 
 /**
  * The events part's search source (docs/design.md ADM-13, D212, EVT-2), through the whole API layer and
- * the real records: who finds an event and by what, as each one's own list gives it, what a line says, and
- * that the copy follows each change.
+ * the real records: who finds an event and by what, as each one's own list gives it, what a line says, that
+ * no line carries a fact that manages an event, and that the copy follows each change.
  */
 final class EventsSearchSourceTest extends RealSourcesTestCase
 {
@@ -65,6 +65,32 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertFindsNothing('soldering bench', $nonmember, SearchGroup::Events);
     }
 
+    public function test_an_admin_who_reads_every_event_is_shown_a_members_drafts_place_and_no_line_carries_a_fact_that_manages_an_event(): void
+    {
+        [, $member] = $this->member();
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        $word = $this->word();
+        $area = $this->ground->area('Paint booth');
+        $draft = $this->event("Spray {$word} draft", ['audience' => EventAudience::Members], EventFixture::area($area), publish: false);
+        $open = $this->event("Spray {$word} open");
+        $this->drain();
+
+        $forAdmin = $this->lines(SearchGroup::Events, "spray {$word}", $eventsAdmin)->assertStatus(200);
+        $forMember = $this->lines(SearchGroup::Events, "spray {$word}", $member)->assertStatus(200);
+
+        $details = array_column((array) $forAdmin->json('items'), 'detail', 'id');
+        $this->assertEqualsCanonicalizing([$draft->public_id, $open->public_id], array_keys($details));
+        $this->assertStringContainsString($area->name, (string) ($details[$draft->public_id]['text'] ?? ''), 'The admin is shown the place of an event for members.');
+        $this->assertSame([$open->public_id], array_column((array) $forMember->json('items'), 'id'));
+        foreach ([$forAdmin, $forMember] as $answer) {
+            foreach ((array) $answer->json('items') as $line) {
+                foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings', 'mayTakeAttendance'] as $fact) {
+                    $this->assertArrayNotHasKey($fact, (array) $line);
+                }
+            }
+        }
+    }
+
     public function test_an_event_over_is_left_out_for_a_member_and_past_for_an_admin_and_a_canceled_one_is_marked(): void
     {
         [, $member] = $this->member();
@@ -100,7 +126,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $title = "Welding {$this->word()}";
 
         $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
-        $id = (string) $made->json('event.id');
+        $id = (string) $made->json('id');
         $this->drain();
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
         $this->assertSame($title, $this->held(SearchGroup::Events, $id)?->fields['title'] ?? null);

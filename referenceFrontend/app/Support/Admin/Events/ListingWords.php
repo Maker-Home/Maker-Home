@@ -61,7 +61,7 @@ final class ListingWords
      * Where a listing stands, as the card's Status says it: whether the event is posted there at all,
      * then what the API says of it.
      *
-     * @param  EventListing  $listing  The listing as readManagedEvent answered it.
+     * @param  EventListing  $listing  The listing as readEvent answered it.
      */
     public static function status(EventListing $listing): string
     {

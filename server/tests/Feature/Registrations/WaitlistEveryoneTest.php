@@ -180,13 +180,13 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         $own = $this->openClass();
         $this->callOperation('PATCH', '/api/v1/events/'.$own->public_id, ['waitlistMode' => 'everyone'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
 
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$follows->public_id, headers: $admin)->assertJsonPath('event.waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', false);
+        $this->callOperation('GET', '/api/v1/events/'.$follows->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', false);
         $this->settings->set(WaitlistSettings::MODE, WaitlistMode::InTurn->value);
 
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$follows->public_id, headers: $admin)->assertJsonPath('event.waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$own->public_id, headers: $admin)->assertJsonPath('event.waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', true);
+        $this->callOperation('GET', '/api/v1/events/'.$follows->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
+        $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', true);
         $this->callOperation('PATCH', '/api/v1/events/'.$own->public_id, ['waitlistMode' => null], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200)
-            ->assertJsonPath('event.waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
+            ->assertJsonPath('waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
     }
 
     public function test_a_live_offer_is_left_to_its_end_when_the_way_changes_and_a_change_to_in_turn_offers_an_open_seat(): void

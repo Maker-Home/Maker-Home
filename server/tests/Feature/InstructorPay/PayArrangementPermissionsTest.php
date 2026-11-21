@@ -85,7 +85,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
             $this->assertContains($this->setEvent($event, ['type' => 'none'], $as)->status(), [403, 404], $who);
             $this->assertContains($this->clearEvent($event, $as)->status(), [403, 404], $who);
             $this->assertArrayNotHasKey('payArrangement', (array) $this->course($course, $as)->json(), $who);
-            $this->assertSame(403, $this->managed($event, $as)->status(), $who);
+            $this->assertArrayNotHasKey('payArrangement', (array) $this->managed($event, $as)->assertStatus(200)->json(), $who);
         }
         $this->course($course, $asTeacher)->assertStatus(403);
         $this->assertSame(0, $this->stored(CoursePayArrangement::class)->where('course_id', $course->id)->count());

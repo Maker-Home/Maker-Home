@@ -290,7 +290,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
                 $this->callOperation('GET', $path, headers: $eventsRole)->assertStatus(200);
             }
         }
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('state')->assertJsonMissingPath('onlineLink');
         $whole = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $eventsRole)->assertStatus(200)->json('items.0');
         $this->assertArrayHasKey('createdAt', $whole, 'A caller who holds the permission to see who is registered reads the row whole.');
     }

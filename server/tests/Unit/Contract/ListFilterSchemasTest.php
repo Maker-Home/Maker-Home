@@ -135,8 +135,8 @@ final class ListFilterSchemasTest extends TestCase
             'listRecoveryCases' => 'datePreset',
             'listShadowCharges' => 'datePreset',
             'listUpcomingRenewals' => 'datePreset',
+            'readEventNeighbors' => 'datePreset',
             'readInvoiceNeighbors' => 'raisedPreset',
-            'readManagedEventNeighbors' => 'datePreset',
         ], $presets);
         $this->assertSame(['today', 'yesterday', 'last7Days', 'last30Days', 'thisMonth', 'lastMonth'], $contract['components']['schemas']['datePreset']['enum']);
     }

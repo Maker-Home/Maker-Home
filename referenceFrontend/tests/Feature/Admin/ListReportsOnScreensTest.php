@@ -46,7 +46,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     public static function lists(): array
     {
         return [
-            'events' => [EventList::declaration(), '/admin/events?state=draft', ['events.event.viewAll'], '/api/v1/managedEvents', 'managedEventList', ['state' => 'draft']],
+            'events' => [EventList::declaration(), '/admin/events?state=draft', ['events.event.viewAll'], '/api/v1/events', 'managedEventList', ['state' => 'draft']],
             'access record' => [AccessRecordList::declaration(), '/admin/accessRecords?allowed=no', ['access.record.view'], '/api/v1/accessRecords', 'accessRecordList', ['allowed' => 'false']],
             'tools' => [ToolList::declaration(), '/admin/tools?inService=no', ['access.tool.view'], '/api/v1/tools', 'toolList', ['inService' => 'false']],
             'keys' => [IntegrationKeyList::declaration(), '/admin/keys?revoked=no&quiet=yes', ['system.integrationKey.view'], '/api/v1/integrationKeys', 'integrationKeyList', ['revoked' => 'false', 'quiet' => 'true']],

@@ -24,7 +24,7 @@ final class RosterTypeInForceTest extends AttendanceTestCase
         [, $member] = $this->signedIn(person: $this->member(null));
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', 'onboarding');
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$class->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('event.rosterType', 'onboarding');
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', 'onboarding');
 
         $this->assertArrayNotHasKey('rosterType', (array) $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $member)->assertStatus(200)->json());
     }

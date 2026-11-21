@@ -41,11 +41,11 @@ final class ClassRecordTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$past->public_id)->assertStatus(200)
             ->assertJsonPath('title', $course->name)->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('prices.nonmember.amount', 2000)
             ->assertJsonPath('prices.materialsFee.amount', 300)->assertJsonPath('seats.limit', 12)->assertJsonPath('categories.0.id', $category->id);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$past->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/events/'.$past->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('recordedAt', self::iso($changed))->assertJsonPath('lengthSeconds', 10800);
         $this->callOperation('GET', '/api/v1/events/'.$coming->public_id)->assertStatus(200)
             ->assertJsonPath('title', 'Renamed course')->assertJsonPath('prices.member.amount', 1500)->assertJsonPath('seats.limit', 4);
-        $this->callOperation('GET', '/api/v1/managedEvents/'.$coming->public_id, headers: $as)->assertStatus(200)->assertJsonPath('recordedAt', null);
+        $this->callOperation('GET', '/api/v1/events/'.$coming->public_id, headers: $as)->assertStatus(200)->assertJsonPath('recordedAt', null);
 
         $this->travelTo($later);
         [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);

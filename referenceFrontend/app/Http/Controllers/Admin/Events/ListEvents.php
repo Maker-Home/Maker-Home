@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/events`: every event, drafts and private ones among them, by its first meeting, a page at
- * a time (listManagedEvents, docs/design.md ADM-1, W-39, W-54), drawn from what the list declares
+ * a time (listEvents, docs/design.md ADM-1, W-39, W-54), drawn from what the list declares
  * ({@see EventList}): its address is read by the list's reader, which keeps what the operation allows and
  * drops the rest, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
  * ({@see ListBars}): Views, with the built-in views and the saved views of the report `managedEventList`;
@@ -59,6 +59,10 @@ final readonly class ListEvents
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Events');
+        if ($unopened !== null) {
+            return $unopened;
+        }
         $list = $this->lists->named(EventList::ROUTE);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
@@ -73,7 +77,7 @@ final readonly class ListEvents
         }
         $events = $this->events->page($query);
         if ($events instanceof Refusal) {
-            return $this->answers->refusedPage($events, 'listManagedEvents', 'Events');
+            return $this->answers->refusedPage($events, 'listEvents', 'Events');
         }
         $filters = $query->withoutPage();
 

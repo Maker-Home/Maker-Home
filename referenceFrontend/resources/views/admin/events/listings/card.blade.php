@@ -1,6 +1,6 @@
 {{--
     Where an event is posted, on the admins' page of it (admin/events/show.blade.php, EVT-13, EVT-38): the
-    card "Posted to", from the listings readManagedEvent answered ($managed->listings). Each place by its
+    card "Posted to", from the listings readEvent answered ($event->listings). Each place by its
     name, with its Status (App\Support\Admin\Events\ListingWords::status()), the server's words of a failure
     or of why it waits for a person, and View where the place gave the listing's address. A listing that
     waits to be posted by hand shows what to post: its picture small with Download, or "No picture.", and
@@ -13,16 +13,16 @@
 @use('App\ApiClient\EventListingStatus')
 @use('App\Support\Admin\Events\ListingWords')
 <div id="{{ \App\Http\Controllers\Admin\Events\ShowEvent::LISTINGS }}" data-mh-part>
-@if ($managed->listings !== null)
+@if ($event->listings !== null)
     <section class="card mt-3" aria-labelledby="eventListingsTitle" data-testid="eventListings">
         <div class="card-header">
             <h2 class="card-title" id="eventListingsTitle">{{ ListingWords::POSTED_TO }}</h2>
         </div>
-        @if ($managed->listings === [])
+        @if ($event->listings === [])
             <div class="card-body"><p class="text-secondary mb-0" data-testid="noListingPlace">{{ ListingWords::NO_PLACE }}</p></div>
         @else
             <div class="list-group list-group-flush">
-                @foreach ($managed->listings as $listing)
+                @foreach ($event->listings as $listing)
                     @php
                         $place = $listing->publisher->id;
                         $view = $listing->address !== null && preg_match('#^https?://#i', $listing->address) === 1 ? $listing->address : null;
