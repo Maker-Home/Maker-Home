@@ -97,7 +97,7 @@ final readonly class MembershipDays
      *
      * @throws \LogicException When the setting's value is not a zone name.
      */
-    private function zone(): \DateTimeZone
+    public function zone(): \DateTimeZone
     {
         try {
             return new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE));

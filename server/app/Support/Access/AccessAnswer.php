@@ -13,7 +13,8 @@ use App\Enums\Access\AccessReason;
  * holds no reason; one that refuses holds at least one, and no notice. A class pass refused for its time
  * also says when its next window opens, or that none is left, and one refused for its registration says
  * whether it was the class that was canceled, or the seat that was refunded whole, so a reader can say
- * which (EVT-34, EVT-35). One refused for
+ * which (EVT-34, EVT-35). A member refused for the hours also says when the place next opens for them
+ * within 7 days, or that it does not (ACC-16). One refused for
  * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11). One
  * refused for the waiver says whether none is set up; one refused for age, whether the date of birth is
  * missing or from what age the place lets people in; one refused for a guardian, whether none is on record
@@ -27,7 +28,9 @@ final readonly class AccessAnswer
      * @param  ?AccessNotice  $notice  What an allowed answer also tells; null for nothing, and always for
      *                                 a refusal.
      * @param  ?\DateTimeImmutable  $opensAt  For a first reason `passNotValidNow`, when the next window of
-     *                                        the class opens; null where none is left, and for every other answer.
+     *                                        the class opens, and for a first reason `outsideHours`, the earliest
+     *                                        moment within 7 days at which the place opens for the person; null
+     *                                        where none is, and for every other answer.
      * @param  bool  $eventCanceled  For a first reason `registrationCanceled`, whether it is the class that
      *                               was canceled; false for every other answer.
      * @param  list<CertificationShortfall>  $shortfalls  What it found lacking of the certifications the place
@@ -73,8 +76,8 @@ final readonly class AccessAnswer
         if (! $allowed && $notice !== null) {
             throw new \InvalidArgumentException('A refusal carries no notice.');
         }
-        if ($opensAt !== null && $this->reason() !== AccessReason::PassNotValidNow) {
-            throw new \InvalidArgumentException('Only a pass refused for its time says when its next window opens.');
+        if ($opensAt !== null && ! in_array($this->reason(), [AccessReason::PassNotValidNow, AccessReason::OutsideHours], true)) {
+            throw new \InvalidArgumentException('Only a pass refused for its time, or a member refused for the hours, says when the place opens.');
         }
         if ($eventCanceled && $this->reason() !== AccessReason::RegistrationCanceled) {
             throw new \InvalidArgumentException('Only a pass refused for its registration says the class was canceled.');
@@ -135,6 +138,17 @@ final readonly class AccessAnswer
     public static function passNotValidNow(?\DateTimeImmutable $opensAt): self
     {
         return new self(false, [AccessReason::PassNotValidNow], null, $opensAt);
+    }
+
+    /**
+     * A member refused because the moment is outside their plan's hours or an area's hours, at a place a
+     * plan of theirs includes (ACC-16, ACC-2 step 4).
+     *
+     * @param  ?\DateTimeImmutable  $opensAt  The earliest moment within 7 days at which the place opens for them; null where none is.
+     */
+    public static function outsideHours(?\DateTimeImmutable $opensAt): self
+    {
+        return new self(false, [AccessReason::OutsideHours], null, $opensAt);
     }
 
     /**

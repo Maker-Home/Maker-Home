@@ -12,7 +12,9 @@ use App\Models\Memberships\Membership;
  * memberships that cover them, as holder or as one of the household a family membership covers, and
  * suspended whenever the person is, whatever those say, with that membership's paid-through day. A
  * person no membership covers stands nowhere: their standing is none, and so are the membership and
- * the day. Nothing of it is stored (P6).
+ * the day. Beside it, each membership that covers them with its own standing for them, as the best is
+ * taken from, which the access decision reads to tell what each one's plan grants (ACC-2 step 4). Nothing
+ * of it is stored (P6).
  */
 final readonly class PersonStanding
 {
@@ -23,11 +25,21 @@ final readonly class PersonStanding
      * @param  ?string  $paidThrough  The last day that membership is paid for, `Y-m-d`, by its spans'
      *                                latest corrections and its end; null with no membership, or none
      *                                recorded.
+     * @param  list<array{membership: Membership, standing: Standing}>  $covering  Each membership that covers
+     *                                                                             the person, in the order of
+     *                                                                             its row key, with its standing
+     *                                                                             for them: its own, its
+     *                                                                             holder's suspension left out,
+     *                                                                             and pending where a standing
+     *                                                                             condition holds the person
+     *                                                                             for it. None for a person no
+     *                                                                             membership covers.
      */
     public function __construct(
         public ?Standing $standing,
         public ?Membership $membership,
         public ?string $paidThrough = null,
+        public array $covering = [],
     ) {}
 
     /**

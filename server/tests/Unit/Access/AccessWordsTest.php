@@ -34,6 +34,8 @@ final class AccessWordsTest extends TestCase
             'noMembership' => ['No membership', 'Join to use this'],
             'membershipPending' => ['Not a member yet', 'Finish joining'],
             'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
+            'planNotValidHere' => ['Not on your plan', 'Ask about plans'],
+            'outsideHours' => ['Outside hours', 'Ask an admin'],
             'keyInDemonstration' => ['Demonstration only', 'Nobody is let in'],
             'outOfService' => ['Out of service', 'Ask an admin'],
             'inUse' => ['In use', 'Try again later'],

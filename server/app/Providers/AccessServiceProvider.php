@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Access\AccessAgeLines;
 use App\Contracts\Access\AccessCertifications;
 use App\Contracts\Access\AccessDoors;
+use App\Contracts\Access\AccessHours;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\PathRecordResolver;
@@ -27,6 +28,7 @@ use App\Services\Access\ToolSessionPathResolver;
 use App\Services\Access\ToolSessionsTable;
 use App\Services\Access\WaiverNotAskedColumn;
 use App\Services\Activity\ActivitySources;
+use App\Services\Areas\AreaAccessHours;
 use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
@@ -43,7 +45,7 @@ use Psr\Clock\ClockInterface;
  * The access part (docs/design.md ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
  * its record, each made by the container as it is asked for, none keeping state. It gives the decider
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
- * of age lines ({@see PlaceAgeLines}), and who is present ({@see AccessRecordPresence}), declares how long a
+ * of age lines ({@see PlaceAgeLines}), the hours of areas ({@see AreaAccessHours}), and who is present ({@see AccessRecordPresence}), declares how long a
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
  * building, and from when imported members are asked for the waiver ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
  * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
@@ -53,7 +55,7 @@ use Psr\Clock\ClockInterface;
 final class AccessServiceProvider extends ServiceProvider
 {
     /**
-     * Bind which doors are outside doors, what the decider reads of certifications and of age lines, the
+     * Bind which doors are outside doors, what the decider reads of certifications, of age lines and of areas' hours, the
      * one answers of whether the age lines' tables, the record's waiver column and the tool sessions'
      * table are there yet, and the one function of who is present.
      */
@@ -63,6 +65,7 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->singleton(AccessDoors::class, OutsideDoors::class);
         $this->app->singleton(AccessCertifications::class, AccessCertificationReader::class);
         $this->app->bind(AccessAgeLines::class, PlaceAgeLines::class);
+        $this->app->bind(AccessHours::class, AreaAccessHours::class);
         $this->app->singleton(AgeLineTables::class);
         $this->app->singleton(WaiverNotAskedColumn::class);
         $this->app->singleton(ToolSessionsTable::class);

@@ -580,7 +580,8 @@ final readonly class StandingService implements MembershipStandings
      * A person's standing from the memberships that cover them, the one rule a person's read and a list
      * both use (MEM-6, MEM-10): the best of those memberships' standings for the person, the later of two
      * that rank the same, and suspended whenever the person is, whatever those say. The paid-through day
-     * is that of the membership the standing comes from, from the same facts (MEM-6).
+     * is that of the membership the standing comes from, from the same facts (MEM-6). Each membership is
+     * given beside it with its standing for the person.
      *
      * @param  list<Membership>  $covering  The memberships that cover the person, in row-key order.
      * @param  array<int, Standing>  $own  Each one's standing for the person, by row key: its own, made
@@ -592,14 +593,16 @@ final readonly class StandingService implements MembershipStandings
     {
         $best = null;
         $bestStanding = null;
+        $each = [];
         foreach ($covering as $membership) {
             $standing = $own[$membership->id];
+            $each[] = ['membership' => $membership, 'standing' => $standing];
             if ($bestStanding === null || $standing->rank() >= $bestStanding->rank()) {
                 [$best, $bestStanding] = [$membership, $standing];
             }
         }
 
-        return new PersonStanding($suspended ? Standing::Suspended : $bestStanding, $best, $best === null ? null : $facts[$best->id]->paidThrough());
+        return new PersonStanding($suspended ? Standing::Suspended : $bestStanding, $best, $best === null ? null : $facts[$best->id]->paidThrough(), $each);
     }
 
     /**

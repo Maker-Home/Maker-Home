@@ -19,7 +19,10 @@ use App\Services\Access\AccessDecision;
  * overdue is told at every scan. A refusal at a place out of service
  * says so, with the reason given with the mark as its second line, cut to fit. A class pass shown before
  * its window says when the next opens, on the organization's clock: the time alone that day, the day of
- * the week and the time within six days, and the month, the day and the time beyond. Each line is at most
+ * the week and the time within six days, and the month, the day and the time beyond. A member at a place
+ * their plan does not include is told to ask about plans; one outside the hours is told when it next opens
+ * for them, worded as a pass's next window is, or to ask an admin where it opens for them on none of the
+ * next 7 days. Each line is at most
  * {@see LONGEST} characters. A certification not held says so, or, where an area on the way marks it as
  * required, says its own name and ` needed` where that fits; and then `Take ` and the course that grants
  * it where that fits, otherwise the certification's name cut to fit; none held of an area's says so with
@@ -56,9 +59,11 @@ final readonly class AccessWords
      * @param  string  $outOfServiceReason  The reason given with the mark of the place; read only for a refusal that it is out of service.
      * @param  ?AccessNotice  $credentialNotice  What using the credential also tells, read only when it allows; null for nothing.
      * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only for a
-     *                                    pass refused before its next window; null where there is none.
+     *                                    pass refused before its next window and a member refused for the
+     *                                    hours with when the place opens; null where there is none.
      *
-     * @throws \LogicException For a pass refused before its next window with no moment of the check, and for
+     * @throws \LogicException For a pass refused before its next window, or a member refused for the hours
+     *                         with when the place opens, with no moment of the check, and for
      *                         a scan off, worded with its length by {@see sessionEnded()}.
      */
     public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
@@ -107,8 +112,10 @@ final readonly class AccessWords
      *
      * @param  AccessReason  $reason  The reason a reader shows.
      * @param  string  $outOfServiceReason  The reason given with the mark of the place, cut to fit a line; read only for `outOfService`.
-     * @param  ?\DateTimeImmutable  $opensAt  When a pass's next window opens, read only for `passNotValidNow`;
-     *                                        null where the last has closed.
+     * @param  ?\DateTimeImmutable  $opensAt  When a pass's next window opens, read only for `passNotValidNow`,
+     *                                        null where the last has closed; and when the place next opens for
+     *                                        a member, read only for `outsideHours`, null where it opens on none
+     *                                        of the next 7 days.
      * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only with `$opensAt`.
      * @param  bool  $eventCanceled  Whether it is the class that was canceled, read only for `registrationCanceled`.
      * @param  ?CertificationShortfall  $shortfall  What lacks, read only for `certificationMissing` and
@@ -120,7 +127,8 @@ final readonly class AccessWords
      * @param  bool  $registrationRefunded  Whether everything paid for the registration went back, read only for `registrationCanceled` of a class not canceled.
      *
      * @throws \LogicException For the empty reason, which no refusal has; for a scan off, worded with its
-     *                         length by {@see sessionEnded()}; and for a next window with no moment of the check.
+     *                         length by {@see sessionEnded()}; and for a next window or an opening with no
+     *                         moment of the check.
      */
     public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null, bool $waiverNotSetUp = false, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false, bool $registrationRefunded = false): AccessLines
     {
@@ -135,6 +143,10 @@ final readonly class AccessWords
             AccessReason::NoMembership => new AccessLines('No membership', 'Join to use this'),
             AccessReason::MembershipPending => new AccessLines('Not a member yet', 'Finish joining'),
             AccessReason::MembershipLapsed => new AccessLines('Dues not paid', 'Pay to use this'),
+            AccessReason::PlanNotValidHere => new AccessLines('Not on your plan', 'Ask about plans'),
+            AccessReason::OutsideHours => $opensAt === null
+                ? new AccessLines('Outside hours', 'Ask an admin')
+                : new AccessLines('Outside hours', self::from($opensAt, $now ?? throw new \LogicException('When the place opens is worded against the moment of the check.'))),
             AccessReason::KeyInDemonstration => new AccessLines('Demonstration only', 'Nobody is let in'),
             AccessReason::OutOfService => new AccessLines('Out of service', $why === '' ? 'Ask an admin' : $why),
             AccessReason::InUse => new AccessLines('In use', 'Try again later'),

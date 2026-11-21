@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Access\AccessPlans;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\GraceExtensions;
@@ -41,6 +42,7 @@ use App\Services\Memberships\EndedMembershipColumn;
 use App\Services\Memberships\GraceExtensionService;
 use App\Services\Memberships\GraceExtensionsTable;
 use App\Services\Memberships\GraceExtensionWriter;
+use App\Services\Memberships\MembershipAccessPlans;
 use App\Services\Memberships\MembershipActivitySource;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
@@ -102,7 +104,8 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds the writer and the standing by the contracts later parts call, the plan a term is billed at
  * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it, and the
- * admins' extensions of a membership's grace ({@see GraceExtensions}) to its own record of them. It resolves the
+ * admins' extensions of a membership's grace ({@see GraceExtensions}) to its own record of them, and what a
+ * person's plans grant at a moment, which the access decision reads ({@see AccessPlans}). It resolves the
  * path parameters `planId`, `membershipId` and `planChangeId`, registers its holder of references to people
  * for a merge and the notices of a membership canceled and kept and of a change of plan that failed, adds
  * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
@@ -122,6 +125,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singleton(PlanService::class);
         $this->app->singleton(StandingService::class);
         $this->app->singleton(MembershipStandings::class, StandingService::class);
+        $this->app->singleton(AccessPlans::class, MembershipAccessPlans::class);
         $this->app->singleton(MembershipAnnouncements::class);
         $this->app->singletonIf(MembershipImportFreshness::class, NoMembershipImportFreshness::class);
         $this->app->singleton(BillerReasonColumn::class);

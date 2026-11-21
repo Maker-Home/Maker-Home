@@ -8,7 +8,9 @@ use App\Contracts\Access\AccessAgeLines;
 use App\Contracts\Access\AccessAgreements;
 use App\Contracts\Access\AccessCertifications;
 use App\Contracts\Access\AccessDoors;
+use App\Contracts\Access\AccessHours;
 use App\Contracts\Access\AccessImports;
+use App\Contracts\Access\AccessPlans;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Memberships\MembershipStandings;
@@ -32,10 +34,15 @@ use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AgeLineInForce;
+use App\Support\Access\AreaHoursInForce;
 use App\Support\Access\CertificationShortfall;
+use App\Support\Access\HoursAtMoment;
 use App\Support\Access\PlaceCertifications;
+use App\Support\Access\PlanGrant;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
+use App\Support\Hours\WeeklyHours;
+use App\Support\Memberships\PersonStanding;
 
 /**
  * The one decider of access (docs/design.md ACC-1, ACC-2, EVT-34, EVT-35, EVT-36, P5): whether a person
@@ -68,16 +75,29 @@ use App\Support\Areas\AreaChain;
  * that waits refuses every pass for now.
  *
  * For any other credential, step 4 asks the membership first: standing at the moment, worked out by
- * {@see MembershipStandings::personAt()} alone, where good standing allows, grace allows and says the
- * payment is overdue (MEM-6, PAY-23), pending and lapsed each refuse with their own reason, and none or
- * an ended membership refuses as no membership. Where that does not allow, it asks for the person's
- * confirmed registrations at the same reader (EVT-36): the same steps as a pass's but the address, which
- * a person who holds a badge has proven. One that holds allows. Otherwise the reason is the membership's,
- * or `instructorNotPresent` where a registration waits on that alone. A suspension is read through the
- * same standing, which answers suspended whatever covers the person, so a suspended person's one reason
- * is the suspension. An admin role lets nobody in yet. Confirmed, canceled and the window are read at the
- * moment from the registration's and the class's own moments (P6). The moment may be past or to come,
- * and is answered from what held on its day.
+ * {@see MembershipStandings::personAt()} alone, where pending and lapsed each refuse with their own
+ * reason, and none or an ended membership refuses as no membership. Where it is good or grace, a
+ * membership lets the person in only where its plan covers the place at the hour (MEM-3, ACC-16): each
+ * membership in good standing or grace that covers the person is read with its plan on the organization's
+ * day of the moment, the areas the plan grants and its hours, through {@see AccessPlans}, which the
+ * memberships part implements. A plan that grants no area covers every place; otherwise it covers an area
+ * it grants, an area inside one, an area above one, which is the way in to it, and a tool whose area chain
+ * holds one, and nothing beside a granted area, no tool in no area and no hardware located nowhere, which
+ * only a plan of every area covers. One membership's plan must cover both the place and the hour. The hour is inside where, on the organization's wall clock, it is in a period of
+ * the plan's hours, or the plan has none, and in a period of every area of the place's chain that has
+ * hours, read through {@see AccessHours}, which the areas part implements; at no place no area's hours are
+ * asked. A plan that covers the place at an hour inside allows, with no notice through a membership in good
+ * standing, which is taken first, and saying the payment is overdue through one in grace (MEM-6, PAY-23).
+ * Where none allows, a place no plan covers refuses `planNotValidHere`, and one a plan covers, outside the
+ * hours, refuses `outsideHours`, saying when it next opens for the person within 7 days, or that it does
+ * not. Where the membership does not allow, it asks for the person's confirmed registrations at the same
+ * reader (EVT-36): the same steps as a pass's but the address, which a person who holds a badge has
+ * proven, and never a plan or an area's hours, since a class's window is its hours. One that holds
+ * allows. Otherwise the reason is the membership's, or `instructorNotPresent` where a registration waits
+ * on that alone. A suspension is read through the same standing, which answers suspended whatever covers
+ * the person, so a suspended person's one reason is the suspension. Confirmed, canceled and the window are read at the moment from the registration's and the class's own
+ * moments, and the plans, the areas they grant and the hours as they are set now (P6). The moment may be
+ * past or to come, and is answered from what held on its day.
  *
  * Step 5, the waiver ({@see waiver()}), read through {@see AccessAgreements}: the person is current in the
  * agreement registration reads as the waiver, a person under 18 with both signatures it asks (AGR-8), else
@@ -131,7 +151,9 @@ final readonly class AccessDecision
      * @param  AccessPresence  $presence  Who was present at a place.
      * @param  SettingsReader  $settings  How long a guardian's scan counts as their being present, and from when imported members are asked for the waiver.
      * @param  AccessImports  $imports  Whether a person came from the import.
-     * @param  MembershipDays  $days  The organization's day of a moment.
+     * @param  MembershipDays  $days  The organization's day of a moment, and its time zone.
+     * @param  AccessPlans  $plans  What each membership in good standing or grace that covers a person grants them.
+     * @param  AccessHours  $hours  The hours of each area of a place's chain.
      */
     public function __construct(
         private MembershipStandings $standings,
@@ -146,6 +168,8 @@ final readonly class AccessDecision
         private SettingsReader $settings,
         private AccessImports $imports,
         private MembershipDays $days,
+        private AccessPlans $plans,
+        private AccessHours $hours,
     ) {}
 
     /**
@@ -161,7 +185,8 @@ final readonly class AccessDecision
         if ($question->credentialRefusal !== null) {
             return AccessAnswer::refused($question->credentialRefusal);
         }
-        $standing = $this->standings->personAt($question->person, $question->at)->standing;
+        $personStanding = $this->standings->personAt($question->person, $question->at);
+        $standing = $personStanding->standing;
         if ($standing === Standing::Suspended) {
             return AccessAnswer::refused(AccessReason::Suspended);
         }
@@ -177,8 +202,7 @@ final readonly class AccessDecision
         $closed = [...($question->inService ? [] : [AccessReason::OutOfService]), ...($question->inUse ? [AccessReason::InUse] : [])];
 
         $membership = match ($standing) {
-            Standing::Good => AccessAnswer::allowed(),
-            Standing::Grace => AccessAnswer::allowed(AccessNotice::PaymentOverdue),
+            Standing::Good, Standing::Grace => $this->byPlan($personStanding, $question),
             Standing::Pending => AccessAnswer::refused(AccessReason::MembershipPending),
             Standing::Lapsed => AccessAnswer::refused(AccessReason::MembershipLapsed),
             Standing::Ended, null => AccessAnswer::refused(AccessReason::NoMembership),
@@ -491,6 +515,104 @@ final readonly class AccessDecision
             $age !== null && $age->noReaderToScan,
             $closed === [] && $entry->registrationRefunded,
         );
+    }
+
+    /**
+     * Step 4 for a membership in good standing or grace: what each membership that covers the person grants
+     * them, read through {@see AccessPlans} from the standing already found, so nothing of it is read
+     * again. A grant covers the place where its plan grants every area, and otherwise where the place is a
+     * granted area, inside one or above one, or a tool whose area chain holds one. A grant that covers the
+     * place allows at a moment inside its plan's hours and the hours of every area of the place's chain:
+     * one grant must hold both. The areas' hours are read through {@see AccessHours} only where a grant
+     * covers the place, and the chain is read here only where the asker did not and a grant names an
+     * area. One in good standing is taken before one in grace, which says the payment is overdue. Where
+     * none allows: `noMembership` where nothing is granted, `planNotValidHere` where no grant covers the
+     * place, and otherwise `outsideHours`, with the earliest moment within 7 days at which a grant that
+     * covers it and the areas' hours all hold.
+     *
+     * @param  PersonStanding  $standing  Where the person stands, good or grace, with each membership that covers them.
+     * @param  AccessQuestion  $question  The question.
+     */
+    private function byPlan(PersonStanding $standing, AccessQuestion $question): AccessAnswer
+    {
+        $grants = $this->plans->grantsAt($standing, $question->at);
+        if ($grants === []) {
+            return AccessAnswer::refused(AccessReason::NoMembership);
+        }
+        $place = $question->place;
+        $chain = $question->chain;
+        if ($place !== null && $chain === null && array_filter($grants, static fn (PlanGrant $grant): bool => $grant->areaKeys !== []) !== []) {
+            $chain = self::chainOf($place);
+        }
+        $covering = array_values(array_filter($grants, static fn (PlanGrant $grant): bool => self::covers($grant, $place, $chain)));
+        if ($covering === []) {
+            return AccessAnswer::refused(AccessReason::PlanNotValidHere);
+        }
+        $areaHours = $place === null ? [] : array_map(static fn (AreaHoursInForce $inForce): WeeklyHours => $inForce->hours, $this->hours->inForceAt($place, $chain));
+        $zone = $this->days->zone();
+        $grace = false;
+        foreach ($covering as $grant) {
+            if (HoursAtMoment::inside($question->at, [$grant->hours, ...$areaHours], $zone)) {
+                if ($grant->standing === Standing::Good) {
+                    return AccessAnswer::allowed();
+                }
+                $grace = true;
+            }
+        }
+        if ($grace) {
+            return AccessAnswer::allowed(AccessNotice::PaymentOverdue);
+        }
+        $opensAt = null;
+        foreach ($covering as $grant) {
+            $opens = HoursAtMoment::nextOpening($question->at, [$grant->hours, ...$areaHours], $zone);
+            if ($opens !== null && ($opensAt === null || $opens < $opensAt)) {
+                $opensAt = $opens;
+            }
+        }
+
+        return AccessAnswer::outsideHours($opensAt);
+    }
+
+    /**
+     * Whether a grant covers a place: every place, hardware located nowhere among them, where its plan
+     * grants every area; otherwise an area that is granted, inside a granted one, or above one, the way in
+     * to it, and not one beside it; a tool whose area chain holds a granted area; and so no tool in no area
+     * and no hardware located nowhere, which is not inside, above or among what the plan grants.
+     *
+     * @param  PlanGrant  $grant  The grant.
+     * @param  Tool|Area|null  $place  Where the hardware is located.
+     * @param  ?AreaChain  $chain  The place's chain: the area and every area above it, or the tool's, empty for a tool in no area; read wherever a grant names an area.
+     */
+    private static function covers(PlanGrant $grant, Tool|Area|null $place, ?AreaChain $chain): bool
+    {
+        if ($grant->areaKeys === []) {
+            return true;
+        }
+        if ($place === null) {
+            return false;
+        }
+        foreach ($chain->areas ?? [] as $area) {
+            if (in_array($area->id, $grant->areaKeys, true)) {
+                return true;
+            }
+        }
+
+        return $place instanceof Area && in_array($place->id, $grant->aboveKeys, true);
+    }
+
+    /**
+     * A place's chain, read now where the asker did not read it: an area and every area above it, or a
+     * tool's area and every area above it, empty for a tool in no area.
+     *
+     * @param  Tool|Area  $place  The place.
+     */
+    private static function chainOf(Tool|Area $place): AreaChain
+    {
+        if ($place instanceof Area) {
+            return $place->chain();
+        }
+
+        return $place->area_id === null || $place->area === null ? new AreaChain([]) : $place->area->chain();
     }
 
     /**

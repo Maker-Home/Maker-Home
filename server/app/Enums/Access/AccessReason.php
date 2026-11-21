@@ -38,6 +38,12 @@ enum AccessReason: string
     /** The membership is past its grace period. */
     case MembershipLapsed = 'membershipLapsed';
 
+    /** A member at a place their plan does not include: no plan of a membership of theirs in good standing or grace includes the tool or the area (MEM-3, ACC-2 step 4). */
+    case PlanNotValidHere = 'planNotValidHere';
+
+    /** A member outside their plan's hours or an area's hours: a plan includes the place, and the moment is outside its hours or those of an area the place is in (ACC-16, ACC-2 step 4). */
+    case OutsideHours = 'outsideHours';
+
     /** The key that asked is in a demonstration, during which every check from it is refused, whoever's the credential is (R576). */
     case KeyInDemonstration = 'keyInDemonstration';
 
@@ -103,7 +109,7 @@ enum AccessReason: string
         return match ($this) {
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
-            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::InUse, self::SessionEnded, self::PassNotValidNow, self::PassNotValidHere,
+            self::MembershipLapsed, self::PlanNotValidHere, self::OutsideHours, self::KeyInDemonstration, self::OutOfService, self::InUse, self::SessionEnded, self::PassNotValidNow, self::PassNotValidHere,
             self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::AgreementMissing,
             self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired => false,
         };

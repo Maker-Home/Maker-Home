@@ -38,10 +38,12 @@ final class CheckAccessTest extends AccessTestCase
      * card's one read by its digest,
      * the person's read, their standing's reads (the terms given back with the paid-through day moved
      * back and the terms voided and given back whole among them, and the changes of plan, whose grace counts
-     * by the day, the admins' extensions of grace read with the spans), the key's row, the record, its audit
-     * entry and the values of it kept apart.
+     * by the day, the admins' extensions of grace read with the spans), what their plans grant from that
+     * standing (the plan each membership is on that day, read as the changes of plan and the plans, the
+     * areas the plans grant and their hours), the key's row, the record, its audit entry and the values of
+     * it kept apart.
      */
-    private const int STATEMENTS_OF_ONE_CHECK = 45;
+    private const int STATEMENTS_OF_ONE_CHECK = 49;
 
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {
