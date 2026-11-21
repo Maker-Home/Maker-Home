@@ -32,6 +32,7 @@ use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\AnnounceAttendanceDue;
 use App\Jobs\Registrations\OfferWaitlistSeats;
+use App\Jobs\Registrations\RemindToSign;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\CheckInOnceWaiverSigned;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
@@ -138,7 +139,9 @@ use Illuminate\Support\ServiceProvider;
  * the waiver. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
  * which meetings hold attendance ({@see MeetingAttendance}). It schedules the hourly job that tells the
  * instructors of a class whose attendance is due ({@see AnnounceAttendanceDue}), declares the setting of
- * how many days after a class that is, and the events role's queue of attendance due (EVT-24).
+ * how many days after a class that is, and the events role's queue of attendance due (EVT-24). It schedules
+ * the job that reminds a person registered of what they still have to sign before a class, every ten
+ * minutes ({@see RemindToSign}, AGR-5).
  */
 final class RegistrationsServiceProvider extends ServiceProvider
 {
@@ -208,9 +211,11 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(ActivitySources::class)->add(ActivityType::Registration, fn (): ActivitySource => $this->app->make(RegistrationActivitySource::class));
         $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceAttendanceDue::class);
+        $this->app->make(SchedulableJobs::class)->register(RemindToSign::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(OfferWaitlistSeats::class)->name(OfferWaitlistSeats::key())->everyMinute();
             $schedule->job(AnnounceAttendanceDue::class)->name(AnnounceAttendanceDue::key())->hourly();
+            $schedule->job(RemindToSign::class)->name(RemindToSign::key())->everyTenMinutes();
         });
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RegistrationsReferenceHolder::class));
 
@@ -237,6 +242,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::SIGN_REMINDER_SECONDS, SettingChecks::atLeast(RegistrationSettings::LEAST_SIGN_REMINDER_SECONDS));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
         $checks->add(AgeLineSettings::DEFAULT_LINES, AgeLineSettings::linesProblem(...));

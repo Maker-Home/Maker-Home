@@ -27,6 +27,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -66,6 +67,14 @@ use App\Support\System\SystemSettings;
  * its end. Where the confirmation went to such a registrant and anything is left, and while the setting
  * `eventSignRemindersEnabled` is on, `events.stillToSign` goes from the same job to the person registered,
  * or, while they are under 18, to each of their guardians of today, with their own links.
+ *
+ * A set time before a class, the setting `eventSignReminderSeconds` before its first meeting starts, a
+ * person registered who still has something to sign is reminded of it, `events.signReminder`, by the job
+ * the registrations part schedules ({@see SignReminders}), while the setting `eventSignRemindersEnabled` is
+ * on: the person themself with their own links, or, while they are under 18, each of their guardians of
+ * today with the child's page, and nobody else. What is left is read again when it is sent, and nothing
+ * goes where nothing is left. It goes once for a registration and the start of its first meeting, and may
+ * not be switched off, as the confirmation may not (NTF-3).
  */
 final readonly class RegistrationNotices
 {
@@ -94,6 +103,13 @@ final readonly class RegistrationNotices
      * sent on its own.
      */
     public const string STILL_TO_SIGN = 'events.stillToSign';
+
+    /**
+     * What a person registered still has to sign, a set time before the class (AGR-5), to them or, while
+     * they are under 18, to each of their guardians of today. It is sent by the reminders' job alone
+     * ({@see sendSignReminder()}), and never by {@see send()}.
+     */
+    public const string SIGN_REMINDER = 'events.signReminder';
 
     /** The parameter that names, one line each, the documents a class's course carries that the person registered reads. */
     public const string DOCUMENTS = 'documents';
@@ -127,7 +143,7 @@ final readonly class RegistrationNotices
     public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
 
     /** Every key, in the catalogue's order. */
-    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN];
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN, self::SIGN_REMINDER];
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant'];
@@ -170,7 +186,7 @@ final readonly class RegistrationNotices
     ) {}
 
     /**
-     * The six, as the catalogue of notifications holds them.
+     * The seven, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -189,13 +205,16 @@ final readonly class RegistrationNotices
                 'Hello {name}. The attendance of {earlier} with {organization}, on {earlierDay}, was submitted, and {person} did not complete it. The registration of {person} for {event}, which starts {when}, needs {certification} by the time it starts.'),
             self::entry(self::STILL_TO_SIGN, 'Still to sign for {event}',
                 "Hello {name}. {registrant} registered {person} for {event} with {organization}. It starts {when}, at {where}.\n\n{toSign}", carried: [self::TO_SIGN], typed: ['registrant' => 'someone']),
+            self::entry(self::SIGN_REMINDER, 'Still to sign before {event}',
+                "Hello {name}. {event} with {organization} starts {when}, at {where}. Something still needs to be signed for {person}.\n\n{toSign}", carried: [self::TO_SIGN], handedAgainOnSchedule: true),
         ];
     }
 
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the five keys sent on their own: `events.stillToSign` goes with the confirmation.
+     * @param  string  $key  One of the five keys sent on their own: `events.stillToSign` goes with the
+     *                       confirmation, and `events.signReminder` from {@see sendSignReminder()}.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
@@ -205,7 +224,7 @@ final readonly class RegistrationNotices
      */
     public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
-        if (! in_array($key, self::KEYS, true) || $key === self::STILL_TO_SIGN) {
+        if (! in_array($key, self::KEYS, true) || $key === self::STILL_TO_SIGN || $key === self::SIGN_REMINDER) {
             throw new \LogicException("The registrations send no notice {$key}.");
         }
         $registration = $this->reader->find($registrationId);
@@ -265,6 +284,48 @@ final readonly class RegistrationNotices
         }
         if ($left !== [] && $to->id !== $person->id && ! self::among($to, $guardians) && $this->settings->boolean(RegistrationSettings::SIGN_REMINDERS_ENABLED)) {
             $this->sendStillToSign($registration, $event, $person, $to, $left, $guardians, $parameters);
+        }
+
+        return true;
+    }
+
+    /**
+     * Remind the person registered of what they still have to sign before the class, with their own links,
+     * or, while they are under 18, each of their guardians of today with the child's page, where the
+     * registration still stands, is confirmed, its event is not canceled and its first meeting has not
+     * started, and anything is left, read now. Under 18 is read as the agreements part reads it. Its origin
+     * is the registration and its first meeting's start, as Unix seconds, so it goes once, and once more
+     * only where the event is moved to a new start. Which registrations are due is {@see SignReminders}'s.
+     *
+     * @param  string  $registrationId  The registration's public id.
+     * @return bool Whether it was handed to the notifier: false for a registration gone or canceled, one of an
+     *              event canceled or started, and one whose person has nothing left to sign.
+     *
+     * @throws MessageNotYetSent When a transport could not take it now: the next run hands it over again.
+     */
+    public function sendSignReminder(string $registrationId): bool
+    {
+        $registration = $this->reader->find($registrationId);
+        if ($registration === null || $registration->canceled_at !== null || $registration->confirmed_at === null) {
+            return false;
+        }
+        $event = Event::query()->whereKey($registration->event_id)->first();
+        $first = $event === null || $event->canceled_at !== null ? null : (($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null);
+        $person = Person::query()->whereKey($registration->person_id)->first();
+        if ($event === null || $first === null || $first->starts_at <= $this->days->now() || $person === null) {
+            return false;
+        }
+        $left = $this->checks->toSign($event, $person);
+        if ($left === []) {
+            return false;
+        }
+        $under18 = in_array(AgreementSigner::Guardian, $this->signatures->signersOfEach([$person], $this->days->now())[$person->id] ?? [], true);
+        $guardians = $under18 ? $this->guardianships->guardiansOf($person) : [];
+        $facts = $this->eventFacts($event);
+        $origin = self::SIGN_REMINDER.'.'.$registration->public_id.'.'.$first->starts_at->getTimestamp();
+        foreach ($under18 ? $guardians : [$person] as $each) {
+            $named = ['name' => $each->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$facts, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
+            $this->notifier->send(self::SIGN_REMINDER, new NotificationTarget(Recipient::person($each), $named), $origin);
         }
 
         return true;
@@ -467,8 +528,9 @@ final readonly class RegistrationNotices
      * @param  list<string>  $carried  The plain parameters carried, as the secret ones are, by a wording that leaves them out.
      * @param  array<string, string>  $typed  More plain parameters a person typed than the names, each with its neutral text.
      * @param  array<string, string>  $samples  The made-up values of its own, in place of the shared ones.
+     * @param  bool  $handedAgainOnSchedule  Whether a scheduled run hands the same cause over again, so a message that waits is never given up by its age.
      */
-    private static function entry(string $key, string $subject, string $body, array $secret = [], array $carried = [], array $typed = [], array $samples = []): NotificationEntry
+    private static function entry(string $key, string $subject, string $body, array $secret = [], array $carried = [], array $typed = [], array $samples = [], bool $handedAgainOnSchedule = false): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -487,6 +549,7 @@ final readonly class RegistrationNotices
             secretParameters: $secret,
             typedParameters: ['name' => 'there', 'person' => 'the person you registered', ...$typed],
             alwaysCarried: [...$secret, ...$carried],
+            handedAgainOnSchedule: $handedAgainOnSchedule,
         );
     }
 }

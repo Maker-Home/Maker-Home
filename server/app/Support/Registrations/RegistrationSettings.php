@@ -15,7 +15,7 @@ use App\Support\SettingDeclaration;
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
  * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
- * attendance is due (EVT-24), fewer than the days its instructors reach it (EVT-11). How long an event walk-in code is good for (EVT-40). Whether a person registered by someone else is sent their own link to what they still have to sign (AGR-5).
+ * attendance is due (EVT-24), fewer than the days its instructors reach it (EVT-11). How long an event walk-in code is good for (EVT-40). Whether a person registered by someone else is sent their own link to what they still have to sign, and whether, and how long before a class, a person registered who has something still to sign is reminded of it (AGR-5).
  */
 final readonly class RegistrationSettings
 {
@@ -83,6 +83,15 @@ final readonly class RegistrationSettings
      */
     public const string SIGN_REMINDERS_ENABLED = 'eventSignRemindersEnabled';
 
+    /** How many seconds before an event's first meeting starts a person registered who has something still to sign is reminded (AGR-5). */
+    public const string SIGN_REMINDER_SECONDS = 'eventSignReminderSeconds';
+
+    /** The default seconds before the first meeting the reminder goes: one day. */
+    public const int DEFAULT_SIGN_REMINDER_SECONDS = 86_400;
+
+    /** The fewest seconds before the first meeting the reminder goes: one hour. */
+    public const int LEAST_SIGN_REMINDER_SECONDS = 3_600;
+
     /** The default seats one address holds at one event at a time. */
     public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
 
@@ -119,6 +128,7 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingType::Integer, 30),
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingType::Integer, 30),
             new SettingDeclaration(self::SIGN_REMINDERS_ENABLED, SettingType::Boolean, false),
+            new SettingDeclaration(self::SIGN_REMINDER_SECONDS, SettingType::Integer, self::DEFAULT_SIGN_REMINDER_SECONDS),
         ];
     }
 
