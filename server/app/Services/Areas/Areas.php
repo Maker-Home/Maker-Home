@@ -268,17 +268,6 @@ final readonly class Areas
     }
 
     /**
-     * The first area by a name, retired or not; null for none. For the samples, which make their areas
-     * once.
-     *
-     * @param  string  $name  The name.
-     */
-    public function named(string $name): ?Area
-    {
-        return Area::query()->where('name', $name)->orderBy('id')->first();
-    }
-
-    /**
      * An area that is not retired, by its public id, taken for update until the caller's transaction
      * ends, so it is not retired while something goes inside it or is located at it.
      *

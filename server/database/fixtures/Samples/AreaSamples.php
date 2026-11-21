@@ -17,9 +17,10 @@ use Database\Fixtures\AccessBenchFixture;
 /**
  * The second chapter of the sample set: the areas events are held in and the categories of event. The
  * sample site and building, with the areas inside it, are the access bench's, made here where they are
- * not there yet; each area events are held in is found by its name, and one that is not there is made
- * inside the building. The retired area is made inside the site and retired once, where no area of its
- * name is there yet. Each category is found by its name among those in use,
+ * not there yet; each area events are held in is found by its name under the sample site
+ * ({@see SampleAreas}), and one that is not there is made inside the building. An area of the same name
+ * outside the site is never read or built on. The retired area is made inside the site and retired once,
+ * where no area of its name is there yet. Each category is found by its name among those in use,
  * and made where it is not there. An area the set gives hours is given them where it has none, and left
  * alone where it has some.
  */
@@ -27,7 +28,8 @@ final readonly class AreaSamples implements SampleChapter
 {
     /**
      * @param  AccessBenchFixture  $bench  Makes the sample site, building and areas where they are not there yet.
-     * @param  Areas  $areas  Finds and makes the areas.
+     * @param  Areas  $areas  Makes the areas.
+     * @param  SampleAreas  $sampleAreas  Finds the sample areas under the sample site.
      * @param  EventAreas  $eventAreas  Each area as the events part reads it.
      * @param  EventCategories  $categories  The categories.
      * @param  AreaHours  $hours  The areas' hours.
@@ -35,6 +37,7 @@ final readonly class AreaSamples implements SampleChapter
     public function __construct(
         private AccessBenchFixture $bench,
         private Areas $areas,
+        private SampleAreas $sampleAreas,
         private EventAreas $eventAreas,
         private EventCategories $categories,
         private AreaHours $hours,
@@ -82,7 +85,7 @@ final readonly class AreaSamples implements SampleChapter
             }
             $context->areas[$key] = $this->eventAreas->find($area->public_id) ?? throw new \LogicException('A sample area is not on record.');
         }
-        if ($this->areas->named(SampleSetWords::RETIRED_AREA) === null) {
+        if ($this->sampleAreas->named(SampleSetWords::RETIRED_AREA) === null) {
             $retired = self::accepted($this->areas->create(SampleSetWords::RETIRED_AREA, $this->parent(SampleSetWords::SITE), null));
             self::accepted($this->areas->retire($retired));
             $made++;
@@ -153,13 +156,13 @@ final readonly class AreaSamples implements SampleChapter
     }
 
     /**
-     * The first area of a name, where it is not retired; null for none.
+     * The first sample area of a name, under the sample site, where it is not retired; null for none.
      *
      * @param  string  $name  The name.
      */
     private function inUse(string $name): ?Area
     {
-        $area = $this->areas->named($name);
+        $area = $this->sampleAreas->named($name);
 
         return $area?->retired_at === null ? $area : null;
     }

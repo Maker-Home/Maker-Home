@@ -183,7 +183,8 @@ final readonly class CertificationSamples implements SampleChapter
 
     /**
      * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet.
-     * @param  Areas  $areas  Finds each sample area by its name.
+     * @param  Areas  $areas  Takes a sample area for update.
+     * @param  SampleAreas  $sampleAreas  Finds each sample area by its name, under the sample site.
      * @param  Courses  $courses  Finds each sample course.
      * @param  Certifications  $certifications  Finds and makes the certifications.
      * @param  CertificationHoldings  $holdings  Grants and revokes them.
@@ -199,6 +200,7 @@ final readonly class CertificationSamples implements SampleChapter
     public function __construct(
         private AccessBenchFixture $bench,
         private Areas $areas,
+        private SampleAreas $sampleAreas,
         private Courses $courses,
         private Certifications $certifications,
         private CertificationHoldings $holdings,
@@ -246,7 +248,7 @@ final readonly class CertificationSamples implements SampleChapter
         $made = 0;
         $byKey = [];
         foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted, $idCheck]) {
-            $area = $areaName === null ? null : $this->areas->named($areaName);
+            $area = $areaName === null ? null : $this->sampleAreas->named($areaName);
             $certification = $this->certifications->create(new CertificationFacts(
                 $name,
                 $description,
@@ -284,7 +286,7 @@ final readonly class CertificationSamples implements SampleChapter
     {
         $of = static fn (string $key): string => ($byKey[$key] ?? throw new \LogicException("No sample certification {$key}."))->public_id;
         foreach (self::REQUIREMENTS['areas'] as $areaName => $lines) {
-            $area = $this->areas->named($areaName) ?? throw new \LogicException("No sample area {$areaName}.");
+            $area = $this->sampleAreas->named($areaName) ?? throw new \LogicException("No sample area {$areaName}.");
             self::accepted($this->requirements->setForArea($area, array_map(static fn (array $line): array => ['certificationId' => $of($line[0]), 'required' => $line[1]], $lines)));
         }
         foreach (self::REQUIREMENTS['tools'] as $toolName => $lines) {

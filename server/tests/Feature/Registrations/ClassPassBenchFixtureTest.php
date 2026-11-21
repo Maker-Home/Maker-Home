@@ -14,10 +14,10 @@ use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
-use App\Services\Areas\Areas;
 use App\Support\Access\AccessQuestion;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\ClassPassBenchFixture;
+use Database\Fixtures\Samples\SampleAreas;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -49,7 +49,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
             $this->assertStringContainsString('Not valid here', implode("\n", $lines));
         }
 
-        $areas = $this->app->make(Areas::class);
+        $areas = $this->app->make(SampleAreas::class);
         $bench = $areas->named(AccessBenchFixture::READER_AREA);
         $classroom = $areas->named(array_keys(AccessBenchFixture::PLACES)[0]);
         $this->assertNotNull($bench);

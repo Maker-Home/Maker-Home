@@ -35,6 +35,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleAgreements;
+use Database\Fixtures\Samples\SampleAreas;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Hardware\BuildingNetwork;
 
@@ -190,20 +191,21 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
     {
         $this->runCommand('mh:db:load-samples');
         $areas = $this->app->make(Areas::class);
+        $samples = $this->app->make(SampleAreas::class);
 
-        $site = $areas->named(AccessBenchFixture::SITE);
+        $site = $samples->site();
         $this->assertNotNull($site);
         $this->assertNull($site->parent_id, 'The site is at the top.');
         $this->assertEquals(AccessBenchFixture::siteAddress(), $site->ownAddress());
-        $building = $areas->named(AccessBenchFixture::READER_AREA);
+        $building = $samples->named(AccessBenchFixture::READER_AREA);
         $this->assertNotNull($building);
         $this->assertSame($site->id, $building->parent_id, 'The building is inside the site.');
         foreach (AccessBenchFixture::PLACES as $name => $inside) {
-            $area = $areas->named($name);
+            $area = $samples->named($name);
             $this->assertNotNull($area, $name);
             $this->assertSame($building->id, $area->parent_id, $name);
             foreach (array_keys($inside) as $room) {
-                $this->assertSame($area->id, $areas->named($room)?->parent_id, $room);
+                $this->assertSame($area->id, $samples->named($room)?->parent_id, $room);
             }
         }
         $rooms = array_merge(...array_values(array_map(array_keys(...), AccessBenchFixture::PLACES)));
@@ -212,15 +214,15 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $areas->keysWithin([$building->public_id]), null, null);
         $this->assertInstanceOf(Page::class, $page);
         $this->assertSame(count($tools) + 1, count($page->items), 'Every sample tool is in an area inside the building, the laser cutter in its own room among them.');
-        $this->assertSame(4, count($areas->named('Wood room')?->chain()->areas ?? []), 'A room is on the fourth level, the deepest.');
-        $this->assertSame($site->id, $areas->named('Wood room')?->chain()->addressHolder()?->id, 'A room takes the site\'s address.');
+        $this->assertSame(4, count($samples->named('Wood room')?->chain()->areas ?? []), 'A room is on the fourth level, the deepest.');
+        $this->assertSame($site->id, $samples->named('Wood room')?->chain()->addressHolder()?->id, 'A room takes the site\'s address.');
     }
 
     public function test_the_sample_load_adds_the_laser_cutter_in_its_room_and_the_soldering_station_on_only_and_a_second_load_adds_no_session(): void
     {
         $this->runCommand('mh:db:load-samples');
         $tools = $this->app->make(Tools::class);
-        $areas = $this->app->make(Areas::class);
+        $samples = $this->app->make(SampleAreas::class);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf(AccessBenchFixture::KEY);
         $this->assertNotNull($key);
         $sessions = $this->stored(ToolSession::class)->where('integration_key_id', $key->id)->count();
@@ -229,8 +231,8 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $laser = $tools->named(AccessBenchFixture::LASER);
         $this->assertNotNull($laser);
         $this->assertSame([ToolSessionMode::OnAndOff, Tool::SESSION_SECONDS], [$laser->sessionMode(), $laser->sessionSeconds()]);
-        $room = $areas->named(AccessBenchFixture::LASER_ROOM);
-        $this->assertSame([$room?->id, $areas->named('Electronics lab')?->id], [$laser->area_id, $room?->parent_id]);
+        $room = $samples->named(AccessBenchFixture::LASER_ROOM);
+        $this->assertSame([$room?->id, $samples->named('Electronics lab')?->id], [$laser->area_id, $room?->parent_id]);
         $this->assertSame(1, $this->stored(Tool::class)->where('name', AccessBenchFixture::LASER)->count(), 'Made once.');
         $this->assertSame(0, $this->stored(ToolCertification::class)->where('tool_id', $laser->id)->count(), 'With no certification of its own.');
         $soldering = $tools->named(AccessBenchFixture::ON_ONLY_TOOL);

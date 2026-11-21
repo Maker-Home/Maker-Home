@@ -53,6 +53,7 @@ use App\Support\People\PostalAddress;
 use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 use Database\Fixtures\Samples\CertificationSamples;
+use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SampleIdentityChecks;
 use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
@@ -257,6 +258,7 @@ final readonly class AccessBenchFixture
      * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
      * @param  SettingFixture  $setting  Sets the building's network.
      * @param  Areas  $areas  Makes the sample areas.
+     * @param  SampleAreas  $sampleAreas  Finds the sample areas, under the sample site alone.
      * @param  Tools  $tools  Makes the sample tools.
      * @param  AccessCards  $cards  Assigns the sample cards.
      * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
@@ -284,6 +286,7 @@ final readonly class AccessBenchFixture
         private SettingsReader $settings,
         private SettingFixture $setting,
         private Areas $areas,
+        private SampleAreas $sampleAreas,
         private Tools $tools,
         private AccessCards $cards,
         private RuntimeEnvironment $environment,
@@ -426,16 +429,24 @@ final readonly class AccessBenchFixture
 
     /**
      * Make the sample site with its address, the building inside it, the areas inside that and their
-     * tools where the first sample area is not there yet. The sample set's certifications are managed from
-     * these areas, so it makes them too where it loads first.
+     * tools where the wood shop is not there under the sample site yet; a site or a building of the set
+     * already there is built on, not made again. The sample set's certifications are managed from these
+     * areas, so it makes them too where it loads first. An area of the same name outside the site is left
+     * as it is.
      */
     public function places(): void
     {
-        if ($this->areas->named(array_keys(self::PLACES)[1]) !== null) {
+        if ($this->sampleAreas->named(array_keys(self::PLACES)[1]) !== null) {
             return;
         }
-        $site = self::accepted($this->areas->create(self::SITE, null, self::siteAddress()));
-        $building = self::accepted($this->areas->create(self::READER_AREA, $site, null));
+        $found = $this->sampleAreas->site();
+        $site = $found === null
+            ? self::accepted($this->areas->create(self::SITE, null, self::siteAddress()))
+            : self::accepted($this->areas->inUseForUpdate($found->public_id));
+        $found = $this->sampleAreas->named(self::READER_AREA);
+        $building = $found === null
+            ? self::accepted($this->areas->create(self::READER_AREA, $site, null))
+            : self::accepted($this->areas->inUseForUpdate($found->public_id));
         foreach (self::PLACES as $areaName => $inside) {
             $area = self::accepted($this->areas->create($areaName, $building, null));
             foreach ($inside as $innerName => $tools) {
@@ -479,11 +490,11 @@ final readonly class AccessBenchFixture
      */
     private function laser(): void
     {
-        $lab = $this->areas->named(array_keys(self::PLACES)[3]);
+        $lab = $this->sampleAreas->named(array_keys(self::PLACES)[3]);
         if ($lab === null || $this->tools->named(self::LASER) !== null) {
             return;
         }
-        $room = $this->areas->named(self::LASER_ROOM)
+        $room = $this->sampleAreas->named(self::LASER_ROOM)
             ?? self::accepted($this->areas->create(self::LASER_ROOM, self::accepted($this->areas->inUseForUpdate($lab->public_id)), null));
         $this->tools->create(self::LASER, self::accepted($this->areas->inUseForUpdate($room->public_id)), ToolSessionMode::OnAndOff, Tool::SESSION_SECONDS);
     }
@@ -563,7 +574,7 @@ final readonly class AccessBenchFixture
      */
     private function buildingLine(): void
     {
-        $building = $this->areas->named(self::READER_AREA);
+        $building = $this->sampleAreas->named(self::READER_AREA);
         if ($building === null) {
             return;
         }
@@ -582,7 +593,7 @@ final readonly class AccessBenchFixture
     {
         $key = $this->keys->liveKeyOf(self::KEY);
         $reader = $key === null ? null : $this->hardware->ofKey($key);
-        $building = $this->areas->named(self::READER_AREA);
+        $building = $this->sampleAreas->named(self::READER_AREA);
         if ($reader !== null && $building !== null && $reader->tool_id === null && $reader->area_id === null) {
             self::accepted($this->hardware->setLocation($reader, self::accepted($this->areas->inUseForUpdate($building->public_id))));
         }
@@ -597,7 +608,7 @@ final readonly class AccessBenchFixture
      */
     private function wallDisplay(Person $admin): void
     {
-        $site = $this->areas->named(self::SITE);
+        $site = $this->sampleAreas->site();
         if ($site === null || (new Hardware)->newQuery()->where('type', HardwareType::WallDisplay->value)->where('name', self::WALL_DISPLAY_NAME)->exists()) {
             return;
         }
@@ -614,7 +625,7 @@ final readonly class AccessBenchFixture
      */
     private function checkInTablet(Person $admin): void
     {
-        $area = $this->areas->named(self::READER_AREA);
+        $area = $this->sampleAreas->named(self::READER_AREA);
         if ($area === null || (new Hardware)->newQuery()->where('type', HardwareType::CheckInTablet->value)->where('name', self::TABLET_NAME)->exists()) {
             return;
         }

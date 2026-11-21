@@ -9,7 +9,6 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Areas\Areas;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -20,6 +19,7 @@ use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
+use Database\Fixtures\Samples\SampleAreas;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
@@ -64,7 +64,7 @@ final readonly class ClassPassBenchFixture
     /**
      * @param  ConnectionInterface  $database  The one transaction.
      * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet, and signs the waiver.
-     * @param  Areas  $areas  The area the bench reader is placed at.
+     * @param  SampleAreas  $areas  The sample area the bench reader is placed at, under the sample site.
      * @param  SampleAdminFixture  $sampleAdmin  The admin who registers her.
      * @param  PersonFixture  $people  Makes her.
      * @param  EventCategoryFixture  $categories  The class's category.
@@ -82,7 +82,7 @@ final readonly class ClassPassBenchFixture
     public function __construct(
         private ConnectionInterface $database,
         private AccessBenchFixture $bench,
-        private Areas $areas,
+        private SampleAreas $areas,
         private SampleAdminFixture $sampleAdmin,
         private PersonFixture $people,
         private EventCategoryFixture $categories,

@@ -7,7 +7,6 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Memberships\Plan;
-use App\Services\Areas\Areas;
 use App\Services\Memberships\PlanAccessLimits;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Page;
@@ -30,13 +29,13 @@ final readonly class PlanSamples implements SampleChapter
      * @param  PlanService  $plans  The plans.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  PlanAccessLimits  $limits  The areas a plan grants and its hours.
-     * @param  Areas  $areas  Finds the areas a plan grants by name.
+     * @param  SampleAreas  $areas  Finds the sample areas a plan grants by name, under the sample site.
      */
     public function __construct(
         private PlanService $plans,
         private SettingsReader $settings,
         private PlanAccessLimits $limits,
-        private Areas $areas,
+        private SampleAreas $areas,
     ) {}
 
     /**

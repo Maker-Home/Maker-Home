@@ -23,7 +23,6 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
-use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
 use App\Services\IdentityChecks\IdentityChecks;
@@ -42,6 +41,7 @@ use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleAgreements;
+use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +131,7 @@ final class CertificationSamplesTest extends ApiTestCase
 
     public function test_the_sample_places_require_them_and_the_bench_people_keep_their_answers_while_a_member_without_the_orientation_is_refused(): void
     {
-        $areas = $this->app->make(Areas::class);
+        $areas = $this->app->make(SampleAreas::class);
         $building = $areas->named(AccessBenchFixture::READER_AREA);
         $this->assertNotNull($building);
         $decision = $this->app->make(AccessDecision::class);
