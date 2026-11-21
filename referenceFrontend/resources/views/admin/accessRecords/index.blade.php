@@ -3,7 +3,7 @@
     check at a reader, newest first, $records a page of the API's list and $cursor the page's cursor. Over
     it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\AccessRecords\AccessRecordList): Views, with the saved views of the list's
-    report; then one form with When, Allowed and Reason, and under Add filter the person, the tool, the area
+    report; then one form with When, Allowed, Reason and Action, and under Add filter the person, the tool, the area
     and the hardware, sent by its one Apply; then Clear all. Export of the list's report, with every filter
     of the address, stands in the header, drawn disabled for a person who may not run reports; a refusal of
     Export, or of a saved view's form, is shown above the bar. $records is null where the API refused, with $listRefusal then, shown above the checks. $kept is
@@ -15,6 +15,8 @@
     pill. A person, tool, area or piece of hardware the API gave as null is not shown, and the row draws a
     dash in its place: the API gives null where there was none, and where the caller may not see it. A
     reason and a credential's type are worded by App\Support\Admin\AccessRecordWords, as the bar's Reason is.
+    A check that was only asked (ACC-14), where nobody was at a door, carries the tag Ask beside its result.
+    An ask about a person named by id showed no credential, so its Credential cell is left empty, not a dash.
 --}}
 @php
     use App\Support\Admin\AccessRecordWords;
@@ -51,6 +53,7 @@
                         @php
                             $reason = AccessRecordWords::reason($record->reason);
                             $credential = AccessRecordWords::credentialType($record->credentialType);
+                            $asked = $record->action === \App\ApiClient\AccessAction::Ask;
                         @endphp
                         <tr data-testid="accessRecord" data-id="{{ $record->id }}">
                             <td><x-moment :at="$record->checkedAt" /></td>
@@ -79,9 +82,12 @@
                                 @else
                                     <span class="badge bg-danger-lt">Refused</span>
                                 @endif
+                                @if ($asked)
+                                    <span class="badge bg-secondary-lt" data-testid="accessRecordAsk">{{ AccessRecordWords::action($record->action) }}</span>
+                                @endif
                             </td>
                             <td>{{ $reason === '' ? '—' : $reason }}</td>
-                            <td>{{ $credential === '' ? '—' : $credential }}</td>
+                            <td data-testid="accessRecordCredential">{{ $credential === '' && ! $asked ? '—' : $credential }}</td>
                             <td data-testid="accessRecordHardware">
                                 @if ($record->hardware !== null)
                                     <a href="{{ route('admin.accessRecords', ['hardwareId' => $record->hardware->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $record->hardware->name }}</a>

@@ -18,7 +18,8 @@ use Tests\Feature\Admin\IntegrationScreenTestCase;
  * without the permission that shows it; each day sent as the moment it begins, a row's link drawing its
  * pill, a mended address, one page read for each page drawn, the reauthentication the read asks for, a
  * person, tool, area or hardware the API gave as null not shown, a refusal above the checks in the API's
- * words, and the menu entry offered only to a person who may read it.
+ * words, the menu entry offered only to a person who may read it, and a check that was only asked tagged
+ * Ask, listed by the Action filter as the bar's other filters are.
  */
 final class AccessRecordScreenTest extends IntegrationScreenTestCase
 {
@@ -82,7 +83,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $form = self::between($html, '<form method="get" action="http://localhost/admin/accessRecords"', '</form>');
         $at = 0;
-        foreach (['checkedAtFrom' => 'When', 'allowed' => 'Allowed', 'reason' => 'Reason'] as $field => $label) {
+        foreach (['checkedAtFrom' => 'When', 'allowed' => 'Allowed', 'reason' => 'Reason', 'action' => 'Action'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
             $this->assertGreaterThan($at, (int) strpos($form, 'pill-'.$field), 'In the order the list declares.');
             $at = (int) strpos($form, 'pill-'.$field);
@@ -206,6 +207,63 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertSame(3, substr_count($row, '<span class="text-secondary">—</span>'), 'The person, the place and the hardware are each a dash.');
     }
 
+    public function test_an_asks_row_carries_the_ask_tag_and_a_starts_does_not(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [
+            self::record('RecordId00000000000005', '-1 minute', action: 'ask'),
+            self::record('RecordId00000000000006', '-2 minutes'),
+        ], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span class="badge bg-secondary-lt" data-testid="accessRecordAsk">Ask</span>', $this->rowOf($html, 'RecordId00000000000005'));
+        $this->assertStringNotContainsString('accessRecordAsk', $this->rowOf($html, 'RecordId00000000000006'));
+    }
+
+    public function test_an_ask_about_a_person_draws_nothing_for_the_credential_it_had_none_of(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [
+            self::record('RecordId00000000000007', '-1 minute', credentialType: null, action: 'ask'),
+        ], 'nextCursor' => null]);
+
+        $row = $this->rowOf((string) $this->get('/admin/accessRecords')->assertOk()->getContent(), 'RecordId00000000000007');
+
+        $this->assertMatchesRegularExpression('#<td data-testid="accessRecordCredential"[^>]*></td>#', $row, 'No credential was shown, so nothing is drawn, not a dash.');
+        $this->assertStringContainsString('Allowed', $row);
+    }
+
+    public function test_the_action_filter_is_sent_and_drawn_chosen_from_the_address(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000005', '-1 minute', action: 'ask')], 'nextCursor' => 'nextRecords']);
+
+        $html = (string) $this->get('/admin/accessRecords?action=ask')->assertOk()->getContent();
+
+        $this->assertSame(['action' => 'ask'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertStringContainsString('>Action: Ask<', $html);
+        $this->assertMatchesRegularExpression('#name="action" value="start"\s*>\s*<span>Start</span>#', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/accessRecords?action=ask&amp;cursor=nextRecords"', $html, 'The next page keeps the filter.');
+    }
+
+    public function test_a_saved_view_keeps_the_action_filter(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->always('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/savedViews', 200, ['items' => [[
+            'id' => 'SavedViewId00000000001', 'etag' => '"rf009665e68fd21b4f056b917b8be49d6"', 'reportKey' => AccessRecordList::REPORT, 'name' => 'Asks only', 'groupBy' => null,
+            'parameters' => ['action' => 'ask'], 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => self::at('-1 day'), 'updatedAt' => self::at('-1 day'),
+        ]], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+        $open = (string) $this->get('/admin/accessRecords?action=ask&view=SavedViewId00000000001')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="http://localhost/admin/accessRecords?action=ask&amp;view=SavedViewId00000000001"', $html);
+        $this->assertStringContainsString('View: Asks only<', $open);
+        $this->assertSame(['action' => 'ask'], $this->api->callsTo('GET', self::PATH)[1]['query']);
+    }
+
     public function test_the_list_asks_for_a_recent_reauthentication_and_comes_back_to_the_page(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
@@ -259,6 +317,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
      * @param  ?array<string, string>  $area  The area, or null.
      * @param  ?array<string, string>  $hardware  The hardware, or null.
      * @param  ?string  $credentialType  The type of credential, or null.
+     * @param  string  $action  `start` or `ask`.
      * @return array<string, mixed>
      */
     private static function record(
@@ -271,12 +330,13 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         ?array $area = ['id' => self::AREA, 'etag' => '"r2840c4896378d0114b6cdcb2347bcd5d"', 'name' => 'Wood shop'],
         ?array $hardware = ['id' => self::HARDWARE, 'etag' => '"r370221b508d4146b22ae1f75d8ec773b"', 'name' => 'Bench reader'],
         ?string $credentialType = 'badge',
+        string $action = 'start',
     ): array {
         return [
             'id' => $id,
             'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c60"',
             'checkedAt' => self::at($ago),
-            'action' => 'start',
+            'action' => $action,
             'allowed' => $allowed,
             'reason' => $reason,
             'credentialType' => $credentialType,

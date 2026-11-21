@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * newest first, drawn from what the list declares ({@see AccessRecordList}): its address is read by the
  * list's reader, and the API is asked with that, each day as the moment it begins in the organization's
  * time zone, paged by its cursor. Over the checks stands the list's bar ({@see ListBars}): Views, with the
- * saved views of the report `accessRecordList`; then the bar's one form, with When, Allowed, Reason and Add
+ * saved views of the report `accessRecordList`; then the bar's one form, with When, Allowed, Reason, Action and Add
  * filter, sent by its one Apply; then Clear all. Export of the report stands in the page's header. An address the
  * reader had to mend is answered with a redirect to the address as mended before anything is read for the
  * bar. The operation asks for a recent reauthentication: without one the page is drawn under the dialog

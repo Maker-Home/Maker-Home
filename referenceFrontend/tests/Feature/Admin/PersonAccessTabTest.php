@@ -93,7 +93,7 @@ final class PersonAccessTabTest extends AdminTestCase
         $page->assertSee('action="http://localhost'.self::PAGE.'/accessCards/'.self::CARD.'/removal"', false);
         $page->assertSee('Revoke the badge on Pixel?')->assertSee('The badge stops working on that phone now.');
         $page->assertSee('action="http://localhost'.self::PAGE.'/badgeEnrollments/'.self::PHONE.'/revocation"', false);
-        $page->assertSee('href="http://localhost/admin/accessRecords?personId='.self::OTHER.'" data-testid="scansLink"', false);
+        $page->assertSee('href="http://localhost/admin/accessRecords?personId='.self::OTHER.'&amp;action=start" data-testid="scansLink"', false);
         $this->assertSame(1, substr_count($html, 'data-testid="unassignAccessCard"'), 'A card unassigned already is offered no Unassign.');
         $this->assertSame(1, substr_count($html, 'data-testid="revokeBadge"'), 'A phone revoked already is offered no Revoke.');
         $this->assertStringNotContainsString('Unassign Old card?', $html);

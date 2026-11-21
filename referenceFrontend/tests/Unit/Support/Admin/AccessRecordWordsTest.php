@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin;
 
+use App\ApiClient\AccessAction;
 use App\ApiClient\AccessCredentialType;
 use App\ApiClient\AccessReason;
 use App\ApiClient\ListAccessRecordsReason;
@@ -11,7 +12,7 @@ use App\Support\Admin\AccessRecordWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The access record's words: every reason a check refuses for and every type of credential in plain
+ * The access record's words: every reason a check refuses for, every type of credential and each action in plain
  * words, the same for the case and the text the API sent, a value this client does not know read as
  * plain words, and nothing where the API gave none.
  */
@@ -38,6 +39,12 @@ final class AccessRecordWordsTest extends TestCase
         }
         $this->assertSame('Badge', AccessRecordWords::credentialType(AccessCredentialType::Badge));
         $this->assertSame('Access card', AccessRecordWords::credentialType(AccessCredentialType::AccessCard));
+    }
+
+    public function test_each_action_has_its_word(): void
+    {
+        $this->assertSame(['Start', 'Ask'], array_map(AccessRecordWords::action(...), AccessAction::cases()));
+        $this->assertSame('Ask', AccessRecordWords::action('ask'));
     }
 
     public function test_a_value_the_list_does_not_know_reads_as_plain_words(): void

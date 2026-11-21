@@ -6,7 +6,8 @@ namespace App\Support\Admin;
 
 /**
  * What the Access record page says of a check (docs/design.md ACC-13, ACC-4, ACC-9): why it was not
- * allowed (a holder's scan off that ended a session at a tool among them) and the type of credential shown, each from one list of words by the value the API sends, and for a value the
+ * allowed (a holder's scan off that ended a session at a tool among them), the type of credential shown,
+ * and whether it was a start or only an ask (ACC-14), each from one list of words by the value the API sends, and for a value the
  * list does not know, the value read as plain words. The types of credential change (D308), so nothing
  * here is written for one type beyond its word.
  */
@@ -49,6 +50,12 @@ final readonly class AccessRecordWords
         'accessCard' => 'Access card',
     ];
 
+    /** What the caller of a check was doing, in words, by the action's value. */
+    private const array ACTIONS = [
+        'start' => 'Start',
+        'ask' => 'Ask',
+    ];
+
     /**
      * Why a check refused, in words; empty where it gave no reason.
      *
@@ -67,6 +74,16 @@ final readonly class AccessRecordWords
     public static function credentialType(\BackedEnum|string|null $type): string
     {
         return self::from(self::CREDENTIAL_TYPES, $type);
+    }
+
+    /**
+     * What the caller of a check was doing, in words: a start acted on the answer, an ask acted on nothing.
+     *
+     * @param  \BackedEnum|string|null  $action  The action, as a case of the client's enum or as the text the API sent.
+     */
+    public static function action(\BackedEnum|string|null $action): string
+    {
+        return self::from(self::ACTIONS, $action);
     }
 
     /**

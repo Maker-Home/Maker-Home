@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\AccessRecords;
 
+use App\ApiClient\AccessAction;
 use App\ApiClient\AccessRecordList as Records;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ListAccessRecordsReason;
@@ -18,7 +19,8 @@ use App\Support\Admin\Lists\ListQuery;
 /**
  * The access record as it declares itself (docs/design.md ADM-1, ACC-13, SEC-8, listAccessRecords): the
  * days a check was made in, whether it allowed and why it refused, shown from the start, each day sent as
- * the moment it begins in the organization's time zone, from the first and before the second; and, under
+ * the moment it begins in the organization's time zone, from the first and before the second, and whether
+ * it was a start or only an ask (ACC-14), shown from the start; and, under
  * Add filter, the person, the tool, the area and the hardware, each by its id, as a row's link sets them.
  * The contract shows the tool, the area and the hardware only with the permission to see them, so each is
  * left out of the bar without it. It has no search, no orders and no stepping, since the operation takes
@@ -56,6 +58,10 @@ final readonly class AccessRecordList
         foreach (ListAccessRecordsReason::cases() as $reason) {
             $reasons[$reason->value] = AccessRecordWords::reason($reason);
         }
+        $actions = [];
+        foreach (AccessAction::cases() as $action) {
+            $actions[$action->value] = AccessRecordWords::action($action);
+        }
 
         return new ListDeclaration(
             routeName: self::ROUTE,
@@ -65,6 +71,7 @@ final readonly class AccessRecordList
                 ListFilter::days('checkedAtFrom', 'checkedAtBefore', 'When')->asMoments()->withPreset('checkedAtPreset')->shownFromStart(),
                 ListFilter::yesOrNo('allowed', 'Allowed')->shownFromStart(),
                 ListFilter::choice('reason', 'Reason', $reasons)->shownFromStart(),
+                ListFilter::choice('action', 'Action', $actions)->shownFromStart(),
                 ListFilter::text('personId', 'Person'),
                 ListFilter::text('toolId', 'Tool', PermissionKey::AccessToolView),
                 ListFilter::text('areaId', 'Area', PermissionKey::AccessAreaView),
@@ -87,6 +94,7 @@ final readonly class AccessRecordList
             toolId: $query->get('toolId'),
             areaId: $query->get('areaId'),
             hardwareId: $query->get('hardwareId'),
+            action: AccessAction::tryFrom($query->get('action') ?? ''),
             allowed: $query->bool('allowed'),
             reason: ListAccessRecordsReason::tryFrom($query->get('reason') ?? ''),
             checkedAtFrom: $query->moment('checkedAtFrom', $zone),
