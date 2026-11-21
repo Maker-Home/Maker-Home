@@ -755,7 +755,7 @@ final class WalkInTest extends PortalTestCase
     {
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
             'id' => A::id('method'),
-            'etag' => '"r0ce2fac7cc2be23f3376edbc82bfbd6c"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
+            'etag' => '"r0ce2fac7cc2be23f3376edbc82bfbd6c"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false,
         ]]));

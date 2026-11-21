@@ -61,7 +61,7 @@ final class HouseholdTest extends PortalTestCase
     private function scriptAccount(string $payerWord): void
     {
         $this->api->answer('GET', '/api/v1/people/'.A::id($payerWord).'/account', 200, ['personId' => A::id($payerWord), 'etag' => '"rc304d99deb5c1410e55ddf60e6ab1013"', 'billingDay' => null,
-            'nextCharge' => ['dueOn' => self::day('+13 days'), 'lines' => [], 'tax' => S::money(0), 'total' => S::money(9000)],
+            'nextCharge' => ['dueOn' => self::day('+13 days'), 'lines' => [], 'tax' => S::money(0), 'taxes' => [], 'total' => S::money(9000)],
             'owed' => S::money(4500), 'overdue' => S::money(4500), 'inCredit' => S::money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
     }
 

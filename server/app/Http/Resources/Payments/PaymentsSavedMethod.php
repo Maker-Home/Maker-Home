@@ -14,8 +14,8 @@ use App\Support\Payments\SavedMethodView;
 use App\Support\PublicId;
 
 /**
- * A person's saved payment method, as the API gives it (docs/design.md PAY-3, PAY-20, INT-13): the
- * plugin of the payment company that keeps it and the hints that company gave, and whether it runs out before the next renewal it would
+ * A person's saved payment method, as the API gives it (docs/design.md PAY-3, PAY-20, PAY-32, INT-13): the
+ * plugin of the payment company that keeps it, by its id and its name, and the hints that company gave, and whether it runs out before the next renewal it would
  * pay. Never its token, and never more of a card than its brand, its last four digits and when it
  * expires (PAY-1). Every field is the person's money (D187).
  */
@@ -25,6 +25,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
      * @param  PublicId  $id  The method's id.
      * @param  PublicId  $personId  Whose it is.
      * @param  PublicId  $pluginId  The plugin of the payment company that keeps it.
+     * @param  string  $pluginName  That plugin's name, as the list of plugins names it; the name its record keeps where its folder is gone.
      * @param  PaymentMethodType  $type  What it draws on.
      * @param  ?string  $brand  Its brand as the payment company names it; null where it gave none.
      * @param  ?string  $lastFour  The last four digits of its number; null where the payment company gave none.
@@ -37,6 +38,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $pluginId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $pluginName,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentMethodType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $brand,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $lastFour,
@@ -59,6 +61,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
             $method->publicId(),
             $view->personId,
             $view->pluginId,
+            $view->pluginName,
             $method->type,
             $method->brand,
             $method->last_four,

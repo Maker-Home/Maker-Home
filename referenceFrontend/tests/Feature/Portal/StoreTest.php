@@ -135,7 +135,7 @@ final class StoreTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => A::id('method'), 'etag' => '"r76f7fbcb279a98773c3230598e7c186e"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => A::id('method'), 'etag' => '"r76f7fbcb279a98773c3230598e7c186e"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'pluginName' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 

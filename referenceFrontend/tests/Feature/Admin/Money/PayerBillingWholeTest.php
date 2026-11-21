@@ -43,13 +43,29 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(['overdue' => M::money(700), 'inCredit' => M::money(0), 'nextCharge' => ['dueOn' => '2030-02-15', 'lines' => [
             self::chargeLine('Sample Plan dues', 5000), self::chargeLine('Sample Locker', 1250),
-        ], 'tax' => M::money(0), 'total' => M::money(6250)]]);
+        ], 'tax' => M::money(0), 'taxes' => [], 'total' => M::money(6250)]]);
 
         $page = $this->tab();
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Locker', '$12.50', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None']);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="nextChargeLine"'));
+    }
+
+    public function test_the_next_charge_names_each_of_its_taxes_with_its_amount_and_draws_none_without(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPayer(['nextCharge' => ['dueOn' => '2030-02-15', 'lines' => [self::chargeLine('Sample Plan dues', 5000)], 'tax' => M::money(375),
+            'taxes' => [['name' => 'State', 'amount' => M::money(300)], ['name' => 'County', 'amount' => M::money(75)]], 'total' => M::money(5375)]]);
+
+        $page = $this->tab();
+
+        $page->assertSeeInOrder(['Next charge', 'Sample Plan dues', 'Includes', 'State $3.00', 'County $0.75', 'Owed now']);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="nextChargeTax"'));
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'Includes'), 'One label stands before the taxes.');
+
+        $this->scriptPayer(['nextCharge' => ['dueOn' => '2030-02-15', 'lines' => [self::chargeLine('Sample Plan dues', 5000)], 'tax' => M::money(0), 'taxes' => [], 'total' => M::money(5000)]]);
+        $this->tab()->assertDontSee('data-testid="nextChargeTaxes"', false)->assertDontSee('Includes');
     }
 
     public function test_the_credit_shows_its_amount(): void
@@ -67,7 +83,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $page = $this->tab();
 
-        $page->assertSeeInOrder(['Saved card', 'Visa ending in 4242', 'Expires 08/2099', 'Runs out before the next renewal.']);
+        $page->assertSeeInOrder(['Saved card', 'Visa ending in 4242', 'Saved with samplePay', 'Expires 08/2099', 'Runs out before the next renewal.']);
         $page->assertDontSee('No saved card.')->assertDontSee(A::id('method'));
     }
 
@@ -351,7 +367,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
      */
     private static function chargeLine(string $words, int $cents): array
     {
-        return ['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => $words, 'beforeTax' => M::money($cents), 'tax' => M::money(0), 'total' => M::money($cents), 'termStartsOn' => null, 'termEndsOn' => null];
+        return ['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => $words, 'beforeTax' => M::money($cents), 'tax' => M::money(0), 'taxes' => [], 'total' => M::money($cents), 'termStartsOn' => null, 'termEndsOn' => null];
     }
 
     /**
@@ -362,7 +378,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
      */
     private static function method(array $fields = []): array
     {
-        return ['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => A::id('payer'), 'pluginId' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => A::id('payer'), 'pluginId' => 'samplePay', 'pluginName' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false, ...$fields];
     }
 }

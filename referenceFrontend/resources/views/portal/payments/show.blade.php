@@ -1,7 +1,7 @@
 {{--
     The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first, beside each other
     where the screen is wide enough, the membership's card with its buttons (portal.payments.membership), what
-    they owe with the next charge, and the saved card with Replace and Remove, or Save a card; then, for the
+    they owe with the next charge and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Save a card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
     where it passed to this person ($invoice->reassigned), with Pay with your saved card, which names what the card is charged
@@ -65,6 +65,13 @@
                             <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ $money($line->total) }}</span></li>
                         @endforeach
                     </ul>
+                    @if ($account->nextCharge->taxes !== [])
+                        <p class="text-secondary small ms-3 mb-2" data-testid="paymentsNextChargeTaxes">Includes
+                            @foreach ($account->nextCharge->taxes as $tax)
+                                <span data-testid="paymentsNextChargeTax">{{ $tax->name }} {{ $money($tax->amount) }}</span>{{ $loop->last ? '' : ',' }}
+                            @endforeach
+                        </p>
+                    @endif
                     <p class="mb-0 fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="paymentsNextChargeTotal">{{ $money($account->nextCharge->total) }}</span></p>
                 @elseif ($canceled === null)
                     <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due to be charged next.</p>
@@ -94,6 +101,7 @@
                 </form>
             @else
                 <p class="mb-1 fw-bold" data-testid="paymentsMethodHints">{{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}</p>
+                <p class="mb-1 text-secondary" data-testid="paymentsMethodCompany">Saved with {{ $method->pluginName }}</p>
                 @if ($method->expiryMonth !== null && $method->expiryYear !== null)
                     <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
                 @endif

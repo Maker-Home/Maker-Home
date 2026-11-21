@@ -256,7 +256,7 @@ final class PanelInModalTest extends PortalTestCase
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
                 'id' => A::id('method'),
-                'etag' => '"rc334dc48534c9eaeacbe0a8bd45fc752"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
+                'etag' => '"rc334dc48534c9eaeacbe0a8bd45fc752"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'runsOutBeforeNextRenewal' => false,
             ]]));

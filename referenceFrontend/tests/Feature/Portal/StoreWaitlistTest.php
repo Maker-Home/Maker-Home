@@ -91,7 +91,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => A::id('method'), 'etag' => '"r0b09454a144ca7bad34748e48e91ef47"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => A::id('method'), 'etag' => '"r0b09454a144ca7bad34748e48e91ef47"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'pluginName' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 

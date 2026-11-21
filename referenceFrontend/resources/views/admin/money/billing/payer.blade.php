@@ -5,8 +5,8 @@
     permissions ($maySuspend, $mayResetSecondFactor, $mayMerge), $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read, and $tags each membership's version tag as read, by its id, which its
     row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary gives the
-    billing day, the next charge with each of its lines, what is owed now, what of it is overdue and the
-    credit, and leads to their account. Under it the saved card ($method): the hints the payment company gave,
+    billing day, the next charge with each of its lines and, under them, the taxes they include by name, what is owed now, what of it is overdue and the
+    credit, and leads to their account. Under it the saved card ($method): the hints the payment company gave, the payment company that keeps it,
     when it expires and whether it runs out before the next renewal, or that none is saved. Each thing billed
     to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
@@ -68,6 +68,13 @@
                                     @endforeach
                                 </ul>
                             </dd>
+                            @if ($account->nextCharge->taxes !== [])
+                                <dd class="text-secondary small ms-3" data-testid="nextChargeTaxes">Includes
+                                    @foreach ($account->nextCharge->taxes as $tax)
+                                        <span data-testid="nextChargeTax">{{ $tax->name }} {{ MoneyWords::money($tax->amount) }}</span>{{ $loop->last ? '' : ',' }}
+                                    @endforeach
+                                </dd>
+                            @endif
                         @endif
                         <dt>Owed now</dt><dd data-testid="owed">{{ MoneyWords::money($account->owed) }}</dd>
                         <dt>Overdue</dt><dd data-testid="overdue">{{ MoneyWords::isNothing($account->overdue) ? 'None' : MoneyWords::money($account->overdue) }}</dd>
@@ -84,6 +91,7 @@
                         <p class="mb-0" data-testid="noSavedCard">No saved card.</p>
                     @else
                         <p class="mb-1 fw-bold" data-testid="savedCardHints">{{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}</p>
+                        <p class="mb-1 text-secondary" data-testid="savedCardCompany">Saved with {{ $method->pluginName }}</p>
                         @if ($method->expiryMonth !== null && $method->expiryYear !== null)
                             <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
                         @endif

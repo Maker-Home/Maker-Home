@@ -16,6 +16,7 @@ use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Billing\BillingAccountSummary;
 use App\Http\Resources\Billing\BillingChargeLine;
+use App\Http\Resources\Billing\BillingChargeTax;
 use App\Http\Resources\Billing\BillingDueThing;
 use App\Http\Resources\Billing\BillingNextCharge;
 use App\Http\Resources\Billing\BillingRunEntry;
@@ -38,6 +39,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Billing\BillingRunRow;
 use App\Support\Billing\ExpectedRenewal;
 use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LineTax;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -304,13 +306,39 @@ final readonly class BillingAccounts
                 $line->item->words,
                 MoneyAnswer::of($line->beforeTax()),
                 MoneyAnswer::of($line->tax()),
+                array_map(static fn (LineTax $tax): BillingChargeTax => new BillingChargeTax($tax->name, MoneyAnswer::of($tax->amount)), $line->taxes),
                 MoneyAnswer::of($line->total()),
                 $line->item->term?->startsOn,
                 $line->item->term?->endsOn,
             ), $priced),
             MoneyAnswer::of(new Money($tax, $currency)),
+            self::taxesByName($priced, $currency),
             MoneyAnswer::of(new Money($total, $currency)),
         );
+    }
+
+    /**
+     * The taxes of priced lines by name: each tax once, its amounts on every line added up, in the order the
+     * lines first name them. Read from the same taxes each line's tax adds up, so they add up to the charge's.
+     *
+     * @param  list<PricedLine>  $priced  The lines, in the order they would be invoiced.
+     * @param  string  $currency  The ledger's currency.
+     * @return list<BillingChargeTax>
+     */
+    private static function taxesByName(array $priced, string $currency): array
+    {
+        $amounts = [];
+        foreach ($priced as $line) {
+            foreach ($line->taxes as $tax) {
+                $amounts[$tax->name] = ($amounts[$tax->name] ?? 0) + $tax->amount->amount;
+            }
+        }
+        $taxes = [];
+        foreach ($amounts as $name => $amount) {
+            $taxes[] = new BillingChargeTax((string) $name, MoneyAnswer::of(new Money($amount, $currency)));
+        }
+
+        return $taxes;
     }
 
     /**

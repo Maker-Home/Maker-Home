@@ -166,7 +166,7 @@ final class ChargeWaitTest extends PortalTestCase
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
                 'id' => A::id('method'),
-                'etag' => '"r15a923cbaeafc4b8552144fbcaadc2fa"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
+                'etag' => '"r15a923cbaeafc4b8552144fbcaadc2fa"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'runsOutBeforeNextRenewal' => false,
             ]]));

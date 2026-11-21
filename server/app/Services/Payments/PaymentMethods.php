@@ -164,6 +164,26 @@ final readonly class PaymentMethods
     }
 
     /**
+     * The records of several plugins, read in one statement, by their row keys: for a page of methods,
+     * each of which names one.
+     *
+     * @param  list<int>  $pluginKeys  The row keys of their records.
+     * @return array<int, PluginRecord> Each record by its row key.
+     */
+    public function pluginRecords(array $pluginKeys): array
+    {
+        if ($pluginKeys === []) {
+            return [];
+        }
+        $records = [];
+        foreach (PluginRecord::query()->whereKey(array_values(array_unique($pluginKeys)))->get() as $record) {
+            $records[$record->id] = $record;
+        }
+
+        return $records;
+    }
+
+    /**
      * The token of a method, as its plugin gave it, to hand back to that plugin and nothing else.
      *
      * @param  PaymentMethod  $method  The method.

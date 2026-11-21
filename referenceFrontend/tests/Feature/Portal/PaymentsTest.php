@@ -82,7 +82,7 @@ final class PaymentsTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => $this->methodId, 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => $this->methodId, 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'pluginName' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 
@@ -124,12 +124,13 @@ final class PaymentsTest extends CheckoutTestCase
      * @param  bool  $withMethod  Whether a card is saved.
      * @param  ?list<array<string, mixed>>  $invoices  The invoices read; null for one owed on and one paid.
      * @param  list<array<string, mixed>>  $payments  The payments read.
+     * @param  list<array<string, mixed>>  $taxes  The next charge's taxes by name.
      */
-    private function scriptPage(bool $withMethod = true, ?array $invoices = null, array $payments = []): void
+    private function scriptPage(bool $withMethod = true, ?array $invoices = null, array $payments = [], array $taxes = []): void
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
-            'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
+            'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'taxes' => [], 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'taxes' => $taxes, 'total' => $money(2500)],
             'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $invoices ??= [$this->invoice(), $this->invoice(0)];
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices));
@@ -162,6 +163,34 @@ final class PaymentsTest extends CheckoutTestCase
         }
         $this->assertSame([['use' => 'recurringCharges'], ['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The ways to pay are read once for each use the forms draw.');
         $page->assertDontSee('data-testid="invoiceReassigned"', false);
+    }
+
+    public function test_the_next_charge_names_each_of_its_taxes_with_its_amount(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(taxes: [['name' => 'State', 'amount' => ['amount' => 150, 'currency' => 'USD']], ['name' => 'County', 'amount' => ['amount' => 38, 'currency' => 'USD']]]);
+
+        $page = $this->get('/portal/payments');
+
+        $page->assertSeeInOrder(['Next charge, on', 'Monthly membership', 'Includes', 'State $1.50', 'County $0.38', 'Total, tax included']);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="paymentsNextChargeTax"'));
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'Includes'), 'One label stands before the taxes.');
+    }
+
+    public function test_a_next_charge_with_no_tax_draws_no_taxes(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage();
+
+        $this->get('/portal/payments')->assertSee('Total, tax included')->assertDontSee('data-testid="paymentsNextChargeTaxes"', false)->assertDontSee('Includes');
+    }
+
+    public function test_the_saved_card_names_the_payment_company_that_keeps_it(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage();
+
+        $this->get('/portal/payments')->assertSeeInOrder(['Your saved card', 'Visa ending in 4242', 'Saved with samplePay']);
     }
 
     public function test_an_invoice_that_passed_to_the_member_as_the_new_payer_says_so_under_its_heading_and_nowhere_else(): void

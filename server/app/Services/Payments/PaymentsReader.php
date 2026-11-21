@@ -100,12 +100,12 @@ final readonly class PaymentsReader
             return $found;
         }
         $nextRenewal = $this->nextRenewal($person);
+        $methods = array_values(array_filter($found->items, static fn (mixed $method): bool => $method instanceof PaymentMethod));
+        $plugins = $this->methods->pluginRecords(array_map(static fn (PaymentMethod $method): int => $method->plugin_id, $methods));
         $views = [];
-        foreach ($found->items as $method) {
-            if (! $method instanceof PaymentMethod) {
-                continue;
-            }
-            $views[] = new SavedMethodView($method, $person->publicId(), $this->methods->pluginRecord($method->plugin_id)->publicId(), self::runsOutBefore($method, $nextRenewal));
+        foreach ($methods as $method) {
+            $plugin = $plugins[$method->plugin_id];
+            $views[] = new SavedMethodView($method, $person->publicId(), $plugin->publicId(), $plugin->name, self::runsOutBefore($method, $nextRenewal));
         }
 
         return new Page($views, $found->nextCursor);
