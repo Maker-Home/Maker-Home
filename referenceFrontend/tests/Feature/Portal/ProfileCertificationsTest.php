@@ -79,7 +79,7 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([self::holding('orient', 'Orientation', 'current', null)]));
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward']]] + self::holding('orient', 'Orientation', 'current', null)]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 404, A::refusal('notFound', 'There is no such person.'));
 
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
@@ -87,6 +87,7 @@ final class ProfileCertificationsTest extends PortalTestCase
 
         $this->assertStringContainsString('Orientation', $card);
         $this->assertStringContainsString('Does not expire', $card);
+        $this->assertStringNotContainsString('Your role', $card, 'A guardian reads no line of a role on their child\'s card.');
         $refused->assertDontSee('data-testid="childCertifications"', false)->assertDontSee('There is no such person.');
     }
 
@@ -104,6 +105,21 @@ final class ProfileCertificationsTest extends PortalTestCase
 
         $this->assertSame(1, substr_count($card, 'data-testid="certificationLoses"'), 'Only the one that counts and carries permissions says it.');
         $this->assertStringContainsString('When it runs out you also lose: list people, see the roles.', $card);
+    }
+
+    public function test_under_one_that_a_role_of_theirs_needs_the_card_says_the_role_stops_working_when_it_runs_out(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+            ['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward'], ['roleId' => A::id('keyholder'), 'name' => 'Keyholder']]] + self::holding('laser', 'Laser cutter', 'current', self::day('+30 days')),
+            array_diff_key(self::holding('wood', 'Wood shop', 'current', null), ['neededBy' => true]),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
+
+        $this->assertSame(2, substr_count($card, 'data-testid="certificationStopsRole"'), 'Nothing is said where the server leaves the roles out.');
+        $this->assertStringContainsString('Your role Shop steward stops working when it runs out.', $card);
+        $this->assertStringContainsString('Your role Keyholder stops working when it runs out.', $card);
     }
 
     /**

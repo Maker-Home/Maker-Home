@@ -2,7 +2,9 @@
     The step before a change of a role is saved (App\Http\Controllers\Admin\Roles\ReviewRoleChange): $role
     as it is stored, $name and $levels (each area's level now and after) and $apartSent as the form sent
     them, the extra permissions $added and $takenAway, with their $meanings, and $holders, the
-    first page of who holds the role. Its one form sends the change as typed, and is a page of its own: the
+    first page of who holds the role. Where the form drew what the role needs, $needsSent, the ids it sent,
+    with $needsNow and $needsAfter, the certifications' names now and after saving, and $stopping, the
+    server's preview of who would stop now in words, null where nobody would; otherwise all three null. Its one form sends the change as typed, and is a page of its own: the
     last step of the change, whose answer is the role's page. It carries the version tag of the role as this
     step read it, the role the person checks the change against (App\Support\Admin\RecordTags).
 --}}
@@ -30,6 +32,14 @@
                                     <td>{{ ucfirst($level['after']) }} @if ($level['now'] !== $level['after']) <span class="badge bg-warning-lt">Changed</span>@endif</td>
                                 </tr>
                             @endforeach
+                            @if ($needsAfter !== null)
+                                @php($needsChanged = array_diff($needsNow, $needsAfter) !== [] || array_diff($needsAfter, $needsNow) !== [])
+                                <tr @if ($needsChanged) data-testid="changedNeeds" @endif>
+                                    <th scope="row">Needs</th>
+                                    <td>{{ $needsNow === [] ? 'Nothing' : implode(', ', $needsNow) }}</td>
+                                    <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }} @if ($needsChanged) <span class="badge bg-warning-lt">Changed</span>@endif</td>
+                                </tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>
@@ -62,6 +72,9 @@
             <section class="card" aria-labelledby="roleChangeReachesTitle" data-testid="roleChangeReaches">
                 <div class="card-header"><h2 class="card-title" id="roleChangeReachesTitle">Who this affects</h2></div>
                 <div class="card-body">
+                    @if ($stopping !== null)
+                        <p class="text-danger" data-testid="roleNeedsStopping">{{ $stopping }}</p>
+                    @endif
                     @if ($holders->items === [] && $holders->nextCursor === null)
                         <p class="mb-0">Nobody has this role, so the change affects nobody now.</p>
                     @else
@@ -90,6 +103,12 @@
         @foreach ($apartSent as $permission)
             <input type="hidden" name="permissionsApart[]" value="{{ $permission }}">
         @endforeach
+        @if ($needsSent !== null)
+            <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleNeeds::DRAWN }}" value="1">
+            @foreach ($needsSent as $certificationId)
+                <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleNeeds::FIELD }}[]" value="{{ $certificationId }}">
+            @endforeach
+        @endif
         <p class="form-hint">You may be asked to confirm it is you.</p>
         <div class="btn-list">
             <button type="submit" class="btn btn-primary">Save the role</button>

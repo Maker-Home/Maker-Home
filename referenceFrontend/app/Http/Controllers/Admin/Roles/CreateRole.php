@@ -11,14 +11,15 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\RoleForm;
+use App\Support\Admin\Roles\RoleNeeds;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/roles`: make a role (`createRole`, docs/design.md PRM-3, PRM-7), which asks for a
- * reauthentication each time. A refusal sends the browser back to the form's own page, never to the page it was
+ * `POST /admin/roles`: make a role (`createRole`, docs/design.md PRM-3, PRM-7), with the certifications it
+ * needs where the form drew them ({@see RoleNeeds}), which asks for a reauthentication each time. A refusal sends the browser back to the form's own page, never to the page it was
  * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */
 final readonly class CreateRole
@@ -58,6 +59,7 @@ final readonly class CreateRole
             FormInput::text($request, 'name'),
             $levels,
             FormInput::values($request, RoleForm::APART),
+            RoleNeeds::sent($request),
         ));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createRole', self::FORM, $backTo, []);

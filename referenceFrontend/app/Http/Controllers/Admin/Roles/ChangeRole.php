@@ -11,6 +11,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\RoleForm;
+use App\Support\Admin\Roles\RoleNeeds;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,8 @@ use Illuminate\Http\Request;
 /**
  * `PATCH /admin/roles/{roleId}`: change a role's name, levels and permissions that stand apart
  * (`changeRole`, docs/design.md PRM-3, PRM-7), which asks for a reauthentication each time. The form sends
- * all three, as they stand on the page, with the version tag of the role the step before saving read
- * ({@see RecordTags}).
+ * all three, and what the role needs where the form drew it ({@see RoleNeeds}), as they stand on the
+ * page, with the version tag of the role the step before saving read ({@see RecordTags}).
  */
 final readonly class ChangeRole
 {
@@ -55,6 +56,7 @@ final readonly class ChangeRole
             name: FormInput::text($request, 'name'),
             levels: $levels,
             permissionsApart: FormInput::values($request, RoleForm::APART),
+            needsCertifications: RoleNeeds::sent($request),
         ), $etag);
         if ($changed instanceof Refusal) {
             return $this->answers->actionRefused($changed, 'changeRole', ['roleId' => $roleId], $request);

@@ -7,12 +7,15 @@
     ($outlivingKeys) and the subscriptions that carry personal data ($carryingSubscriptions), each a page
     of the API's list or the refusal of its read; where $certificationHoldings is given, every holding of a
     certification that carries permissions, with until when it counts and its last use, ten at a time.
+    $stopped, the roles stopped by training (a page of the API's list, or the refusal of its read), ten at
+    a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
+    due for renewal, the day it stops (App\Support\Admin\Roles\GivenRoleNeeds).
     Save the list redraws its card in place
     (ListGivenRoles::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
-@php($pagedParts = 'holdingsList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
+@php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
 <x-layouts.admin title="Who has which role">
     <x-page-header part="tabHead" title="Who has which role">
         When each role ends and when it was last used, so a role nobody uses can be taken back.
@@ -29,7 +32,10 @@
                     @foreach ($holdings->items as $holding)
                         <tr>
                             <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
-                            <td><a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a></td>
+                            <td>
+                                <a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a>
+                                @include('admin.roles.holdingNeeds', ['holding' => $holding])
+                            </td>
                             <td>{{ $moments->show($holding->givenAt) }}</td>
                             <td>{{ $moments->show($holding->endsAt, 'No end date') }}</td>
                             <td>{{ $moments->show($holding->lastUsedAt, 'Not used yet') }}</td>
@@ -38,6 +44,26 @@
                 </x-table>
             @endif
             <x-admin.pager :target="$pagedParts" :cursor="$holdings->nextCursor" label="Pages of the people and their roles" :footer="true" />
+        </x-card>
+        <x-card title="Roles stopped by training" id="stoppedTitle" part="stoppedList" testid="rolesStopped" class="mb-3" flush>
+            @if ($stopped instanceof \App\Support\Api\ShownRefusal)
+                <div class="card-body"><x-refusal :refusal="$stopped" /></div>
+            @elseif ($stopped->items === [])
+                <x-empty>No role is stopped by training.</x-empty>
+            @else
+                <x-table label="The people whose role is stopped by training" :headings="['Person', 'Role', 'Training']">
+                    @foreach ($stopped->items as $holding)
+                        <tr data-testid="roleStopped">
+                            <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                            <td><a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a></td>
+                            <td>@include('admin.roles.holdingNeeds', ['holding' => $holding])</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            @unless ($stopped instanceof \App\Support\Api\ShownRefusal)
+                <x-admin.pager :target="$pagedParts" :cursor="$stopped->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::STOPPED_CURSOR" label="Pages of the roles stopped by training" :footer="true" />
+            @endunless
         </x-card>
         @if ($certificationHoldings !== null)
             <x-card title="Certifications that carry permissions" id="certificationHoldingsTitle" part="certificationHoldingsList" testid="certificationHoldingsCarrying" class="mb-3" flush>

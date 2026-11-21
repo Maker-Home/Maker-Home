@@ -6,12 +6,18 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Area;
+use App\ApiClient\NeededCertification;
+use App\ApiClient\Omitted;
+use App\ApiClient\PersonSummary;
+use App\ApiClient\PreviewRoleNeedsRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\PermissionCatalogue;
+use App\Services\Admin\RoleNeedChoices;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\RoleForm;
+use App\Support\Admin\Roles\RoleNeeds;
 use App\Support\Admin\Roles\UnreadableAnswer;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
@@ -25,7 +31,10 @@ use Illuminate\Http\Response;
  * area, the name, and each permission that stands apart added or taken away, and who the change reaches,
  * the first page of the role's holders whatever page the role's own page was on, saying when more hold it.
  * Its one form sends the change as it was typed to `changeRole` (ChangeRole), which asks for the
- * reauthentication. Nothing is saved here. A form that does not hold a level for each area goes back to the role's
+ * reauthentication. Where the form drew what the role needs ({@see RoleNeeds}), the step shows it now and
+ * after, by the certifications' names, and asks the server who would stop now (`previewRoleNeeds`), whose
+ * names it says: "{n} holders would stop now: {names}.", and nothing where none would. A refusal of the
+ * preview goes back to the role's page in the server's words. Nothing is saved here. A form that does not hold a level for each area goes back to the role's
  * page with the fault marked, and an answer the page cannot read is shown as the refusal `unexpected`.
  */
 final readonly class ReviewRoleChange
@@ -35,12 +44,14 @@ final readonly class ReviewRoleChange
      * @param  PermissionCatalogue  $catalogue  The meaning of each permission that stands apart.
      * @param  AdminAnswers  $answers  The page when the API refuses, and back to the form.
      * @param  Factory  $views  Blade.
+     * @param  RoleNeedChoices  $needs  The certifications' names, for what the role would need.
      */
     public function __construct(
         private ApiClient $api,
         private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
         private Factory $views,
+        private RoleNeedChoices $needs,
     ) {}
 
     /**
@@ -76,6 +87,23 @@ final readonly class ReviewRoleChange
             return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);
         }
 
+        $needsSent = RoleNeeds::sent($request);
+        $stopping = null;
+        $needsNames = [];
+        if (! $needsSent instanceof Omitted) {
+            try {
+                $preview = $this->api->previewRoleNeeds($roleId, new PreviewRoleNeedsRequest($needsSent));
+            } catch (UnexpectedAnswer $failure) {
+                $preview = UnreadableAnswer::of($failure);
+            }
+            if ($preview instanceof Refusal) {
+                return $this->answers->actionRefused($preview, 'previewRoleNeeds', ['roleId' => $roleId], $request);
+            }
+            $stopping = RoleNeeds::stopping(array_map(static fn (PersonSummary $person): string => $person->name, $preview->stopping));
+            $choices = $this->needs->read($role->needsCertifications);
+            $needsNames = is_array($choices) ? $choices : RoleNeeds::choices(null, $role->needsCertifications);
+        }
+
         $after = $sent->toArray();
         $levels = [];
         foreach (Area::cases() as $area) {
@@ -97,6 +125,10 @@ final readonly class ReviewRoleChange
             'takenAway' => array_values(array_diff($role->permissionsApart, $apartSent)),
             'meanings' => $meanings,
             'holders' => $holders,
+            'needsNow' => array_map(static fn (NeededCertification $one): string => $one->name, $role->needsCertifications),
+            'needsSent' => $needsSent instanceof Omitted ? null : $needsSent,
+            'needsAfter' => $needsSent instanceof Omitted ? null : array_values(array_intersect_key($needsNames, array_flip($needsSent))),
+            'stopping' => $stopping,
         ])->render());
     }
 }

@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHoldingList;
+use App\ApiClient\GivenRoleList;
+use App\ApiClient\GivenRoleStatus;
 use App\ApiClient\IntegrationKeyList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
@@ -45,6 +47,12 @@ use Illuminate\Http\Response;
  * certification holdings, every holding of a certification that carries permissions
  * (`listCertificationHoldings` with `carriesPermissions`, PRM-8), with the person, the certification, until
  * when it counts and its last use, ten at a time.
+ *
+ * Above the others, the card Roles stopped by training (PRM-7): the holdings the API answers as stopped
+ * (`listGivenRoles` with `status=stopped`), ten at a time, each with the certification that does not count
+ * for its holder. In both lists a holding says each certification its role needs that the holder lacks
+ * now, so a system admin's role that keeps working says it too, and where one is due for renewal the day
+ * it stops (App\Support\Admin\Roles\GivenRoleNeeds).
  */
 final readonly class ListGivenRoles
 {
@@ -71,6 +79,12 @@ final readonly class ListGivenRoles
 
     /** How many holdings of certifications that carry permissions one page shows. */
     private const int CERTIFICATION_HOLDINGS_PAGE = 10;
+
+    /** The query field of the cursor of the roles stopped by training. */
+    public const string STOPPED_CURSOR = 'stoppedCursor';
+
+    /** How many roles stopped by training one page shows. */
+    private const int STOPPED_PAGE = 10;
 
     /** The part Save the list redraws in place (public/assets/parts.js): the card of who has a shell on the server. */
     public const string SHELL = 'shellAccess';
@@ -106,11 +120,13 @@ final readonly class ListGivenRoles
             return $this->answers->refusedPage($holdings, 'listGivenRoles', 'Who has which role');
         }
 
+        $stopped = $this->stopped(FormInput::query($request, self::STOPPED_CURSOR));
         $shell = $this->person->holds(PermissionKey::SystemSettingView) ? $this->shellAccess() : null;
         $mayReadKeys = $this->person->holds(PermissionKey::SystemIntegrationKeyView);
 
         return new Response($this->views->make('admin.roles.holdings', [
             'holdings' => $holdings,
+            'stopped' => $stopped,
             'shell' => $shell,
             'readingKeys' => $mayReadKeys ? $this->keys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null,
             'outlivingKeys' => $mayReadKeys ? $this->keys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null,
@@ -120,6 +136,23 @@ final readonly class ListGivenRoles
             'certificationHoldings' => $this->person->holds(PermissionKey::CertificationsHoldingView)
                 ? $this->certificationHoldings(FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR)) : null,
         ])->render());
+    }
+
+    /**
+     * One page of the holdings the API answers as stopped, since a certification their role needs does
+     * not count for their holder, or the refusal of the read.
+     *
+     * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     */
+    private function stopped(?string $cursor): GivenRoleList|ShownRefusal
+    {
+        try {
+            $stopped = $this->api->listGivenRoles(status: GivenRoleStatus::Stopped, cursor: $cursor, limit: self::STOPPED_PAGE);
+        } catch (UnexpectedAnswer $failure) {
+            $stopped = UnreadableAnswer::of($failure);
+        }
+
+        return $stopped instanceof Refusal ? $this->refusals->forPerson($stopped, 'listGivenRoles') : $stopped;
     }
 
     /**

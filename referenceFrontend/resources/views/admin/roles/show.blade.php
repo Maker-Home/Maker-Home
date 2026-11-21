@@ -5,7 +5,9 @@
     person may not change roles ($mayChange), the form is drawn in a disabled fieldset, and its submit
     and Delete the role are drawn disabled. The change's form leads to its step, and Delete the role to
     the roles, so each is a page of its own. Delete the role carries the role's version tag as the page read
-    it (App\Support\Admin\RecordTags).
+    it (App\Support\Admin\RecordTags). Above the form, the line of what the role needs: "Needs: {certifications}."
+    or "Needs: nothing." (App\Support\Admin\Roles\RoleNeeds), and $needChoices, the certifications the
+    form offers it, or the refusal of their read.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin :title="$role->name">
@@ -23,7 +25,8 @@
     <div class="row row-cards">
         <div class="col-12 col-xl-7">
             <x-card title="Permissions" id="changeRoleTitle">
-                @include('admin.roles.form', ['role' => $role, 'apart' => $apart, 'mayChange' => $mayChange])
+                <p data-testid="roleNeedsLine">{{ \App\Support\Admin\Roles\RoleNeeds::line($role->needsCertifications) }}</p>
+                @include('admin.roles.form', ['role' => $role, 'apart' => $apart, 'needChoices' => $needChoices, 'mayChange' => $mayChange])
             </x-card>
         </div>
         <div class="col-12 col-xl-5">

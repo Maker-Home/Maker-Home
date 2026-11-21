@@ -78,6 +78,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
         // A course's form offers the organization's own fields its instructors can be let edit: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([]));
+        // A role's form offers the certifications in use as what the role needs: none, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
     }
 
     /**
