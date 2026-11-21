@@ -72,21 +72,21 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
             ->assertJsonPath('prices.0.term', 'once')->assertJsonPath('prices.0.price', ['amount' => 500, 'currency' => self::CURRENCY])
             ->assertJsonPath('prices.1.term', 'monthly')->assertJsonPath('prices.1.price', null);
         $donation = '/api/v1/items/'.$made->json('id');
-        $this->callOperation('PATCH', $donation, ['donation' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['donation']]]);
-        $this->callOperation('PATCH', $donation, ['description' => null], $as)->assertStatus(200)->assertJsonPath('description', null)->assertJsonPath('donation', true);
+        $this->callOperationFromRead('PATCH', $donation, ['donation' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['donation']]]);
+        $this->callOperationFromRead('PATCH', $donation, ['description' => null], $as)->assertStatus(200)->assertJsonPath('description', null)->assertJsonPath('donation', true);
 
         $this->callOperation('POST', '/api/v1/items', [...$base, 'name' => 'Sample pack '.$this->unknownId()->value, 'prices' => [['term' => 'monthly', 'price' => 300], ['term' => 'once', 'price' => 2500]]], $as)
             ->assertStatus(201)->assertJsonPath('donation', false)->assertJsonPath('numbered', false)
             ->assertJsonPath('prices.0.term', 'once')->assertJsonPath('prices.0.price', ['amount' => 2500, 'currency' => self::CURRENCY])
             ->assertJsonPath('prices.1.term', 'monthly')->assertJsonPath('prices.1.price.amount', 300);
         $pack = '/api/v1/items/'.$this->items->item(monthly: 600, numbered: false)->public_id;
-        $this->callOperation('PATCH', $pack, ['prices' => [['term' => 'once', 'price' => 900], ['term' => 'yearly', 'price' => 6000]]], $as)
+        $this->callOperationFromRead('PATCH', $pack, ['prices' => [['term' => 'once', 'price' => 900], ['term' => 'yearly', 'price' => 6000]]], $as)
             ->assertStatus(200)->assertJsonPath('prices.0.term', 'once')->assertJsonPath('prices.0.price.amount', 900)->assertJsonPath('prices.0.offered', true);
 
         $tote = '/api/v1/items/'.$this->items->item(monthly: 600)->public_id;
-        $this->callOperation('PATCH', $tote, ['prices' => [['term' => 'once', 'price' => 500]]], $as)
+        $this->callOperationFromRead('PATCH', $tote, ['prices' => [['term' => 'once', 'price' => 500]]], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
-        $this->callOperation('PATCH', $tote, ['prices' => [['term' => 'monthly', 'price' => null]]], $as)
+        $this->callOperationFromRead('PATCH', $tote, ['prices' => [['term' => 'monthly', 'price' => null]]], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('GET', $tote, headers: $as)->assertJsonPath('prices.0.price.amount', 600)->assertJsonPath('donation', false);
     }
@@ -180,7 +180,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $path = '/api/v1/recurringItems/'.$this->holdingOf($taken)->public_id;
         $this->callOperation('GET', $path, headers: $as)->assertJsonPath('state', 'active');
 
-        $this->callOperation('PUT', $path.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended')->assertJsonPath('nextDueOn', null);
+        $this->callOperationFromRead('PUT', $path.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended')->assertJsonPath('nextDueOn', null);
 
         $this->assertSame([], $this->app->make(RecurringItemDues::class)->billedThings($giver->public_id, $this->fixture->day(0)), 'A stopped donation is billed no more.');
     }
@@ -234,7 +234,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $this->assertNotNull($tote);
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$tote->public_id, headers: $as)->assertJsonPath('amount.amount', 3000)->assertJsonPath('item.donation', false)->assertJsonPath('item.id', $item->public_id);
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'yearly', 'price' => 3500]]], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'yearly', 'price' => 3500]]], $admin)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$tote->public_id, headers: $as)->assertJsonPath('amount.amount', 3000);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$donation->public_id, headers: $as)->assertJsonPath('amount.amount', 450)->assertJsonPath('item.donation', true);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($tote->id)->value('amount'), 'An amount that is the price is not stored: the price taken off keeps it.');

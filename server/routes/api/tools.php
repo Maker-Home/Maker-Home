@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Tools\ChangeTool;
 use App\Http\Controllers\Api\Tools\CreateTool;
 use App\Http\Controllers\Api\Tools\ListTools;
@@ -56,18 +57,20 @@ Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessToolView), ...$rest]);
-Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
-Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
-Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable)]);
-Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware($return);
+Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference), RequireIfMatch::of('toolId')]);
+Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse), RequireIfMatch::of('toolId')]);
+Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('toolId')]);
+Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('toolId')]);
 Route::put('/tools/{toolId}/requirements', [SetToolRequirements::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessToolManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('toolId'),
 ]);
 Route::put('/tools/{toolId}/ageLines', [SetToolAgeLines::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessToolManage),

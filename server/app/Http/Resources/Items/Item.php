@@ -10,6 +10,7 @@ use App\Models\Files\StoredFile;
 use App\Models\Items\Item as ItemRecord;
 use App\Models\Items\ItemPicture as ItemPictureRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 use App\Support\Items\IncludedWith;
@@ -70,9 +71,9 @@ final readonly class Item
         public bool $offered,
         public array $prices,
         public array $pictures,
-        public ?int $units,
-        public ?int $freeUnits,
-        public ?int $waitlistLength,
+        #[Derived] public ?int $units,
+        #[Derived] public ?int $freeUnits,
+        #[Derived] public ?int $waitlistLength,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[ShownWith(Permission::MoneyItemManage)] public ?array $includedUnits = null,

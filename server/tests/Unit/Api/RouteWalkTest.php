@@ -371,29 +371,29 @@ final class RouteWalkTest extends TestCase
         $operations = $this->app->make(OperationDeclarations::class);
         foreach ($routes as $route) {
             match ($operations->operationId($route)) {
-                'changeCertification' => $route->middleware(RequireIfMatch::of('certificationId')),
-                'changeArea' => $route->middleware(RequireIfMatch::of('noSuchRecord')),
-                'takeItem' => $route->middleware(RequireIfMatch::none(NoIfMatch::MakesRecord)),
+                'changeBlast' => $route->middleware(RequireIfMatch::of('blastId')),
+                'removeBlast' => $route->middleware(RequireIfMatch::of('noSuchRecord')),
+                'createBlast' => $route->middleware(RequireIfMatch::none(NoIfMatch::MakesRecord)),
                 default => null,
             };
         }
         $rows = NotYetSweptTable::operations();
-        unset($rows['changeTool']);
+        unset($rows['changeWebhookSubscription']);
         $rows['changeDocument'] = 'Documents';
-        $rows['noSuchWrite'] = 'Tools';
-        $rows['readTool'] = 'Tools';
-        $rows['retireArea'] = 'Tools';
+        $rows['noSuchWrite'] = 'Blasts';
+        $rows['readTool'] = 'Blasts';
+        $rows['removeWebhookSubscription'] = 'Blasts';
 
         $findings = $walk->ifMatchFindings($routes, $rows);
 
-        $this->assertContains('changeTool: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept', $findings);
+        $this->assertContains('changeWebhookSubscription: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept', $findings);
         $this->assertContains('changeDocument: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
-        $this->assertContains('takeItem: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
+        $this->assertContains('createBlast: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
         $this->assertContains('the row noSuchWrite of the writes not yet swept names no write the server serves', $findings);
         $this->assertContains('the row readTool of the writes not yet swept names no write the server serves', $findings);
-        $this->assertContains('retireArea: is listed among the writes not yet swept of Tools, and its area is Areas', $findings);
-        $this->assertContains('changeCertification: declares RequireIfMatch of certificationId, and no record\'s answer is registered for it', $findings);
-        $this->assertContains('changeArea: declares RequireIfMatch of noSuchRecord, which is neither a parameter of its path nor a record\'s registered name', $findings);
+        $this->assertContains('removeWebhookSubscription: is listed among the writes not yet swept of Blasts, and its area is Hooks', $findings);
+        $this->assertContains('changeBlast: declares RequireIfMatch of blastId, and no record\'s answer is registered for it', $findings);
+        $this->assertContains('removeBlast: declares RequireIfMatch of noSuchRecord, which is neither a parameter of its path nor a record\'s registered name', $findings);
         $this->assertCount(10, $findings, 'A write in the table, and every write that declares a form of a record answered, passes.');
     }
 

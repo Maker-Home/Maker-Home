@@ -53,7 +53,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Sample reader', 'type' => 'reader'], $admin['headers'])->assertStatus(201);
         $hardwareId = (string) $added->json('hardware.id');
         $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
-        $this->callOperation('PUT', '/api/v1/hardware/'.$hardwareId.'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$hardwareId.'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
 
         $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 

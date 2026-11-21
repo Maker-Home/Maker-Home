@@ -23,9 +23,9 @@ final class ToolSessionToolFieldsTest extends ToolSessionsTestCase
 
         $this->assertSame(['onAndOff', 14400, false], [$this->readTool($plain)->json('sessionMode'), $this->readTool($plain)->json('sessionSeconds'), $this->readTool($plain)->json('inUse')]);
         $this->assertSame(['onOnly', 60], [$this->readTool($set)->json('sessionMode'), $this->readTool($set)->json('sessionSeconds')]);
-        $changed = $this->callOperation('PATCH', '/api/v1/tools/'.$plain, ['sessionMode' => 'onOnly', 'sessionSeconds' => 86400], $this->manager['headers'])->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$plain, ['sessionMode' => 'onOnly', 'sessionSeconds' => 86400], $this->manager['headers'])->assertStatus(200);
         $this->assertSame(['onOnly', 86400], [$changed->json('sessionMode'), $changed->json('sessionSeconds')]);
-        $this->callOperation('PATCH', '/api/v1/tools/'.$plain, ['sessionMode' => 'onAndOff'], $this->manager['headers'])->assertStatus(200)->assertJsonPath('sessionSeconds', 86400);
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$plain, ['sessionMode' => 'onAndOff'], $this->manager['headers'])->assertStatus(200)->assertJsonPath('sessionSeconds', 86400);
         $rows = $this->callOperation('GET', '/api/v1/tools', headers: $this->manager['headers'])->assertStatus(200)->json('items');
         $this->assertIsArray($rows);
         $row = array_values(array_filter($rows, static fn (array $row): bool => $row['id'] === $set))[0] ?? null;
@@ -38,7 +38,7 @@ final class ToolSessionToolFieldsTest extends ToolSessionsTestCase
         $tool = $this->tool();
         foreach ([['sessionSeconds' => 59], ['sessionSeconds' => 86401], ['sessionSeconds' => '600'], ['sessionMode' => 'always'], ['sessionMode' => null]] as $body) {
             $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value, ...$body], $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-            $this->callOperation('PATCH', '/api/v1/tools/'.$tool, $body, $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, $body, $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         }
 
         $this->assertSame([ToolSessionMode::OnAndOff, 14400], [$this->toolOf($tool)->sessionMode(), $this->toolOf($tool)->sessionSeconds()]);
@@ -51,7 +51,7 @@ final class ToolSessionToolFieldsTest extends ToolSessionsTestCase
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
         $limit = CarbonImmutable::now()->addSeconds(3600);
 
-        $this->callOperation('PATCH', '/api/v1/tools/'.$tool, ['sessionMode' => 'onOnly', 'sessionSeconds' => 600], $this->manager['headers'])->assertStatus(200)->assertJsonPath('inUse', true);
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, ['sessionMode' => 'onOnly', 'sessionSeconds' => 600], $this->manager['headers'])->assertStatus(200)->assertJsonPath('inUse', true);
 
         $session = $this->storedSession($id);
         $this->assertSame(ToolSessionMode::OnAndOff, $session->mode);

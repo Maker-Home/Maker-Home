@@ -106,13 +106,13 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $reader = $this->readerAt($this->tool());
         $revoked = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
         $key = '/api/v1/integrationKeys/'.$this->keyOf($reader['id'])->public_id;
-        $this->callOperation('DELETE', $key, headers: $this->withTagOf($key, $this->manager['headers']))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $key, headers: $this->withTagOf($key, $this->manager['headers']))->assertStatus(200);
 
         $tool = $this->tool();
         $other = $this->readerAt($tool);
         $retired = (string) $this->scan($this->states->inGoodStanding(), $other)->json('sessionId');
         $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('hardware')->where('public_id', $other['id'])->update(['tool_id' => null]));
-        $this->callOperation('DELETE', '/api/v1/tools/'.$tool, headers: $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $this->manager['headers'])->assertStatus(200);
 
         foreach ([$revoked, $retired] as $id) {
             $ended = $this->announcedOf(HookName::SessionEnded, $id);

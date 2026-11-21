@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Badges;
 
 use App\Models\Badges\BadgeEnrollment as BadgeEnrollmentRecord;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -24,7 +25,7 @@ final readonly class BadgeEnrollment
         public PublicId $id,
         public string $name,
         public \DateTimeInterface $createdAt,
-        public ?\DateTimeInterface $lastUsedAt,
+        #[Derived] public ?\DateTimeInterface $lastUsedAt,
         public ?\DateTimeInterface $revokedAt,
     ) {}
 

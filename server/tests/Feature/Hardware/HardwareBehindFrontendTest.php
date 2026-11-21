@@ -77,7 +77,7 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
         $screen = $this->screen($admin['headers']);
         $revoked = $this->screen($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200);
         $frontend = $this->frontendKey();
         $general = $this->makeKey($admin['headers'], ['access.check.start']);
         $signedIn = $this->callers->signedIn()['headers'];
@@ -127,7 +127,7 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
         $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
-        $this->callOperation('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
 
         return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
     }
@@ -156,7 +156,7 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
      */
     private function asBrowser(string $method, string $uri, string $hardwareKey, array $frontend, ?string $stated): TestResponse
     {
-        return $this->callOperation($method, $uri, headers: [
+        return $this->callOperationFromRead($method, $uri, headers: [
             'MH-Integration-Key' => $frontend['key'],
             'MH-Hardware-Key' => $hardwareKey,
             ...($stated === null ? [] : ['MH-Caller-Address' => $stated]),

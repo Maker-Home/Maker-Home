@@ -54,8 +54,8 @@ final class AreaStewardTest extends AreasTestCase
         foreach (['/api/v1/tools/'.$siblingTool, '/api/v1/tools/'.$loneTool, '/api/v1/areas/'.$sibling, '/api/v1/areas/'.$building, '/api/v1/hardware/'.$siblingReader['id']] as $path) {
             $this->assertSame($nobody->json('error'), $this->callOperation('GET', $path, headers: $steward['headers'])->assertStatus(404)->json('error'), $path);
         }
-        $this->callOperation('PATCH', '/api/v1/areas/'.$building, ['name' => 'Mine now'], $steward['headers'])->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/tools/'.$siblingTool.'/outOfServiceMark', ['reason' => 'Not mine'], $steward['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['name' => 'Mine now'], $steward['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$siblingTool.'/outOfServiceMark', ['reason' => 'Not mine'], $steward['headers'])->assertStatus(404);
     }
 
     public function test_the_steward_keeps_their_own_area_and_makes_only_inside_it(): void
@@ -72,16 +72,16 @@ final class AreaStewardTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'A site'], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Nowhere'], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Elsewhere', 'areaId' => $sibling], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => null], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $own], $steward['headers'])->assertStatus(200)->assertJsonPath('area.id', $own);
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => null], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $own], $steward['headers'])->assertStatus(200)->assertJsonPath('area.id', $own);
 
-        $this->callOperation('PATCH', '/api/v1/areas/'.$own, ['parentId' => $sibling], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$own, ['parentId' => $room], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$own, ['parentId' => null], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$deeper, ['parentId' => $own], $steward['headers'])->assertStatus(200)->assertJsonPath('parent.id', $own);
-        $this->callOperation('PATCH', '/api/v1/areas/'.$own, ['name' => 'Wood shop '.$own], $steward['headers'])->assertStatus(200)->assertJsonPath('name', 'Wood shop '.$own);
-        $this->callOperation('PUT', '/api/v1/areas/'.$own.'/outOfServiceMark', ['reason' => 'Dust collector off'], $steward['headers'])->assertStatus(200)->assertJsonPath('inService', false);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$own.'/outOfServiceMark', headers: $steward['headers'])->assertStatus(200)->assertJsonPath('inService', true);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$own, ['parentId' => $sibling], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$own, ['parentId' => $room], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$own, ['parentId' => null], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$deeper, ['parentId' => $own], $steward['headers'])->assertStatus(200)->assertJsonPath('parent.id', $own);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$own, ['name' => 'Wood shop '.$own], $steward['headers'])->assertStatus(200)->assertJsonPath('name', 'Wood shop '.$own);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$own.'/outOfServiceMark', ['reason' => 'Dust collector off'], $steward['headers'])->assertStatus(200)->assertJsonPath('inService', false);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$own.'/outOfServiceMark', headers: $steward['headers'])->assertStatus(200)->assertJsonPath('inService', true);
 
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader here', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $steward['headers'])->assertStatus(201);
         $this->assertSame([$toolId, $own], [$added->json('hardware.location.id'), $added->json('hardware.area.id')]);
@@ -90,9 +90,9 @@ final class AreaStewardTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader there', 'type' => 'reader', 'location' => ['type' => 'area', 'id' => $sibling]], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         foreach ([(string) $added->json('hardware.id') => 'hardware', $toolId => 'tools'] as $id => $path) {
-            $this->callOperation('DELETE', '/api/v1/'.$path.'/'.$id, headers: $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('DELETE', '/api/v1/'.$path.'/'.$id, headers: $admin['headers'])->assertStatus(200);
         }
-        $this->callOperation('DELETE', '/api/v1/areas/'.$deeper, headers: $steward['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$deeper, headers: $steward['headers'])->assertStatus(200);
     }
 
     public function test_a_steward_moves_hardware_within_their_area_and_never_out_of_it(): void
@@ -110,11 +110,11 @@ final class AreaStewardTest extends AreasTestCase
         $this->locate($steward['headers'], $piece['id'], 'tool', $second)->assertStatus(200)->assertJsonPath('location.id', $second);
         $this->locate($steward['headers'], $piece['id'], 'tool', $elsewhere)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->locate($steward['headers'], $piece['id'], 'area', $building)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$piece['id'].'/location', headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$piece['id'].'/location', headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $theirs = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Bench reader', 'type' => 'reader', 'location' => ['type' => 'area', 'id' => $inside]], $steward['headers'])->assertStatus(201)->json('hardware.id');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/hardware/'.$theirs, headers: $steward['headers'])->assertStatus(200)->assertJsonPath('location.id', $inside);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
         $this->callOperation('GET', '/api/v1/hardware/'.$theirs, headers: $steward['headers'])->assertStatus(404);
     }
 }

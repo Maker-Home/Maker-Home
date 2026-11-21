@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RecurringItems\AssignItem;
 use App\Http\Controllers\Api\RecurringItems\ConfirmUnitEmpty;
 use App\Http\Controllers\Api\RecurringItems\EndRecurringItem;
@@ -32,6 +33,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use App\Services\Items\RecurringItemAnswers;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +56,7 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     // A repeat sent without a key would assign the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A monthly donation's stop link reaches that one recurring item: read and ended, with no sign-in (PAY-18, SEC-32).
 Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__invoke'])->middleware([
@@ -67,6 +70,7 @@ Route::put('/recurringItems/{recurringItemId}/ending', [EndRecurringItem::class,
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
+    RequireIfMatch::of('recurringItemId'),
 ]);
 // A holding of a person the caller may not see by name is answered not found, as an id that names nothing (R129).
 Route::post('/recurringItems/{recurringItemId}/renewals', [RenewRecurringItem::class, '__invoke'])->middleware([
@@ -82,6 +86,8 @@ Route::post('/recurringItems/{recurringItemId}/renewals', [RenewRecurringItem::c
     // A repeat sent without a key would renew it, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    // A renewal pays for the holding as the caller was shown it, so it takes the holding's tag (API-26).
+    RequireIfMatch::of('recurringItemId'),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
@@ -96,6 +102,7 @@ Route::post('/people/{personId}/itemTakePreviews', [PreviewItemTake::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/itemTakes', [TakeItem::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersRecurringItemTake),
@@ -109,6 +116,7 @@ Route::post('/people/{personId}/itemTakes', [TakeItem::class, '__invoke'])->midd
     // A repeat sent without a key would take the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/itemUnits/{itemUnitId}', [ReadItemUnit::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemUnitView),
@@ -125,4 +133,5 @@ Route::post('/itemUnits/{itemUnitId}/releases', [ConfirmUnitEmpty::class, '__inv
     KeepIdempotency::class,
     // A repeat sent without a key would be refused, where the first was taken, as a unit held by nobody.
     RequireIdempotencyKey::class,
+    RequireIfMatch::of('itemUnitId'),
 ]);

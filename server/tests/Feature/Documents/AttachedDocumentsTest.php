@@ -50,12 +50,12 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $path = '/api/v1/certifications/'.$certification->public_id;
         [$one, $two] = [$this->procedure(), $this->procedure()];
 
-        $this->callOperation('PATCH', $path, ['documentIds' => [$one->public_id, $two->public_id]], $admin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$one->public_id, $two->public_id]], $admin)->assertStatus(200)
             ->assertJsonPath('documents.*.id', [$one->public_id, $two->public_id]);
         $ties = DB::table('certification_documents')->where('certification_id', $certification->id)->pluck('public_id')->all();
-        $this->callOperation('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
             ->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
-        $this->callOperation('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
 
         $actions = DB::table('audit_entries')->where('record_type', 'certificationDocument')->where('operation_id', 'changeCertification')->whereIn('record_public_id', $ties)->orderBy('id')->pluck('action')->all();
         $this->assertSame(['created', 'created', 'updated', 'updated', 'deleted', 'deleted'], $actions);
@@ -127,12 +127,12 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $certificationPath = '/api/v1/certifications/'.$certification->public_id;
 
         foreach ([[$coursePath, $courses], [$certificationPath, $certifications]] as [$path, $manager]) {
-            $unknown = $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
-            $refused = $this->callOperation('PATCH', $path, ['documentIds' => [$kept->public_id, $hidden->public_id]], $manager)->assertStatus(422);
+            $unknown = $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
+            $refused = $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $hidden->public_id]], $manager)->assertStatus(422);
 
             // An unreadable document before a made-up id is refused at its own place, so the place tells nothing of whether it exists.
-            $hiddenFirst = $this->callOperation('PATCH', $path, ['documentIds' => [$hidden->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
-            $madeUpFirst = $this->callOperation('PATCH', $path, ['documentIds' => [$this->unknownId()->value, $this->unknownId()->value]], $manager)->assertStatus(422);
+            $hiddenFirst = $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$hidden->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
+            $madeUpFirst = $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$this->unknownId()->value, $this->unknownId()->value]], $manager)->assertStatus(422);
 
             $this->assertSame($unknown->json('error'), $refused->json('error'), $path);
             $this->assertSame($madeUpFirst->json('error'), $hiddenFirst->json('error'), $path);

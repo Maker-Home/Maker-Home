@@ -28,7 +28,7 @@ final class ToolSessionStopTest extends ToolSessionsTestCase
         $this->travel(4)->minutes();
 
         $key = '/api/v1/integrationKeys/'.$this->keyOf($reader['id'])->public_id;
-        $this->callOperation('DELETE', $key, headers: $this->withTagOf($key, $this->manager['headers']))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $key, headers: $this->withTagOf($key, $this->manager['headers']))->assertStatus(200);
 
         $this->assertStoppedNow($id);
         $this->assertFalse($this->readTool($tool)->json('inUse'), 'The tool is free at once.');
@@ -43,7 +43,7 @@ final class ToolSessionStopTest extends ToolSessionsTestCase
             $this->travel(3)->minutes();
 
             $body = $method === 'PUT' ? ['type' => 'tool', 'id' => $this->tool()] : null;
-            $this->callOperation($method, '/api/v1/hardware/'.$reader['id'].'/location', $body, $this->manager['headers'])->assertStatus(200);
+            $this->callOperationFromRead($method, '/api/v1/hardware/'.$reader['id'].'/location', $body, $this->manager['headers'])->assertStatus(200);
 
             $this->assertStoppedNow($id, "Ended as the reader is {$act}.");
             $this->assertFalse($this->readTool($tool)->json('inUse'), "The first tool is free once the reader is {$act}.");
@@ -79,7 +79,7 @@ final class ToolSessionStopTest extends ToolSessionsTestCase
         $this->travel(5)->minutes();
         $this->assertNull($this->storedSession($id)->ended_at);
 
-        $this->callOperation('DELETE', '/api/v1/tools/'.$tool, headers: $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $this->manager['headers'])->assertStatus(200);
 
         $this->assertStoppedNow($id);
     }

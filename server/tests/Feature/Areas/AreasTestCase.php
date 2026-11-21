@@ -126,7 +126,7 @@ abstract class AreasTestCase extends HardwareTestCase
      */
     protected function locate(array $as, string $hardwareId, string $type, string $placeId): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/hardware/'.$hardwareId.'/location', ['type' => $type, 'id' => $placeId], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$hardwareId.'/location', ['type' => $type, 'id' => $placeId], $as);
     }
 
     /**

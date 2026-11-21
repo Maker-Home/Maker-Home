@@ -128,7 +128,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
         $word = $this->word();
         $offered = $this->certification($admin, ['name' => "Router {$word} one"]);
         $deleted = $this->certification($admin, ['name' => "Router {$word} {$word} two"]);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$deleted, null, $admin)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, null, $admin)->assertStatus(200);
         $this->drain();
 
         $lines = (array) $this->lines(SearchGroup::Certifications, $word, $admin)->assertStatus(200)->json('items');

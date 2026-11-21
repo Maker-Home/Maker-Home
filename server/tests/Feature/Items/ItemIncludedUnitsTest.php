@@ -49,9 +49,9 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $rowId = (string) $made->json('includedUnits.0.id');
         $itemId = (string) $made->json('id');
 
-        $this->callOperation('PATCH', '/api/v1/items/'.$itemId, ['includedUnits' => [['type' => 'plan', 'planId' => $other->public_id, 'units' => 2], ['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1]]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$itemId, ['includedUnits' => [['type' => 'plan', 'planId' => $other->public_id, 'units' => 2], ['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1]]], $as)
             ->assertStatus(200)->assertJsonPath('includedUnits.0.id', $rowId)->assertJsonPath('includedUnits.0.units', 1)->assertJsonPath('includedUnits.1.plan.id', $other->public_id);
-        $this->callOperation('PATCH', '/api/v1/items/'.$itemId, ['includedUnits' => [['type' => 'plan', 'planId' => $other->public_id, 'units' => 2]]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$itemId, ['includedUnits' => [['type' => 'plan', 'planId' => $other->public_id, 'units' => 2]]], $as)
             ->assertStatus(200)->assertJsonCount(1, 'includedUnits');
 
         $this->assertNull($this->stored(ItemIncludedUnit::class)->where('public_id', $rowId)->first(), 'A row left out is removed.');
@@ -70,7 +70,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $row = $this->stored(ItemIncludedUnit::class)->where('item_id', $item->id)->sole();
         [, $as] = $this->signedIn([Permission::MoneyItemManage, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
 
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => []], $as)->assertStatus(200)->assertJsonPath('includedUnits', []);
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => []], $as)->assertStatus(200)->assertJsonPath('includedUnits', []);
 
         $kept = $this->stored(ItemIncludedUnit::class)->whereKey($row->id)->sole();
         $this->assertFalse($kept->offered, 'Kept, as no longer offered.');
@@ -78,7 +78,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('includedWith.plan.id', $plan->public_id);
         $this->assertNotNull($this->take($member, $item)->charge, 'It gives no room from then on.');
 
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 2]]], $as)->assertStatus(200)->assertJsonCount(1, 'includedUnits');
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 2]]], $as)->assertStatus(200)->assertJsonCount(1, 'includedUnits');
         $again = $this->stored(ItemIncludedUnit::class)->where('item_id', $item->id)->where('offered', true)->sole();
         $this->assertNotSame($row->id, $again->id, 'The plan added again is a new row.');
         $this->assertNull($this->take($member, $item)->charge, 'Which gives room again.');
@@ -142,7 +142,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
             $this->assertNull($this->app->make(RecurringItemReader::class)->view($held)->facts->includedUnitKey);
             $this->assertContains($member->public_id, $this->app->make(RecurringItemDues::class)->payersDue($this->dayOf(21), MembershipBiller::Here), 'Billed as before.');
             $this->cover();
-            $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1]]], $as)
+            $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1]]], $as)
                 ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->callOperation('GET', '/api/v1/items/'.$item->public_id, headers: $as)->assertStatus(200)->assertJsonPath('includedUnits', []);
             $this->assertFalse(Schema::hasTable('item_included_units'));
@@ -169,9 +169,9 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
             $this->tableAsked();
 
             $this->assertNull($this->take($member, $item)->charge, 'A plan\'s row includes as before.');
-            $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $roleId, 'units' => 1]]], $as)
+            $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $roleId, 'units' => 1]]], $as)
                 ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-            $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 2]]], $as)
+            $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 2]]], $as)
                 ->assertStatus(200)->assertJsonPath('includedUnits.0.type', 'plan')->assertJsonPath('includedUnits.0.units', 2);
             $this->assertFalse(Schema::hasColumn('item_included_units', 'role_id'));
         } finally {

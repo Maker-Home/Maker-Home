@@ -24,7 +24,7 @@ final class WallDisplayMigrationTest extends HardwareTestCase
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $admin['headers'])->assertStatus(201);
         $screen = ['id' => (string) $added->json('hardware.id'), 'key' => (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key')];
         $reader = $this->reader($admin['headers']);
-        $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']], $admin['headers'])->assertStatus(200);
         $migration = require base_path(self::MIGRATION);
         $window = $this->app->make(MigrationWindow::class);
         $window->during(static function () use ($screen): void {

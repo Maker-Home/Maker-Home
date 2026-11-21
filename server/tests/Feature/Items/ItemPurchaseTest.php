@@ -142,11 +142,11 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('amount.amount', 2500)->assertJsonPath('state', 'active');
         $other = $this->otherDonation();
         $this->callOperation('GET', '/api/v1/recurringItems/'.$other->public_id, headers: $token)->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/recurringItems/'.$other->public_id.'/ending', headers: $token)->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$other->public_id.'/ending', headers: $token)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/recurringItems', headers: $token)->assertStatus(403);
         $this->assertNull($other->fresh()?->ending_asked_at, 'The link stops no other donation.');
 
-        $this->callOperation('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
+        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $token)->assertStatus(401);
         $this->assertFalse($this->app->make(DonationStopLinks::class)->stands($holding->public_id), 'The link dies when the donation ends.');
     }

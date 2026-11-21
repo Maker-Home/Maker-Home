@@ -237,7 +237,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [, $as] = $this->eventsAdmin();
         $this->instructor($course);
         $certification = $this->stored(Certification::class)->whereKey($course->instructor_certification_id)->sole();
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
 
         $this->accept($id, $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
 

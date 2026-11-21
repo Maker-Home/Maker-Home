@@ -42,16 +42,16 @@ final class CourseGrantsByStewardTest extends CertificationsTestCase
         $ours = $this->certification($admin['headers'], ['areaId' => $shop]);
         $steward = $this->stewardOfCourses($shop);
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => [$seen, $outside]], $steward)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => [$seen, $outside]], $steward)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['grantedCertificationIds']]]);
         $this->assertNull($this->courseOf($outside), 'One outside the area is not given the course.');
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => [$seen, $ours]], $steward)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => [$seen, $ours]], $steward)->assertStatus(200)
             ->assertJsonPath('grantedCertifications.*.id', $this->sortedByName([$seen, $ours]));
         $this->assertSame($course, $this->courseOf($ours));
         $this->assertSame($course, $this->courseOf($seen), 'One the course grants already is kept, asking nothing more.');
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => []], $steward)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => []], $steward)->assertStatus(200);
         $this->assertNull($this->courseOf($ours), 'One dropped that the steward manages is cleared.');
         $this->assertSame($course, $this->courseOf($seen), 'One dropped that the steward may not manage stays.');
     }
@@ -78,7 +78,7 @@ final class CourseGrantsByStewardTest extends CertificationsTestCase
             }
         });
 
-        $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['name' => 'Renamed '.$this->ids->next()->value, 'grantedCertificationIds' => [$seen, $ours]], $steward)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['name' => 'Renamed '.$this->ids->next()->value, 'grantedCertificationIds' => [$seen, $ours]], $steward)->assertStatus(200);
 
         $this->assertSame($course, $this->courseOf($ours), 'One newly named is written.');
         $this->assertSame($other, $this->courseOf($seen), 'One the steward may not manage is not moved back to the course.');

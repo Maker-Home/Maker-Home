@@ -82,7 +82,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $course = $this->courseOf($class);
         $certification = $this->stored(Certification::class)->whereKey($course->instructor_certification_id)->sole();
         [, $admin] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView]);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
         $this->travelTo(now()->addDays(12));
         $this->assertNull($this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->where('person_id', $teacher->id)->sole()->revoked_at, 'Never taken off the list.');
         [, $as] = $this->signedIn(person: $teacher);

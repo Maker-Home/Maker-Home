@@ -172,7 +172,7 @@ final class ListPresencesTest extends AreasTestCase
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
         $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
-        $this->callOperation('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
 
         return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
     }

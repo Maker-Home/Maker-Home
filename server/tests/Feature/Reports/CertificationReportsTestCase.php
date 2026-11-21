@@ -114,7 +114,7 @@ abstract class CertificationReportsTestCase extends ReportsTestCase
      */
     protected function requiredAt(array $as, string $areaId, array $certifications): void
     {
-        $this->callOperation('PUT', '/api/v1/areas/'.$areaId.'/requirements', ['certifications' => array_map(static fn (Certification $certification): array => ['certificationId' => $certification->public_id, 'required' => true], $certifications)], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$areaId.'/requirements', ['certifications' => array_map(static fn (Certification $certification): array => ['certificationId' => $certification->public_id, 'required' => true], $certifications)], $as)->assertStatus(200);
     }
 
     /**
@@ -127,7 +127,7 @@ abstract class CertificationReportsTestCase extends ReportsTestCase
     protected function tool(array $as, string $areaId, array $certifications): Tool
     {
         $id = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value, 'areaId' => $areaId], $as)->assertStatus(201)->json('id');
-        $this->callOperation('PUT', '/api/v1/tools/'.$id.'/requirements', ['certificationIds' => array_map(static fn (Certification $certification): string => $certification->public_id, $certifications)], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$id.'/requirements', ['certificationIds' => array_map(static fn (Certification $certification): string => $certification->public_id, $certifications)], $as)->assertStatus(200);
 
         return $this->stored(Tool::class)->where('public_id', $id)->firstOrFail();
     }

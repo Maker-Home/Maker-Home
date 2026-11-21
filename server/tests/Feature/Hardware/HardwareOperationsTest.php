@@ -110,8 +110,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($readerKey->publicId()));
         $this->assertSame('hardware', $this->callOperation('GET', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $admin['headers'])->assertStatus(200)->json('type'));
         $this->callOperation('POST', '/api/v1/integrationKeys/'.$readerKey->public_id.'/replacements', headers: $admin['headers'])->assertStatus(404);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$readerKey->public_id, ['name' => 'Renamed'], $this->withTagOf('/api/v1/integrationKeys/'.$readerKey->public_id, $admin['headers']))->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $this->withTagOf('/api/v1/integrationKeys/'.$readerKey->public_id, $admin['headers']))->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/integrationKeys/'.$readerKey->public_id, ['name' => 'Renamed'], $this->withTagOf('/api/v1/integrationKeys/'.$readerKey->public_id, $admin['headers']))->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $this->withTagOf('/api/v1/integrationKeys/'.$readerKey->public_id, $admin['headers']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertJsonPath('state', 'revoked');
     }
 
@@ -166,7 +166,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         }
         $this->assertSame($entries, $this->hardwareEntries($added['id'], 'updated'), 'Nothing is written.');
         $this->current($old)->assertStatus(200)->assertJsonPath('hardware.state', 'online');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$added['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$added['id'].'/key', headers: $admin['headers'])->assertStatus(200);
         $first = $this->callOperation('POST', '/api/v1/hardware/'.$added['id'].'/setUps', headers: $admin['headers'])->assertStatus(201);
         $this->assertSame(['code', 'expiresAt', 'qrCode'], array_keys((array) $first->json()));
         $image = (string) $first->json('qrCode');
@@ -192,8 +192,8 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $this->current($reader['key'])->assertStatus(200)->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.setUpExpiresAt', null);
         $this->assertArrayHasKey('setUpExpiresAt', (array) $this->current($reader['key'])->json('hardware'));
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
 
         foreach ([$reader['key'], $retired['key']] as $key) {
             $this->current($key)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
@@ -251,7 +251,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $row = array_values(array_filter((array) $listed->json('items'), static fn (array $item): bool => $item['id'] === $a['id']))[0];
         $this->assertSame($read->json(), $row, 'A row is the read.');
         foreach ([['PATCH', '', ['name' => 'X']], ['DELETE', '', null], ['POST', '/setUps', null], ['DELETE', '/key', null]] as [$method, $tail, $body]) {
-            $this->callOperation($method, '/api/v1/hardware/'.$b['id'].$tail, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
+            $this->callOperationFromRead($method, '/api/v1/hardware/'.$b['id'].$tail, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
         }
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->callers->signedIn()['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.view');
         $this->callOperation('GET', '/api/v1/hardware')->assertStatus(401);
@@ -278,8 +278,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $online = $this->reader($admin['headers']);
         $revoked = $this->reader($admin['headers']);
         $retired = $this->reader($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'retired');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'retired');
         $ids = fn (string $query): array => array_column((array) $this->callOperation('GET', '/api/v1/hardware?limit=200&'.$query, headers: $admin['headers'])->assertStatus(200)->json('items'), 'id');
         $mine = [$notSetUp['id'], $online['id'], $offline['id'], $revoked['id'], $retired['id']];
 
@@ -302,8 +302,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $admin = $this->manager();
         $reader = $this->reader($admin['headers']);
 
-        $revoked = $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
-        $again = $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $revoked = $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $again = $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
 
         $revoked->assertJsonPath('state', 'revoked');
         $this->assertSame($revoked->json(), $again->json());
@@ -320,19 +320,19 @@ final class HardwareOperationsTest extends HardwareTestCase
         $reader = $this->reader($admin['headers']);
         $waiting = $this->addReader($admin['headers']);
         $code = $waiting['code'];
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$waiting['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('setUpExpiresAt', null);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$waiting['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('setUpExpiresAt', null);
 
-        $retired = $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
-        $again = $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
+        $retired = $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
+        $again = $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
 
         $retired->assertJsonPath('state', 'retired')->assertJsonPath('setUpExpiresAt', null);
         $this->assertSame($retired->json(), $again->json());
         $this->current($reader['key'])->assertStatus(401);
         $this->handIn($code)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/hardware/'.$waiting['id'], headers: $admin['headers'])->assertJsonPath('state', 'retired');
-        $this->callOperation('PATCH', '/api/v1/hardware/'.$reader['id'], ['name' => 'Gone'], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PATCH', '/api/v1/hardware/'.$reader['id'], ['name' => 'Gone'], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', '/api/v1/hardware/'.$reader['id'].'/setUps', headers: $admin['headers'])->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/screen', ['layout' => '', 'values' => []], $admin['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/screen', ['layout' => '', 'values' => []], $admin['headers'])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'retired');
     }
 
@@ -342,12 +342,12 @@ final class HardwareOperationsTest extends HardwareTestCase
         $reader = $this->addReader($admin['headers']);
         $path = '/api/v1/hardware/'.$reader['id'];
 
-        $this->callOperation('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200)->assertJsonPath('name', 'Laser 3');
-        $this->callOperation('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200);
-        $this->callOperation('PATCH', $path, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['name' => '   '], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', $path, ['type' => 'reader'], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', $path, [], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200)->assertJsonPath('name', 'Laser 3');
+        $this->callOperationFromRead('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['name' => '   '], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', $path, ['type' => 'reader'], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', $path, [], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'lamp'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'place' => 'x'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -361,8 +361,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $person = $this->app->make(PersonFixture::class)->person();
 
         foreach ([['GET', '', null], ['PATCH', '', ['name' => 'X']], ['DELETE', '', null], ['POST', '/setUps', null], ['DELETE', '/key', null], ['PUT', '/screen', ['layout' => '', 'values' => []]], ['PUT', '/demonstration', ['name' => 'frontDoor']], ['DELETE', '/demonstration', null]] as [$method, $tail, $body]) {
-            $nobody = $this->callOperation($method, '/api/v1/hardware/'.$this->ids->next()->value.$tail, $body, $admin['headers'])->assertStatus(404);
-            $someone = $this->callOperation($method, '/api/v1/hardware/'.$person->public_id.$tail, $body, $admin['headers'])->assertStatus(404);
+            $nobody = $this->callOperationFromRead($method, '/api/v1/hardware/'.$this->ids->next()->value.$tail, $body, $admin['headers'])->assertStatus(404);
+            $someone = $this->callOperationFromRead($method, '/api/v1/hardware/'.$person->public_id.$tail, $body, $admin['headers'])->assertStatus(404);
             $this->assertSame($nobody->json('error'), $someone->json('error'), $method.$tail);
         }
     }

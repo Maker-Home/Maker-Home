@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Billing\DueItemSource;
 use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\Ledger\PaidLineHandler;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\LeavingSource;
@@ -28,6 +29,7 @@ use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemPaidLines;
 use App\Services\Items\RecurringItemPathResolver;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItemRecordAnswer;
 use App\Services\Items\RecurringItems;
 use App\Services\Items\RecurringItemsReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
@@ -77,7 +79,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
 
     /**
      * Register with the billing schedule, the ledger and the charger, and declare the part's path
-     * parameter, holder, setting, notices, queue and daily job.
+     * parameter with its record's answer, holder, setting, notices, queue and daily job.
      */
     public function boot(): void
     {
@@ -91,6 +93,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PathRecords::class)->register('recurringItemId', fn (): PathRecordResolver => $this->app->make(RecurringItemPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(RecurringItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RecurringItemRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecurringItemsReferenceHolder::class));
         $this->app->make(LeavingSources::class)->add(HeldType::Unit, fn (): LeavingSource => $this->app->make(LeavingUnits::class));
 

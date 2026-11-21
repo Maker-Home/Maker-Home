@@ -192,7 +192,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
         [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::EmergencyContact), self::item(InstructorEditableField::PrivatePhoto)]);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->sole()->instructor_certification_id)->sole();
         [, $admin] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
         $this->travelTo(now()->addDays(12));
         $this->assertNull($this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->where('person_id', $guide->id)->sole()->revoked_at, 'Never taken off the list.');
         $as = $this->live($guide);

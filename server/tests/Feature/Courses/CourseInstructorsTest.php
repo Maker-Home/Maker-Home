@@ -67,7 +67,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
         $person = $this->people->person();
 
         $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
@@ -116,13 +116,13 @@ final class CourseInstructorsTest extends CoursesTestCase
         $instructors = $this->app->make(CourseInstructors::class);
         $this->assertTrue($instructors->add(null, $course, $expired));
         $certification = $this->stored(Certification::class)->whereKey($course->instructor_certification_id)->firstOrFail();
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $as)->assertStatus(200);
         $this->travelTo(now()->addDays(8));
         $this->assertTrue($instructors->add(null, $course, $kept));
         $this->assertTrue($instructors->add(null, $course, $revoked));
         [, $as] = $this->courseAdmin();
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->sole();
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holding->public_id.'/revocation', ['reason' => 'Unsafe at the machine.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding->public_id.'/revocation', ['reason' => 'Unsafe at the machine.'], $as)->assertStatus(200);
         $this->travelTo(now()->addDays(4));
         [, $as] = $this->courseAdmin();
 
@@ -138,9 +138,9 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->value('public_id');
 
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->callOperation('PATCH', '/api/v1/courses/'.$other->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $other->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $other->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->assertNull($this->stored(Certification::class)->where('public_id', $certification)->value('retired_at'));
     }
 
@@ -155,8 +155,8 @@ final class CourseInstructorsTest extends CoursesTestCase
         foreach ([$course, $other] as $which) {
             $this->callOperation('PATCH', '/api/v1/courses/'.$which->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
             $this->callOperation('PATCH', '/api/v1/courses/'.$which->public_id, ['requiredCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-            $this->callOperation('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-            $this->callOperation('PATCH', '/api/v1/certifications/'.$certification, ['refresherCourseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification, ['refresherCourseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         }
         $stored = $this->stored(Certification::class)->where('public_id', $certification)->firstOrFail();
         $this->assertNull($stored->course_id);
@@ -175,7 +175,7 @@ final class CourseInstructorsTest extends CoursesTestCase
 
         $this->callOperation('PUT', $this->pathOf($course, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['courseId' => 'No course in use has that id.']);
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $newcomer->id)->exists());
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->assertNull($this->stored(Certification::class)->where('public_id', $certification)->value('retired_at'));
         $this->callOperation('DELETE', $this->pathOf($course, $kept), headers: $as)->assertStatus(204);
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items', []);

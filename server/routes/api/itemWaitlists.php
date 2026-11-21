@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\ItemWaitlists\JoinItemWaitlist;
 use App\Http\Controllers\Api\ItemWaitlists\LeaveItemWaitlist;
 use App\Http\Controllers\Api\ItemWaitlists\ListItemWaitlistEntries;
@@ -25,6 +26,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // The answer is the person's own entry, so one the caller may not see is answered not found (R129).
@@ -37,6 +39,7 @@ Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, 
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ItemNotNumbered, RefusalCode::NotInGoodStanding, RefusalCode::ItemNotFull),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/itemWaitlistEntries', [ListPersonItemWaitlistEntries::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersItemWaitlistView),
@@ -62,4 +65,5 @@ Route::delete('/itemWaitlistEntries/{itemWaitlistEntryId}', [LeaveItemWaitlist::
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('itemWaitlistEntryId'),
 ]);

@@ -131,7 +131,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
         $revoked = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertStatus(200)->json('id');
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Unsafe use.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Unsafe use.'], $admin['headers'])->assertStatus(200);
         $forever = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers']))->assertStatus(200)->json('id');
 
         foreach ([30, 46, 60] as $day) {
@@ -221,7 +221,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $this->runOn($start, 30);
         $admin = $this->keeper();
         $this->grant($admin['headers'], (string) $renewed->json('person.id'), $id)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$revoked->json('id').'/revocation', ['reason' => 'Unsafe use.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$revoked->json('id').'/revocation', ['reason' => 'Unsafe use.'], $admin['headers'])->assertStatus(200);
         $receivers = $this->app->make(HolderOfCertificationMoment::class);
         $expiring = $this->app->make(NotificationCatalogue::class)->find(CertificationNotices::EXPIRING);
         $this->assertNotNull($expiring);

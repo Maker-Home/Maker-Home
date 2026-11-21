@@ -29,10 +29,10 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         [, $admin] = $this->signedIn([Permission::MembersItemUnitManage, Permission::MembersPersonView, Permission::MembersMembershipView]);
         $releases = '/api/v1/itemUnits/'.$unit->public_id.'/releases';
 
-        $ended = $this->callOperation('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $as)->assertStatus(200)->assertJsonPath('state', 'active')->assertJsonPath('nextDueOn', null);
+        $ended = $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $as)->assertStatus(200)->assertJsonPath('state', 'active')->assertJsonPath('nextDueOn', null);
         $this->assertNotNull($ended->json('endingAskedAt'));
-        $this->callOperation('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $as)->assertStatus(200)->assertJsonPath('endingAskedAt', $ended->json('endingAskedAt'));
-        $this->callOperation('POST', $releases, null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'recurringItemStillRuns');
+        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $as)->assertStatus(200)->assertJsonPath('endingAskedAt', $ended->json('endingAskedAt'));
+        $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'recurringItemStillRuns');
 
         $this->travelTo(now()->addYears(2));
         [, $as] = $this->signedIn(person: $member);
@@ -43,15 +43,15 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
             ->assertJsonPath('unit.held', true)->assertJsonPath('holding.id', $holding->public_id)->assertJsonPath('paid', false);
         $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'), 'An ended holding keeps its unit until it is found empty.');
 
-        $this->callOperation('POST', $releases, null, $admin)->assertStatus(200)->assertJsonPath('holding', null)->assertJsonPath('unit.held', false);
+        $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(200)->assertJsonPath('holding', null)->assertJsonPath('unit.held', false);
 
         $release = $this->stored(UnitRelease::class)->where('recurring_item_id', $holding->id)->sole();
         $this->assertSame($unit->id, $release->item_unit_id);
         $this->assertSame(1, $this->hooksOfHolding('recurringItem.ended', $holding->public_id));
         $this->assertSame(1, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
-        $this->callOperation('POST', $releases, null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'unitNotHeld');
+        $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'unitNotHeld');
         $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', $releases, null, $admin)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
     }
 
     public function test_a_holding_is_in_grace_and_then_expired_with_its_unit_still_held(): void
@@ -107,7 +107,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $notFound = $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $other)->assertStatus(404);
         $this->assertSame($notFound->getContent(), $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $other)->assertStatus(404)->getContent());
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/recurringItems', headers: $other)->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $other)->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $other)->assertStatus(404);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->value('ending_asked_at'));
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('holder.id', $member->public_id);

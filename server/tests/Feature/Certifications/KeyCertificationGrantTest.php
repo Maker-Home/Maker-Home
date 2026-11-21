@@ -40,7 +40,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $second = $this->grant($headers, $person, $id)->assertStatus(200);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $holdingId = (string) $first->json('id');
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holdingId.'/revocation', ['reason' => 'Ran the saw without its guard.'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'revoked');
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holdingId.'/revocation', ['reason' => 'Ran the saw without its guard.'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'revoked');
 
         $holding = $this->stored(CertificationHolding::class)->where('public_id', $holdingId)->sole();
         $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole();

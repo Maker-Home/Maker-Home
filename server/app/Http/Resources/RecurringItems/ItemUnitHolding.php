@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\RecurringItems;
 
 use App\Http\Resources\Items\ItemUnit;
+use App\Support\Contract\Derived;
 
 /**
  * A unit of an extra item with who holds it, as the API gives it (docs/design.md SVC-12): what answers
@@ -22,6 +23,6 @@ final readonly class ItemUnitHolding
     public function __construct(
         public ItemUnit $unit,
         public ?RecurringItem $holding,
-        public bool $paid,
+        #[Derived] public bool $paid,
     ) {}
 }

@@ -216,7 +216,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $room = $this->area($this->keeper['headers']);
         $saw = $this->tool($this->keeper['headers'], $room);
         $certification = $this->certification($this->keeper['headers']);
-        $this->callOperation('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $uncertified = $this->member($this->born(34), signs: false);
         $certified = $this->member($this->born(34), signs: false);
         $this->brought($uncertified);
@@ -288,7 +288,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->setLines('tools/'.$saw, ['withGuardian', 'alone', 'alone']);
         $this->setLines('tools/'.$loose, ['notAtAll', 'notAtAll', 'notAtAll']);
         $certification = $this->certification($this->keeper['headers']);
-        $this->callOperation('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), guardian: $guardian);
         $adult = $this->member($this->born(30));
@@ -410,7 +410,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $saw = $this->tool($this->keeper['headers'], $room);
         $this->setLines('tools/'.$saw, ['notAtAll', 'alone', 'alone']);
         $certification = $this->certification($this->keeper['headers']);
-        $this->callOperation('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), signs: false, guardian: $guardian);
         $this->waivers->sign($this->waiver, $young, null);
@@ -421,7 +421,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
         $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing']], [$portal->json('yours.allowed'), $portal->json('yours.reasons')]);
 
-        $this->callOperation('PUT', '/api/v1/tools/'.$saw.'/outOfServiceMark', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/outOfServiceMark', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
         $this->assertSame(['outOfService', 'agreementMissing', 'ageLimit', 'certificationMissing'], $marked->json('yours.reasons'));
         $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipPending, AccessReason::CertificationMissing], $this->ask($pending, $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'An adult current in the waiver: neither step adds a reason.');
@@ -441,7 +441,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
             $chain = $this->chain($this->keeper['headers'], $levels);
             $tool = $this->tool($this->keeper['headers'], $chain[$levels - 1]);
             // On only, so the second scan is decided in full, as an extension, and is no scan off.
-            $this->callOperation('PATCH', '/api/v1/tools/'.$tool, ['sessionMode' => 'onOnly'], $this->keeper['headers'])->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, ['sessionMode' => 'onOnly'], $this->keeper['headers'])->assertStatus(200);
             $this->setLines('areas/'.$chain[0], ['withGuardian', 'alone', 'alone']);
             $reader = $this->readerAt('tool', $tool);
             $this->scan($this->badgeOf($guardian), $this->readerAt('area', $chain[$levels - 1]))->assertJsonPath('allowed', true);

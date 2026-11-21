@@ -34,7 +34,7 @@ final class HardwareLocationTest extends AreasTestCase
         $this->assertSame($before, $this->hardwareEntries($reader['id'], 'updated'), 'Being there already writes nothing.');
         $this->locate($admin['headers'], $reader['id'], 'area', $areaId)->assertStatus(200)->assertJsonPath('location.id', $areaId);
         $this->assertSame($areaId, $this->current($reader['key'])->json('hardware.location.id'));
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('location', null);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('location', null);
 
         $keyAfter = $keyBefore->fresh();
         $this->assertNotNull($keyAfter);
@@ -54,12 +54,12 @@ final class HardwareLocationTest extends AreasTestCase
         $this->assertSame($first, $added->json('hardware.area.id'), 'The area its tool is in.');
         $this->assertNull($this->stored(Hardware::class)->where('public_id', $pieceId)->value('added_for_area_id'), 'No area is kept apart.');
 
-        $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $second], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $second], $admin['headers'])->assertStatus(200);
         $this->assertSame($second, $this->callOperation('GET', '/api/v1/hardware/'.$pieceId, headers: $admin['headers'])->json('area.id'), 'It follows its tool.');
         $this->assertSame([$pieceId], $this->ids($this->callOperation('GET', '/api/v1/hardware?areaId='.$second, headers: $admin['headers'])));
         $this->locate($admin['headers'], $pieceId, 'area', $first)->assertStatus(200)->assertJsonPath('area.id', $first);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$pieceId.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$first, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$pieceId.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$first, headers: $admin['headers'])->assertStatus(200);
     }
 
     public function test_moving_asks_a_recent_reauthentication_and_a_retired_place_or_piece_is_refused(): void
@@ -67,19 +67,19 @@ final class HardwareLocationTest extends AreasTestCase
         $admin = $this->manager();
         $toolId = $this->tool($admin['headers']);
         $retiredTool = $this->tool($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/tools/'.$retiredTool, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$retiredTool, headers: $admin['headers'])->assertStatus(200);
         $reader = $this->addReader($admin['headers']);
 
         $this->locate($admin['headers'], $reader['id'], 'tool', $retiredTool)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->locate($admin['headers'], $reader['id'], 'tool', $this->ids->next()->value)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->locate($admin['headers'], $reader['id'], 'area', $toolId)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->locate($admin['headers'], $reader['id'], 'room', $toolId)->assertStatus(400);
-        $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => 'tool', 'id' => $toolId, 'note' => 'x'], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => 'tool', 'id' => $toolId, 'note' => 'x'], $admin['headers'])->assertStatus(400);
         $this->reauthentications->given = false;
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/location', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/location', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(404);
     }
 

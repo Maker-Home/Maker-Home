@@ -276,7 +276,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
      */
     private function renew(RecurringItem $holding, array $headers, array $body): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body, $headers);
     }
 
     /**

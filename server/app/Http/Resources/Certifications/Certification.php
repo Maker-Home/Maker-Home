@@ -78,7 +78,7 @@ final readonly class Certification
         public \DateTimeInterface $updatedAt,
         public array $documents,
         /** @var CertificationRequiredBy The tools, the areas and the courses that require it, those the caller may see. Given by the read alone. */
-        #[ReadAlone] public ?CertificationRequiredBy $requiredBy = null,
+        #[ReadAlone] #[Derived] public ?CertificationRequiredBy $requiredBy = null,
         /** @var ?list<CourseSummary> The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer. */
         #[ReadAlone] #[Derived] public ?array $instructorCourses = null,
     ) {}

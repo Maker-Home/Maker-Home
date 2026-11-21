@@ -51,6 +51,7 @@ Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -64,6 +65,7 @@ Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('itemId'),
 ]);
 // An item's pictures (SVC-1, POR-20, SEC-17): added and removed by an admin, and read by anyone, since a
 // picture is public whether its item is offered or not.
@@ -77,6 +79,7 @@ Route::post('/items/{itemId}/pictures', [AddItemPicture::class, '__invoke'])->mi
     // A picture sent twice by an admin's hand is added once (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}/pictures/{itemPictureId}', [ReadItemPicture::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -90,6 +93,8 @@ Route::delete('/items/{itemId}/pictures/{itemPictureId}', [RemoveItemPicture::cl
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    // A picture taken from the item's set of pictures is a row taken from a set, which takes no tag (API-26).
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // Buying an item anyone may take, with a card entered (POR-20, PAY-18). Public: a visitor with no record
 // calls it, and a person signed in buys as themselves. An item not bought so is answered as one that does
@@ -118,6 +123,7 @@ Route::post('/items/{itemId}/units', [AddItemUnit::class, '__invoke'])->middlewa
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ItemNotNumbered, RefusalCode::UnitNumberTaken),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/itemUnits/{itemUnitId}', [ChangeItemUnit::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemUnitManage),
@@ -125,6 +131,7 @@ Route::patch('/itemUnits/{itemUnitId}', [ChangeItemUnit::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnitNumberTaken),
+    RequireIfMatch::of('itemUnitId'),
 ]);
 Route::delete('/itemUnits/{itemUnitId}', [RetireItemUnit::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemUnitManage),
@@ -132,4 +139,5 @@ Route::delete('/itemUnits/{itemUnitId}', [RetireItemUnit::class, '__invoke'])->m
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnitHeld),
+    RequireIfMatch::of('itemUnitId'),
 ]);

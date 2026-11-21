@@ -144,7 +144,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         [, $admin] = $this->courseAdmin();
         $teacher = $this->instructor($course);
         $certification = $this->certificationOf($course);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 5, 'renewalMethods' => ['grant']], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 5, 'renewalMethods' => ['grant']], $admin)->assertStatus(200);
         $this->assertFalse($this->app->make(CourseInstructors::class)->change($course, $teacher, false));
         $this->travelTo(now()->addDays(7));
         [, $admin] = $this->courseAdmin();
@@ -205,7 +205,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         [, $admin] = $this->courseAdmin();
         $expired = $this->instructor($course);
         $certification = $this->certificationOf($course);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
         $this->travelTo(now()->addDays(12));
         $current = $this->instructor($course);
         $revoked = $this->instructor($course);

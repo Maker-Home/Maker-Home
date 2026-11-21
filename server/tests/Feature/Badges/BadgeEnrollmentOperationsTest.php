@@ -77,7 +77,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $other = $this->callers->signedIn();
         $key = PhoneKey::make()->publicKey();
         $made = $this->callOperation('POST', $this->enrollmentsOf($owner['person']), ['publicKey' => $key], $owner['headers'])->assertStatus(201);
-        $this->callOperation('DELETE', $this->enrollmentsOf($owner['person']).'/'.$made->json('id'), headers: $owner['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $this->enrollmentsOf($owner['person']).'/'.$made->json('id'), headers: $owner['headers'])->assertStatus(200);
 
         foreach ([$owner, $other] as $who) {
             $this->callOperation('POST', $this->enrollmentsOf($who['person']), ['publicKey' => $key], $who['headers'])
@@ -96,7 +96,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
 
         $this->callOperation('POST', $path, ['publicKey' => PhoneKey::make()->publicKey()], $member['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'badgeEnrollmentLimitReached')->assertJsonPath('error.message', 'You have 2 phones set up for your badge, which is the most allowed. Revoke one first.');
-        $this->callOperation('DELETE', $path.'/'.$firstId, headers: $member['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $path.'/'.$firstId, headers: $member['headers'])->assertStatus(200);
         $this->callOperation('POST', $path, ['publicKey' => PhoneKey::make()->publicKey()], $member['headers'])->assertStatus(201);
         $this->assertSame(3, $this->stored(BadgeEnrollment::class)->where('person_id', $member['person']->id)->count());
     }
@@ -178,8 +178,8 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $this->reauthentications(false);
         $path = $this->enrollmentsOf($member['person']).'/'.$phone['enrollment']->public_id;
 
-        $first = $this->callOperation('DELETE', $path, headers: $member['headers']);
-        $second = $this->callOperation('DELETE', $path, headers: $member['headers']);
+        $first = $this->callOperationFromRead('DELETE', $path, headers: $member['headers']);
+        $second = $this->callOperationFromRead('DELETE', $path, headers: $member['headers']);
 
         $first->assertStatus(200)->assertJsonPath('id', $phone['enrollment']->public_id)->assertJsonPath('name', 'Sample phone');
         $this->assertNotNull($first->json('revokedAt'));
@@ -197,14 +197,14 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $manager = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
         $path = $this->enrollmentsOf($person).'/'.$phone['enrollment']->public_id;
 
-        $this->callOperation('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->reauthentications(true);
-        $this->callOperation('DELETE', $path, headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->reauthentications(false);
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($phone['enrollment']->id)->value('revoked_at'));
         $this->reauthentications(true);
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(200);
 
         $entry = DB::table('audit_entries')->where('record_type', 'badgeEnrollment')->where('record_public_id', $phone['enrollment']->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin['person']->public_id, 'revokeBadgeEnrollment'], [$entry->actor_person_id, $entry->operation_id]);
@@ -216,8 +216,8 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $phone = $this->phoneOf($member['person']);
         $other = $this->callers->signedIn();
 
-        $this->callOperation('DELETE', $this->enrollmentsOf($other['person']).'/'.$phone['enrollment']->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', $this->enrollmentsOf($member['person']).'/'.$this->ids->next()->value, headers: $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->enrollmentsOf($other['person']).'/'.$phone['enrollment']->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->enrollmentsOf($member['person']).'/'.$this->ids->next()->value, headers: $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($phone['enrollment']->id)->value('revoked_at'));
     }
@@ -231,7 +231,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
 
         $this->callOperation('POST', $path, ['publicKey' => $good, 'personId' => 'x'], $member['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
         $this->callOperation('GET', $path.'?name=Sample', headers: $member['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('DELETE', $path.'/'.$phone['enrollment']->public_id.'?reason=lost', headers: $member['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('DELETE', $path.'/'.$phone['enrollment']->public_id.'?reason=lost', headers: $member['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         foreach ([[], ['publicKey' => ''], ['publicKey' => substr($good, 0, 42)], ['publicKey' => $good.'A'], ['publicKey' => substr($good, 0, 42).'B'], ['publicKey' => strtr($good, '-_', '+/').'='], ['publicKey' => 7]] as $body) {
             $this->callOperation('POST', $path, $body, $member['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['publicKey']]]);
         }

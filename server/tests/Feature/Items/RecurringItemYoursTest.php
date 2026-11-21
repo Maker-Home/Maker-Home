@@ -39,7 +39,7 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
         foreach (['an admin who is neither' => $admin, 'a key' => $key] as $who => $headers) {
             $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonPath('yours.mayEnd', false);
-            $this->assertContains($this->callOperation('PUT', $path.'/ending', null, $headers)->getStatusCode(), [403, 404], "Ending does not take {$who}.");
+            $this->assertContains($this->callOperationFromRead('PUT', $path.'/ending', null, $headers)->getStatusCode(), [403, 404], "Ending does not take {$who}.");
             $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at, "{$who} does not end it.");
         }
 
@@ -47,7 +47,7 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         [, $asPayer] = $this->signedIn(person: $payer);
         foreach (['the holder\'s personal token' => $personal, 'the holder' => $asHolder, 'the payer' => $asPayer] as $who => $headers) {
             $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('yours.mayEnd', true);
-            $this->callOperation('PUT', $path.'/ending', null, $headers)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
+            $this->callOperationFromRead('PUT', $path.'/ending', null, $headers)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
             $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at, "{$who} ends it.");
         }
 
@@ -69,7 +69,7 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         $path = '/api/v1/recurringItems/'.$donation->public_id;
 
         $this->callOperation('GET', $path, headers: $link)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
-        $this->callOperation('PUT', $path.'/ending', null, $link)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path.'/ending', null, $link)->assertStatus(200);
         $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($donation->id)->sole()->ending_asked_at);
     }
 }

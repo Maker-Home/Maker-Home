@@ -45,7 +45,7 @@ final class OutOfServiceTest extends AreasTestCase
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
         $holder = $this->member();
 
-        $marked = $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Blade being replaced today'], $admin['headers'])->assertStatus(200);
+        $marked = $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Blade being replaced today'], $admin['headers'])->assertStatus(200);
         $this->assertAnswersAsDeclared($marked);
         $this->assertSame([false, 'Blade being replaced today'], [$marked->json('inService'), $marked->json('outOfServiceReason')]);
         $this->assertNotNull($marked->json('outOfServiceSince'));
@@ -58,11 +58,11 @@ final class OutOfServiceTest extends AreasTestCase
         $this->assertTrue($this->check($this->badgeOf($holder), $elsewhere['key'])->json('allowed'), 'Hardware located nowhere is untouched.');
         $this->assertTrue($this->current($elsewhere['key'])->json('hardware.inService'));
 
-        $again = $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Waiting for a part'], $admin['headers'])->assertStatus(200);
+        $again = $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Waiting for a part'], $admin['headers'])->assertStatus(200);
         $this->assertSame($marked->json('outOfServiceSince'), $again->json('outOfServiceSince'), 'A new reason keeps when the mark was made.');
-        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => "Two\nlines"], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => ''], $admin['headers'])->assertStatus(400);
-        $lifted = $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => "Two\nlines"], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => ''], $admin['headers'])->assertStatus(400);
+        $lifted = $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([true, null, null], [$lifted->json('inService'), $lifted->json('outOfServiceReason'), $lifted->json('outOfServiceSince')]);
         $this->assertTrue($this->current($reader['key'])->json('hardware.inService'));
         $this->assertTrue($this->check($this->badgeOf($holder), $reader['key'])->json('allowed'));
@@ -76,15 +76,15 @@ final class OutOfServiceTest extends AreasTestCase
         $this->reauthentications->given = false;
 
         foreach (['tools/'.$toolId => 'returnToolToService', 'areas/'.$areaId => 'returnAreaToService'] as $path => $operationId) {
-            $this->callOperation('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
-            $this->callOperation('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+            $this->callOperationFromRead('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
+            $this->callOperationFromRead('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
             $this->assertContains([Reauthentication::Recent, $operationId, [explode('/', $path)[1]]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         }
         $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService(), 'A refused return leaves the mark.');
 
         $this->reauthentications->given = true;
-        $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$areaId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
     }
 
     public function test_a_key_that_holds_the_mark_takes_a_tool_or_an_area_out_of_service_and_returns_it_standing_for_a_reauthentication(): void
@@ -97,8 +97,8 @@ final class OutOfServiceTest extends AreasTestCase
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
         foreach (['tools/'.$toolId, 'areas/'.$areaId] as $path) {
-            $this->callOperation('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $key)->assertStatus(200)->assertJsonPath('inService', false);
-            $this->callOperation('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $key)->assertStatus(200)->assertJsonPath('inService', true);
+            $this->callOperationFromRead('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $key)->assertStatus(200)->assertJsonPath('inService', false);
+            $this->callOperationFromRead('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $key)->assertStatus(200)->assertJsonPath('inService', true);
         }
         $this->assertTrue($this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->inService());
         $this->assertTrue($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());
@@ -110,7 +110,7 @@ final class OutOfServiceTest extends AreasTestCase
         $areaId = $this->area($admin['headers']);
         $reader = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $reader['id'], 'area', $areaId)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/areas/'.$areaId.'/outOfServiceMark', ['reason' => 'Lock broken'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$areaId.'/outOfServiceMark', ['reason' => 'Lock broken'], $admin['headers'])->assertStatus(200);
 
         $this->assertSame(['outOfService', 'Lock broken'], [$this->check($this->badgeOf($this->member()), $reader['key'])->json('reason'), $this->check($this->badgeOf($this->member()), $reader['key'])->json('line2')]);
         $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());
@@ -126,7 +126,7 @@ final class OutOfServiceTest extends AreasTestCase
         $this->locate($admin['headers'], $atRoom['id'], 'area', $room)->assertStatus(200);
         $this->locate($admin['headers'], $atTool['id'], 'tool', $toolId)->assertStatus(200);
         $holder = $this->member();
-        $this->callOperation('PUT', '/api/v1/areas/'.$site.'/outOfServiceMark', ['reason' => 'Power cut on the site'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$site.'/outOfServiceMark', ['reason' => 'Power cut on the site'], $admin['headers'])->assertStatus(200);
 
         foreach ([$building, $shop, $room] as $inside) {
             $read = $this->callOperation('GET', '/api/v1/areas/'.$inside, headers: $admin['headers'])->assertStatus(200);
@@ -143,9 +143,9 @@ final class OutOfServiceTest extends AreasTestCase
             $this->assertSame(['outOfService', 'Out of service', 'Power cut on the sit'], [$refused->json('reason'), $refused->json('line1'), $refused->json('line2')]);
         }
 
-        $this->callOperation('PUT', '/api/v1/areas/'.$shop.'/outOfServiceMark', ['reason' => 'Dust collector off'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$shop.'/outOfServiceMark', ['reason' => 'Dust collector off'], $admin['headers'])->assertStatus(200);
         $this->assertSame(['Dust collector off', $shop], [$this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('outOfServiceReason'), $this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('outOfServiceInheritedFrom.id')], 'The nearest mark is in force.');
-        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers']);
         $this->assertSame(['Belt off', null], [$marked->json('outOfServiceReason'), $marked->json('outOfServiceInheritedFrom')], 'An own mark wins.');
         $this->assertSame('Belt off', $this->check($this->badgeOf($holder), $atTool['key'])->json('line2'));
@@ -153,10 +153,10 @@ final class OutOfServiceTest extends AreasTestCase
         $this->assertNotContains($room, $this->ids($this->callOperation('GET', '/api/v1/areas?inService=true&parentId='.$shop, headers: $admin['headers'])));
         $this->assertContains($room, $this->ids($this->callOperation('GET', '/api/v1/areas?inService=false&parentId='.$shop, headers: $admin['headers'])));
         $this->assertContains($toolId, $this->ids($this->callOperation('GET', '/api/v1/tools?inService=false&areaId='.$site, headers: $admin['headers'])));
-        $this->callOperation('DELETE', '/api/v1/areas/'.$room.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
-        $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('outOfServiceReason', 'Dust collector off');
-        $this->callOperation('DELETE', '/api/v1/areas/'.$shop.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$site.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$room.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('outOfServiceReason', 'Dust collector off');
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shop.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$site.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
         $this->assertTrue($this->check($this->badgeOf($holder), $atRoom['key'])->json('allowed'));
         $this->assertContains($room, $this->ids($this->callOperation('GET', '/api/v1/areas?inService=true&parentId='.$shop, headers: $admin['headers'])));
         $this->assertContains($toolId, $this->ids($this->callOperation('GET', '/api/v1/tools?inService=true&areaId='.$site, headers: $admin['headers'])));
@@ -187,7 +187,7 @@ final class OutOfServiceTest extends AreasTestCase
     {
         $merged = $this->manager();
         $toolId = $this->tool($merged['headers']);
-        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $merged['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $merged['headers'])->assertStatus(200);
         $kept = $this->app->make(PersonFixture::class)->person();
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged['person'], $merged['person']));

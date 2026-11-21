@@ -85,7 +85,7 @@ abstract class ToolSessionsTestCase extends AccessTestCase
     protected function readerAt(string $placeId, string $type = 'tool'): array
     {
         $reader = $this->setUpReader($this->manager['headers']);
-        $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => $type, 'id' => $placeId], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => $type, 'id' => $placeId], $this->manager['headers'])->assertStatus(200);
 
         return $reader;
     }
@@ -112,7 +112,7 @@ abstract class ToolSessionsTestCase extends AccessTestCase
      */
     protected function end(string $sessionId, array $headers, array $body = []): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/toolSessions/'.$sessionId.'/end', $body, $headers);
+        return $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$sessionId.'/end', $body, $headers);
     }
 
     /**

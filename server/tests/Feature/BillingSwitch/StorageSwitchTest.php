@@ -237,7 +237,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
 
         $hidden = $this->switchStorage($tote, $as)->assertStatus(404);
-        $missing = $this->callOperation('PUT', '/api/v1/recurringItems/'.str_repeat('A', 22).'/biller', ['billedBy' => 'here'], $as)->assertStatus(404);
+        $missing = $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.str_repeat('A', 22).'/biller', ['billedBy' => 'here'], $as)->assertStatus(404);
 
         $this->assertSame($missing->json('error'), $hidden->json('error'));
         $this->assertSame(MembershipBiller::ImportSource, $this->rereadHolding($tote)->billed_by);

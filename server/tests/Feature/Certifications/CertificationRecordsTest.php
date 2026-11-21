@@ -124,7 +124,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $renewal = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
         $this->travel(1)->days();
         $admin = $this->keeper();
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
         $lines = $source->lines($person, ActivityBound::newest(), 10);

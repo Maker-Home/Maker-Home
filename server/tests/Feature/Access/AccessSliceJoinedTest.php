@@ -161,7 +161,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->assertSame(json_decode(self::NO_HARDWARE, true), self::withoutTags($this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->json()), 'A key that stands for no hardware.');
         $reader = $this->setUpReader($admin['headers']);
         $this->assertStringContainsString(self::NO_SCREEN, (string) $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $reader['headers'])->assertStatus(200)->getContent());
-        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), headers: $this->withTagOf('/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), $admin['headers']))->assertSuccessful();
+        $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), headers: $this->withTagOf('/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), $admin['headers']))->assertSuccessful();
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
 

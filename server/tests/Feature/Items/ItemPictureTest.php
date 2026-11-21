@@ -155,11 +155,11 @@ final class ItemPictureTest extends DirectoryTestCase
         }
         $other = (string) $this->add($this->items->item(), self::png(2, 2))->assertStatus(201)->json('id');
 
-        $changed = $this->callOperation('PATCH', $this->path($item), ['pictureIds' => [$ids[2], $ids[0], $ids[1]]], $this->admin)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', $this->path($item), ['pictureIds' => [$ids[2], $ids[0], $ids[1]]], $this->admin)->assertStatus(200);
 
         $this->assertSame([$ids[2], $ids[0], $ids[1]], array_column((array) $changed->json('pictures'), 'id'));
         foreach ([[$ids[0], $ids[1]], [$ids[0], $ids[1], $ids[2], $other], [$ids[0], $ids[1], $other], [$ids[0], $ids[0], $ids[1]], []] as $wrong) {
-            $this->callOperation('PATCH', $this->path($item), ['pictureIds' => $wrong, 'name' => 'Not kept'], $this->admin)
+            $this->callOperationFromRead('PATCH', $this->path($item), ['pictureIds' => $wrong, 'name' => 'Not kept'], $this->admin)
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pictureIds']]]);
         }
         $read = $this->callOperation('GET', $this->path($item))->assertStatus(200);
@@ -176,13 +176,13 @@ final class ItemPictureTest extends DirectoryTestCase
         }
         $removed = $this->stored(ItemPicture::class)->where('public_id', $ids[0])->sole();
 
-        $this->callOperation('DELETE', $this->path($item, 'pictures/'.$ids[0]), headers: $this->admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', $this->path($item, 'pictures/'.$ids[0]), headers: $this->admin)->assertStatus(204);
 
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', ItemPictures::PURPOSE)->where('owner_id', $removed->id)->count(), 'Its file is gone.');
         $this->assertSame(0, $this->stored(ItemPicture::class)->whereKey($removed->id)->count());
         $this->assertSame([[$ids[1], 0], [$ids[2], 1]], $this->stored(ItemPicture::class)->where('item_id', $item->id)->orderBy('position')->get()->map(static fn (ItemPicture $one): array => [$one->public_id, $one->position])->all());
         $this->callOperation('GET', $this->path($item, 'pictures/'.$ids[0]))->assertStatus(404);
-        $this->callOperation('DELETE', $this->path($item, 'pictures/'.$ids[0]), headers: $this->admin)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $this->path($item, 'pictures/'.$ids[0]), headers: $this->admin)->assertStatus(404);
     }
 
     public function test_a_picture_is_read_by_anyone_whether_its_item_is_offered_or_not_and_only_under_its_own_item(): void
@@ -211,7 +211,7 @@ final class ItemPictureTest extends DirectoryTestCase
 
         $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', $key)->assertStatus(401);
         $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->path($item, 'pictures/'.$id), headers: $member)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $this->path($item, 'pictures/'.$id), headers: $member)->assertStatus(403);
         $this->callOperationWithBody('POST', $this->path($item, 'pictures').'?name=front', self::png(2, 2), 'image/png', [...$this->admin, ...$key])->assertStatus(400)->assertJsonPath('error.fields.name', 'The operation takes no such field.');
 
         $this->assertSame(1, $this->stored(ItemPicture::class)->where('item_id', $item->id)->count());

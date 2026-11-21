@@ -63,6 +63,7 @@ Route::post('/certifications', [CreateCertification::class, '__invoke'])->middle
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::using(Permission::CertificationsCertificationView), ...$admin]);
 Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([
@@ -71,6 +72,7 @@ Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CertificationInUse, RefusalCode::LimitNotAllowed, RefusalCode::Unavailable),
+    RequireIfMatch::of('certificationId'),
 ]);
 // A steward writes a document for a certification they manage, which then goes with it (CNT-7).
 Route::post('/certifications/{certificationId}/documents', [CreateCertificationDocument::class, '__invoke'])->middleware([
@@ -82,7 +84,7 @@ Route::post('/certifications/{certificationId}/documents', [CreateCertificationD
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::CertificationInUse)]);
+Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::CertificationInUse), RequireIfMatch::of('certificationId')]);
 Route::put('/certifications/{certificationId}/permissions', [SetCertificationPermissions::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
@@ -90,17 +92,19 @@ Route::put('/certifications/{certificationId}/permissions', [SetCertificationPer
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::GlobalAdminOnCertification, RefusalCode::LimitNotAllowed, RefusalCode::OwnRoles),
     KeepIdempotency::class,
+    RequireIfMatch::of('certificationId'),
 ]);
 Route::post('/certifications/{certificationId}/permissionsPreviews', [PreviewCertificationPermissions::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemGlobalAdmin),
     ...$admin,
     DeclareRefusals::using(RefusalCode::GlobalAdminOnCertification, RefusalCode::LimitNotAllowed, RefusalCode::OwnRoles),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 
 Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$admin]);
 Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);
 Route::get('/certificationHoldings/{certificationHoldingId}/grants', [ListCertificationGrants::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);
-Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingRevoke), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable)]);
+Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingRevoke), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('certificationHoldingId')]);
 // The person the path names is asked only that the caller sees their name: what the caller reaches of
 // their holdings is the certification's, which the operation's own code asks (PRM-5).
 Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$holder]);
@@ -111,4 +115,5 @@ Route::post('/people/{personId}/certificationHoldings', [GrantCertification::cla
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::CertificationHeld, RefusalCode::RenewalMethodNotAllowed, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

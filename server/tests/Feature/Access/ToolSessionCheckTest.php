@@ -75,7 +75,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $before = $this->sessionCount();
 
         $this->scan($this->states->lapsed(), $reader)->assertJsonPath('reason', 'membershipLapsed')->assertJsonPath('sessionId', '')->assertJsonPath('seconds', 0);
-        $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z')], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z')], $this->manager['headers'])->assertStatus(200);
         $this->scan($this->states->inGoodStanding(), $reader)->assertJsonPath('reason', 'keyInDemonstration')->assertJsonPath('sessionId', '');
 
         $this->assertSame($before, $this->sessionCount());
@@ -139,7 +139,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $person = $this->states->inGoodStanding();
         $id = (string) $this->scan($person, $reader)->json('sessionId');
         $this->travel(5)->minutes();
-        $this->callOperation('PATCH', '/api/v1/tools/'.$tool, ['sessionSeconds' => 1200], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, ['sessionSeconds' => 1200], $this->manager['headers'])->assertStatus(200);
 
         $this->scan($person, $reader)->assertJsonPath('allowed', true)->assertJsonPath('sessionId', $id)->assertJsonPath('seconds', 1200)->assertJsonPath('line2', 'Go ahead');
 
@@ -172,7 +172,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $person = $this->states->inGoodStanding();
         $id = (string) $this->scan($person, $reader)->json('sessionId');
         $endsBy = $this->storedSession($id)->ends_by;
-        $this->callOperation('PUT', '/api/v1/tools/'.$tool.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
         $this->travel(5)->minutes();
 
         $this->scan($person, $reader)->assertJsonPath('allowed', false)->assertJsonPath('reason', 'outOfService')->assertJsonPath('sessionId', '')->assertJsonPath('seconds', 0);
@@ -211,7 +211,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $this->scan($this->states->inGoodStanding(), $reader)->assertJsonPath('allowed', true);
 
         $this->check($this->newCode(), $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
-        $this->callOperation('PUT', '/api/v1/tools/'.$tool.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
         $this->scan($this->states->inGoodStanding(), $reader)->assertJsonPath('reason', 'outOfService')->assertJsonPath('line2', 'Lens cleaning');
     }
 

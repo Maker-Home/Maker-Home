@@ -131,7 +131,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
         $this->assertSame($title, $this->held(SearchGroup::Events, $id)?->fields['title'] ?? null);
         $renamed = "Bay {$this->word()}";
-        $this->callOperation('PATCH', '/api/v1/areas/'.$area->id, ['name' => $renamed], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$area->id, ['name' => $renamed], $admin)->assertStatus(200);
         $this->drain();
 
         $this->assertContains($renamed, (array) ($this->held(SearchGroup::Events, $id)?->fields['about'] ?? []), 'The event follows its area.');

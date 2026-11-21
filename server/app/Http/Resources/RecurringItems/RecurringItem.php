@@ -16,6 +16,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Items\IncludedWith as IncludedWithRow;
@@ -68,15 +69,15 @@ final readonly class RecurringItem implements BilledRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $holder,
-        #[Visibility(VisibilityClass::Account)] public ?PersonSummary $payer,
+        #[Visibility(VisibilityClass::Account)] #[Derived] public ?PersonSummary $payer,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ItemSummary $item,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanTerm $term,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?RecurringItemUnit $unit,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public RecurringItemState $state,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public RecurringItemState $state,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $startedOn,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $paidThrough,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $nextDueOn,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $paidThrough,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $nextDueOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $endingAskedAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $unitReleasedAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public MembershipBiller $billedBy,
@@ -84,11 +85,11 @@ final readonly class RecurringItem implements BilledRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?string $assignmentReason,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?IncludedWith $includedWith,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $graceEndsOn,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $renewable,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?IncludedWith $includedWith,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $graceEndsOn,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public bool $renewable,
         /** @var RecurringItemYours What it is to the caller: whether they may end it, and what renewing it would charge them. Given wherever the holding is answered but in a row of a list. */
-        #[Visibility(VisibilityClass::Account)] #[ReadAlone] public ?RecurringItemYours $yours = null,
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived] public ?RecurringItemYours $yours = null,
     ) {}
 
     /**

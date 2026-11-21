@@ -207,9 +207,9 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
 
         $this->assertTrue($this->app->make(RoleService::class)->retire($role, ActedBy::system()));
         [, $as] = $this->signedIn([Permission::MoneyItemManage]);
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 2]]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 2]]], $as)
             ->assertStatus(200)->assertJsonPath('includedUnits.0.role.id', $role->public_id)->assertJsonCount(1, 'includedUnits');
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 3]]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 3]]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertInstanceOf(Certification::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): Certification|Refusal => $certifications->delete($certification)), 'Once it is taken off the item, it is deleted.');

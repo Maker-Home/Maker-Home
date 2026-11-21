@@ -132,7 +132,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
      */
     private function retire(array $as, string $areaId, string $moveTo): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/areas/'.$areaId.'?moveTo='.$moveTo, headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId.'?moveTo='.$moveTo, headers: $as);
     }
 
     /**

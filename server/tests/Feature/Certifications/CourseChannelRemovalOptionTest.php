@@ -28,8 +28,8 @@ final class CourseChannelRemovalOptionTest extends CertificationsTestCase
         $this->callOperation('GET', '/api/v1/certifications/'.$plain, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', false);
 
         $made = $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Sample orientation '.$this->ids->next()->value, 'removesFromCourseChannel' => true], $admin['headers'])->assertStatus(201)->assertJsonPath('removesFromCourseChannel', true);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$plain, ['removesFromCourseChannel' => true], $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', true);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$made->json('id'), ['removesFromCourseChannel' => false], $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', false);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$plain, ['removesFromCourseChannel' => true], $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', true);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$made->json('id'), ['removesFromCourseChannel' => false], $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', false);
 
         $entry = DB::table('audit_entries')->where('record_type', 'certification')->where('record_public_id', $plain)->where('action', 'updated')->sole();
         $this->assertSame([$admin['person']->public_id, 'changeCertification'], [$entry->actor_person_id, $entry->operation_id]);

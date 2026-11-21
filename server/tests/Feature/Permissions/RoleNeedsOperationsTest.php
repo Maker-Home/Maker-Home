@@ -100,7 +100,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $path = '/api/v1/roles/'.$role->public_id;
         $kept = $this->carrying([]);
         $deleted = $this->carrying([]);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$deleted->public_id, headers: $this->withTagOf('/api/v1/certifications/'.$deleted->public_id, $as))->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted->public_id, headers: $this->withTagOf('/api/v1/certifications/'.$deleted->public_id, $as))->assertStatus(200);
 
         foreach (['deleted' => $deleted->public_id, 'never made' => 'Zz9Zz9Zz9Zz9Zz9Zz9Zz9Z'] as $what => $id) {
             $refused = $this->callOperation('PATCH', $path, ['needsCertifications' => [$kept->public_id, $id]], $this->withTagOf($path, $as))

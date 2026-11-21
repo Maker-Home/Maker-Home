@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\AccessCards\AssignAccessCard;
 use App\Http\Controllers\Api\AccessCards\ListAccessCards;
 use App\Http\Controllers\Api\AccessCards\UnassignAccessCard;
@@ -22,6 +23,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -40,6 +42,7 @@ Route::post('/people/{personId}/accessCards', [AssignAccessCard::class, '__invok
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AccessCardTaken, RefusalCode::SignInNotSetUp, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Only a caller unassigning another person's card is asked a recent reauthentication: a member unassigns
 // their own lost card at any hour.
@@ -48,4 +51,5 @@ Route::delete('/people/{personId}/accessCards/{accessCardId}', [UnassignAccessCa
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);

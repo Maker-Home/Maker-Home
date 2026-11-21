@@ -179,7 +179,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MembersMembershipAssign, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
 
         $notFound = $this->renew($byPayer, $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperation('POST', '/api/v1/recurringItems/'.$this->unknownId()->value.'/renewals', null, $other)->assertStatus(404)->getContent());
+        $this->assertSame($notFound->getContent(), $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$this->unknownId()->value.'/renewals', null, $other)->assertStatus(404)->getContent());
         foreach (['an admin' => $admin, 'a key' => KeysAlone::headers($made)] as $who => $headers) {
             $this->assertContains($this->renew($byPayer, $headers)->getStatusCode(), [403, 404], "No role gives the take permission, so {$who} renews nothing.");
         }
@@ -521,7 +521,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
      */
     private function renew(RecurringItem $holding, array $headers, ?array $body = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body ?? $this->shownRenewal($holding->public_id, $headers), $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body ?? $this->shownRenewal($holding->public_id, $headers), $headers);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Http\Resources\Items\ItemSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -38,13 +39,13 @@ final readonly class ItemWaitlistEntry implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ItemSummary $item,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $person,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ItemWaitlistEntryState $state,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?int $position,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ItemWaitlistEntryState $state,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?int $position,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $offerExpiresAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $endedAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $recurringItemId,
-        #[Visibility(VisibilityClass::Account)] public ?int $offersMissed,
+        #[Visibility(VisibilityClass::Account)] #[Derived] public ?int $offersMissed,
     ) {}
 
     /**

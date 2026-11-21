@@ -14,6 +14,7 @@ use App\Services\Items\ItemPictures;
 use App\Services\Items\ItemQuotes;
 use App\Services\Items\ItemRecordAnswer;
 use App\Services\Items\ItemUnitPathResolver;
+use App\Services\Items\ItemUnitRecordAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Files\FilePurposes;
 use App\Support\Items\NoUnitsHeld;
@@ -62,5 +63,6 @@ final class ItemsServiceProvider extends ServiceProvider
         $paths->registerAnswer(ItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemRecordAnswer::class));
         $paths->register('itemPictureId', fn (): PathRecordResolver => $this->app->make(ItemPicturePathResolver::class));
         $paths->register('itemUnitId', fn (): PathRecordResolver => $this->app->make(ItemUnitPathResolver::class));
+        $paths->registerAnswer(ItemUnitRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemUnitRecordAnswer::class));
     }
 }

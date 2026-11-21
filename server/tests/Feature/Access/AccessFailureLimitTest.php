@@ -85,7 +85,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         $this->assertSame($reason, $answered, 'The check is refused for this reason.');
         $as = $outcome === 'otherType' ? $this->lastKey : $reader['headers'];
         if ($outcome === 'demonstration') {
-            $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/demonstration', headers: $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/demonstration', headers: $admin['headers'])->assertStatus(200);
         }
         $after = $this->check($member, $as);
         $this->assertSame($fails ? 429 : 200, $after->getStatusCode(), $fails ? 'A credential that belongs to nobody is a failure of the key.' : 'A refusal for a real credential is never a failure.');
@@ -197,7 +197,7 @@ final class AccessFailureLimitTest extends AccessTestCase
     private function inDemonstration(array $reader, array $admin, string $member): string
     {
         $endsAt = CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z');
-        $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $admin)->assertStatus(200);
 
         return $this->checked($member, $reader['headers']);
     }

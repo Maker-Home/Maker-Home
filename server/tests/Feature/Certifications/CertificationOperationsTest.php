@@ -38,14 +38,14 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $entry = DB::table('audit_entries')->where('record_type', 'certification')->where('record_public_id', $id)->sole();
         $this->assertSame([$admin['person']->public_id, 'createCertification', 'created'], [$entry->actor_person_id, $entry->operation_id, $entry->action]);
 
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['description' => 'The guard and the push sticks.', 'grantedByHand' => false, 'refresherCourseId' => $courseId, 'areaId' => null], $admin['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['description' => 'The guard and the push sticks.', 'grantedByHand' => false, 'refresherCourseId' => $courseId, 'areaId' => null], $admin['headers'])
             ->assertStatus(200)->assertJsonPath('description', 'The guard and the push sticks.')->assertJsonPath('grantedByHand', false)->assertJsonPath('refresherCourse.id', $courseId)
             ->assertJsonPath('area', null)->assertJsonPath('name', 'Sample saw')->assertJsonPath('validityAppliesFrom', null);
-        $deleted = $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers']);
+        $deleted = $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers']);
         $deleted->assertStatus(200);
         $this->assertNotNull($deleted->json('retiredAt'));
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('retiredAt', $deleted->json('retiredAt'));
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['name' => 'Sample saw 2'], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('retiredAt', $deleted->json('retiredAt'));
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['name' => 'Sample saw 2'], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('name', 'Sample saw');
     }
 
@@ -54,12 +54,12 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $id = $this->certification($admin['headers'], ['validityDays' => 365]);
 
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['validityDays' => 365], $admin['headers'])->assertStatus(200)->assertJsonPath('validityAppliesFrom', null);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['validityDays' => null], $admin['headers'])->assertStatus(200)->assertJsonPath('validityDays', null)->assertJsonPath('validityAppliesFrom', $this->day());
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['validityDays' => 365], $admin['headers'])->assertStatus(200)->assertJsonPath('validityAppliesFrom', null);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['validityDays' => null], $admin['headers'])->assertStatus(200)->assertJsonPath('validityDays', null)->assertJsonPath('validityAppliesFrom', $this->day());
         $this->travel(3)->days();
         // A token is short-lived, so whoever changes it then signs in again.
         $admin = $this->keeper();
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['validityDays' => 180], $admin['headers'])->assertStatus(200)->assertJsonPath('validityDays', 180)->assertJsonPath('validityAppliesFrom', $this->day());
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['validityDays' => 180], $admin['headers'])->assertStatus(200)->assertJsonPath('validityDays', 180)->assertJsonPath('validityAppliesFrom', $this->day());
     }
 
     public function test_a_steward_keeps_the_certifications_of_their_area_and_inside_it_and_nothing_else(): void
@@ -75,12 +75,12 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $made = $this->certification($steward['headers'], ['areaId' => $shop]);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Elsewhere', 'areaId' => $elsewhere], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Nowhere'], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$ours, ['name' => 'Ours, renamed'], $steward['headers'])->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$ours, ['areaId' => $elsewhere], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$ours, ['name' => 'Ours, renamed'], $steward['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$ours, ['areaId' => $elsewhere], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         foreach ([$theirs, $nobodys] as $outside) {
             $this->callOperation('GET', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperation('PATCH', '/api/v1/certifications/'.$outside, ['name' => 'Not theirs'], $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperation('DELETE', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$outside, ['name' => 'Not theirs'], $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
         $listed = $this->ids($this->callOperation('GET', '/api/v1/certifications?limit=200', headers: $steward['headers']));
 
@@ -123,8 +123,8 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $name = 'Repeated '.$this->ids->next()->value;
 
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'state' => 'current'], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, [], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, [], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'renewalMethods' => ['grant', 'grant']], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields']]);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'validityDays' => 0], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['validityDays']]]);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'courseId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['courseId']]]);

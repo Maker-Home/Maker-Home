@@ -71,7 +71,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
         $this->grant($keeper, $current, $expiring);
         $this->grant($keeper, $current, $forever);
         $revoked = (string) $this->grant($keeper, $this->people->person(name: 'Casey Example'), $expiring)->json('id');
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $admin = $this->viewer();
 
         foreach ([['certificationId' => $expiring], ['certificationId' => $expiring, 'state' => 'expired'], ['certificationId' => $expiring, 'state' => 'revoked'], ['certificationId' => $expiring, 'state' => 'current'], ['certificationId' => $forever]] as $filters) {

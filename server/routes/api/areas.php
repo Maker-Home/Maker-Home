@@ -16,6 +16,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Areas\ChangeArea;
 use App\Http\Controllers\Api\Areas\CreateArea;
 use App\Http\Controllers\Api\Areas\ListAreas;
@@ -58,19 +59,21 @@ Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessAreaView), ...$rest]);
-Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed)]);
+Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed), RequireIfMatch::of('areaId')]);
 // reauthenticationNeeded: a retiring that moves hardware asks what locating hardware asks (HW-5).
-Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse, RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed, RefusalCode::LocationFull, RefusalCode::ReauthenticationNeeded)]);
-Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable)]);
-Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($return);
+Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse, RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed, RefusalCode::LocationFull, RefusalCode::ReauthenticationNeeded), RequireIfMatch::of('areaId')]);
+Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('areaId')]);
+Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('areaId')]);
 Route::put('/areas/{areaId}/requirements', [SetAreaRequirements::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessAreaManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('areaId'),
 ]);
 Route::put('/areas/{areaId}/ageLines', [SetAreaAgeLines::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessAreaManage),

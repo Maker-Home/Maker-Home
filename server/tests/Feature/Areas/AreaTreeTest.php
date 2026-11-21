@@ -21,9 +21,9 @@ final class AreaTreeTest extends AreasTestCase
         $this->assertAnswersAsDeclared($refused);
         $this->assertArrayHasKey('parentId', (array) $refused->json('error.fields'));
         $two = $this->chain($admin['headers'], 2);
-        $this->callOperation('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[2]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[3]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[1]], $admin['headers'])->assertStatus(200)->assertJsonPath('parent.id', $four[1]);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[2]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[3]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[1]], $admin['headers'])->assertStatus(200)->assertJsonPath('parent.id', $four[1]);
         $this->callOperation('GET', '/api/v1/areas/'.$two[1], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('parent.id', $two[0]);
     }
 
@@ -32,9 +32,9 @@ final class AreaTreeTest extends AreasTestCase
         $admin = $this->manager();
         [$top, $middle, $bottom] = $this->chain($admin['headers'], 3);
 
-        $this->assertAnswersAsDeclared($this->callOperation('PATCH', '/api/v1/areas/'.$top, ['parentId' => $top], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed'));
-        $this->callOperation('PATCH', '/api/v1/areas/'.$top, ['parentId' => $bottom], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$middle, ['parentId' => $bottom, 'name' => 'Kept'], $admin['headers'])->assertStatus(422);
+        $this->assertAnswersAsDeclared($this->callOperationFromRead('PATCH', '/api/v1/areas/'.$top, ['parentId' => $top], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed'));
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$top, ['parentId' => $bottom], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$middle, ['parentId' => $bottom, 'name' => 'Kept'], $admin['headers'])->assertStatus(422);
         $this->assertNotSame('Kept', $this->callOperation('GET', '/api/v1/areas/'.$middle, headers: $admin['headers'])->json('name'), 'A refused move changes nothing.');
         $this->callOperation('GET', '/api/v1/areas/'.$top, headers: $admin['headers'])->assertJsonPath('parent', null);
     }
@@ -43,11 +43,11 @@ final class AreaTreeTest extends AreasTestCase
     {
         $admin = $this->manager();
         $retired = $this->area($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$retired, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, headers: $admin['headers'])->assertStatus(200);
         $areaId = $this->area($admin['headers']);
 
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'Room', 'parentId' => $retired], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$areaId, ['parentId' => $retired], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$areaId, ['parentId' => $retired], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
     public function test_an_address_is_its_own_or_taken_from_the_nearest_above_cleared_and_then_taken_or_none_anywhere(): void
@@ -61,15 +61,15 @@ final class AreaTreeTest extends AreasTestCase
 
         $read = $this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$site, $top], [$read->json('address'), $read->json('addressInheritedFrom.id')], 'Taken from the nearest area above that has one.');
-        $own = $this->callOperation('PATCH', '/api/v1/areas/'.$building, ['address' => $annex], $admin['headers'])->assertStatus(200);
+        $own = $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['address' => $annex], $admin['headers'])->assertStatus(200);
         $this->assertSame([$annex, null], [$own->json('address'), $own->json('addressInheritedFrom')]);
         $this->assertSame([$annex, $building], [$this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('address'), $this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('addressInheritedFrom.id')]);
-        $cleared = $this->callOperation('PATCH', '/api/v1/areas/'.$building, ['address' => null], $admin['headers'])->assertStatus(200);
+        $cleared = $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['address' => null], $admin['headers'])->assertStatus(200);
         $this->assertSame([$site, $top], [$cleared->json('address'), $cleared->json('addressInheritedFrom.id')], 'Cleared, it is taken from above again.');
         $alone = $this->callOperation('GET', '/api/v1/areas/'.$this->area($admin['headers']), headers: $admin['headers']);
         $this->assertSame([null, null], [$alone->json('address'), $alone->json('addressInheritedFrom')], 'None anywhere.');
-        $this->callOperation('PATCH', '/api/v1/areas/'.$building, ['address' => ['lines' => [], 'city' => 'X', 'region' => 'X', 'postalCode' => '1', 'country' => 'US']], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', '/api/v1/areas/'.$building, ['address' => [...$site, 'country' => 'usa']], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', '/api/v1/areas/'.$building, ['address' => [...$site, 'floor' => '2']], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['address' => ['lines' => [], 'city' => 'X', 'region' => 'X', 'postalCode' => '1', 'country' => 'US']], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['address' => [...$site, 'country' => 'usa']], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['address' => [...$site, 'floor' => '2']], $admin['headers'])->assertStatus(400);
     }
 }

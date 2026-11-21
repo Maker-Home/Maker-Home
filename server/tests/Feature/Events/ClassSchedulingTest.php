@@ -139,7 +139,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->schedule($course, $body, $asTakenOff)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->schedule($course, $body, $asRevoked)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$this->certificationOf($course)->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$this->certificationOf($course)->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
         $this->schedule($course, $body, $asExpired)->assertStatus(201);
         $this->travelTo(CarbonImmutable::now()->addDays(12));
         $this->schedule($course, $body, $asExpired)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

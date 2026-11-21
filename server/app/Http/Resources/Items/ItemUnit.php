@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Items;
 
 use App\Models\Items\ItemUnit as ItemUnitRecord;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -30,7 +31,7 @@ final readonly class ItemUnit
         public string $itemId,
         public string $number,
         public string $location,
-        public bool $held,
+        #[Derived] public bool $held,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,

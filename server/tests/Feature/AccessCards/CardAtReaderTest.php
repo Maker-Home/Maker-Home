@@ -106,10 +106,10 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $this->assertTrue($this->check($number, $reader['headers'])->json('allowed'));
 
         $certification = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Door walk-through '.$this->ids->next()->value], $this->keeper['headers'])->assertStatus(201)->json('id');
-        $this->callOperation('PUT', '/api/v1/areas/'.$door.'/requirements', ['certifications' => [['certificationId' => $certification, 'required' => true]]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$door.'/requirements', ['certifications' => [['certificationId' => $certification, 'required' => true]]], $this->keeper['headers'])->assertStatus(200);
         $this->assertSame('certificationMissing', $this->check($number, $reader['headers'])->json('reason'), 'Uncertified.');
 
-        $this->callOperation('PUT', '/api/v1/areas/'.$door.'/outOfServiceMark', ['reason' => 'Lock being replaced'], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$door.'/outOfServiceMark', ['reason' => 'Lock being replaced'], $this->keeper['headers'])->assertStatus(200);
         $this->assertSame(['outOfService', 'Out of service'], $this->reasonAndLine($this->check($number, $reader['headers'])));
     }
 

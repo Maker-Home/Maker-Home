@@ -70,7 +70,7 @@ final class ClassCourseInstructorsTest extends EventsTestCase
         $this->onList($course, [$expired]);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->key)->value('instructor_certification_id'))->firstOrFail();
         [, $certifier] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView]);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $certifier)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $certifier)->assertStatus(200);
         $this->travelTo(now()->addDays(12));
         [, $as] = $this->namingAdmin();
 

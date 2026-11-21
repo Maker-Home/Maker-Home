@@ -69,7 +69,7 @@ final class BenchReaderRevokedTest extends HardwareTestCase
             $reader = $this->app->make(HardwareService::class)->ofKey($known);
             $this->assertInstanceOf(Hardware::class, $reader);
 
-            $this->callOperation('DELETE', '/api/v1/hardware/'.$reader->public_id.'/key', headers: $this->manager()['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
+            $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader->public_id.'/key', headers: $this->manager()['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
             $this->assertNull($keys->liveKeyOf(AccessBenchFixture::KEY));
 
             foreach ([1, 2] as $load) {

@@ -83,11 +83,11 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
             'a text in place of a list' => 'badge',
             'a list keyed by name' => ['first' => 'badge'],
         ] as $what => $types) {
-            $this->callOperation('PUT', $this->path($pieceId), ['credentialTypes' => $types], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => $types], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
             $this->assertSame($updates, $this->updates($pieceId), $what);
         }
-        $this->callOperation('PUT', $this->path($pieceId), [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $this->path($pieceId), ['credentialTypes' => ['badge'], 'name' => 'Other'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $this->path($pieceId), [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => ['badge'], 'name' => 'Other'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(self::CODES, $this->stored(Hardware::class)->where('public_id', $pieceId)->sole()->credential_types);
     }
 
@@ -102,7 +102,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $this->set($pieceId, ['accessCard'], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
         $this->set('Kq7mZx2NvR9tLb4WpY8sHd', ['accessCard'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$pieceId, headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$pieceId, headers: $as)->assertStatus(200);
         $this->set($pieceId, ['accessCard'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame(self::CODES, $this->stored(Hardware::class)->where('public_id', $pieceId)->sole()->credential_types);
@@ -201,7 +201,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
      */
     private function set(string $pieceId, array $types, array $as): TestResponse
     {
-        return $this->callOperation('PUT', $this->path($pieceId), ['credentialTypes' => $types], $as);
+        return $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => $types], $as);
     }
 
     /**

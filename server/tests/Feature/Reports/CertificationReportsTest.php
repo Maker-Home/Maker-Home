@@ -48,7 +48,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $keeper = $this->keeper();
         $this->grant($keeper, $this->people->person(), $expiring);
         $revoked = $this->grant($keeper, $this->people->person(), $expiring);
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $this->travel(22)->days();
         $keeper = $this->keeper();
         $this->grant($keeper, $this->people->person(), $expiring);
@@ -144,7 +144,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $certification = $this->certification($keeper);
         $person = $this->people->person();
         $first = $this->grant($keeper, $person, $certification);
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$first.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$first.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $this->travel(5)->days();
         $this->assertNotSame($first, $this->grant($this->keeper(), $person, $certification), 'A grant after a revocation starts a new holding and undoes nothing.');
         $admin = $this->viewer();
@@ -188,14 +188,14 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $nothing = $this->people->person();
         $doorOnly = $this->people->person();
         $this->grant($keeper, $current, $sawing);
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$this->grant($keeper, $revoked, $sawing).'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$this->grant($keeper, $revoked, $sawing).'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $this->grant($keeper, $turner, $turning);
         $this->grant($keeper, $oldOnly, $old);
         foreach ([$lapsed, $expired, $due, $current, $revoked, $turner, $oldOnly, $doorOnly] as $person) {
             $this->grant($keeper, $person, $door);
         }
-        $this->callOperation('PUT', '/api/v1/tools/'.$lathe->public_id.'/requirements', ['certificationIds' => [$turning->public_id]], $keeper)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$old->public_id, null, $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$lathe->public_id.'/requirements', ['certificationIds' => [$turning->public_id]], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$old->public_id, null, $keeper)->assertStatus(200);
         $people = [$lapsed, $expired, $due, $current, $revoked, $turner, $oldOnly, $nothing, $doorOnly];
         $places = [$saw, $lathe, $bench, $loose, $this->stored(Area::class)->where('public_id', $shop)->firstOrFail(), $this->stored(Area::class)->where('public_id', $building)->firstOrFail()];
         $decision = $this->app->make(AccessDecision::class);

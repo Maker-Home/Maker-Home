@@ -127,7 +127,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
      */
     private function setScreen(string $id, string $layout, array $as, array $values = []): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values], $as);
     }
 
     /**

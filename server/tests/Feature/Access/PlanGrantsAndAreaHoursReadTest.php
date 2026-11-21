@@ -60,7 +60,7 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
         $limited = $this->memberships->plan();
         $this->assertInstanceOf(Plan::class, $this->app->make(PlanAccessLimits::class)->setAreas($limited, [$wood, $annex]));
         $this->app->make(PlanAccessLimits::class)->setHours($limited, $hours);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$annex, headers: $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$annex, headers: $this->keeper['headers'])->assertStatus(200);
         $every = $this->memberships->plan();
         $person = $this->app->make(PersonFixture::class)->person();
         $this->membership($person, $limited, -3);

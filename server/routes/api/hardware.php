@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Hardware\AddHardware;
 use App\Http\Controllers\Api\Hardware\ChangeHardware;
 use App\Http\Controllers\Api\Hardware\ClearHardwareDemonstration;
@@ -39,6 +40,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/hardware', [ListHardware::class, '__invoke'])->middleware([
@@ -55,6 +57,7 @@ Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/hardware/{hardwareId}', [ReadHardware::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareView),
@@ -67,12 +70,14 @@ Route::patch('/hardware/{hardwareId}', [ChangeHardware::class, '__invoke'])->mid
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::delete('/hardware/{hardwareId}', [RetireHardware::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
@@ -81,12 +86,14 @@ Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invo
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AlreadySetUp, RefusalCode::Unavailable),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/hardware/{hardwareId}/key', [RevokeHardwareKey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/location', [SetHardwareLocation::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
@@ -94,6 +101,7 @@ Route::put('/hardware/{hardwareId}/location', [SetHardwareLocation::class, '__in
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/credentialTypes', [SetHardwareCredentialTypes::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
@@ -101,30 +109,35 @@ Route::put('/hardware/{hardwareId}/credentialTypes', [SetHardwareCredentialTypes
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::delete('/hardware/{hardwareId}/location', [ClearHardwareLocation::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/screen', [SetHardwareScreen::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/demonstration', [SetHardwareDemonstration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::delete('/hardware/{hardwareId}/demonstration', [ClearHardwareDemonstration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
 ]);
 Route::post('/hardwareKeys', [SetUpHardware::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -133,6 +146,7 @@ Route::post('/hardwareKeys', [SetUpHardware::class, '__invoke'])->middleware([
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NotFound),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.
@@ -149,6 +163,7 @@ Route::put('/events/{eventId}/checkInTablets/{hardwareId}', [PointCheckInTablet:
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
     DeclareRefusals::using(RefusalCode::TakenByAnother, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // A tablet that does not reach this class is answered the same, and nothing is written.
 Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
@@ -156,4 +171,5 @@ Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTa
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);

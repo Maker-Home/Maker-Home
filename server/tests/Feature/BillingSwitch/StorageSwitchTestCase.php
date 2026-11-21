@@ -124,7 +124,7 @@ abstract class StorageSwitchTestCase extends BillingSwitchTestCase
     {
         $paidThrough ??= $this->recordedPaidThrough($holding);
 
-        return $this->callOperation('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/biller', ['billedBy' => 'here', 'paidThrough' => $paidThrough], ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]);
+        return $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/biller', ['billedBy' => 'here', 'paidThrough' => $paidThrough], ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]);
     }
 
     /**

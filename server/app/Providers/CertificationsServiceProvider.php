@@ -9,6 +9,7 @@ use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\Certifications\HeldCertifications;
 use App\Contracts\Includes\RecordInclude;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Permissions\HeldCertificationSources;
@@ -17,9 +18,16 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\People\PersonInclude;
+use App\Http\Controllers\Api\Certifications\ReadCertification;
+use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
+use App\Http\Resources\Certifications\Certification as CertificationAnswer;
+use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
 use App\Services\Activity\ActivitySources;
 use App\Services\Certifications\CertificationActivitySource;
+use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
@@ -36,7 +44,10 @@ use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Courses\Courses;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Scheduling\ScheduledJobEvents;
+use App\Support\Api\Caller;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
@@ -90,7 +101,7 @@ final class CertificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameters, the name a refusal gives a certification, the limit's records, the holder, the activity source, the search source and the notices.
+     * Add the path parameters with their records' answers, the name a refusal gives a certification, the limit's records, the holder, the activity source, the search source and the notices.
      */
     public function boot(): void
     {
@@ -98,6 +109,8 @@ final class CertificationsServiceProvider extends ServiceProvider
         foreach (['certificationId', 'certificationHoldingId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(CertificationPathResolver::class, ['parameter' => $parameter]));
         }
+        $paths->registerAnswer('certificationId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'certificationId', Certification::class, ReadCertification::class, fn (Certification $certification, Caller $caller): CertificationAnswer => $this->app->make(CertificationAnswers::class)->certification($certification, $caller, true)));
+        $paths->registerAnswer('certificationHoldingId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'certificationHoldingId', CertificationHolding::class, ReadCertificationHolding::class, fn (CertificationHolding $holding, Caller $caller): HoldingAnswer => $this->app->make(CertificationAnswers::class)->holding($holding, $caller)));
         $this->app->make(RecordNames::class)->add('certificationId', fn (string $id): ?string => $this->app->make(Certifications::class)->record($id)?->name);
         $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Course, fn (string $id): bool => $this->app->make(Courses::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));

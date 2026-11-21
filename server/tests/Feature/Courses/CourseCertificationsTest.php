@@ -32,7 +32,7 @@ final class CourseCertificationsTest extends CoursesTestCase
             ->assertJsonPath('refreshedCertifications', []);
         $course = (string) $made->json('id');
         $this->callOperation('GET', '/api/v1/courses/'.$other, headers: $as)->assertStatus(200)->assertJsonPath('grantedCertifications', []);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$shop, ['refresherCourseId' => $course], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$shop, ['refresherCourseId' => $course], $admin)->assertStatus(200);
 
         $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => [$saw], 'requiredCertificationIds' => []], $as)->assertStatus(200)
             ->assertJsonPath('grantedCertifications.*.id', [$saw])
@@ -50,7 +50,7 @@ final class CourseCertificationsTest extends CoursesTestCase
         $grants = $this->certification($admin, ['courseId' => $course]);
         $other = $this->certification($admin);
         $deleted = $this->certification($admin);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin)->assertStatus(200);
 
         $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['name' => 'Not kept', 'grantedCertificationIds' => [$other]], $as)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.manage')
@@ -74,9 +74,9 @@ final class CourseCertificationsTest extends CoursesTestCase
         $granted = $this->certification($admin, ['courseId' => $course]);
         $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$required]], $as)->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$required, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse')
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$required, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse')
             ->assertJsonPath('error.message', 'A course still requires this certification before registering. Remove it from what the course requires first.');
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$granted, headers: $admin)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$granted, headers: $admin)->assertStatus(200);
         $this->assertNotNull($this->stored(Certification::class)->where('public_id', $granted)->value('course_id'), 'One a course only grants keeps its course.');
     }
 
@@ -88,7 +88,7 @@ final class CourseCertificationsTest extends CoursesTestCase
         $required = $this->certification($admin);
         $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$required]], $as)->assertStatus(200);
 
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$required, ['courseId' => $course], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$required, ['courseId' => $course], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields', ['courseId' => 'That course requires this certification, so it cannot also grant it.']);
         $this->assertNull($this->stored(Certification::class)->where('public_id', $required)->value('course_id'));
     }

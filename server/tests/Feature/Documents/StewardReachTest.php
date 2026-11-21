@@ -67,7 +67,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
 
         $this->assertSame([201, null, null], self::outcome($this->write('publish', $document, $old)), 'Before the move, the old area\'s steward.');
         $this->assertSame(self::NOT_THEIRS, self::outcome($this->write('publish', $document, $new)), 'Before the move, the new area\'s steward.');
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['areaId' => $to->public_id], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['areaId' => $to->public_id], $admin)->assertStatus(200);
 
         $this->assertSame(self::NOT_THEIRS, self::outcome($this->write('publish', $document, $old)), 'After the move, the old area\'s steward.');
         $this->assertSame([201, null, null], self::outcome($this->write('publish', $document, $new)), 'After the move, the new area\'s steward.');

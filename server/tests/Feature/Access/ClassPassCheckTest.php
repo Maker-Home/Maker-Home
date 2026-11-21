@@ -322,9 +322,9 @@ final class ClassPassCheckTest extends AreasTestCase
             $building = $this->area($admin['headers'], $site);
             $atBuilding = $this->readerAt($admin['headers'], 'area', $building);
             match ($case) {
-                'retired' => $this->callOperation('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'], null, $admin['headers'])->assertStatus(200),
+                'retired' => $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'], null, $admin['headers'])->assertStatus(200),
                 'never set up' => $this->locate($admin['headers'], $this->addReader($admin['headers'])['id'], 'area', $site)->assertStatus(200),
-                'revoked' => $this->callOperation('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'].'/key', null, $admin['headers'])->assertStatus(200),
+                'revoked' => $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'].'/key', null, $admin['headers'])->assertStatus(200),
                 'at a tool above' => $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $site)),
                 'two areas above' => $this->readerAt($admin['headers'], 'area', $top),
                 'working' => $this->readerAt($admin['headers'], 'area', $site),
@@ -721,7 +721,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
         // A check allowed at a tool opens a session, which its reader ends at once, so each scan here is decided afresh.
         if ($answer->json('sessionId') !== '') {
-            $this->callOperation('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+            $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
         return $answer;

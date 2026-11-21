@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Badges\EnrollBadge;
 use App\Http\Controllers\Api\Badges\ListBadgeEnrollments;
 use App\Http\Controllers\Api\Badges\RevokeBadgeEnrollment;
@@ -23,6 +24,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -42,6 +44,7 @@ Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invok
     DeclareRefusals::using(RefusalCode::BadgeEnrollmentLimitReached, RefusalCode::PublicKeyTaken),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Only a caller revoking another person's enrollment is asked a recent reauthentication.
 Route::delete('/people/{personId}/badgeEnrollments/{badgeEnrollmentId}', [RevokeBadgeEnrollment::class, '__invoke'])->middleware([
@@ -49,4 +52,5 @@ Route::delete('/people/{personId}/badgeEnrollments/{badgeEnrollmentId}', [Revoke
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);

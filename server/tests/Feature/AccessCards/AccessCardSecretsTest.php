@@ -41,7 +41,7 @@ final class AccessCardSecretsTest extends AccessCardsTestCase
         $assigned = $this->callOperation('POST', $this->cardsOf($person), ['number' => $number], $admin['headers'])->assertStatus(201);
         $replaced = $this->callOperation('POST', $this->cardsOf($person), ['number' => $replacement, 'replacementFor' => $assigned->json('id')], $admin['headers'])->assertStatus(201);
         $listed = $this->callOperation('GET', $this->cardsOf($person), headers: $admin['headers'])->assertStatus(200);
-        $unassigned = $this->callOperation('DELETE', $this->cardsOf($person).'/'.$replaced->json('id'), headers: $admin['headers'])->assertStatus(200);
+        $unassigned = $this->callOperationFromRead('DELETE', $this->cardsOf($person).'/'.$replaced->json('id'), headers: $admin['headers'])->assertStatus(200);
 
         foreach ([$assigned, $replaced, $listed, $unassigned] as $answer) {
             $this->assertStringNotContainsString($number, (string) $answer->getContent());

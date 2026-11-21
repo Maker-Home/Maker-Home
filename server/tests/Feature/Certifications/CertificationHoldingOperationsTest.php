@@ -104,7 +104,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $byCourse = $this->certification($admin['headers'], ['validityDays' => 20, 'renewalOpensDays' => 5, 'renewalMethods' => ['course']]);
         $forever = $this->certification($admin['headers']);
         $deleted = $this->certification($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin['headers'])->assertStatus(200);
 
         $this->grant($admin['headers'], $person, $byClass)->assertStatus(422)->assertJsonPath('error.code', 'notGrantedByHand');
         $this->grant($admin['headers'], $person, $deleted)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -126,18 +126,18 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $holdingId = (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('id');
         $path = '/api/v1/certificationHoldings/'.$holdingId.'/revocation';
 
-        $revoked = $this->callOperation('PUT', $path, ['reason' => 'Ran the saw without its guard.'], $admin['headers']);
+        $revoked = $this->callOperationFromRead('PUT', $path, ['reason' => 'Ran the saw without its guard.'], $admin['headers']);
 
         $revoked->assertStatus(200)->assertJsonPath('state', 'revoked')->assertJsonPath('revocation.reason', 'Ran the saw without its guard.')->assertJsonPath('revocation.revokedBy.id', $admin['person']->public_id);
         $this->assertSame([['personId' => $person->public_id, 'certificationId' => $id, 'certificationHoldingId' => $holdingId]], $this->announced(HookName::CertificationRevoked));
-        $again = $this->callOperation('PUT', $path, ['reason' => 'A second reason.'], $admin['headers'])->assertStatus(200);
+        $again = $this->callOperationFromRead('PUT', $path, ['reason' => 'A second reason.'], $admin['headers'])->assertStatus(200);
         $this->assertSame([$revoked->json('revocation')], [$again->json('revocation')], 'A holding revoked already is answered as it is.');
         $this->assertCount(1, $this->announced(HookName::CertificationRevoked));
         $next = $this->grant($admin['headers'], $person, $id)->assertStatus(200)->assertJsonPath('state', 'current');
         $this->assertNotSame($holdingId, $next->json('id'));
         $listed = $this->callOperation('GET', $this->holdingsOf($person), headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$next->json('id'), $holdingId], $this->ids($listed), 'The newest holding of a certification comes first.');
-        $this->callOperation('PUT', $path, [], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('PUT', $path, [], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
     }
 
     public function test_a_repeat_grants_once_and_an_undeclared_field_or_a_blank_note_is_refused(): void

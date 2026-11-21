@@ -217,7 +217,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $person = $this->people->person();
 
         $assigned = $this->callOperation('POST', $this->cardsOf($person), ['number' => $this->newNumber()], $signedIn['headers'])->assertStatus(201);
-        $this->callOperation('DELETE', $this->cardsOf($person).'/'.$assigned->json('id'), headers: $signedIn['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $this->cardsOf($person).'/'.$assigned->json('id'), headers: $signedIn['headers'])->assertStatus(200);
     }
 
     public function test_the_list_holds_every_card_the_newest_first_and_never_a_number(): void
@@ -267,8 +267,8 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->reauthentications(false);
         $path = $this->cardsOf($member['person']).'/'.$card->public_id;
 
-        $first = $this->callOperation('DELETE', $path, headers: $member['headers']);
-        $second = $this->callOperation('DELETE', $path, headers: $member['headers']);
+        $first = $this->callOperationFromRead('DELETE', $path, headers: $member['headers']);
+        $second = $this->callOperationFromRead('DELETE', $path, headers: $member['headers']);
 
         $first->assertStatus(200)->assertJsonPath('id', $card->public_id)->assertJsonPath('name', 'Sample card');
         $this->assertNotNull($first->json('unassignedAt'));
@@ -286,12 +286,12 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $path = $this->cardsOf($person).'/'.$card->public_id;
 
         // Unassigning is also a person's own, so a caller without it is answered as for a card not theirs.
-        $this->callOperation('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->reauthentications(false);
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull($this->stored(AccessCard::class)->whereKey($card->id)->value('unassigned_at'));
         $this->reauthentications(true);
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(200);
 
         $entry = DB::table('audit_entries')->where('record_type', 'accessCard')->where('record_public_id', $card->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin['person']->public_id, 'unassignAccessCard'], [$entry->actor_person_id, $entry->operation_id]);
@@ -303,9 +303,9 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $card = $this->cardOf($member['person']);
         $other = $this->callers->signedIn();
 
-        $this->callOperation('DELETE', $this->cardsOf($other['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', $this->cardsOf($member['person']).'/'.$this->ids->next()->value, headers: $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', $this->cardsOf($member['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->cardsOf($other['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->cardsOf($member['person']).'/'.$this->ids->next()->value, headers: $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->cardsOf($member['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertNull($this->stored(AccessCard::class)->whereKey($card->id)->value('unassigned_at'));
     }
@@ -319,7 +319,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
 
         $this->callOperation('POST', $path, ['number' => $this->newNumber(), 'personId' => 'x'], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
         $this->callOperation('GET', $path.'?name=Sample', headers: $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('DELETE', $path.'/'.$card->public_id.'?reason=lost', headers: $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('DELETE', $path.'/'.$card->public_id.'?reason=lost', headers: $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         foreach ([[], ['number' => ''], ['number' => str_repeat('7', 65)], ['number' => '0004 2133'], ['number' => '00042133-7'], ['number' => "00042133\n"], ['number' => 42133], ['number' => 'ÄB12']] as $body) {
             $refused = $this->callOperation('POST', $path, $body, $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['number']]]);
             if (is_string($body['number'] ?? null) && $body['number'] !== '') {

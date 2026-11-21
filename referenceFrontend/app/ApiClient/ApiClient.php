@@ -7411,17 +7411,20 @@ final readonly class ApiClient
      *
      * @param  string  $itemUnitId  The item unit's id.
      * @param  ChangeItemUnitRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeItemUnit(string $itemUnitId, ChangeItemUnitRequest $body): ItemUnit|Refusal
+    public function changeItemUnit(string $itemUnitId, ChangeItemUnitRequest $body, string $ifMatch): ItemUnitHolding|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/itemUnits/{itemUnitId}', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/itemUnits/{itemUnitId}', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ItemUnit::fromArray(Decode::asObject($response->object()));
+        return ItemUnitHolding::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7430,17 +7433,20 @@ final readonly class ApiClient
      * `DELETE /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.manage.
      *
      * @param  string  $itemUnitId  The item unit's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireItemUnit(string $itemUnitId): ItemUnit|Refusal
+    public function retireItemUnit(string $itemUnitId, string $ifMatch): ItemUnitHolding|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/itemUnits/{itemUnitId}', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/itemUnits/{itemUnitId}', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ItemUnit::fromArray(Decode::asObject($response->object()));
+        return ItemUnitHolding::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7519,12 +7525,15 @@ final readonly class ApiClient
      *
      * @param  string  $itemId  The item's id.
      * @param  ChangeItemRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeItem(string $itemId, ChangeItemRequest $body): Item|Refusal
+    public function changeItem(string $itemId, ChangeItemRequest $body, string $ifMatch): Item|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/items/{itemId}', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/items/{itemId}', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7651,13 +7660,15 @@ final readonly class ApiClient
      *
      * @param  string  $itemUnitId  The item unit's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function confirmUnitEmpty(string $itemUnitId, string $idempotencyKey): ItemUnitHolding|Refusal
+    public function confirmUnitEmpty(string $itemUnitId, string $idempotencyKey, string $ifMatch): ItemUnitHolding|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/itemUnits/{itemUnitId}/releases', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -7831,12 +7842,15 @@ final readonly class ApiClient
      * `PUT /api/v1/recurringItems/{recurringItemId}/ending`, permission members.recurringItem.take.
      *
      * @param  string  $recurringItemId  The recurring item's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function endRecurringItem(string $recurringItemId): RecurringItem|Refusal
+    public function endRecurringItem(string $recurringItemId, string $ifMatch): RecurringItem|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/recurringItems/{recurringItemId}/ending', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/recurringItems/{recurringItemId}/ending', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7852,13 +7866,15 @@ final readonly class ApiClient
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  RenewRecurringItemRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function renewRecurringItem(string $recurringItemId, RenewRecurringItemRequest $body, string $idempotencyKey): ItemTaken|Refusal
+    public function renewRecurringItem(string $recurringItemId, RenewRecurringItemRequest $body, string $idempotencyKey, string $ifMatch): ItemTaken|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/renewals', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -7892,12 +7908,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlist.leave.
      *
      * @param  string  $itemWaitlistEntryId  The item waitlist entry's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function leaveItemWaitlist(string $itemWaitlistEntryId): ItemWaitlistEntry|Refusal
+    public function leaveItemWaitlist(string $itemWaitlistEntryId, string $ifMatch): ItemWaitlistEntry|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/itemWaitlistEntries/{itemWaitlistEntryId}', ['{itemWaitlistEntryId}' => rawurlencode((string) $itemWaitlistEntryId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/itemWaitlistEntries/{itemWaitlistEntryId}', ['{itemWaitlistEntryId}' => rawurlencode((string) $itemWaitlistEntryId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9856,12 +9875,15 @@ final readonly class ApiClient
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  ChangeHardwareRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeHardware(string $hardwareId, ChangeHardwareRequest $body): Hardware|Refusal
+    public function changeHardware(string $hardwareId, ChangeHardwareRequest $body, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9875,12 +9897,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/hardware/{hardwareId}`, permission access.hardware.manage.
      *
      * @param  string  $hardwareId  The hardware's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireHardware(string $hardwareId): Hardware|Refusal
+    public function retireHardware(string $hardwareId, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9895,12 +9920,15 @@ final readonly class ApiClient
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareCredentialTypesRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setHardwareCredentialTypes(string $hardwareId, SetHardwareCredentialTypesRequest $body): Hardware|Refusal
+    public function setHardwareCredentialTypes(string $hardwareId, SetHardwareCredentialTypesRequest $body, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/credentialTypes', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/credentialTypes', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9915,12 +9943,15 @@ final readonly class ApiClient
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareDemonstrationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setHardwareDemonstration(string $hardwareId, SetHardwareDemonstrationRequest $body): Hardware|Refusal
+    public function setHardwareDemonstration(string $hardwareId, SetHardwareDemonstrationRequest $body, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9934,12 +9965,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/hardware/{hardwareId}/demonstration`, permission access.hardware.manage.
      *
      * @param  string  $hardwareId  The hardware's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearHardwareDemonstration(string $hardwareId): Hardware|Refusal
+    public function clearHardwareDemonstration(string $hardwareId, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9953,12 +9987,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/hardware/{hardwareId}/key`, permission access.hardware.manage.
      *
      * @param  string  $hardwareId  The hardware's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function revokeHardwareKey(string $hardwareId): Hardware|Refusal
+    public function revokeHardwareKey(string $hardwareId, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/key', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/key', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9973,12 +10010,15 @@ final readonly class ApiClient
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareLocationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setHardwareLocation(string $hardwareId, SetHardwareLocationRequest $body): Hardware|Refusal
+    public function setHardwareLocation(string $hardwareId, SetHardwareLocationRequest $body, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/location', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/location', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9992,12 +10032,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/hardware/{hardwareId}/location`, permission access.hardware.manage.
      *
      * @param  string  $hardwareId  The hardware's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearHardwareLocation(string $hardwareId): Hardware|Refusal
+    public function clearHardwareLocation(string $hardwareId, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/location', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/location', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10012,12 +10055,15 @@ final readonly class ApiClient
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareScreenRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setHardwareScreen(string $hardwareId, SetHardwareScreenRequest $body): Hardware|Refusal
+    public function setHardwareScreen(string $hardwareId, SetHardwareScreenRequest $body, string $ifMatch): Hardware|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/screen', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/screen', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10148,12 +10194,15 @@ final readonly class ApiClient
      *
      * @param  string  $toolId  The tool's id.
      * @param  ChangeToolRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeTool(string $toolId, ChangeToolRequest $body): Tool|Refusal
+    public function changeTool(string $toolId, ChangeToolRequest $body, string $ifMatch): Tool|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10167,12 +10216,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/tools/{toolId}`, permission access.tool.manage.
      *
      * @param  string  $toolId  The tool's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireTool(string $toolId): Tool|Refusal
+    public function retireTool(string $toolId, string $ifMatch): Tool|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10210,12 +10262,15 @@ final readonly class ApiClient
      *
      * @param  string  $toolId  The tool's id.
      * @param  TakeToolOutOfServiceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function takeToolOutOfService(string $toolId, TakeToolOutOfServiceRequest $body): Tool|Refusal
+    public function takeToolOutOfService(string $toolId, TakeToolOutOfServiceRequest $body, string $ifMatch): Tool|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10229,12 +10284,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/tools/{toolId}/outOfServiceMark`, permission access.outOfService.mark.
      *
      * @param  string  $toolId  The tool's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function returnToolToService(string $toolId): Tool|Refusal
+    public function returnToolToService(string $toolId, string $ifMatch): Tool|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10249,12 +10307,15 @@ final readonly class ApiClient
      *
      * @param  string  $toolId  The tool's id.
      * @param  SetToolRequirementsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setToolRequirements(string $toolId, SetToolRequirementsRequest $body): Tool|Refusal
+    public function setToolRequirements(string $toolId, SetToolRequirementsRequest $body, string $ifMatch): Tool|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/requirements', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/requirements', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10351,12 +10412,15 @@ final readonly class ApiClient
      *
      * @param  string  $areaId  The area's id.
      * @param  ChangeAreaRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeArea(string $areaId, ChangeAreaRequest $body): AccessArea|Refusal
+    public function changeArea(string $areaId, ChangeAreaRequest $body, string $ifMatch): AccessArea|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10371,16 +10435,19 @@ final readonly class ApiClient
      *
      * @param  string  $areaId  The area's id.
      * @param  string|null  $moveTo  The area that takes the areas, the tools and the hardware inside this one, by its id, which the caller must manage too. Needed where anything that is not retired is inside; never the area itself or an area inside it.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireArea(string $areaId, ?string $moveTo = null): AccessArea|Refusal
+    public function retireArea(string $areaId, string $ifMatch, ?string $moveTo = null): AccessArea|Refusal
     {
         $query = [];
         if ($moveTo !== null) {
             $query['moveTo'] = $moveTo;
         }
-        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), $query, null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), $query, null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10441,12 +10508,15 @@ final readonly class ApiClient
      *
      * @param  string  $areaId  The area's id.
      * @param  TakeAreaOutOfServiceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function takeAreaOutOfService(string $areaId, TakeAreaOutOfServiceRequest $body): AccessArea|Refusal
+    public function takeAreaOutOfService(string $areaId, TakeAreaOutOfServiceRequest $body, string $ifMatch): AccessArea|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10460,12 +10530,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/areas/{areaId}/outOfServiceMark`, permission access.outOfService.mark.
      *
      * @param  string  $areaId  The area's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function returnAreaToService(string $areaId): AccessArea|Refusal
+    public function returnAreaToService(string $areaId, string $ifMatch): AccessArea|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10480,12 +10553,15 @@ final readonly class ApiClient
      *
      * @param  string  $areaId  The area's id.
      * @param  SetAreaRequirementsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setAreaRequirements(string $areaId, SetAreaRequirementsRequest $body): AccessArea|Refusal
+    public function setAreaRequirements(string $areaId, SetAreaRequirementsRequest $body, string $ifMatch): AccessArea|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/requirements', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/requirements', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14378,12 +14454,15 @@ final readonly class ApiClient
      *
      * @param  string  $certificationHoldingId  The certification holding's id.
      * @param  RevokeCertificationHoldingRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function revokeCertificationHolding(string $certificationHoldingId, RevokeCertificationHoldingRequest $body): CertificationHolding|Refusal
+    public function revokeCertificationHolding(string $certificationHoldingId, RevokeCertificationHoldingRequest $body, string $ifMatch): CertificationHolding|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/revocation', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/revocation', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14484,12 +14563,15 @@ final readonly class ApiClient
      *
      * @param  string  $certificationId  The certification's id.
      * @param  ChangeCertificationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeCertification(string $certificationId, ChangeCertificationRequest $body): Certification|Refusal
+    public function changeCertification(string $certificationId, ChangeCertificationRequest $body, string $ifMatch): Certification|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14503,12 +14585,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
      *
      * @param  string  $certificationId  The certification's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function deleteCertification(string $certificationId): Certification|Refusal
+    public function deleteCertification(string $certificationId, string $ifMatch): Certification|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14547,15 +14632,17 @@ final readonly class ApiClient
      * @param  string  $certificationId  The certification's id.
      * @param  SetCertificationPermissionsRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setCertificationPermissions(string $certificationId, SetCertificationPermissionsRequest $body, ?string $idempotencyKey = null): Certification|Refusal
+    public function setCertificationPermissions(string $certificationId, SetCertificationPermissionsRequest $body, string $ifMatch, ?string $idempotencyKey = null): Certification|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/certifications/{certificationId}/permissions', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);

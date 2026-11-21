@@ -23,8 +23,8 @@ final class AdminHardwareScreensFixtureTest extends HardwareTestCase
         $headers = $this->callers->admin($admin['person'])['headers'];
 
         $reader = $this->reader($headers);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $headers)->assertStatus(200)->assertJsonPath('state', 'revoked');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $headers)->assertStatus(200)->assertJsonPath('state', 'retired');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $headers)->assertStatus(200)->assertJsonPath('state', 'revoked');
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $headers)->assertStatus(200)->assertJsonPath('state', 'retired');
 
         $this->assertTrue($this->app->make(Passwords::class)->matches($admin['person'], self::PASSWORD));
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));

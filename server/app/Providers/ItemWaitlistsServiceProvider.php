@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Jobs\Items\OfferItemUnits;
+use App\Services\Items\ItemWaitlistEntryRecordAnswer;
 use App\Services\Items\ItemWaitlistNotices;
 use App\Services\Items\ItemWaitlistPathResolver;
 use App\Services\Items\ItemWaitlistReferenceHolder;
@@ -24,18 +26,19 @@ use Illuminate\Support\ServiceProvider;
  * The waitlists of extra items (docs/design.md SVC-10, MSG-2): an entry for a person at an item, the
  * offer of a unit that frees, and the take that ends it.
  *
- * It resolves the path parameter `itemWaitlistEntryId`, registers its holder of references to people for
+ * It resolves the path parameter `itemWaitlistEntryId` and registers its record's answer, registers its holder of references to people for
  * a merge, declares its setting, the length of an offer, and its two notices, and runs `OfferItemUnits`
  * every minute.
  */
 final class ItemWaitlistsServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the part's path parameter, holder, setting, notices and job.
+     * Declare the part's path parameter with its record's answer, holder, setting, notices and job.
      */
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('itemWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(ItemWaitlistPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(ItemWaitlistEntryRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemWaitlistEntryRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ItemWaitlistReferenceHolder::class));
 
         foreach (ItemWaitlistSettings::declarations() as $declaration) {

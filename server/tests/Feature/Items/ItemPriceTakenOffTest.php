@@ -32,7 +32,7 @@ final class ItemPriceTakenOffTest extends RecurringItemsTestCase
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $this->work();
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'monthly', 'price' => 600], ['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'monthly', 'price' => 600], ['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
 
         $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
         $due = array_values(array_filter($this->app->make(RecurringItemDues::class)->itemsDue($old->public_id, $next, MembershipBiller::Here), static fn (DueItem $item): bool => $item->forId === $holding->public_id));

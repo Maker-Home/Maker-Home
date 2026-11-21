@@ -241,7 +241,7 @@ final class AgeLinesTest extends AreasTestCase
         $keyRead = $this->withTagOf('/api/v1/tools/'.$tool, $key);
         $adminRead = $this->withTagOf('/api/v1/tools/'.$tool, $admin['headers']);
 
-        $this->callOperation('PATCH', '/api/v1/hardware/'.$piece['id'], ['name' => 'Renamed reader'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/hardware/'.$piece['id'], ['name' => 'Renamed reader'], $admin['headers'])->assertStatus(200);
 
         $this->assertArrayNotHasKey('hardware', (array) $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $key)->json());
         $this->assertSame($keyRead['If-Match'], $this->withTagOf('/api/v1/tools/'.$tool, $key)['If-Match'], 'The key is shown nothing that changed.');
@@ -255,8 +255,8 @@ final class AgeLinesTest extends AreasTestCase
         $admin = $this->manager();
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
 
         $this->setLines($admin['headers'], 'tools/'.$tool, [['fromAge' => 0, 'line' => 'notAtAll']])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->setLines($admin['headers'], 'areas/'.$area, [['fromAge' => 0, 'line' => 'notAtAll']])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -391,7 +391,7 @@ final class AgeLinesTest extends AreasTestCase
             foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
                 $this->assertSame(['alone', 'alone', 'alone'], array_column((array) $this->callOperation('GET', '/api/v1/'.$path, headers: $admin['headers'])->assertStatus(200)->json('ageLines'), 'lineInForce'), $path);
             }
-            $this->callOperation('PATCH', '/api/v1/tools/'.$tool, ['name' => 'Renamed '.$tool], $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, ['name' => 'Renamed '.$tool], $admin['headers'])->assertStatus(200);
             // A route keeps the controller it made, so each is made again and asks the tables afresh, as a new process would.
             foreach (Route::getRoutes()->getRoutes() as $route) {
                 $route->flushController();

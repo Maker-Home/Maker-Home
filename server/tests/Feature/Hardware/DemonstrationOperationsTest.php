@@ -146,10 +146,10 @@ final class DemonstrationOperationsTest extends HardwareTestCase
         $path = '/api/v1/hardware/'.$made['id'].'/demonstration';
 
         foreach ([['PUT', ['name' => 'frontDoor']], ['DELETE', null]] as [$method, $body]) {
-            $this->callOperation($method, $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-            $this->callOperation($method, $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
-            $this->callOperation($method, $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->callOperation($method, $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead($method, $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+            $this->callOperationFromRead($method, $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
+            $this->callOperationFromRead($method, $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead($method, $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame(0, $this->changesAfterSetUp($made['id']));
     }
@@ -159,7 +159,7 @@ final class DemonstrationOperationsTest extends HardwareTestCase
         $admin = $this->manager();
         $retired = $this->reader($admin['headers']);
         $person = $this->app->make(PersonFixture::class)->person();
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
         $entries = $this->hardwareEntries($retired['id'], 'updated');
 
         $this->demonstrate($retired['id'], ['name' => 'frontDoor'], $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -206,7 +206,7 @@ final class DemonstrationOperationsTest extends HardwareTestCase
      */
     private function demonstrate(string $id, array $body, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/hardware/'.$id.'/demonstration', $body, $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/demonstration', $body, $as);
     }
 
     /**
@@ -218,7 +218,7 @@ final class DemonstrationOperationsTest extends HardwareTestCase
      */
     private function clear(string $id, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/hardware/'.$id.'/demonstration', headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$id.'/demonstration', headers: $as);
     }
 
     /**

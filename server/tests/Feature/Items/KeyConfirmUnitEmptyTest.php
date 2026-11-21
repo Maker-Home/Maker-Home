@@ -128,6 +128,6 @@ final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
      */
     private function confirm(ItemUnit $unit, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/itemUnits/'.$unit->public_id.'/releases', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/itemUnits/'.$unit->public_id.'/releases', null, $headers);
     }
 }

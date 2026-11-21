@@ -36,6 +36,7 @@ Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
     RateLimit::countingMarkedAnswers(RateLimitClass::AccessCheck),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 // A reader ends a tool session it opened: a session it did not open, or any caller but its key, is not
 // found, a failure the key's failure limit counts, as the check's guesses are.

@@ -72,13 +72,13 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $carrying = $this->certification($keeper, ['name' => "Bravo {$word}"]);
         $checked = $this->certification($keeper, ['name' => "Charlie {$word}", 'requiresIdCheck' => true]);
         $deleted = $this->certification($keeper, ['name' => "Delta {$word}"]);
-        $this->callOperation('PUT', '/api/v1/areas/'.$area.'/requirements', ['certifications' => [['certificationId' => $required, 'required' => true]]], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area.'/requirements', ['certifications' => [['certificationId' => $required, 'required' => true]]], $keeper)->assertStatus(200);
         DB::transaction(function () use ($carrying): void {
             $record = $this->stored(Certification::class)->where('public_id', $carrying)->firstOrFail();
             $record->setAttribute('events_level', Level::View->value);
             $record->save();
         });
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$deleted, null, $keeper)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, null, $keeper)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::CertificationsCertificationView]);
 
         foreach ([[], ['requiredToEnter' => 'true'], ['requiredToEnter' => 'false'], ['carriesPermissions' => 'true'], ['carriesPermissions' => 'false'], ['requiresIdentityCheck' => 'true'], ['requiresIdentityCheck' => 'false']] as $filter) {

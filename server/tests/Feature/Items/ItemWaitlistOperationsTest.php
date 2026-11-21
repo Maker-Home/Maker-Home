@@ -66,7 +66,7 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', headers: $other)->assertStatus(404);
         $read = $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(404);
         $this->assertSame($read->getContent(), $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$this->unknownId()->value, headers: $other)->assertStatus(404)->getContent());
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/waitlistEntries', headers: $other)->assertStatus(403);
 
         $this->assertNull($this->fresh($entry)->ended_at);
@@ -80,9 +80,9 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
 
         $joined = $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemWaitlistEntries', ['itemId' => $item->public_id], $asPayer)
             ->assertStatus(201)->assertJsonPath('person.id', $family['adult']->public_id);
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$joined->json('id'), headers: $asPayer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$joined->json('id'), headers: $asPayer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('state', 'left')->assertJsonPath('position', null);
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$joined->json('id'), headers: $asPayer)->assertStatus(200)->assertJsonPath('state', 'left');
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$joined->json('id'), headers: $asPayer)->assertStatus(200)->assertJsonPath('state', 'left');
     }
 
     public function test_an_admin_lists_an_item_s_waitlist_in_line_order_with_the_offers_missed(): void
@@ -101,9 +101,9 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $this->callOperation('GET', $path.'?state=nothing', headers: $admin)->assertStatus(400);
         $this->callOperation('GET', $path.'?sort=name', headers: $admin)->assertStatus(400);
 
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $admin)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $admin)->assertStatus(404);
         [, $editor] = $this->signedIn([Permission::MembersItemWaitlistLeave, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView]);
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $editor)->assertStatus(200)->assertJsonPath('state', 'left')->assertJsonPath('offersMissed', 0);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $editor)->assertStatus(200)->assertJsonPath('state', 'left')->assertJsonPath('offersMissed', 0);
         $this->assertNotNull($this->fresh($second)->offer_expires_at, 'The unit the admin removed it from passes on.');
     }
 
@@ -116,7 +116,7 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', headers: $token)->assertStatus(200)->assertJsonPath('items.0.id', $entry->public_id);
         $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $token)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $token)->assertSuccessful();
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $token)->assertSuccessful();
         $this->assertNotNull($this->fresh($entry)->ended_at);
     }
 }

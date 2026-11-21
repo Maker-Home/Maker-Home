@@ -124,7 +124,7 @@ final class EventAccessTest extends EventsTestCase
         $unseen = $this->area('Unseen');
         $unseenTool = $this->tool('Unseen tool', $unseen);
         $retired = $this->area('Retired');
-        $this->callOperation('DELETE', '/api/v1/areas/'.$retired, null, $this->builder)->assertSuccessful();
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, null, $this->builder)->assertSuccessful();
         [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
         $this->seeOnly($admin, $seen);
         $path = '/api/v1/events/'.$event->public_id.'/access';

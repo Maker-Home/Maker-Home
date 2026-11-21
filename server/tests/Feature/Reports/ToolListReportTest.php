@@ -58,9 +58,9 @@ final class ToolListReportTest extends ReportsTestCase
         $own = $this->tool($manager, 'B marked '.$this->ids->next()->value, $top);
         $inherited = $this->tool($manager, 'C inside '.$this->ids->next()->value, $inside);
         $retired = $this->tool($manager, 'D retired '.$this->ids->next()->value, $top);
-        $this->callOperation('PUT', '/api/v1/tools/'.$own['id'].'/outOfServiceMark', ['reason' => 'Blade being replaced'], $manager)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/areas/'.$inside.'/outOfServiceMark', ['reason' => 'Room being painted'], $manager)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/tools/'.$retired['id'], null, $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$own['id'].'/outOfServiceMark', ['reason' => 'Blade being replaced'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$inside.'/outOfServiceMark', ['reason' => 'Room being painted'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$retired['id'], null, $manager)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessToolView]);
 
         foreach ([['areaId' => $top], ['areaId' => $top, 'inService' => 'false'], ['areaId' => $top, 'inService' => 'true'], ['areaId' => $inside]] as $filters) {

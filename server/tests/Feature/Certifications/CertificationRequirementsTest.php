@@ -105,7 +105,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $elsewhere = $this->tool($admin['headers'], $building);
         $one = $this->certification($admin['headers']);
         $deleted = $this->certification($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin['headers'])->assertStatus(200);
         $many = [];
         for ($i = 0; $i < 11; $i++) {
             $many[] = $this->ids->next()->value;
@@ -117,8 +117,8 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->requireOnTool($admin['headers'], $tool, [$one, $one])->assertStatus(400);
         $this->requireOnArea($admin['headers'], $shop, [[$one, true], [$one, false]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['certifications']]]);
         $this->requireOnTool($admin['headers'], $tool, $many)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['certificationIds']]]);
-        $this->callOperation('PUT', '/api/v1/tools/'.$tool.'/requirements', ['certificationIds' => [], 'required' => true], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
-        $this->callOperation('PUT', '/api/v1/areas/'.$shop.'/requirements', ['certifications' => [['certificationId' => $one]]], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/requirements', ['certificationIds' => [], 'required' => true], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$shop.'/requirements', ['certifications' => [['certificationId' => $one]]], $admin['headers'])->assertStatus(400);
         $this->assertSame(0, $this->stored(ToolCertification::class)->where('tool_id', $this->toolKey($tool))->count(), 'Nothing refused is kept.');
 
         $steward = $this->steward($shop);
@@ -129,7 +129,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $member = $this->signedInMember();
         $this->requireOnTool($member['headers'], $tool, [$one])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.manage');
 
-        $this->callOperation('DELETE', '/api/v1/tools/'.$elsewhere, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$elsewhere, headers: $admin['headers'])->assertStatus(200);
         $this->requireOnTool($admin['headers'], $elsewhere, [$one])->assertStatus(404);
     }
 
@@ -142,12 +142,12 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->requireOnTool($admin['headers'], $tool, [$id])->assertStatus(200);
         $this->requireOnArea($admin['headers'], $area, [[$id, false]])->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->requireOnTool($admin['headers'], $tool, [])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->requireOnArea($admin['headers'], $area, [])->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($this->stored(Certification::class)->where('public_id', $id)->value('retired_at'));
         $this->assertSame(0, $this->stored(AreaCertification::class)->where('certification_id', $this->key($id))->count());
     }
@@ -161,11 +161,11 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->requireOnTool($admin['headers'], $tool, [$id])->assertStatus(200);
         $this->requireOnArea($admin['headers'], $area, [[$id, true]])->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-        $this->callOperation('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($this->stored(Certification::class)->where('public_id', $id)->value('retired_at'));
     }
 
@@ -181,7 +181,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
             $tools[] = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => $name, 'areaId' => $areaId], $admin['headers'])->assertStatus(201)->json('id');
             $this->requireOnTool($admin['headers'], $tools[array_key_last($tools)], [$id])->assertStatus(200);
         }
-        $this->callOperation('DELETE', '/api/v1/tools/'.$tools[4], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tools[4], headers: $admin['headers'])->assertStatus(200);
         $this->requireOnArea($admin['headers'], $building, [[$id, true]])->assertStatus(200);
         $this->requireOnArea($admin['headers'], $shop, [[$id, false]])->assertStatus(200);
         $names = static fn (TestResponse $read, string $field): array => array_map(static fn (array $line): string => (string) $line['id'], (array) $read->json('requiredBy.'.$field));
@@ -265,7 +265,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $allowed = $scan();
         $this->assertSame([true, 'Go ahead'], [$allowed->json('allowed'), $allowed->json('line2')]);
 
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Left the doors propped open.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Left the doors propped open.'], $admin['headers'])->assertStatus(200);
         $this->travel(20)->seconds();
         $this->assertSame('certificationMissing', $scan()->json('reason'), 'A revocation stops it at the next check (CERT-9).');
     }
@@ -317,7 +317,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->requireOnTool($admin['headers'], $tool, [$onTool])->assertStatus(200);
         $this->requireOnTool($admin['headers'], $old, [$onOld])->assertStatus(200);
         $this->requireOnArea($admin['headers'], $room, [[$onRoom, false]])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/tools/'.$old, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$old, headers: $admin['headers'])->assertStatus(200);
         $shopName = (string) $this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('name');
         $member = $this->app->make(AccessCheckFixture::class)->inGoodStanding();
         $phone = PhoneKey::make();
@@ -335,7 +335,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         foreach ([$onRoom, $onTool] as $id) {
             $holding = (string) $this->grant($admin['headers'], $member, $id)->assertStatus(200)->json('id');
             $this->assertTrue($scan()->json('allowed'), 'One attached inside the shop lets its holder in.');
-            $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
         }
         $this->assertFalse($scan()->json('allowed'));
     }
@@ -350,7 +350,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
      */
     private function requireOnTool(array $as, string $toolId, array $certificationIds): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/requirements', ['certificationIds' => $certificationIds], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/requirements', ['certificationIds' => $certificationIds], $as);
     }
 
     /**
@@ -363,7 +363,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
      */
     private function requireOnArea(array $as, string $areaId, array $lines): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/areas/'.$areaId.'/requirements', ['certifications' => array_map(static fn (array $line): array => ['certificationId' => $line[0], 'required' => $line[1]], $lines)], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/areas/'.$areaId.'/requirements', ['certifications' => array_map(static fn (array $line): array => ['certificationId' => $line[0], 'required' => $line[1]], $lines)], $as);
     }
 
     /**

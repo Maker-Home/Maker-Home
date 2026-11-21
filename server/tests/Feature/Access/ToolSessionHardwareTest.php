@@ -80,7 +80,7 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
             $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
             $this->travel(7)->minutes();
 
-            $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].$path, headers: $this->manager['headers'])->assertStatus(200);
+            $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].$path, headers: $this->manager['headers'])->assertStatus(200);
 
             $session = $this->storedSession($id);
             $this->assertSame(ToolSessionEndReason::Stopped, $session->end_reason, "Ended by {$path}.");

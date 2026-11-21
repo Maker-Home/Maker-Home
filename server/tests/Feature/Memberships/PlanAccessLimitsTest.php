@@ -143,7 +143,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         $this->assertSame(0, DB::table('plan_hours')->where('plan_id', $plan->id)->count());
         $this->callOperation('PUT', $path.'/hours', ['hours' => self::WEEKDAYS], [...$as, 'If-Match' => (string) $moved->headers->get('ETag')])->assertStatus(200);
 
-        $set = $this->callOperation('PUT', '/api/v1/areas/'.$area->public_id.'/hours', ['hours' => self::WEEKDAYS], $staleArea)->assertStatus(200);
+        $set = $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area->public_id.'/hours', ['hours' => self::WEEKDAYS], $staleArea)->assertStatus(200);
         $this->assertNotSame($staleArea['If-Match'], $set->headers->get('ETag'), 'An area\'s hours move its tag.');
     }
 

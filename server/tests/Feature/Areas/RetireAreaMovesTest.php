@@ -47,8 +47,8 @@ final class RetireAreaMovesTest extends AreasTestCase
         $oldTool = $this->tool($admin['headers'], $shop);
         $reader = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $reader['id'], 'area', $shop)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$oldRoom, headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/tools/'.$oldTool, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$oldRoom, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$oldTool, headers: $admin['headers'])->assertStatus(200);
         $keyBefore = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->where('hardware_id', $this->stored(Hardware::class)->where('public_id', $reader['id'])->value('id'))->firstOrFail();
 
         $retired = $this->retire($admin['headers'], $shop, $target)->assertStatus(200);
@@ -93,7 +93,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $bench = $this->area($admin['headers'], $room);
         $tool = $this->tool($admin['headers'], $shop);
         $retired = $this->area($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$retired, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, headers: $admin['headers'])->assertStatus(200);
 
         foreach (['none' => $this->ids->next()->value, 'retired' => $retired, 'itself' => $shop, 'inside' => $room, 'inside that' => $bench] as $case => $moveTo) {
             $refused = $this->retire($admin['headers'], $shop, $moveTo)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -230,7 +230,7 @@ final class RetireAreaMovesTest extends AreasTestCase
      */
     private function retire(array $as, string $areaId, ?string $moveTo = null): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/areas/'.$areaId.($moveTo === null ? '' : '?moveTo='.rawurlencode($moveTo)), headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId.($moveTo === null ? '' : '?moveTo='.rawurlencode($moveTo)), headers: $as);
     }
 
     /**

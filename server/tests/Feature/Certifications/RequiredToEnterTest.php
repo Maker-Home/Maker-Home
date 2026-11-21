@@ -47,7 +47,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
         $this->requireOnArea($as, $top, [[$atTop, true], [$unmarked, false]]);
         $this->requireOnArea($as, $inner, [[$inside, true]]);
         $this->requireOnArea($as, $retired, [[$onRetired, true]]);
-        $this->callOperation('DELETE', '/api/v1/areas/'.$retired, headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, headers: $as)->assertStatus(200);
 
         $this->alone([$top, $inner, $retired], function () use ($as, $atTop, $inside, $unmarked, $onRetired): void {
             $this->assertSame([$atTop], $this->certifications($as, true), 'Only the mark of an area with none above it counts.');
@@ -78,7 +78,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
             $this->imported($people[$case], $lasting, $this->day());
         }
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $people['revoked']->id)->where('certification_id', $this->record($expiring)->id)->sole();
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holding->public_id.'/revocation', ['reason' => 'Left the door propped open.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding->public_id.'/revocation', ['reason' => 'Left the door propped open.'], $as)->assertStatus(200);
         $id = static fn (string $case): string => $people[$case]->public_id;
         $required = [$this->record($expiring)->id, $this->record($lasting)->id];
 
@@ -162,7 +162,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
      */
     private function requireOnArea(array $as, string $areaId, array $lines): void
     {
-        $this->callOperation('PUT', '/api/v1/areas/'.$areaId.'/requirements', ['certifications' => array_map(static fn (array $line): array => ['certificationId' => $line[0], 'required' => $line[1]], $lines)], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$areaId.'/requirements', ['certifications' => array_map(static fn (array $line): array => ['certificationId' => $line[0], 'required' => $line[1]], $lines)], $as)->assertStatus(200);
     }
 
     /**

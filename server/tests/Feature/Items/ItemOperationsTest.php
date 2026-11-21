@@ -73,7 +73,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperation('POST', '/api/v1/items', ['name' => 'Shelf', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0, 'freeUnits' => 9], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['freeUnits']]]);
         $item = $this->items->item();
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['numbered' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['numbered' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'?detail=all')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['detail']]]);
 
         $this->assertSame($before + 1, DB::table('items')->count());
@@ -89,7 +89,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $this->callOperation('POST', '/api/v1/items', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/items', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['name' => 'Taken over'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['name' => 'Taken over'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame($lockers, DB::table('items')->where('name', 'Locker')->count());
         $this->assertSame($item->name, $this->stored(Item::class)->whereKey($item->id)->value('name'));
@@ -124,8 +124,8 @@ final class ItemOperationsTest extends ItemsTestCase
         $yearly = $this->items->term($offered, PlanTerm::Yearly);
         $withdrawn = $this->items->item(taxClassKey: $class->key);
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
-        $this->callOperation('PATCH', '/api/v1/items/'.$offered->public_id, ['prices' => [['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/items/'.$withdrawn->public_id, ['offered' => false], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$offered->public_id, ['prices' => [['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$withdrawn->public_id, ['offered' => false], $admin)->assertStatus(200);
         [, $member] = $this->signedIn();
         $notFound = (string) $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404)->getContent();
 
@@ -155,7 +155,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $unknown = $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/items/notAnId')->assertStatus(404)->getContent());
-        $this->callOperation('PATCH', '/api/v1/items/'.$this->unknownId()->value, ['name' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$this->unknownId()->value, ['name' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_change_sets_what_is_sent_takes_off_a_length_left_out_and_keeps_its_row(): void
@@ -165,22 +165,22 @@ final class ItemOperationsTest extends ItemsTestCase
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         [, $as] = $this->signedIn([Permission::MoneyItemManage]);
         $path = '/api/v1/items/'.$item->public_id;
-        $this->callOperation('PATCH', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->callOperationFromRead('PATCH', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
-        $this->callOperation('PATCH', $path, ['prices' => [['term' => 'yearly', 'price' => 6500]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'yearly', 'price' => 6500]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
             ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', false)->assertJsonPath('prices.0.price.amount', 600)
             ->assertJsonPath('prices.1.price.amount', 6000)->assertJsonPath('prices.1.offered', false)
             ->assertJsonPath('prices.2.price.amount', 6500)->assertJsonPath('prices.2.offered', true)
             ->assertJsonPath('takenBy', 'adminsAssign')->assertJsonPath('taxClassKey', null)->assertJsonPath('offered', false)->assertJsonPath('numbered', true);
-        $this->callOperation('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 600]]], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 600]]], $as)->assertStatus(200)
             ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 600)
             ->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.offered', false);
-        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
 
         $this->assertSame(3, $this->stored(ItemPrice::class)->where('item_id', $item->id)->count(), 'A price taken off is kept, and an amount is never changed in place.');
         $entries = $this->auditEntries();
-        $this->callOperation('PATCH', $path, ['name' => $item->name], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['name' => $item->name], $as)->assertStatus(200);
         $this->assertSame($entries, $this->auditEntries(), 'A change that changes nothing writes nothing.');
     }
 }

@@ -135,7 +135,7 @@ final class ScreenOperationsTest extends HardwareTestCase
             $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $case);
         }
         foreach ([['values' => new \stdClass], ['layout' => 'welcome'], ['layout' => null, 'values' => new \stdClass], ['layout' => 'welcome', 'values' => 'Welcome'], ['layout' => 'welcome', 'values' => new \stdClass, 'inService' => true]] as $body) {
-            $this->callOperation('PUT', '/api/v1/hardware/'.$made['id'].'/screen', $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$made['id'].'/screen', $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         }
 
         $this->assertSame(1, $this->changesAfterSetUp($made['id']), 'Nothing refused changed the key.');
@@ -163,10 +163,10 @@ final class ScreenOperationsTest extends HardwareTestCase
         $path = '/api/v1/hardware/'.$made['id'].'/screen';
         $body = ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']];
 
-        $this->callOperation('PUT', $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('PUT', $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
-        $this->callOperation('PUT', $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperationFromRead('PUT', $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
+        $this->callOperationFromRead('PUT', $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PUT', $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->changesAfterSetUp($made['id']));
     }
 
@@ -175,7 +175,7 @@ final class ScreenOperationsTest extends HardwareTestCase
         $admin = $this->manager();
         $made = $this->reader($admin['headers']);
         $person = $this->app->make(PersonFixture::class)->person();
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
         $entries = $this->changesAfterSetUp($made['id']);
 
         $revoked = $this->setScreen($made['id'], 'welcome', ['heading' => 'Welcome'], $admin['headers']);
@@ -216,7 +216,7 @@ final class ScreenOperationsTest extends HardwareTestCase
      */
     private function setScreen(string $id, string $layout, array $values, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values], $as);
     }
 
     /**

@@ -278,7 +278,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $saw = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Saw '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
         $gone = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Gone '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['requiredCertificationIds' => [$shop]], $keeper)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/certifications/'.$gone, headers: $keeper)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$gone, headers: $keeper)->assertStatus(200);
         [, $nonmember] = $this->signedIn();
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
 

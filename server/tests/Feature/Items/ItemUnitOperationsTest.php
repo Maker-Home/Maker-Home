@@ -64,8 +64,8 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->callOperation('GET', $units)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', $units, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $units, ['number' => 'V-1', 'location' => 'Here'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/itemUnits/'.$unit->public_id, ['location' => 'Elsewhere'], $viewer)->assertStatus(403);
-        $this->callOperation('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(403);
+        $this->callOperationFromRead('PATCH', '/api/v1/itemUnits/'.$unit->public_id, ['location' => 'Elsewhere'], $viewer)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(403);
 
         $stored = $this->stored(ItemUnit::class)->whereKey($unit->id)->firstOrFail();
         $this->assertSame(['The sample rack', null], [$stored->location, $stored->retired_at]);
@@ -77,8 +77,8 @@ final class ItemUnitOperationsTest extends ItemsTestCase
 
         $unknown = $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value.'/units', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($unknown->getContent(), $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/units', ['number' => 'X-1', 'location' => 'Here'], $as)->assertStatus(404)->getContent());
-        $this->callOperation('PATCH', '/api/v1/itemUnits/'.$this->unknownId()->value, ['location' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PATCH', '/api/v1/itemUnits/'.$this->unknownId()->value, ['location' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_the_units_are_listed_oldest_first_with_whether_each_is_held_and_retired(): void
@@ -90,7 +90,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->occupancy->hold($second);
         $other = $this->items->unit($this->items->item());
         [, $manager] = $this->signedIn([Permission::MembersItemUnitManage]);
-        $this->callOperation('DELETE', '/api/v1/itemUnits/'.$third->public_id, headers: $manager)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$third->public_id, headers: $manager)->assertStatus(200);
         [, $as] = $this->signedIn([Permission::MembersItemUnitView]);
 
         $page = $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?limit=200', headers: $as)->assertStatus(200);
@@ -114,13 +114,13 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         [, $as] = $this->signedIn([Permission::MembersItemUnitManage]);
         $path = '/api/v1/itemUnits/'.$unit->public_id;
 
-        $this->callOperation('PATCH', $path, ['number' => 'A-3', 'location' => 'The far wall'], $as)->assertStatus(200)
-            ->assertJsonPath('number', 'A-3')->assertJsonPath('location', 'The far wall')->assertJsonPath('itemId', $item->public_id);
-        $this->callOperation('PATCH', $path, ['number' => 'a-2'], $as)->assertStatus(409)->assertJsonPath('error.code', 'unitNumberTaken');
-        $this->callOperation('PATCH', $path, ['number' => 'a-3'], $as)->assertStatus(200)->assertJsonPath('number', 'a-3');
-        $this->callOperation('PATCH', $path, ['location' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['location']]]);
-        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['itemId' => $item->public_id], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemId']]]);
+        $this->callOperationFromRead('PATCH', $path, ['number' => 'A-3', 'location' => 'The far wall'], $as)->assertStatus(200)
+            ->assertJsonPath('unit.number', 'A-3')->assertJsonPath('unit.location', 'The far wall')->assertJsonPath('unit.itemId', $item->public_id);
+        $this->callOperationFromRead('PATCH', $path, ['number' => 'a-2'], $as)->assertStatus(409)->assertJsonPath('error.code', 'unitNumberTaken');
+        $this->callOperationFromRead('PATCH', $path, ['number' => 'a-3'], $as)->assertStatus(200)->assertJsonPath('unit.number', 'a-3');
+        $this->callOperationFromRead('PATCH', $path, ['location' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['location']]]);
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['itemId' => $item->public_id], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemId']]]);
     }
 
     public function test_a_held_unit_is_not_retired_and_a_retired_one_is_answered_as_it_is(): void
@@ -131,13 +131,13 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $unit = $this->items->unit($item);
         [, $as] = $this->signedIn([Permission::MembersItemUnitManage]);
 
-        $this->callOperation('DELETE', '/api/v1/itemUnits/'.$held->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'unitHeld');
+        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$held->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'unitHeld');
         $this->assertNull($this->stored(ItemUnit::class)->whereKey($held->id)->value('retired_at'));
 
-        $retired = $this->callOperation('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $as)->assertStatus(200);
-        $this->assertNotNull($retired->json('retiredAt'));
+        $retired = $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $as)->assertStatus(200);
+        $this->assertNotNull($retired->json('unit.retiredAt'));
         $entries = $this->auditEntries();
-        $this->callOperation('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $as)->assertStatus(200)->assertJsonPath('retiredAt', $retired->json('retiredAt'));
+        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $as)->assertStatus(200)->assertJsonPath('unit.retiredAt', $retired->json('unit.retiredAt'));
         $this->assertSame($entries, $this->auditEntries(), 'Retiring a retired unit writes nothing.');
     }
 }

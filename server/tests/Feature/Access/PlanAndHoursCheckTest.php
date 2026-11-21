@@ -172,7 +172,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $member = $this->member($plan);
         $this->assertTrue($this->ask($member, $this->areaOf($building))->allowed);
 
-        $this->callOperation('DELETE', '/api/v1/areas/'.$annex, headers: $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$annex, headers: $this->keeper['headers'])->assertStatus(200);
 
         $this->assertSame([AccessReason::PlanNotValidHere], $this->ask($member, $this->areaOf($building))->reasons, 'Nothing is reached through a retired area.');
         $this->assertSame([AccessReason::PlanNotValidHere], $this->ask($member, $this->areaOf($this->area($this->keeper['headers'])))->reasons, 'And it is no plan of every area.');
@@ -509,7 +509,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $this->badges->codeOf($person), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
         // A check allowed at a tool opens a session, which its reader ends at once, so each scan is decided afresh.
         if ($answer->json('sessionId') !== '') {
-            $this->callOperation('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+            $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
         return $answer;

@@ -232,7 +232,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         }
         [, $as] = $this->signedIn([...self::GRANTING, Permission::CertificationsHoldingRevoke]);
 
-        $revocation = $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$this->holdingOf($revoked, $steward)->public_id.'/revocation', ['reason' => 'Left the crew.'], $as);
+        $revocation = $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$this->holdingOf($revoked, $steward)->public_id.'/revocation', ['reason' => 'Left the crew.'], $as);
         $revocation->assertStatus(200)->assertJsonPath('state', 'revoked');
         $this->grant($as, $revoked, $steward)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->travel(self::VALIDITY_DAYS - self::RENEWAL_OPENS_DAYS + 2)->days();

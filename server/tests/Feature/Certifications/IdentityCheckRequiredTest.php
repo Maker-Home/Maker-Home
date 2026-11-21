@@ -38,9 +38,9 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
         $this->callOperation('GET', '/api/v1/certifications/'.$plain, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('requiresIdCheck', false);
 
         $made = $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Sample orientation '.$this->ids->next()->value, 'requiresIdCheck' => true], $admin['headers'])->assertStatus(201)->assertJsonPath('requiresIdCheck', true);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$plain, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200)->assertJsonPath('requiresIdCheck', true);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$made->json('id'), ['requiresIdCheck' => false], $admin['headers'])->assertStatus(200)->assertJsonPath('requiresIdCheck', false);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$plain, ['requiresIdCheck' => 'yes'], $admin['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$plain, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200)->assertJsonPath('requiresIdCheck', true);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$made->json('id'), ['requiresIdCheck' => false], $admin['headers'])->assertStatus(200)->assertJsonPath('requiresIdCheck', false);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$plain, ['requiresIdCheck' => 'yes'], $admin['headers'])->assertStatus(400);
 
         $entry = DB::table('audit_entries')->where('record_type', 'certification')->where('record_public_id', $plain)->where('action', 'updated')->sole();
         $this->assertSame([$admin['person']->public_id, 'changeCertification'], [$entry->actor_person_id, $entry->operation_id]);
@@ -72,7 +72,7 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
         $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
 
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$first->json('id'), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'current')->assertJsonPath('revocation', null);
         $this->travel(25)->days();
@@ -102,9 +102,9 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
         $person = $this->people->person();
         $id = $this->certification($admin['headers']);
         $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200);
 
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Ran the saw without its guard.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Ran the saw without its guard.'], $admin['headers'])->assertStatus(200);
 
         $this->grant($admin['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
         $this->checked($person, $admin['person']);

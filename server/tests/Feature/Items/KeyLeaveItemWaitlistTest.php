@@ -118,7 +118,7 @@ final class KeyLeaveItemWaitlistTest extends ItemWaitlistsTestCase
      */
     private function leave(ItemWaitlistEntry $entry, array $headers): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $headers);
+        return $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $headers);
     }
 
     /**

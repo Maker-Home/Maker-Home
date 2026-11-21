@@ -23,8 +23,8 @@ final class HardwareStateTest extends HardwareTestCase
         $reader = $this->reader($admin['headers']);
         $revoked = $this->reader($admin['headers']);
         $retired = $this->reader($admin['headers']);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
         $state = fn (string $id): string => (string) $this->callOperation('GET', '/api/v1/hardware/'.$id, headers: $admin['headers'])->assertStatus(200)->json('state');
 
         $this->assertSame('notSetUp', $state($notSetUp['id']));

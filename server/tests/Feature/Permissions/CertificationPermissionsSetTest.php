@@ -167,7 +167,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->set($certification, [], [Permission::MembersPersonView], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonStructure(['error' => ['fields' => ['permissionsApart.0']]]);
         $this->set($certification, ['members' => 'everything'], [], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['levels.members']]]);
-        $this->callOperation('PUT', $this->pathOf($certification).'/permissions', ['levels' => $this->levels([]), 'permissionsApart' => [], 'within' => 'everywhere', 'carries' => true], $as)
+        $this->callOperationFromRead('PUT', $this->pathOf($certification).'/permissions', ['levels' => $this->levels([]), 'permissionsApart' => [], 'within' => 'everywhere', 'carries' => true], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
@@ -295,7 +295,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->reauthentications->given = false;
 
         $this->set($certification, ['events' => 'view'], [], 'everywhere', $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('PATCH', $this->pathOf($certification), ['name' => 'Renamed '.bin2hex(random_bytes(3))], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('PATCH', $this->pathOf($certification), ['name' => 'Renamed '.bin2hex(random_bytes(3))], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->preview($certification, ['events' => 'view'], [], 'everywhere', $as)->assertStatus(200);
 
         $this->reauthentications->given = true;
@@ -319,15 +319,15 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
             'the course that refreshes it' => ['refresherCourseId' => $this->courseTaughtBy(null)->public_id],
             'the area' => ['areaId' => $this->area('Area inside', $area)->public_id],
         ] as $what => $change) {
-            $this->callOperation('PATCH', $this->pathOf($carries), $change, $steward)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
+            $this->callOperationFromRead('PATCH', $this->pathOf($carries), $change, $steward)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
                 ->assertJsonPath('error.permission', Permission::SystemGlobalAdmin->value)
                 ->assertJsonPath('error.message', "Only a system admin can change how long {$carries->name} lasts, or how it is earned, because it carries permissions.");
             $this->assertSame(self::VALIDITY_DAYS, $this->stored(Certification::class)->whereKey($carries->id)->sole()->validity_days, "A steward's change of {$what} is refused.");
         }
 
         $name = 'Renamed '.bin2hex(random_bytes(3));
-        $this->callOperation('PATCH', $this->pathOf($carries), ['name' => $name, 'validityDays' => self::VALIDITY_DAYS, 'renewalMethods' => ['grant'], 'areaId' => $area->public_id], $steward)->assertStatus(200)->assertJsonPath('name', $name);
-        $this->callOperation('PATCH', $this->pathOf($plain), ['validityDays' => self::VALIDITY_DAYS * 2], $steward)->assertStatus(200)->assertJsonPath('validityDays', self::VALIDITY_DAYS * 2);
+        $this->callOperationFromRead('PATCH', $this->pathOf($carries), ['name' => $name, 'validityDays' => self::VALIDITY_DAYS, 'renewalMethods' => ['grant'], 'areaId' => $area->public_id], $steward)->assertStatus(200)->assertJsonPath('name', $name);
+        $this->callOperationFromRead('PATCH', $this->pathOf($plain), ['validityDays' => self::VALIDITY_DAYS * 2], $steward)->assertStatus(200)->assertJsonPath('validityDays', self::VALIDITY_DAYS * 2);
         $this->assertCount($before, $this->announced($carries), 'Nothing guarded changed, so nothing is announced.');
     }
 
@@ -338,9 +338,9 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $carries = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area, self::VALIDITY_DAYS);
         $before = count($this->announced($carries));
 
-        $this->callOperation('PATCH', $this->pathOf($carries), ['validityDays' => self::VALIDITY_DAYS * 2], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $this->pathOf($carries), ['validityDays' => self::VALIDITY_DAYS * 2], $as)->assertStatus(200);
         $this->assertCount($before + 1, $this->announced($carries), 'The change is announced.');
-        $this->callOperation('PATCH', $this->pathOf($carries), ['areaId' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')
+        $this->callOperationFromRead('PATCH', $this->pathOf($carries), ['areaId' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')
             ->assertJsonPath('error.message', 'Only a certification managed from an area can carry permissions within its area.');
 
         $this->assertSame($area->id, $this->stored(Certification::class)->whereKey($carries->id)->sole()->area_id);
@@ -394,7 +394,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function set(Certification $certification, array $levels, array $apart, string $within, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', $this->pathOf($certification).'/permissions', ['levels' => $this->levels($levels), 'permissionsApart' => $this->keys($apart), 'within' => $within], $headers);
+        return $this->callOperationFromRead('PUT', $this->pathOf($certification).'/permissions', ['levels' => $this->levels($levels), 'permissionsApart' => $this->keys($apart), 'within' => $within], $headers);
     }
 
     /**
@@ -409,7 +409,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function preview(Certification $certification, array $levels, array $apart, string $within, array $headers): TestResponse
     {
-        return $this->callOperation('POST', $this->pathOf($certification).'/permissionsPreviews', ['levels' => $this->levels($levels), 'permissionsApart' => $this->keys($apart), 'within' => $within], $headers);
+        return $this->callOperationFromRead('POST', $this->pathOf($certification).'/permissionsPreviews', ['levels' => $this->levels($levels), 'permissionsApart' => $this->keys($apart), 'within' => $within], $headers);
     }
 
     /**

@@ -174,7 +174,7 @@ final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
         [, $as] = $this->signedIn([Permission::MoneyItemManage, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
         $path = '/api/v1/items/'.$item->public_id;
 
-        $this->callOperation('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 2], ['type' => 'certification', 'certificationId' => $certification->public_id, 'units' => 1]]], $as)
+        $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 2], ['type' => 'certification', 'certificationId' => $certification->public_id, 'units' => 1]]], $as)
             ->assertStatus(200)
             ->assertJsonPath('includedUnits.0.type', 'role')->assertJsonPath('includedUnits.0.role', ['id' => $role->public_id, 'name' => $role->name])->assertJsonPath('includedUnits.0.units', 2)
             ->assertJsonPath('includedUnits.1.type', 'certification')->assertJsonPath('includedUnits.1.certification', ['id' => $certification->public_id, 'name' => $certification->name]);
@@ -187,13 +187,13 @@ final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
 
         $retired = $this->role();
         $this->assertTrue($this->app->make(RoleService::class)->retire($retired, ActedBy::system()));
-        $this->callOperation('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $retired->public_id, 'units' => 1]]], $as)
+        $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $retired->public_id, 'units' => 1]]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['includedUnits.0.roleId' => 'No role has this id.']);
-        $this->callOperation('PATCH', $path, ['includedUnits' => [['type' => 'certification', 'certificationId' => $this->unknownId()->value, 'units' => 1]]], $as)
+        $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'certification', 'certificationId' => $this->unknownId()->value, 'units' => 1]]], $as)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['includedUnits.0.certificationId' => 'No certification has this id.']);
-        $this->callOperation('PATCH', $path, ['includedUnits' => [['type' => 'role', 'certificationId' => $certification->public_id, 'units' => 1]]], $as)
+        $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'certificationId' => $certification->public_id, 'units' => 1]]], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 1], ['type' => 'role', 'roleId' => $role->public_id, 'units' => 2]]], $as)
+        $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 1], ['type' => 'role', 'roleId' => $role->public_id, 'units' => 2]]], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(2, 'includedUnits');
     }
