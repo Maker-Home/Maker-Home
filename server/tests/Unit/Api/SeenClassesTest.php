@@ -5,21 +5,24 @@ declare(strict_types=1);
 namespace Tests\Unit\Api;
 
 use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Caller;
 use App\Support\Api\SeenClasses;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What one answer's caller sees of each person, kept while that answer is written (docs/design.md SEC-10,
- * R129): asked once for each person in one answer, kept apart by person, and asked again once the next
- * answer starts, so one caller's sight of a person never serves another.
+ * What a caller sees of each person, kept for that caller (docs/design.md SEC-10, R129): asked once for
+ * each person, kept apart by person and by caller, so one caller's sight of a person never serves another,
+ * and asked again once it is forgotten.
  */
 final class SeenClassesTest extends TestCase
 {
-    public function test_each_person_is_asked_once_in_an_answer_and_asked_again_after_it(): void
+    public function test_each_person_is_asked_once_for_a_caller_and_asked_again_for_another_and_after_it_is_forgotten(): void
     {
         $one = PublicId::fromBits(str_repeat("\1", 16));
         $two = PublicId::fromBits(str_repeat("\2", 16));
+        $caller = Caller::nobody();
+        $other = Caller::nobody();
         $seen = new SeenClasses;
         $asked = 0;
         $name = static function () use (&$asked): array {
@@ -28,13 +31,14 @@ final class SeenClassesTest extends TestCase
             return [VisibilityClass::Name];
         };
 
-        $this->assertSame([VisibilityClass::Name], $seen->of($one, $name));
-        $this->assertSame([VisibilityClass::Name], $seen->of($one, static fn (): array => []));
-        $this->assertSame([], $seen->of($two, static fn (): array => []), 'Another person is asked of their own.');
+        $this->assertSame([VisibilityClass::Name], $seen->of($caller, $one, $name));
+        $this->assertSame([VisibilityClass::Name], $seen->of($caller, $one, static fn (): array => []));
+        $this->assertSame([], $seen->of($caller, $two, static fn (): array => []), 'Another person is asked of their own.');
+        $this->assertSame([], $seen->of($other, $one, static fn (): array => []), 'Another caller is asked of their own.');
         $this->assertSame(1, $asked);
 
         $seen->forget();
 
-        $this->assertSame([], $seen->of($one, static fn (): array => []), 'The next answer, perhaps another caller\'s, asks again.');
+        $this->assertSame([], $seen->of($caller, $one, static fn (): array => []), 'Once forgotten, it is asked again.');
     }
 }

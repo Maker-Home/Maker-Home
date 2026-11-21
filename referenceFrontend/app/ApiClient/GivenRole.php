@@ -27,6 +27,8 @@ final readonly class GivenRole
      * @param  GivenRoleStatus|string  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  string|null  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
+     * @param  PersonSummary|null  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  list<NeededCertification>  $stopsOnCertifications  The certifications its role needs that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; two due on the same day are both there. Empty where `stopsOn` is null.
      */
     public function __construct(
         public string $id,
@@ -42,6 +44,8 @@ final readonly class GivenRole
         public GivenRoleStatus|string $status,
         public array $unmetNeeds,
         public ?string $stopsOn,
+        public ?PersonSummary $givenBy,
+        public array $stopsOnCertifications,
     ) {}
 
     /**
@@ -67,6 +71,8 @@ final readonly class GivenRole
             status: Decode::caseOrValue(GivenRoleStatus::class, Decode::asString(Decode::field($data, 'status'))),
             unmetNeeds: array_map(static fn (mixed $item): UnmetNeed => UnmetNeed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unmetNeeds'))),
             stopsOn: (Decode::field($data, 'stopsOn')) === null ? null : Decode::asString(Decode::field($data, 'stopsOn')),
+            givenBy: (Decode::field($data, 'givenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'givenBy'))),
+            stopsOnCertifications: array_map(static fn (mixed $item): NeededCertification => NeededCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'stopsOnCertifications'))),
         );
     }
 
@@ -91,6 +97,8 @@ final readonly class GivenRole
         $fields['status'] = ($this->status instanceof GivenRoleStatus ? $this->status->value : $this->status);
         $fields['unmetNeeds'] = array_map(static fn (UnmetNeed $item): array => $item->toArray(), $this->unmetNeeds);
         $fields['stopsOn'] = $this->stopsOn;
+        $fields['givenBy'] = $this->givenBy === null ? null : $this->givenBy->toArray();
+        $fields['stopsOnCertifications'] = array_map(static fn (NeededCertification $item): array => $item->toArray(), $this->stopsOnCertifications);
 
         return $fields;
     }

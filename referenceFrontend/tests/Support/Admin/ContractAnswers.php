@@ -166,6 +166,7 @@ final class ContractAnswers
             'id' => self::id($word),
             'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'person' => self::personSummary($personWord, $personName), 'role' => self::roleSummary($roleWord, $roleName),
             'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null, 'status' => 'counting', 'unmetNeeds' => [], 'stopsOn' => null,
+            'givenBy' => null, 'stopsOnCertifications' => [],
         ];
     }
 

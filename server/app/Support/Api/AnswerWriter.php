@@ -97,7 +97,7 @@ final readonly class AnswerWriter
      * @param  PermissionAnswer  $permissions  Says which visibility classes the caller may see.
      * @param  FieldsShownByRole  $shown  Stamps the roles that showed another person's fields.
      * @param  DeclaredTypes  $types  Reads a field's doc type, which says whether an array is a map.
-     * @param  SeenClasses  $seen  What the caller sees of each person, kept while one answer is written.
+     * @param  SeenClasses  $seen  What the caller sees of each person, kept for the caller's request and shared with what the operation asked.
      * @param  RecordTag  $tags  Makes each record's version tag.
      */
     public function __construct(
@@ -140,7 +140,6 @@ final readonly class AnswerWriter
         }
         $caller = Caller::of($request);
         $people = [];
-        $this->seen->forget();
         $reached = [];
         $print = [];
         $fields = $this->given($result, $caller, $people, $reached, $print);
@@ -211,8 +210,10 @@ final readonly class AnswerWriter
         $this->seen->forget();
         $reached = [];
         $print = [];
+        $fields = $this->given($resource, $caller, $people, $reached, $print) ?? [];
+        $this->seen->forget();
 
-        return $this->given($resource, $caller, $people, $reached, $print) ?? [];
+        return $fields;
     }
 
     /**
@@ -233,6 +234,7 @@ final readonly class AnswerWriter
         $reached = [];
         $print = [];
         $tag = ($this->given($resource, $caller, $people, $reached, $print, $row) ?? [])[RecordTag::FIELD] ?? null;
+        $this->seen->forget();
 
         return is_string($tag) ? $tag : null;
     }
@@ -375,7 +377,7 @@ final readonly class AnswerWriter
      */
     private function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return $this->seen->of($personId, fn (): array => $this->permissions->visibleClasses($caller, $personId));
+        return $this->seen->of($caller, $personId, fn (): array => $this->permissions->visibleClasses($caller, $personId));
     }
 
     /**
@@ -397,7 +399,7 @@ final readonly class AnswerWriter
         foreach ($shownWith[0]->newInstance()->permissions as $permission) {
             $holds = ! $resource instanceof ShownForRecord
                 ? $this->permissions->holdsForEveryRecord($caller, $permission) === true
-                : $record !== null && ! $caller->isNobody() && $this->seen->holds($record, $permission, fn (): bool => $this->permissions->forRecord($caller, $permission, $record) === true);
+                : $record !== null && ! $caller->isNobody() && $this->seen->holds($caller, $record, $permission, fn (): bool => $this->permissions->forRecord($caller, $permission, $record) === true);
             if ($holds) {
                 return true;
             }

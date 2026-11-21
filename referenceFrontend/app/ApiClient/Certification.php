@@ -36,7 +36,8 @@ final readonly class Certification
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
-     * @param  CertificationRequiredBy|null  $requiredBy  The tools and the areas that require it, those the caller may see. Given by the read alone.
+     * @param  CertificationRequiredBy|null  $requiredBy  The tools, the areas and the courses that require it, those the caller may see. Given by the read alone.
+     * @param  list<CourseSummary>|null  $instructorCourses  The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer.
      */
     public function __construct(
         public string $id,
@@ -62,6 +63,7 @@ final readonly class Certification
         public \DateTimeImmutable $updatedAt,
         public array $documents,
         public ?CertificationRequiredBy $requiredBy,
+        public ?array $instructorCourses,
     ) {}
 
     /**
@@ -97,6 +99,7 @@ final readonly class Certification
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             requiredBy: ($data['requiredBy'] ?? null) === null ? null : CertificationRequiredBy::fromArray(Decode::asObject($data['requiredBy'] ?? null)),
+            instructorCourses: ($data['instructorCourses'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseSummary => CourseSummary::fromArray(Decode::asObject($item)), Decode::asList($data['instructorCourses'] ?? null)),
         );
     }
 
@@ -131,6 +134,7 @@ final readonly class Certification
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['requiredBy'] = $this->requiredBy === null ? null : $this->requiredBy->toArray();
+        $fields['instructorCourses'] = $this->instructorCourses === null ? null : array_map(static fn (CourseSummary $item): array => $item->toArray(), $this->instructorCourses);
 
         return $fields;
     }

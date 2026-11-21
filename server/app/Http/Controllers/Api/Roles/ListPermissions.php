@@ -10,7 +10,6 @@ use App\Enums\Permissions\CatalogueLevel;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\Permission;
 use App\Http\Resources\Roles\PermissionList;
-use App\Services\Contract\DeclaredTypes;
 use App\Support\JobQueue\SectionPager;
 use App\Support\Refusal;
 
@@ -24,11 +23,9 @@ use App\Support\Refusal;
 final readonly class ListPermissions
 {
     /**
-     * @param  DeclaredTypes  $types  Reads each permission's meaning.
      * @param  SectionPager  $pager  Pages the list.
      */
     public function __construct(
-        private DeclaredTypes $types,
         private SectionPager $pager,
     ) {}
 
@@ -40,14 +37,14 @@ final readonly class ListPermissions
      */
     public function __invoke(PagedListRequest $request): PermissionList|Refusal
     {
-        $rows = array_map(fn (PermissionKey $key): Permission => new Permission(
+        $rows = array_map(static fn (PermissionKey $key): Permission => new Permission(
             $key,
             $key->area(),
             CatalogueLevel::of($key),
             $key->relationships(),
             array_values(array_filter($key->relationships(), static fn (Relationship $relationship): bool => $relationship->onlyUnder18())),
             $key->readsPersonalData(),
-            $this->types->meaning(new \ReflectionEnumBackedCase(PermissionKey::class, $key->name)) ?? '',
+            $key->meaning(),
         ), PermissionKey::cases());
         $page = $this->pager->page([$rows], $request->page());
         if ($page instanceof Refusal) {

@@ -152,7 +152,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
             ->assertJsonPath('items.0.status', 'counting')->assertJsonPath('items.0.unmetNeeds', [])->assertJsonPath('items.0.stopsOn', null);
         $this->callOperation('GET', $list.'&status=stopped', headers: $as)->assertStatus(200)
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $stopping->public_id)->assertJsonPath('items.0.status', 'stopped')
-            ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => $today->format('Y-m-d')]]);
+            ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => $today->format('Y-m-d'), 'reason' => 'revoked']]);
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
         $this->callOperation('GET', $list, headers: $as)->assertStatus(200)
@@ -169,7 +169,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
 
         $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.status', 'counting')
-            ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => null]]);
+            ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => null, 'reason' => 'neverHeld']]);
         $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id.'&status=stopped', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 

@@ -138,8 +138,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $ran = CarbonImmutable::now('UTC')->modify('-3 days')->format('Y-m-d');
         $stops = CarbonImmutable::now('UTC')->modify('+20 days')->format('Y-m-d');
-        $stopped = ['status' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser cutter', 'since' => $ran], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null]]] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
-        $keeps = ['unmetNeeds' => [['certificationId' => A::id('first'), 'name' => 'First aid', 'since' => $ran]]] + A::givenRole('lee', 'lee', 'Lee Sample', 'admins', 'System admin');
+        $stopped = ['status' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser cutter', 'since' => $ran, 'reason' => 'expired'], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld']]] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
+        $keeps = ['unmetNeeds' => [['certificationId' => A::id('first'), 'name' => 'First aid', 'since' => $ran, 'reason' => 'expired']]] + A::givenRole('lee', 'lee', 'Lee Sample', 'admins', 'System admin');
         $due = ['stopsOn' => $stops] + A::givenRole('max', 'max', 'Max Sample', 'steward', 'Shop steward');
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$keeps, $due, $stopped]));
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$stopped], 'nextStopped'));

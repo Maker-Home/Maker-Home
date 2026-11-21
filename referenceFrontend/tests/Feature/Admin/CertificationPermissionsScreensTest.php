@@ -34,7 +34,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $id = A::id('guide');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
             'levels' => self::levels(['members' => 'view', 'certifications' => 'edit']), 'permissionsApart' => ['members.secondFactor.reset'], 'permissionsWithin' => 'course',
-            'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser cutter']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']]],
+            'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser cutter']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']], 'courses' => []],
         ]));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 

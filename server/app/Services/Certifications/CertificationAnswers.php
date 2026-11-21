@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\Area as PermissionArea;
@@ -11,9 +12,11 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
+use App\Enums\Events\EventAudience;
 use App\Enums\Permissions\GivenWithin;
 use App\Enums\Permissions\HoldingType;
 use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Certifications\CarriedPermission;
 use App\Http\Resources\Certifications\Certification as CertificationAnswer;
 use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
 use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
@@ -22,6 +25,7 @@ use App\Http\Resources\Certifications\CertificationRequiredBy;
 use App\Http\Resources\Certifications\CertificationRevocation;
 use App\Http\Resources\Certifications\CertificationSourceEvent;
 use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Http\Resources\Tools\ToolSummary;
@@ -30,6 +34,8 @@ use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
+use App\Models\Courses\CourseRequiredCertification;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
@@ -41,13 +47,16 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\HoldingUses;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
+use App\Support\Courses\CoursesFor;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\PublicId;
 
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
- * certification with its area and courses, its read with the tools and areas that require it, and a holding with where it stands today, worked out by
+ * certification with its area and courses, its read with the tools, areas and courses that require it and the courses whose instructors
+ * hold it, and a holding with where it stands today, worked out by
  * {@see CertificationStandings}, its last grant and its refresher course with that course's next class. A
  * page of certifications, and the read of one, is read in a fixed number of statements, and a page of holdings in a fixed
  * number and one more for each refresher course its certifications name. Who granted and who revoked are
@@ -73,6 +82,7 @@ final readonly class CertificationAnswers
      * @param  HoldingUses  $uses  When each holding of a certification that carries permissions was last used.
      * @param  AttachedDocumentAnswers  $documents  The documents each certification carries.
      * @param  NeededByRoles  $roles  The roles of each holder that need the certification held.
+     * @param  PermissionAnswer  $permissions  Which courses a caller reaches, and whether they read or manage every course.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -86,20 +96,24 @@ final readonly class CertificationAnswers
         private HoldingUses $uses,
         private AttachedDocumentAnswers $documents,
         private NeededByRoles $roles,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
-     * The answer for one certification, as its read gives it: with the tools and the areas that require
-     * it, those the caller may see.
+     * The answer for one certification, as its read and every write to it give it: with the tools, the
+     * areas and the courses that require it, those the caller may see, and, for the read alone and to a
+     * caller who reads or manages every course, the courses whose instructors hold it.
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  Caller  $caller  Who is answered.
+     * @param  bool  $read  Whether it is the read's answer, which alone names the courses whose instructors hold it.
      */
-    public function certification(Certification $certification, Caller $caller): CertificationAnswer
+    public function certification(Certification $certification, Caller $caller, bool $read = false): CertificationAnswer
     {
         (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
+        $everyCourse = $this->readsEveryCourse($caller);
 
-        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requiredBy($certification, $caller));
+        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
     }
 
     /**
@@ -150,8 +164,9 @@ final readonly class CertificationAnswers
      * @param  list<Permission>  $apart  The permissions apart it carries.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
+     * @param  ?list<CourseSummary>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
      */
-    private function answerOf(Certification $certification, array $apart, array $documents, ?CertificationRequiredBy $requiredBy = null): CertificationAnswer
+    private function answerOf(Certification $certification, array $apart, array $documents, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
     {
         $withLevels = array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes());
         $within = match ($withLevels ? $certification->permissionsWithin() : null) {
@@ -161,7 +176,7 @@ final readonly class CertificationAnswers
             false => null,
         };
 
-        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $documents, $requiredBy);
+        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $documents, $requiredBy, $instructorCourses);
     }
 
     /**
@@ -239,6 +254,7 @@ final readonly class CertificationAnswers
                 $holding->updated_at,
                 $used[$holding->id] ?? null,
                 $carries[$holding->certification_id] ?? [],
+                array_map(CarriedPermission::of(...), $carries[$holding->certification_id] ?? []),
                 $standing->state->renewable() ? $documents[$holding->certification_id] ?? [] : [],
                 $holding->person,
             );
@@ -273,10 +289,15 @@ final readonly class CertificationAnswers
      * caller may not see left out: a tool or an area outside the areas a limited caller reaches, and a
      * tool in no area for any limited caller, as the lists of tools and areas leave them out.
      *
+     * The courses not retired that require it before registering (CERT-5), by name: every one to a
+     * caller who reads or manages every course, and to anyone else those of an audience they reach, as the
+     * list of courses decides it, with the filter in the query.
+     *
      * @param  Certification  $certification  The certification, saved.
      * @param  Caller  $caller  Who is answered.
+     * @param  bool  $everyCourse  Whether the caller reads or manages every course.
      */
-    private function requiredBy(Certification $certification, Caller $caller): CertificationRequiredBy
+    private function requiredBy(Certification $certification, Caller $caller, bool $everyCourse): CertificationRequiredBy
     {
         $toolsWithin = $this->within($caller, Permission::AccessToolView);
         $areasWithin = $this->within($caller, Permission::AccessAreaView);
@@ -297,10 +318,64 @@ final readonly class CertificationAnswers
             $areas = array_values($query->orderBy('name')->orderBy('id')->get()->all());
         }
 
+        // A token its person narrowed away from the events area is given no course, as its choice keeps it.
+        $audiences = ! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
+        $courses = [];
+        if ($audiences !== []) {
+            $query = Course::query()->whereNull('retired_at')->whereIn('id', CourseRequiredCertification::query()->where('certification_id', $certification->id)->select('course_id'));
+            if ($audiences !== null) {
+                $query->whereIn('audience', array_map(static fn (EventAudience $audience): string => $audience->value, $audiences));
+            }
+            $courses = array_values($query->orderBy('name')->orderBy('id')->get()->all());
+        }
+
         return new CertificationRequiredBy(
             array_map(ToolSummary::of(...), $tools),
             array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $areas),
+            array_map(static fn (Course $course): CourseSummary => new CourseSummary($course->publicId(), $course->name), $courses),
         );
+    }
+
+    /**
+     * The courses not retired whose instructor certification it is (CERT-11), by name.
+     *
+     * @param  Certification  $certification  The certification, saved.
+     * @return list<CourseSummary>
+     */
+    private function instructorCourses(Certification $certification): array
+    {
+        $courses = Course::query()->whereNull('retired_at')->where('instructor_certification_id', $certification->id)->orderBy('name')->orderBy('id')->get()->all();
+
+        return array_values(array_map(static fn (Course $course): CourseSummary => new CourseSummary($course->publicId(), $course->name), $courses));
+    }
+
+    /**
+     * Whether the caller holds the permission to read or to manage every course, as a course asks it
+     * before it gives its own instructor certification; never for a token its person narrowed away from
+     * the events area.
+     *
+     * @param  Caller  $caller  Who is answered.
+     */
+    private function readsEveryCourse(Caller $caller): bool
+    {
+        if (! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView)) {
+            return false;
+        }
+
+        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true
+            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true;
+    }
+
+    /**
+     * The audiences whose courses a caller who does not read every course reaches: those the permission
+     * function answers the caller is in, asked once for each audience, as the list of courses asks it.
+     *
+     * @param  Caller  $caller  Who is answered.
+     * @return list<EventAudience>
+     */
+    private function audiencesOf(Caller $caller): array
+    {
+        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, Permission::EventsCourseView, new CoursesFor($audience)) === true));
     }
 
     /**

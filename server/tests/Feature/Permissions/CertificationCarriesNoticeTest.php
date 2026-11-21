@@ -21,7 +21,7 @@ use App\Support\PublicIdGenerator;
 /**
  * The warnings that a certification runs out say what stops with it (docs/design.md CERT-8, PRM-3): the
  * notice that it expires soon says what the holder will also lose, and the notice that it has expired what
- * they have also lost, the permissions it carries named in the catalogue's order; a certification that
+ * they have also lost, the permissions it carries one to a line in the catalogue's order, each by its summary; a certification that
  * carries nothing adds nothing; and a wording an admin has edited without the parameter still works. The
  * clock is stopped at the start of each test.
  */
@@ -31,7 +31,8 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
     {
         $start = now()->toImmutable();
         $holder = $this->people->person();
-        $carrying = $this->carrying([Permission::CertificationsHoldingGrant, Permission::MembersAgreementRecordPaper], validityDays: self::VALIDITY_DAYS);
+        // Two that stand apart from the levels, so the certification carries these two and nothing else.
+        $carrying = $this->carrying([Permission::AccessPresenceView, Permission::MembersPersonSuspend], validityDays: self::VALIDITY_DAYS);
         $nothing = $this->carrying([], validityDays: self::VALIDITY_DAYS);
         $carried = $this->grantTo($holder, $carrying);
         $plain = $this->grantTo($holder, $nothing);
@@ -40,15 +41,10 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
         $soon = $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $carried);
-        $this->assertStringStartsWith('When it runs out you also lose: ', $soon['carries']);
-        $named = explode(', ', substr($soon['carries'], strlen('When it runs out you also lose: '), -1));
-        $this->assertContains(Permission::CertificationsHoldingGrant->value, $named);
-        $this->assertContains(Permission::MembersAgreementRecordPaper->value, $named);
-        $this->assertSame(array_values(array_filter(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), static fn (string $key): bool => in_array($key, $named, true))), $named, 'In the catalogue\'s order.');
-        $permissions = implode(', ', $named);
+        $this->assertSame("\nWhen it runs out you also lose:\nSuspend or reinstate a person\nRead who is in the building: everyone with an allowed scan in the building within the setting, each by their short name\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by the first sentence of its meaning, without its full stop.');
         $this->assertSame('', $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $plain)['carries']);
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->assertSame("You have also lost: {$permissions}.", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);
+        $this->assertSame("\nYou have also lost:\nSuspend or reinstate a person\nRead who is in the building: everyone with an allowed scan in the building within the setting, each by their short name\n", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);
         $after = $this->targetOf($expired, HookName::CertificationExpired, $holder, $plain);
         $this->assertSame('', $after['carries']);
 
@@ -58,7 +54,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
                 $this->assertStringEndsWith('{carries} {roles}', $wording->body, 'The two parameters end each default wording.');
             }
         }
-        $this->assertStringEndsWith("You have also lost: {$permissions}.", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);
+        $this->assertStringEndsWith("\nYou have also lost:\nSuspend or reinstate a person\nRead who is in the building: everyone with an allowed scan in the building within the setting, each by their short name", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);
         $this->assertStringEndsWith('Ask an admin how to renew it.', $renderer->render($expired->defaults[0], $after)->text, 'Nothing is left behind where it carries nothing.');
         $edited = Wording::long('Your {certification} has expired', 'Hello {name}. Renew {certification} by {renewBy}.');
         $this->assertSame('Hello '.$after['name'].'. Renew '.$nothing->name.' by '.$after['renewBy'].'.', $renderer->render($edited, $after)->text, 'A wording edited without it still works.');

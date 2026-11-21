@@ -10,7 +10,9 @@ use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Certifications\CertificationState;
 use App\Enums\Permissions\GivenRoleStatus;
+use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\WorkingTable;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -21,6 +23,7 @@ use App\Models\Permissions\RolePermissionApart;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\GrantNeeds;
+use App\Support\Permissions\NeededStanding;
 use App\Support\Permissions\UnmetNeed;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -141,6 +144,7 @@ final readonly class RoleNeeds implements NeededByRoles
         foreach ($grants as $grant) {
             $unmet = [];
             $stopsOn = null;
+            $stopping = [];
             foreach ($needed[$grant->role_id] ?? [] as $certificationKey) {
                 $certification = $certifications[$certificationKey] ?? null;
                 if ($certification === null) {
@@ -148,13 +152,14 @@ final readonly class RoleNeeds implements NeededByRoles
                 }
                 $standing = $standings[$grant->person_id][$certificationKey] ?? null;
                 if ($standing === null || ! $standing->counts) {
-                    $unmet[] = new UnmetNeed($certification, $standing?->stoppedOn, $standing !== null && $standing->revoked);
-                } elseif ($standing->stopsOn !== null && ($stopsOn === null || $standing->stopsOn < $stopsOn)) {
+                    $unmet[] = new UnmetNeed($certification, $standing?->stoppedOn, self::reason($certification, $standing));
+                } elseif ($standing->stopsOn !== null && ($stopsOn === null || $standing->stopsOn <= $stopsOn)) {
+                    $stopping = $standing->stopsOn === $stopsOn ? [...$stopping, $certification] : [$certification];
                     $stopsOn = $standing->stopsOn;
                 }
             }
             $stopped = $unmet !== [] && ! in_array($grant->role_id, $working, true);
-            $lacking[$grant->id] = new GrantNeeds($unmet, $stopsOn, $stopped ? GivenRoleStatus::Stopped : GivenRoleStatus::Counting);
+            $lacking[$grant->id] = new GrantNeeds($unmet, $stopsOn, $stopped ? GivenRoleStatus::Stopped : GivenRoleStatus::Counting, $stopping);
         }
 
         return $lacking;
@@ -392,6 +397,35 @@ final readonly class RoleNeeds implements NeededByRoles
     public function keepsWorking(Role $role): bool
     {
         return self::carriesGlobalAdmin($role->id);
+    }
+
+    /**
+     * Why a needed certification does not count for a holder: deleted where the certification is, whatever
+     * the holding, and where it was deleted between the two reads, so its holding was read with no state;
+     * never held where they have no holding of it with a grant; otherwise the holding's state.
+     *
+     * @param  Certification  $certification  The certification, deleted or not.
+     * @param  ?NeededStanding  $standing  Where the holder's holding of it stands; null where they have none with a grant.
+     *
+     * @throws \LogicException When the holding counts, which the caller rules out.
+     */
+    private static function reason(Certification $certification, ?NeededStanding $standing): UnmetNeedReason
+    {
+        if ($certification->retired_at !== null) {
+            return UnmetNeedReason::Deleted;
+        }
+        if ($standing === null) {
+            return UnmetNeedReason::NeverHeld;
+        }
+
+        return match ($standing->state) {
+            CertificationState::Expired => UnmetNeedReason::Expired,
+            CertificationState::Lapsed => UnmetNeedReason::Lapsed,
+            CertificationState::Revoked => UnmetNeedReason::Revoked,
+            // A holding read with no state is of a certification deleted since it was read here.
+            null => UnmetNeedReason::Deleted,
+            CertificationState::Current, CertificationState::DueForRenewal => throw new \LogicException('Only a holding that does not count has a reason.'),
+        };
     }
 
     /**

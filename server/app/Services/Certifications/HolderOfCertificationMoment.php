@@ -47,7 +47,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     /** The parameter that says, as a sentence, how to renew it. */
     public const string REFRESHER = 'refresher';
 
-    /** The parameter that says, as a sentence, which permissions it carries stop with it; empty for one that carries none. */
+    /** The parameter that says which permissions it carries stop with it, a heading and one to a line; empty for one that carries none. */
     public const string CARRIES = 'carries';
 
     /** The parameter that says, a sentence for each, which roles of the holder that need it stop with it; empty for none. A role that keeps working without it is left out. */
@@ -123,8 +123,9 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     }
 
     /**
-     * What stops with it, as a sentence: the permissions it carries, by their keys in the catalogue's
-     * order; empty for a certification that carries none.
+     * What stops with it: a heading on a line of its own, then the permissions it carries in the
+     * catalogue's order, one to a line, each by its summary, the first sentence of what it allows; the
+     * last line ends the text, so what follows starts a line of its own. Empty for a certification that carries none.
      *
      * @param  Certification  $certification  The certification.
      * @param  CertificationState  $stands  Due for renewal, for the notice that it runs out soon, or expired.
@@ -135,12 +136,12 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         foreach ($this->sources->givingsOfEach([$certification])[$certification->id] ?? [] as $giving) {
             $carried[$giving->permission->value] = $giving->permission;
         }
-        $names = array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => isset($carried[$permission->value]))));
-        if ($names === []) {
+        $lines = array_values(array_map(static fn (Permission $permission): string => $permission->summary(), array_filter(Permission::cases(), static fn (Permission $permission): bool => isset($carried[$permission->value]))));
+        if ($lines === []) {
             return '';
         }
 
-        return ($stands === CertificationState::Expired ? 'You have also lost: ' : 'When it runs out you also lose: ').implode(', ', $names).'.';
+        return "\n".($stands === CertificationState::Expired ? 'You have also lost:' : 'When it runs out you also lose:')."\n".implode("\n", $lines)."\n";
     }
 
     /**

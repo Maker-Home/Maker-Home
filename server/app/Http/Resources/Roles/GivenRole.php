@@ -47,6 +47,8 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  GivenRoleStatus  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  ?string  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
+     * @param  ?PersonSummary  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  list<NeededCertification>  $stopsOnCertifications  The certifications its role needs that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; two due on the same day are both there. Empty where `stopsOn` is null.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PublicId $id,
@@ -61,6 +63,8 @@ final readonly class GivenRole implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public GivenRoleStatus $status,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $unmetNeeds,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[Format(StringFormat::Date)] public ?string $stopsOn,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public ?PersonSummary $givenBy,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $stopsOnCertifications,
     ) {}
 
     /**
@@ -72,7 +76,7 @@ final readonly class GivenRole implements PersonRecordAnswer
      */
     public static function of(GivenRoleView $view, \Closure $nameable): self
     {
-        $givenBy = $view->givenBy;
+        $givenBy = $view->givenBy !== null && $nameable($view->givenBy) ? $view->givenBy : null;
         $limit = $view->grant->limit();
         $needs = $view->needs ?? GrantNeeds::none();
 
@@ -80,7 +84,7 @@ final readonly class GivenRole implements PersonRecordAnswer
             $view->grant->publicId(),
             PersonSummary::of($view->person),
             RoleSummary::of($view->role),
-            $givenBy !== null && $nameable($givenBy) ? $givenBy->publicId() : null,
+            $givenBy?->publicId(),
             $view->givenByIntegrationKeyId,
             $view->grant->created_at,
             $view->grant->ends_at,
@@ -89,6 +93,8 @@ final readonly class GivenRole implements PersonRecordAnswer
             $needs->status,
             array_map(UnmetNeed::of(...), $needs->unmet),
             $needs->stopsOn,
+            $givenBy === null ? null : PersonSummary::of($givenBy),
+            array_map(NeededCertification::of(...), $needs->stopsOnCertifications),
         );
     }
 

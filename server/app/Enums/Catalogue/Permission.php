@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Services\Contract\DeclaredTypes;
+
 /**
  * The permission keys (docs/design.md API-10, PRM-1, PRM-2): the catalogue `x-catalogues.permissions`.
  *
@@ -1739,6 +1741,28 @@ enum Permission: string
      * @see docs/design.md CERT-9
      */
     case CertificationsHoldingRevoke = 'certifications.holding.revoke';
+
+    /**
+     * What the permission lets its holder do, in words a person reads (PRM-1): the prose of its case's doc
+     * comment, the one place those words are kept. The catalogue's list, a holding's permissions and the
+     * warnings before a certification ends all read them here. Empty for a case with no prose.
+     */
+    public function meaning(): string
+    {
+        return (new DeclaredTypes)->meaning(new \ReflectionEnumBackedCase(self::class, $this->name)) ?? '';
+    }
+
+    /**
+     * What the permission lets its holder do, in short words a member reads: the first sentence of its
+     * meaning, without its full stop. A holding's permissions and the warnings before a certification ends
+     * give it; the catalogue's list gives the whole meaning, written for admins.
+     */
+    public function summary(): string
+    {
+        $meaning = $this->meaning();
+
+        return rtrim(preg_match('/^(.*?\.)(?=\s|$)/s', $meaning, $match) === 1 ? $match[1] : $meaning, '.');
+    }
 
     /**
      * The area the permission belongs to.

@@ -6,59 +6,86 @@ namespace App\Support\Api;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Services\Permissions\HoldingNames;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The visibility classes of each person's fields that one answer's caller sees, kept while that answer
- * is written ({@see AnswerWriter}): an answer that names one person many times, as a list of a person's
- * own records does, asks the permission function once for that person, so a page is written in a fixed
- * number of statements. Whether the caller holds a permission for a record, which a field shown with one
- * asks ({@see ShownWith}), is kept the same way. It is emptied as each answer starts.
+ * The visibility classes of each person's fields that one request's caller sees, kept for that caller
+ * while their answer is worked out and written ({@see AnswerWriter}): an answer that names one person many
+ * times, as a list of a person's own records does, asks the permission function once for that person, so
+ * a page is written in a fixed number of statements. What an operation asked of a person's name before
+ * its answer is written ({@see HoldingNames}) is kept here too, so the answer
+ * does not ask it again. Whether the caller holds a permission for a record, which a field shown with one
+ * asks ({@see ShownWith}), is kept the same way. What is kept is the caller's own: a caller is one
+ * request's, and what one caller sees never serves another. It is emptied before and after a record is
+ * written outside an answer, which may come before the operation changes what the caller sees.
  */
 final class SeenClasses
 {
-    /** @var array<string, list<VisibilityClass>> By the person's public id. */
-    private array $kept = [];
+    /** @var \WeakMap<Caller, array<string, list<VisibilityClass>>> By the caller, then the person's public id. */
+    private \WeakMap $kept;
 
-    /** @var array<string, bool> Whether the caller holds a permission for a record, by the record and the permission. */
-    private array $held = [];
+    /** @var \WeakMap<Caller, array<string, bool>> By the caller, then the record and the permission. */
+    private \WeakMap $held;
 
     /**
-     * Forget what was kept: a new answer starts.
+     * Nothing kept yet.
      */
-    public function forget(): void
+    public function __construct()
     {
-        $this->kept = [];
-        $this->held = [];
+        $this->kept = new \WeakMap;
+        $this->held = new \WeakMap;
     }
 
     /**
-     * The classes the caller sees of one person, worked out by `$work` the first time in this answer.
+     * Forget everything kept, for every caller.
+     */
+    public function forget(): void
+    {
+        $this->kept = new \WeakMap;
+        $this->held = new \WeakMap;
+    }
+
+    /**
+     * The classes the caller sees of one person, worked out by `$work` the first time for this caller.
      *
+     * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The person.
      * @param  Closure(): list<VisibilityClass>  $work  Asks the permission function.
      * @return list<VisibilityClass>
      */
-    public function of(PublicId $personId, Closure $work): array
+    public function of(Caller $caller, PublicId $personId, Closure $work): array
     {
-        return $this->kept[$personId->value] ??= $work();
+        $kept = $this->kept[$caller] ?? [];
+        if (! array_key_exists($personId->value, $kept)) {
+            $kept[$personId->value] = $work();
+            $this->kept[$caller] = $kept;
+        }
+
+        return $kept[$personId->value];
     }
 
     /**
-     * Whether the caller holds a permission for one record, worked out by `$work` the first time in this
-     * answer: a page of rows that name one record, as a roster's rows name its event, asks once.
+     * Whether the caller holds a permission for one record, worked out by `$work` the first time for this
+     * caller: a page of rows that name one record, as a roster's rows name its event, asks once.
      *
+     * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record: a model by its type and key, anything else by itself.
      * @param  Permission  $permission  The permission.
      * @param  Closure(): bool  $work  Asks the permission function.
      */
-    public function holds(object $record, Permission $permission, Closure $work): bool
+    public function holds(Caller $caller, object $record, Permission $permission, Closure $work): bool
     {
         $key = ($record instanceof Model ? $record::class.':'.(string) $record->getKey() : 'object:'.spl_object_id($record)).':'.$permission->value;
+        $held = $this->held[$caller] ?? [];
+        if (! array_key_exists($key, $held)) {
+            $held[$key] = $work();
+            $this->held[$caller] = $held;
+        }
 
-        return $this->held[$key] ??= $work();
+        return $held[$key];
     }
 }

@@ -45,6 +45,7 @@ use App\Support\Api\PhpRequestTimeLimit;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusingHookAnnouncer;
 use App\Support\Api\RefusingPermissionAnswer;
+use App\Support\Api\SeenClasses;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
@@ -81,6 +82,7 @@ final class ApiServiceProvider extends ServiceProvider
     {
         $this->app->singleton(OperationDeclarations::class);
         $this->app->singleton(PathRecords::class);
+        $this->app->singleton(SeenClasses::class);
         $this->app->singleton(AnswerWriter::class);
         $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordAnswersPath(), $app->make(OutgoingWebhooks::class)));
         $this->app->singleton(ExceptionAnswers::class);

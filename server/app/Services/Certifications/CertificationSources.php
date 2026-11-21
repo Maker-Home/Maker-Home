@@ -458,17 +458,17 @@ final class CertificationSources implements HeldCertificationSources
     private function neededStanding(CertificationHolding $holding, string $start, string $today): NeededStanding
     {
         if ($holding->certification->retired_at !== null) {
-            return new NeededStanding(false, null, null);
+            return new NeededStanding(false, null, null, null);
         }
         $revoked = $holding->revoked_at !== null;
         $standing = $this->standings->standing($holding->certification, $start, $revoked, $today);
         $after = $standing->validUntil === null ? null : self::dayAfter($standing->validUntil);
 
         return match ($standing->state) {
-            CertificationState::Current => new NeededStanding(true, null, null),
-            CertificationState::DueForRenewal => new NeededStanding(true, null, $after),
-            CertificationState::Revoked => new NeededStanding(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, true),
-            CertificationState::Expired, CertificationState::Lapsed => new NeededStanding(false, $after, null),
+            CertificationState::Current => new NeededStanding(true, null, null, $standing->state),
+            CertificationState::DueForRenewal => new NeededStanding(true, null, $after, $standing->state),
+            CertificationState::Revoked => new NeededStanding(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, $standing->state),
+            CertificationState::Expired, CertificationState::Lapsed => new NeededStanding(false, $after, null, $standing->state),
         };
     }
 

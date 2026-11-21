@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Api\SeenClasses;
 use App\Support\PublicId;
 
 /**
@@ -23,8 +24,9 @@ final readonly class HoldingNames
 {
     /**
      * @param  PermissionAnswer  $permissions  Says which classes the caller sees of a person.
+     * @param  SeenClasses  $seen  Keeps what the caller sees of each person for their request, so the answer does not ask it again.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(private PermissionAnswer $permissions, private SeenClasses $seen) {}
 
     /**
      * Whether the caller may see a person's name, and so their holdings, asked once a person.
@@ -47,10 +49,6 @@ final readonly class HoldingNames
      */
     public function idsShownTo(Caller $caller): \Closure
     {
-        $known = [];
-
-        return function (PublicId $personId) use ($caller, &$known): bool {
-            return $known[$personId->value] ??= in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $personId), true);
-        };
+        return fn (PublicId $personId): bool => in_array(VisibilityClass::Name, $this->seen->of($caller, $personId, fn (): array => $this->permissions->visibleClasses($caller, $personId)), true);
     }
 }

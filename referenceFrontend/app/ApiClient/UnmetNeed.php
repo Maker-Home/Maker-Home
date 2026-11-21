@@ -17,11 +17,13 @@ final readonly class UnmetNeed
      * @param  string  $certificationId  The certification's id.
      * @param  string  $name  What the certification is called.
      * @param  string|null  $since  The day it stopped counting for the holder; null where they never held it, or it is deleted.
+     * @param  UnmetNeedReason|string  $reason  Why it does not count: the holder's holding of it expired, lapsed or was revoked, they never held it, or the certification is deleted, whatever the holding.
      */
     public function __construct(
         public string $certificationId,
         public string $name,
         public ?string $since,
+        public UnmetNeedReason|string $reason,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class UnmetNeed
             certificationId: Decode::asString(Decode::field($data, 'certificationId')),
             name: Decode::asString(Decode::field($data, 'name')),
             since: (Decode::field($data, 'since')) === null ? null : Decode::asString(Decode::field($data, 'since')),
+            reason: Decode::caseOrValue(UnmetNeedReason::class, Decode::asString(Decode::field($data, 'reason'))),
         );
     }
 
@@ -51,6 +54,7 @@ final readonly class UnmetNeed
         $fields['certificationId'] = $this->certificationId;
         $fields['name'] = $this->name;
         $fields['since'] = $this->since;
+        $fields['reason'] = ($this->reason instanceof UnmetNeedReason ? $this->reason->value : $this->reason);
 
         return $fields;
     }
