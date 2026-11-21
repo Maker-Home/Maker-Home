@@ -181,7 +181,8 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->giveRole($holder, $role);
 
         $this->assertTrue($this->answers()->holdsForEveryRecord($this->callerNow($holder), Permission::SystemGlobalAdmin), 'It keeps working past a certification it never had.');
-        $this->assertSame([...$before, $holder->id], $holdings->lastingSystemAdmins(), 'Its holder keeps the system run.');
+        // The system admins are a set: the order they are read in is nobody's promise.
+        $this->assertEqualsCanonicalizing([...$before, $holder->id], $holdings->lastingSystemAdmins(), 'Its holder keeps the system run.');
         $this->assertSame([], $this->app->make(RoleNeeds::class)->wouldStop($role, [$this->carrying([])]), 'Nobody would stop.');
     }
 
