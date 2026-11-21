@@ -6,8 +6,8 @@ namespace App\Services\Events;
 
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarToSign;
+use App\ApiClient\Registration;
 use App\Http\Controllers\Portal\Agreements\AgreementReturn;
-use App\Http\Controllers\Public\Events\MemberSide;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -15,7 +15,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * (`yours.toSign`, or an event walk-in code's, docs/design.md AGR-5, CNT-7), in the server's order, each
  * with its title and the page that signs it, which comes back to the event's panel. The event's own
  * panel, its member's side and the person's registrations draw it. Nothing is decided here: a document
- * is still to sign only where the server names it so.
+ * is still to sign only where the server names it so, by the title the server gives.
  */
 final readonly class EventToSign
 {
@@ -25,10 +25,10 @@ final readonly class EventToSign
     public function __construct(private UrlGenerator $urls) {}
 
     /**
-     * Each agreement the server names as still to sign, in its order, with its document id, its title and
-     * the page that signs it. The title is the event's own document of that id, as its `documents` give
-     * it; the one the event does not list is the liability waiver where the event asks it, and is
-     * otherwise called by the plain words of an agreement.
+     * Each agreement the server names as still to sign, in its order, with its document id, its title as
+     * the server names it, and the page that signs it. It is the liability waiver where the event asks
+     * the waiver and its `documents` do not list that document, since the course's own agreements are
+     * listed there.
      *
      * @param  CalendarEvent  $event  The event, with the documents its course carries.
      * @param  list<CalendarToSign>  $asked  What the server says is still to sign.
@@ -36,18 +36,17 @@ final readonly class EventToSign
      */
     public function of(CalendarEvent $event, array $asked): array
     {
-        $titles = [];
+        $listed = [];
         foreach ($event->documents ?? [] as $document) {
-            $titles[$document->id] = $document->title;
+            $listed[$document->id] = true;
         }
         $signs = [];
         foreach ($asked as $sign) {
-            $title = $titles[$sign->documentId] ?? null;
             $signs[] = [
                 'documentId' => $sign->documentId,
-                'title' => $title ?? ($event->waiverAsked === true ? MemberSide::WAIVER_TITLE : MemberSide::AGREEMENT_TITLE),
+                'title' => $sign->title,
                 'href' => $this->urls->route('portal.agreements.sign', ['documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::EVENT => $event->id], false),
-                'waiver' => $title === null && $event->waiverAsked === true,
+                'waiver' => ! isset($listed[$sign->documentId]) && $event->waiverAsked === true,
             ];
         }
 
@@ -67,16 +66,27 @@ final readonly class EventToSign
     }
 
     /**
-     * Whether the event has started: its first meeting starts at or before now. A document still to sign
-     * is then marked "Sign it", not "Sign it before the class".
+     * What a registration's person still has to sign of its event, as the registration's own `toSign`
+     * names it (AGR-5), in the server's order, each by its title with the page that signs it: for a
+     * child, the guardian's page that signs it for them; otherwise the person's own, which comes back to
+     * the event. Empty where the server names nothing, or tells the caller nothing (null).
      *
-     * @param  CalendarEvent  $event  The event.
-     * @param  \DateTimeInterface  $now  Now.
+     * @param  Registration  $registration  The registration, as the list of a person's registrations answers it.
+     * @param  ?string  $childId  The child's id where a guardian reads their child's registrations; null for the person's own.
+     * @return list<array{title: string, href: string}>
      */
-    public static function started(CalendarEvent $event, \DateTimeInterface $now): bool
+    public function ofRegistration(Registration $registration, ?string $childId): array
     {
-        $first = $event->meetings[0] ?? null;
+        $signs = [];
+        foreach ($registration->toSign ?? [] as $sign) {
+            $signs[] = [
+                'title' => $sign->title,
+                'href' => $childId === null
+                    ? $this->urls->route('portal.agreements.sign', ['documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::EVENT => $registration->eventId], false)
+                    : $this->urls->route('portal.profile.child.agreement', ['personId' => $childId, 'documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber], false),
+            ];
+        }
 
-        return $first !== null && $first->startsAt <= $now;
+        return $signs;
     }
 }

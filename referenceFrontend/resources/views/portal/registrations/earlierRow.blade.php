@@ -9,7 +9,10 @@
     (ShowChildRegistrations::LIST); or the appeal's status in words once one is on file (EVT-22). Where
     $acknowledge holds the row's address, which only the guardian's page gives, Acknowledge for the warning
     of a missed class (EVT-21), acting in place on the child's registrations, with its refusal under it. Send a new pass where $passKeys holds the row's key (portal.registrations.newPass).
-    Given $registration.
+    Where $signs holds anything still to sign of the row, as the registration's `toSign` names it (a
+    class under way that has not ended), "Still to sign:" with each by its title and its link
+    (portal.documents.stillToSign), "Sign it" or, on the guardian's page, $signWords; nothing where the
+    server names nothing or tells nothing. Given $registration.
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Portal\Registrations\AcknowledgeChildNoShow')
@@ -18,7 +21,8 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <tr data-testid="earlierRegistration">
     <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
-        @include('portal.documents.carried', ['documents' => $registration->documents ?? [], 'layout' => 'lines', 'testid' => 'registrationDocuments'])</td>
+        @include('portal.documents.carried', ['documents' => $registration->documents ?? [], 'layout' => 'lines', 'testid' => 'registrationDocuments'])
+        @include('portal.documents.stillToSign', ['toSign' => $signs[$registration->id] ?? [], 'testid' => 'earlierStillToSign'])</td>
     <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
     <td>{{ RegistrationsReader::stateWords($registration->state) }}@if (RegistrationsReader::refundOwedWords($registration) !== null)<span class="d-block text-secondary" data-testid="earlierRefundOwed">{{ RegistrationsReader::refundOwedWords($registration) }}</span>@endif @foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach
         @if (isset($acknowledge[$registration->id]))

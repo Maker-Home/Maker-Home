@@ -19,8 +19,10 @@ use Tests\Support\InPlace;
  * ones, with no cancel and no new pass; Appeal under the child's no-show, whose modal comes back to the
  * page and redraws its registrations; Acknowledge on the warning of a missed class, in place; a person who
  * is not the caller's child (a guardian of another child, the child themselves) answered as not found with
- * the list not asked, and one the server no longer lets the guardian read answered the same way; and the
- * ways to the page, from the child's page and from My registrations, drawn only for a guardian.
+ * the list not asked, and one the server no longer lets the guardian read answered the same way; what is
+ * still to sign for the child, as each registration's `toSign` names it, with Sign for {child}, and
+ * nothing where the server names nothing or tells nothing; and the ways to the page, from the child's
+ * page and from My registrations, drawn only for a guardian.
  */
 final class ChildRegistrationsTest extends PortalTestCase
 {
@@ -58,6 +60,56 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertStringNotContainsString('/cancellation', $part);
         $this->assertStringNotContainsString('data-testid="newPass', $part);
         $this->assertSame(RegistrationsReader::PAGE, (int) $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations')[0]['query']['limit']);
+    }
+
+    public function test_a_coming_registration_with_something_left_to_sign_says_so_with_sign_for_the_child_and_one_with_nothing_left_says_nothing(): void
+    {
+        $child = $this->signInAsGuardian();
+        $left = [['documentId' => A::id('waiver'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']];
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'toSign' => $left]),
+            self::registration('signed', 'A signed class', ['eventStartsAt' => self::at('+6 days'), 'toSign' => []]),
+            self::registration('dropped', 'A dropped class', ['state' => 'canceled', 'canceledAt' => A::MOMENT, 'eventStartsAt' => self::at('+7 days'), 'toSign' => []]),
+        ]));
+
+        $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
+
+        $this->assertInOrder($part, ['A coming class', 'data-testid="childStillToSign"', 'Still to sign:',
+            'Shop liability waiver', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('waiver').'/versions/4">Sign for '.self::CHILD,
+            'Laser safety rules', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2">Sign for '.self::CHILD,
+            'A signed class', 'Past and canceled', 'A dropped class']);
+        $this->assertSame(1, substr_count($part, 'data-testid="childStillToSign"'), 'A registration with nothing left, and a canceled one, say nothing of signing.');
+        $this->assertSame(2, substr_count($part, 'data-testid="childStillToSignItem"'));
+    }
+
+    public function test_a_class_under_way_that_has_not_ended_still_shows_what_is_left_to_sign_among_the_past(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+            self::registration('underWay', 'A class under way', ['eventStartsAt' => self::at('-8 days'), 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]]),
+            self::registration('signed', 'A signed class', ['eventStartsAt' => self::at('-8 days'), 'toSign' => []]),
+            self::registration('untold', 'An untold class', ['eventStartsAt' => self::at('-8 days'), 'toSign' => null]),
+        ]));
+
+        $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
+
+        $this->assertInOrder($part, ['Past and canceled', 'A class under way', 'data-testid="earlierStillToSign"', 'Still to sign:', 'Laser safety rules',
+            '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2">Sign for '.self::CHILD, 'A signed class', 'An untold class']);
+        $this->assertSame(1, substr_count($part, 'data-testid="earlierStillToSign"'), 'An empty list and null draw nothing.');
+    }
+
+    public function test_a_registration_the_server_tells_nothing_of_what_is_left_to_sign_marks_nothing(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'toSign' => null]),
+        ]));
+
+        $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
+
+        $this->assertStringContainsString('A coming class', $part);
+        $this->assertStringNotContainsString('Still to sign', $part);
+        $this->assertStringNotContainsString('Sign for', $part);
     }
 
     public function test_appeal_opens_the_modal_on_the_childs_no_show_and_its_send_redraws_the_registrations(): void
@@ -175,6 +227,22 @@ final class ChildRegistrationsTest extends PortalTestCase
             $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [A::personSummary('child', self::CHILD)]]));
             $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
         });
+    }
+
+    /**
+     * Assert that the parts are in the page in this order.
+     *
+     * @param  string  $html  The page.
+     * @param  list<string>  $parts  The parts, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'In order: '.$part);
+            $at = $found + strlen($part);
+        }
     }
 
     /**

@@ -120,12 +120,6 @@ final readonly class MemberSide
     /** What the confirmation says above the list where more than one agreement is still to sign. */
     public const string REMINDER_MANY_WORDS = 'You still need to sign these before the class:';
 
-    /** The title of the liability waiver, which the event's documents do not list. */
-    public const string WAIVER_TITLE = 'Liability waiver';
-
-    /** The title of an agreement still to sign that the event's documents do not name. */
-    public const string AGREEMENT_TITLE = 'Agreement to sign';
-
     /** What the side says while a payment goes through. */
     public const string PAYING_WORDS = 'Your payment is going through. Your registration is confirmed once it is.';
 

@@ -82,7 +82,7 @@ final readonly class RegistrationsReader
      * Each carries what the registration rests on and the later registrations that rest on it
      * (docs/design.md CERT-5), as `yours` answers them, the documents its course carries that the
      * server gives the person (CNT-7), what of them is still theirs to sign (`yours.toSign`), and
-     * whether the class has started.
+     * whether the class has started, as the event's `started` says it.
      *
      * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, toSign: list<array{documentId: string, title: string, href: string, waiver: bool}>, started: bool}>|ShownRefusal
      */
@@ -115,7 +115,7 @@ final readonly class RegistrationsReader
                 'heldUp' => $yours->heldUp,
                 'documents' => $event->documents ?? [],
                 'toSign' => $this->toSign->yours($event),
-                'started' => EventToSign::started($event, $now),
+                'started' => $event->started === true,
             ];
         }
 

@@ -18,6 +18,7 @@ use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
 use App\Http\Controllers\Public\Events\Guests;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -37,7 +38,10 @@ use Psr\Clock\ClockInterface;
  * It draws the child's registrations as the server lists them to the guardian (`listPersonEventRegistrations`
  * with the child's id), a page at a time, with the lines My registrations draws: first those of the page
  * that have not started, with when they start and how they stand, then the past and canceled ones, each
- * with how it stands, "Checked in", "Completed", "No-show" or "Excused".
+ * with how it stands, "Checked in", "Completed", "No-show" or "Excused". A registration of which the
+ * server names something still to sign for the child (the registration's `toSign`), coming up or under
+ * way among the past, says "Still to sign:" with each by its title and Sign for {child}, which opens the
+ * guardian's page that signs it.
  *
  * Under a no-show, Appeal while its last day to appeal has not passed and no appeal of it is on file,
  * which opens the same modal as My registrations and redraws the page's registrations when it closes
@@ -69,6 +73,7 @@ final readonly class ShowChildRegistrations
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  UrlGenerator  $urls  Each event's page, and the appeal's.
      * @param  Factory  $views  Blade.
+     * @param  EventToSign  $toSign  What the child still has to sign of each, with the guardian's page that signs it.
      */
     public function __construct(
         private RegistrationsReader $reader,
@@ -80,6 +85,7 @@ final readonly class ShowChildRegistrations
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private Factory $views,
+        private EventToSign $toSign,
     ) {}
 
     /**
@@ -115,7 +121,7 @@ final readonly class ShowChildRegistrations
         return new Response($this->views->make('portal.registrations.child', [
             'child' => $child,
             'title' => $child->name.'\'s registrations',
-            'coming' => array_map(fn (Registration $registration): array => $this->comingLine($registration, $zone), $coming),
+            'coming' => array_map(fn (Registration $registration): array => $this->comingLine($registration, $personId, $zone), $coming),
             'earlier' => array_values(array_filter($items, static fn (Registration $registration): bool => ! self::isComing($registration, $now))),
             'nextCursor' => $list instanceof RegistrationList ? $list->nextCursor : null,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : null,
@@ -123,6 +129,8 @@ final readonly class ShowChildRegistrations
             'appeals' => $appeals,
             'appealCarried' => [NoShowAppealForm::FROM => NoShowAppealForm::FROM_CHILD, NoShowAppealForm::PERSON => $personId],
             'acknowledge' => $acknowledge,
+            'signs' => array_combine(array_map(static fn (Registration $registration): string => $registration->id, $items), array_map(fn (Registration $registration): array => $this->toSign->ofRegistration($registration, $personId), $items)),
+            'signWords' => 'Sign for '.$child->name,
         ])->render());
     }
 
@@ -144,14 +152,18 @@ final readonly class ShowChildRegistrations
 
     /**
      * One registration of what is coming up, as its line says it: its event, when it starts, whether its
-     * payment is going through, how many it brings, what it rests on and what rests on it, and the
-     * documents its class's course carries that the server gives (CNT-7).
+     * payment is going through, how many it brings, what it rests on and what rests on it, the
+     * documents its class's course carries that the server gives (CNT-7), and what the child still has
+     * to sign of it, as the registration's `toSign` names it (AGR-5), each by its title with the
+     * guardian's page that signs it for the child; empty where the server names nothing, or tells the
+     * guardian nothing of it.
      *
      * @param  Registration  $registration  The registration.
+     * @param  string  $personId  The child's id.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>}
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, toSign: list<array{title: string, href: string}>}
      */
-    private function comingLine(Registration $registration, \DateTimeZone $zone): array
+    private function comingLine(Registration $registration, string $personId, \DateTimeZone $zone): array
     {
         return [
             'registrationId' => $registration->id,
@@ -163,6 +175,7 @@ final readonly class ShowChildRegistrations
             'restsOn' => $registration->restsOn,
             'heldUp' => $registration->heldUp,
             'documents' => $registration->documents ?? [],
+            'toSign' => $this->toSign->ofRegistration($registration, $personId),
         ];
     }
 

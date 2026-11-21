@@ -69,8 +69,8 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'signing' => false], ['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'signing' => true]];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['documents' => $documents, 'priceFor' => 'member',
-            'yours' => ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'waiverAsked' => true, 'started' => false,
+            'yours' => ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('waiver'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['documents' => [$documents[0]]] + self::registration('old', 'An old class', 'confirmed'),
@@ -83,12 +83,44 @@ final class RegistrationsTest extends PortalTestCase
 
         $sign = '<a href="/portal/agreements/'.A::id('laserRules').'/versions/2?event='.A::id('comingEvent').'"';
         $this->assertInOrder($coming, ['Coming class', 'data-testid="registrationDocuments"', '>Laser handout</a>', '>Laser safety rules</a>', $sign, 'Sign it before the class',
-            'data-testid="registrationStillToSign"', 'Still to sign:', 'Laser safety rules', $sign, 'Sign it', 'Registered']);
-        $this->assertSame(1, substr_count($coming, 'data-testid="registrationDocumentsSign"'), 'Only what the server names as still to sign is marked.');
-        $this->assertSame(1, substr_count($coming, 'data-testid="registrationStillToSignItem"'));
+            'data-testid="registrationStillToSign"', 'Still to sign:', 'Shop liability waiver', '<a href="/portal/agreements/'.A::id('waiver').'/versions/4?event='.A::id('comingEvent').'"', 'Laser safety rules', $sign, 'Sign it', 'Registered']);
+        $this->assertSame(1, substr_count($coming, 'data-testid="registrationDocumentsSign"'), 'Only what the server names as still to sign is marked, and only among the documents listed.');
+        $this->assertSame(2, substr_count($coming, 'data-testid="registrationStillToSignItem"'), 'The one the documents do not list is named by the server\'s title.');
         $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('laserRules').'" data-testid="registrationDocumentsLink">Laser safety rules</a>', $coming);
         $this->assertSame(1, substr_count($earlier, 'data-testid="registrationDocumentsLink"'), 'A past registration lists its own; one with none lists nothing.');
         $this->assertInOrder($earlier, ['An old class', '<a href="http://localhost/portal/documents/'.A::id('handout').'" data-testid="registrationDocumentsLink">Laser handout</a>']);
+    }
+
+    public function test_a_coming_class_the_server_says_has_started_marks_what_is_still_to_sign_sign_it_whatever_the_frontends_clock(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
+        $documents = [['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'signing' => true]];
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'started' => true,
+            'yours' => ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+
+        $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
+
+        $this->assertStringContainsString('data-testid="registrationDocumentsSign">Sign it<span class="visually-hidden"> Laser safety rules</span></a>', $coming);
+        $this->assertStringNotContainsString('before the class', $coming);
+    }
+
+    public function test_a_class_under_way_among_the_past_still_shows_what_is_left_to_sign_with_its_link(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::registration('underWay', 'A class under way', 'confirmed'),
+            ['toSign' => []] + self::registration('old', 'An old class', 'confirmed'),
+            self::registration('dropped', 'A dropped class', 'canceled'),
+        ]));
+
+        $earlier = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'earlierList');
+
+        $this->assertInOrder($earlier, ['A class under way', 'data-testid="earlierStillToSign"', 'Still to sign:', 'Laser safety rules',
+            '<a href="/portal/agreements/'.A::id('laserRules').'/versions/2?event='.A::id('underWayEvent').'">Sign it', 'An old class', 'A dropped class']);
+        $this->assertSame(1, substr_count($earlier, 'data-testid="earlierStillToSign"'), 'An empty list and null draw nothing.');
     }
 
     public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void

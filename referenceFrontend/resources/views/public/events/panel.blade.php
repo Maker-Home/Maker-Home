@@ -11,7 +11,7 @@
     and with no words of its own, since the title above it names the event, the description as plain
     text, the note for this one event where it has one, under them for a class "Documents", each document
     its course carries that the server gives the caller, linked by its title, with "Sign it before the
-    class", or "Sign it" once it has started, beside each the server names as still the caller's to sign
+    class", or "Sign it" once the server says it has started (`started`), beside each the server names as still the caller's to sign
     (`yours.toSign`), never beside one they have signed (portal.documents.carried), in a part of its own
     (ShowEvent::DOCUMENTS) that signing from the panel redraws, the facts (who teaches it, each instructor on a
     line with the photo they gave beside their name, public/events/instructorsFact.blade.php), the certifications a class requires
@@ -75,9 +75,8 @@
         <p class="fw-medium" data-testid="eventNote">{{ $event->note }}</p>
     @endif
     @inject('eventToSign', 'App\Services\Events\EventToSign')
-    @inject('eventClock', 'Psr\Clock\ClockInterface')
     <div id="{{ \App\Http\Controllers\Public\Events\ShowEvent::DOCUMENTS }}" data-mh-part>
-        @include('portal.documents.carried', ['documents' => $event->documents ?? [], 'heading' => 'Documents', 'toSign' => $eventToSign->yours($event), 'started' => \App\Services\Events\EventToSign::started($event, $eventClock->now()), 'inPanel' => true, 'testid' => 'eventDocuments'])
+        @include('portal.documents.carried', ['documents' => $event->documents ?? [], 'heading' => 'Documents', 'toSign' => $eventToSign->yours($event), 'started' => $event->started === true, 'inPanel' => true, 'testid' => 'eventDocuments'])
     </div>
     <x-slot:facts>
         <div id="{{ \App\Http\Controllers\Public\Events\ShowEvent::ABOUT }}" data-mh-part>

@@ -11,6 +11,7 @@ use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Public\Events\Guests;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
@@ -67,6 +68,7 @@ final readonly class ShowRegistrations
      * @param  ClockInterface  $clock  Now, against each no-show's last day to appeal.
      * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
      * @param  PortalPerson  $person  The children whose registrations the page leads to.
+     * @param  EventToSign  $toSign  What the person still has to sign of each registration among the past, with the page that signs it.
      */
     public function __construct(
         private RegistrationsReader $reader,
@@ -78,6 +80,7 @@ final readonly class ShowRegistrations
         private ClockInterface $clock,
         private AdminFeedback $feedback,
         private PortalPerson $person,
+        private EventToSign $toSign,
     ) {}
 
     /**
@@ -135,6 +138,7 @@ final readonly class ShowRegistrations
             'faults' => FormFaults::fromSession($this->session),
             'cancelKeys' => array_combine($comingIds, array_map(fn (string $id): string => $this->keys->forForm($request, CancelRegistration::form($id)), $comingIds)),
             'bringing' => $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, Guests::words($registration->guestCount)], $all->items), 1, 0) : [],
+            'signs' => $all instanceof RegistrationList ? array_column(array_map(fn (Registration $registration): array => [$registration->id, $this->toSign->ofRegistration($registration, null)], $all->items), 1, 0) : [],
             'madeAddress' => $madeAddress,
             'later' => $later,
             'waitlists' => $waitlists,
