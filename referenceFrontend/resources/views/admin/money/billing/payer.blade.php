@@ -1,27 +1,34 @@
 {{--
-    The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, ADM-2,
-    PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: $person and $account as read, the head's
+    The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, PAY-32,
+    ADM-2, PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: their billing whole, as the member's
+    own Billing page shows it, in the admin's words. $person and $account as read, the head's
     permissions ($maySuspend, $mayResetSecondFactor, $mayMerge), $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read, and $tags each membership's version tag as read, by its id, which its
-    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary gives the billing day and what falls
-    due next, and leads to their account. Each thing billed to them is a row: what it is, its term, the
+    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary gives the
+    billing day, the next charge with each of its lines, what is owed now, what of it is overdue and the
+    credit, and leads to their account. Under it the saved card ($method): the hints the payment company gave,
+    when it expires and whether it runs out before the next renewal, or that none is saved. Each thing billed
+    to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
     offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an
     "are you sure" box, since a charge on the next billing day cannot be undone once it has come; one held for a term
     refunded or voided says so and offers Resume renewal, which asks a reauthentication; each is drawn
     disabled for a person who may not run billing ($mayRun). A
-    refusal is drawn in the row it is about.
-
-    Each of the three acts in place (public/assets/parts.js), the last two behind their "are you sure", and redraws what
-    is billed with its refusal in the row, then the summary (#billedList and #billingSummary,
-    ShowPayerBilling::BILLED). A press the API asks a reauthentication of loads the page with the dialog
-    that confirms it is you, as before. It loads the scripts the Overview loads, so a tab switches to it
-    and from it in place (<x-tab-panel>).
+    refusal is drawn in the row it is about. Then their recurring items, ended ones included ($recurring),
+    their invoices ($invoices), with Billed to and the legal name the invoice keeps where the answer gives it,
+    their payments ($payments), each saying where more are not shown ($moreRecurring, $moreInvoices,
+    $morePayments), the invoices and the payments with a link to the admin's list of them, drawn disabled
+    without the permission to list them ($mayListInvoices, $mayListPayments), and, only where one is open, their failed payments ($cases); each row is a link
+    to its record's admin page, and none of these cards has a press. A list the API refused is drawn in its
+    card's place: the sentence that the caller can't see it where it was withheld, or the server's refusal
+    ($methodsRefused, $recurringRefused, $invoicesRefused, $paymentsRefused, $casesRefused).
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\ApiClient\RenewalHoldReason')
 @use('App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling')
+@use('App\Http\Controllers\Portal\Payments\PaymentWords')
 @use('App\Support\Admin\BillingWords')
+@use('App\Support\Admin\ItemWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Admin\PersonTabs')
@@ -53,9 +60,37 @@
                                 Nothing falls due
                             @endif
                         </dd>
+                        @if ($account->nextCharge !== null)
+                            <dd>
+                                <ul class="list-unstyled mb-0" data-testid="nextChargeLines">
+                                    @foreach ($account->nextCharge->lines as $line)
+                                        <li class="d-flex justify-content-between gap-2" data-testid="nextChargeLine"><span>{{ $line->words }}</span><span>{{ MoneyWords::money($line->total) }}</span></li>
+                                    @endforeach
+                                </ul>
+                            </dd>
+                        @endif
                         <dt>Owed now</dt><dd data-testid="owed">{{ MoneyWords::money($account->owed) }}</dd>
+                        <dt>Overdue</dt><dd data-testid="overdue">{{ MoneyWords::isNothing($account->overdue) ? 'None' : MoneyWords::money($account->overdue) }}</dd>
+                        <dt>Credit</dt><dd data-testid="inCredit">{{ MoneyWords::isNothing($account->inCredit) ? 'None' : MoneyWords::money($account->inCredit) }}</dd>
                     </dl>
                     <a class="btn btn-outline-secondary" href="{{ route('admin.accounts.show', ['personId' => $person->id]) }}" data-testid="toAccount">Account</a>
+                </x-card>
+                <x-card title="Saved card" id="savedCardTitle" testid="savedCard">
+                    @if (is_string($methodsRefused))
+                        <x-empty testid="savedCardHidden">{{ $methodsRefused }}</x-empty>
+                    @elseif ($methodsRefused !== null)
+                        <x-refusal :refusal="$methodsRefused" />
+                    @elseif ($method === null)
+                        <p class="mb-0" data-testid="noSavedCard">No saved card.</p>
+                    @else
+                        <p class="mb-1 fw-bold" data-testid="savedCardHints">{{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}</p>
+                        @if ($method->expiryMonth !== null && $method->expiryYear !== null)
+                            <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
+                        @endif
+                        @if ($method->runsOutBeforeNextRenewal)
+                            <p class="mb-0 text-warning" data-testid="savedCardRunsOut">Runs out before the next renewal.</p>
+                        @endif
+                    @endif
                 </x-card>
             </x-slot:side>
             <x-card title="What is billed" id="thingsTitle" part="billedList" flush testid="billedThings">
@@ -121,6 +156,120 @@
                     </x-table>
                 @endif
             </x-card>
+            <x-card title="Recurring items" id="recurringItemsTitle" flush testid="payerRecurring">
+                @if (is_string($recurringRefused))
+                    <x-empty testid="recurringHidden">{{ $recurringRefused }}</x-empty>
+                @elseif ($recurringRefused !== null)
+                    <div class="card-body"><x-refusal :refusal="$recurringRefused" /></div>
+                @elseif ($recurring === [])
+                    <x-empty testid="noRecurring">Nothing recurring, now or before.</x-empty>
+                @else
+                    <x-table label="Recurring items" :headings="['Item', 'Unit', 'Status', 'Paid through']">
+                        @foreach ($recurring as $holding)
+                            <tr data-testid="payerRecurringItem">
+                                <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $holding->id]) }}">{{ $holding->item->name }}</a></td>
+                                <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
+                                <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
+                                <td>{{ MembershipWords::day($holding->paidThrough) }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                    @if ($moreRecurring)
+                        <p class="card-body text-secondary mb-0" data-testid="moreRecurring">More recurring items are not shown here.</p>
+                    @endif
+                @endif
+            </x-card>
+            <x-card title="Invoices" id="invoicesTitle" flush testid="payerInvoices">
+                @if (is_string($invoicesRefused))
+                    <x-empty testid="invoicesHidden">{{ $invoicesRefused }}</x-empty>
+                @elseif ($invoicesRefused !== null)
+                    <div class="card-body"><x-refusal :refusal="$invoicesRefused" /></div>
+                @elseif ($invoices === [])
+                    <x-empty testid="noInvoices">No invoices yet.</x-empty>
+                @else
+                    <x-table label="Invoices" :headings="['Invoice', 'Due', 'Total', 'Owed', 'Status']">
+                        @foreach ($invoices as $invoice)
+                            <tr data-testid="payerInvoice">
+                                <td>
+                                    <a href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id]) }}">{{ $invoice->reference }}</a>
+                                    @if ($invoice->raisedFor !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $invoice->raisedFor->legalName }}</span>@endif
+                                </td>
+                                <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
+                                <td>{{ MoneyWords::money($invoice->total) }}</td>
+                                <td>{{ MoneyWords::money($invoice->owed) }}</td>
+                                <td>
+                                    <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}">{{ MoneyWords::invoiceState($invoice->state) }}</span>
+                                    @if ($invoice->overdue)
+                                        <span class="badge bg-danger-lt" data-testid="invoiceOverdue">Overdue</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                    @if ($moreInvoices)
+                        <div class="card-body d-flex flex-wrap align-items-center gap-2" data-testid="moreInvoices">
+                            <span class="text-secondary">Older invoices are not shown here.</span>
+                            <x-permitted-action :when="$mayListInvoices" label="Their invoices" testid="theirInvoices">
+                                <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
+                            </x-permitted-action>
+                        </div>
+                    @endif
+                @endif
+            </x-card>
+            <x-card title="Payments" id="paymentsTitle" flush testid="payerPayments">
+                @if (is_string($paymentsRefused))
+                    <x-empty testid="paymentsHidden">{{ $paymentsRefused }}</x-empty>
+                @elseif ($paymentsRefused !== null)
+                    <div class="card-body"><x-refusal :refusal="$paymentsRefused" /></div>
+                @elseif ($payments === [])
+                    <x-empty testid="noPayments">No payments yet.</x-empty>
+                @else
+                    <x-table label="Payments" :headings="['Payment', 'Received', 'Method', 'Amount', 'Refunded']">
+                        @foreach ($payments as $payment)
+                            <tr data-testid="payerPayment">
+                                <td>
+                                    <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}">{{ $payment->reference }}</a>
+                                    @if ($payment->awaitingDecision)
+                                        <span class="badge bg-warning-lt ms-1" data-testid="awaitingDecision">Waiting for a decision</span>
+                                    @endif
+                                    @if ($payment->payerLegalName !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $payment->payerLegalName }}</span>@endif
+                                </td>
+                                <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
+                                <td>{{ MoneyWords::method($payment->method) }}</td>
+                                <td>{{ MoneyWords::money($payment->amount) }}</td>
+                                <td>{{ MoneyWords::isNothing($payment->refunded) ? '—' : MoneyWords::money($payment->refunded) }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                    @if ($morePayments)
+                        <div class="card-body d-flex flex-wrap align-items-center gap-2" data-testid="morePayments">
+                            <span class="text-secondary">Older payments are not shown here.</span>
+                            <x-permitted-action :when="$mayListPayments" label="Their payments" testid="theirPayments">
+                                <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
+                            </x-permitted-action>
+                        </div>
+                    @endif
+                @endif
+            </x-card>
+            @if ($casesRefused !== null || $cases !== [])
+                <x-card title="Failed payments" id="failedPaymentsTitle" flush testid="payerFailedPayments">
+                    @if (is_string($casesRefused))
+                        <x-empty testid="failedPaymentsHidden">{{ $casesRefused }}</x-empty>
+                    @elseif ($casesRefused !== null)
+                        <div class="card-body"><x-refusal :refusal="$casesRefused" /></div>
+                    @else
+                        <x-table label="Failed payments" :headings="['For', 'Owed', 'Status']">
+                            @foreach ($cases as $case)
+                                <tr data-testid="payerFailedPayment">
+                                    <td><a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}">{{ $case->words }}</a></td>
+                                    <td>{{ MoneyWords::money($case->owed) }}</td>
+                                    <td><span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span></td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    @endif
+                </x-card>
+            @endif
         </x-split>
     </x-tab-panel>
 </x-layouts.admin>

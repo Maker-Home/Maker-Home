@@ -76,6 +76,20 @@ final class BillingAnswers
     }
 
     /**
+     * The paths of the five lists a payer's Billing tab reads beside their account, in the order it reads
+     * them: the saved methods, the recurring items, the invoices, the payments and the open cases.
+     *
+     * @param  string  $word  The payer's id's word.
+     * @return list<string>
+     */
+    public static function payerLists(string $word = 'payer'): array
+    {
+        $person = '/api/v1/people/'.A::id($word);
+
+        return [$person.'/paymentMethods', $person.'/recurringItems', $person.'/invoices', $person.'/payments', $person.'/recoveryCases'];
+    }
+
+    /**
      * A membership, as its read gives it.
      *
      * @param  list<string>  $holds  Why its renewal is on hold.

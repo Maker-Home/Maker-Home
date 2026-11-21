@@ -39,6 +39,9 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rc797237c9e3bdc3c7ac6504d006e3be5"', ...M::account(), 'things' => [B::billedThing()]]);
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership());
+        foreach (B::payerLists() as $list) {
+            $this->api->fallback('GET', $list, 200, A::list([]));
+        }
         $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, B::membership());
         $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
 

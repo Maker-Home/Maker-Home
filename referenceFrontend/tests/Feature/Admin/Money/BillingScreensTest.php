@@ -223,7 +223,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * Script the payer's person, account and membership reads.
+     * Script the payer's person, account and membership reads, and their five lists empty.
      *
      * @param  list<array<string, mixed>>  $things  What is billed to them.
      * @param  list<string>  $holds  Why the membership's renewal is on hold.
@@ -233,5 +233,8 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rfd0ef6c61dc1ca24f9f70087c68828a4"', ...M::account(), 'things' => $things]);
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership($holds));
+        foreach (B::payerLists() as $list) {
+            $this->api->fallback('GET', $list, 200, A::list([]));
+        }
     }
 }
