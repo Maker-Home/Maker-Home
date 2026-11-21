@@ -9,6 +9,7 @@ use App\Http\Controllers\Public\Signing\SigningCodes;
 use App\Http\Controllers\Public\Signing\SignSignatureRequest;
 use App\Services\Links\LinkTokens;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\VersionPdfs;
 
 /**
  * The page a code or a link to sign the waiver opens, and its press (docs/design.md AGR-2, AGR-6, AGR-8),
@@ -59,6 +60,18 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->assertStringContainsString('<em>emphasis</em>', $marks);
         $this->assertStringContainsString('name="versionNumber" value="2"', $marks, 'The form names the version drawn.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/'.A::id('waiver').'/versions/2'), 'The text drawn is the one the request gives.');
+    }
+
+    public function test_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
+    {
+        $this->holdCode();
+        $this->scriptRequest('open', fields: ['agreement' => ['documentId' => A::id('pelican'), 'versionNumber' => 2, 'title' => 'Pelican release', ...VersionPdfs::fields()]]);
+
+        $html = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
+
+        VersionPdfs::assertDrawn($html, A::id('pelican'), 2, 'Pelican release');
+        $this->assertGreaterThan(strpos($html, 'data-testid="openVersionPdf"'), strpos($html, 'data-testid="signingForm"'), 'The form stands under the link.');
+        $this->assertStringContainsString('name="versionNumber" value="2"', $html, 'The form names the version drawn.');
     }
 
     public function test_the_class_day_is_written_in_the_organizations_time_zone(): void

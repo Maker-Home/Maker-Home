@@ -8,6 +8,7 @@ use App\ApiClient\DocumentFile;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -103,7 +104,7 @@ final readonly class ShowDocument
         return new Response($this->views->make('admin.documents.show', [
             'document' => $document,
             'names' => $this->audiences->names([$document->audience]),
-            'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? [])),
+            'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? []), $document->pdf === null ? null : VersionPdf::of($document->id, $document->version, $document->title, $document->pdf, $document->signing !== null)),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $document->files ?? []), 'file', 'id'),
             'mayManageSigning' => $this->access->holds(PermissionKey::MembersAgreementManage),
             'managesIt' => $this->screen->managesIt($document),

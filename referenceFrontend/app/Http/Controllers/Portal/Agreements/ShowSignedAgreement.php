@@ -17,6 +17,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -94,7 +95,7 @@ final readonly class ShowSignedAgreement
             'nameAsSigned' => $signature->nameAsSigned,
             'byGuardian' => $signature->guardianPersonId !== null,
             'voided' => $signature->voided,
-            'text' => VersionBody::of($version->body, $version->bodyFormat),
+            'text' => VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
             'back' => $this->urls->route('portal.profile'),
         ])->render());
     }

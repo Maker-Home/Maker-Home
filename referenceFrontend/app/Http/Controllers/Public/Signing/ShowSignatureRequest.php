@@ -17,6 +17,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\AgreementTick;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -145,7 +146,7 @@ final readonly class ShowSignatureRequest
 
         return $this->page([
             ...$values,
-            'text' => VersionBody::of($agreement->body, $agreement->bodyFormat),
+            'text' => VersionBody::of($agreement->body, $agreement->bodyFormat, [], $agreement->pdf === null ? null : VersionPdf::of($agreement->documentId, $agreement->versionNumber, $agreement->title, $agreement->pdf, true)),
             'signForm' => [
                 'action' => $place->sign,
                 'documentId' => $agreement->documentId,

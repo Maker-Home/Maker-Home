@@ -31,8 +31,15 @@ final readonly class TabletSigningPlace
     /** The part of the signing page that reads it again, so the page goes back to check-in once its code is forgotten. */
     public const string WAIT = 'tabletSigningWait';
 
-    /** How long the signing page waits with nothing typed or pressed before it sends Cancel by itself, in seconds. */
+    /**
+     * How long the signing page waits with nothing typed or pressed before it sends Cancel by itself, in
+     * seconds. The wait does not run while the page is hidden (a PDF open in the device's viewer), and
+     * starts again from the beginning when the page is shown.
+     */
     public const int IDLE_SECONDS = 60;
+
+    /** How long the signing page may be hidden in one stretch before it sends Cancel by itself, in seconds. */
+    public const int HIDDEN_SECONDS = 600;
 
     /** How often the signing page reads itself again, in seconds. */
     public const int READ_AGAIN_SECONDS = 15;
@@ -70,6 +77,7 @@ final readonly class TabletSigningPlace
                 'cancel' => $this->urls->route('hardware.sign.cancel', ['signatureRequestId' => $signatureRequestId], false),
                 'readAgain' => self::READ_AGAIN_SECONDS,
                 'idleSeconds' => self::IDLE_SECONDS,
+                'hiddenSeconds' => self::HIDDEN_SECONDS,
                 'siteName' => $time->name(),
                 'textLinks' => false,
             ],

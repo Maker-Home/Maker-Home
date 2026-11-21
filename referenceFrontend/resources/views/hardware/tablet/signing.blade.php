@@ -5,14 +5,16 @@
     with no menu and nothing a touch could follow, a link in the waiver's text drawn as its text alone
     ($textLinks). Under it Cancel ($cancel), a page of its own that forgets the code and goes back to
     check-in, which public/assets/parts.js sends by itself once the page has had nothing typed or
-    pressed for $idleSeconds (data-mh-idle-send), and the line that the page goes back by itself, which
+    pressed for $idleSeconds (data-mh-idle-send), a wait that does not run while the page is hidden (the
+    agreement's PDF open in the device's viewer) and starts again when it is shown, or once the page has
+    been hidden for $hiddenSeconds in one stretch (data-mh-idle-hidden), and the line that the page goes back by itself, which
     reads the page again every $readAgain seconds (TabletSigningPlace::WAIT): once the code is forgotten,
     the read is answered with check-in's address, which the browser then loads whole.
 --}}
 @use('App\Support\Hardware\TabletWords')
 <x-layouts.page :title="$heading['title']" :site-name="$siteName" width="reading" kiosk>
     @include('public.signing.body')
-    <form method="post" action="{{ $cancel }}" class="mt-3" data-mh-page data-mh-idle-send="{{ $idleSeconds }}" data-testid="tabletSigningCancel">
+    <form method="post" action="{{ $cancel }}" class="mt-3" data-mh-page data-mh-idle-send="{{ $idleSeconds }}" data-mh-idle-hidden="{{ $hiddenSeconds }}" data-testid="tabletSigningCancel">
         @csrf
         @method('DELETE')
         <button type="submit" class="btn btn-outline-secondary btn-lg w-100">{{ TabletWords::CANCEL }}</button>

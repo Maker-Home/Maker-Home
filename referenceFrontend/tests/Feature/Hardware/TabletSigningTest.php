@@ -17,6 +17,7 @@ use Dom\HTMLDocument;
 use Tests\Feature\Signing\SigningTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\VersionPdfs;
 
 /**
  * The waiver signed at a check-in tablet (docs/design.md HW-11, AGR-6, AGR-8), with the client faked and
@@ -78,14 +79,29 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertStringContainsString('<a href="https://example.org/rules" rel="noopener noreferrer">shop rules</a>', $phone, 'The person\'s own page draws the link as before.');
     }
 
-    public function test_the_signing_page_sends_cancel_by_itself_after_a_minute_with_nothing_typed_or_pressed(): void
+    public function test_a_version_given_as_a_pdf_is_drawn_at_the_tablet_with_its_link_though_the_texts_links_are_not(): void
+    {
+        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => A::id('pelican'), 'versionNumber' => 2, 'title' => 'Pelican release', ...VersionPdfs::fields()]]);
+
+        $page = $this->get(self::page())->assertOk();
+        $html = (string) $page->getContent();
+
+        VersionPdfs::assertDrawn($html, A::id('pelican'), 2, 'Pelican release');
+        CheckInTabletTest::assertKiosk($page, ['/documents/'.A::id('pelican').'/versions/2/pdf']);
+        $this->assertGreaterThan(strpos($html, 'data-testid="openVersionPdf"'), strpos($html, 'data-testid="signingForm"'), 'The form stands under the link.');
+    }
+
+    public function test_the_signing_page_sends_cancel_by_itself_after_a_minute_with_nothing_typed_or_pressed_or_ten_minutes_hidden(): void
     {
         $this->scriptRequest('open');
 
         $document = HTMLDocument::createFromString((string) $this->get(self::page())->assertOk()->getContent(), LIBXML_NOERROR);
+        $cancel = $document->querySelector('form[data-testid="tabletSigningCancel"]');
+        $this->assertNotNull($cancel);
 
-        $this->assertSame('60', $document->querySelector('form[data-testid="tabletSigningCancel"]')?->getAttribute('data-mh-idle-send'), 'Cancel is sent after sixty seconds with nothing typed or pressed.');
-        $this->assertSame((string) TabletSigningPlace::IDLE_SECONDS, '60');
+        $this->assertSame('60', $cancel->getAttribute('data-mh-idle-send'), 'Cancel is sent after sixty seconds with nothing typed or pressed while the page is shown.');
+        $this->assertSame('600', $cancel->getAttribute('data-mh-idle-hidden'), 'Cancel is sent once the page has been hidden ten minutes in one stretch.');
+        $this->assertSame([60, 600], [TabletSigningPlace::IDLE_SECONDS, TabletSigningPlace::HIDDEN_SECONDS]);
     }
 
     public function test_a_person_under_18_is_drawn_with_their_own_part_and_a_parent_or_guardians_from_signers(): void

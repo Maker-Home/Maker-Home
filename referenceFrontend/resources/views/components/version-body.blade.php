@@ -10,6 +10,14 @@
     fetched from, both empty for an agreement, which holds no file. With no text it says `empty`, or
     nothing where that is null. With `links` false, a link and a file are drawn as their text alone,
     so a page left at a door, a check-in tablet's signing page, has nothing a touch could follow.
+
+    A version given as a PDF (`body->pdf`, App\Support\Portal\VersionPdf) is drawn before any other branch,
+    in the place of the text, as one block: the version's title in bold, "PDF" and its size, and a plain
+    link styled as a button, "Open the agreement (PDF)" or, for a document that is not an agreement, "Open
+    the PDF", to the frontend's address that serves the file as an attachment. The link has no `target` and
+    no `download`, so the file opens in the device's own viewer and the page stays where it is. The PDF is
+    never drawn inside the page (AGR-1, AGR-2, SEC-17): no frame, no object and no script. It is drawn
+    whatever `links` says, the tablet's page included, since it is the whole of what is signed.
 --}}
 @props(['body', 'files' => [], 'address' => null, 'level' => 2, 'empty' => null, 'links' => true])
 @use('App\Enums\DocumentBlockType')
@@ -36,7 +44,13 @@
         return $html;
     };
 @endphp
-@if ($body->isEmpty())
+@if ($body->pdf !== null)
+    <div class="mb-0" data-testid="versionPdf">
+        <p class="fw-bold mb-1">{{ $body->pdf->title }}</p>
+        <p class="text-secondary">PDF, {{ \App\Http\Controllers\Admin\Documents\DocumentWords::size($body->pdf->sizeBytes) }}</p>
+        <a class="btn btn-primary" href="{{ $body->pdf->address }}" data-testid="openVersionPdf">{{ $body->pdf->agreement ? 'Open the agreement (PDF)' : 'Open the PDF' }}</a>
+    </div>
+@elseif ($body->isEmpty())
     @if ($empty !== null)
         <p class="text-secondary mb-0" data-testid="pageEmpty">{{ $empty }}</p>
     @endif

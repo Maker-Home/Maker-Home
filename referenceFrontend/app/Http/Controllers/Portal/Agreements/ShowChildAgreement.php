@@ -19,6 +19,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -125,7 +126,7 @@ final readonly class ShowChildAgreement
         return new Response($this->views->make('portal.agreements.child', [
             'title' => $version->title,
             'childName' => $child->name,
-            'text' => VersionBody::of($version->body, $version->bodyFormat),
+            'text' => VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
             'signedBy' => $standing === null ? null : MinorSignatures::sentence($standing, $child->name),
             'signed' => $standing !== null && ! MinorSignatures::guardianToSign($standing),
             'back' => $back->address($this->urls, $personId),

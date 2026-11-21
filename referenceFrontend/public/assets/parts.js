@@ -128,8 +128,12 @@
 //
 // A form marked data-mh-idle-send, in seconds, is sent by itself, as a press on its button would send
 // it, once the page has had nothing typed, pressed, touched or changed for that long, by the browser's
-// own elapsed time: a page left at a door goes back by itself, and nothing typed on it stays. It keeps
-// nothing and talks to no address but the frontend's own.
+// own elapsed time: a page left at a door goes back by itself, and nothing typed on it stays. The wait
+// does not run while the page is hidden (a file open in the device's own viewer), and starts again from
+// the beginning when the page is shown. Where the form is also marked data-mh-idle-hidden, in seconds,
+// it is sent once the page has been hidden that long in one stretch: at that moment where the browser
+// still runs a hidden page's timers, and otherwise as soon as the page is shown again. It keeps nothing
+// and talks to no address but the frontend's own.
 'use strict';
 
 (() => {
@@ -1628,7 +1632,10 @@
     /**
      * Send the form marked data-mh-idle-send by itself once the page has had nothing typed, pressed,
      * touched or changed for its seconds, by the browser's own elapsed time; every such act starts the
-     * wait again. A page without one, or with no number of seconds, is left as it is.
+     * wait again. The wait does not run while the page is hidden, and starts again from the beginning
+     * when it is shown. Where the form names data-mh-idle-hidden, it is sent once the page has been
+     * hidden that long in one stretch, when its timer fires or, where the browser held the timer, when
+     * the page is shown again. A page without one, or with no number of seconds, is left as it is.
      */
     const idleSend = () => {
         const marked = document.querySelector('form[data-mh-idle-send]');
@@ -1636,24 +1643,62 @@
         if (!(seconds > 0)) {
             return;
         }
+        const hiddenAttribute = marked.getAttribute('data-mh-idle-hidden');
+        const hiddenSeconds = hiddenAttribute === null ? 0 : Number(hiddenAttribute);
         let last = performance.now();
-        const check = () => {
-            const left = seconds * 1000 - (performance.now() - last);
-            if (left > 0) {
-                window.setTimeout(check, left);
-                return;
-            }
+        let hiddenSince = document.hidden ? last : null;
+        let timer = 0;
+        let sent = false;
+        const send = () => {
             const form = document.querySelector('form[data-mh-idle-send]');
-            if (form instanceof HTMLFormElement) {
+            if (!sent && form instanceof HTMLFormElement) {
+                sent = true;
                 form.requestSubmit();
             }
+        };
+        const check = () => {
+            window.clearTimeout(timer);
+            const now = performance.now();
+            if (hiddenSince !== null) {
+                if (!(hiddenSeconds > 0)) {
+                    return;
+                }
+                const hiddenLeft = hiddenSeconds * 1000 - (now - hiddenSince);
+                if (hiddenLeft > 0) {
+                    timer = window.setTimeout(check, hiddenLeft);
+                    return;
+                }
+                send();
+                return;
+            }
+            const left = seconds * 1000 - (now - last);
+            if (left > 0) {
+                timer = window.setTimeout(check, left);
+                return;
+            }
+            send();
         };
         ['keydown', 'pointerdown', 'input', 'change', 'wheel'].forEach((type) => {
             document.addEventListener(type, () => {
                 last = performance.now();
             }, { capture: true, passive: true });
         });
-        window.setTimeout(check, seconds * 1000);
+        document.addEventListener('visibilitychange', () => {
+            const now = performance.now();
+            if (document.hidden) {
+                hiddenSince = now;
+            } else if (hiddenSince !== null) {
+                const away = now - hiddenSince;
+                hiddenSince = null;
+                if (hiddenSeconds > 0 && away >= hiddenSeconds * 1000) {
+                    send();
+                    return;
+                }
+                last = now;
+            }
+            check();
+        });
+        check();
     };
 
     document.addEventListener('mh:file-not-arrived', (event) => {

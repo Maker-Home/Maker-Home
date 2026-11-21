@@ -12,6 +12,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\AgreementTick;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\VersionPdfs;
 
 /**
  * The page of its own that signs an agreement, the liability waiver among them (docs/design.md AGR-1,
@@ -204,6 +205,19 @@ final class SignAgreementPageTest extends PortalTestCase
         $text = $this->part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'agreementText');
 
         $this->assertInOrder($text, ['<h3 class="mt-3">Before you start</h3>', '<li>Wear eye protection</li>', 'Read <em>all</em> of it.']);
+    }
+
+    public function test_a_version_given_as_a_pdf_draws_its_title_size_and_link_directly_above_the_form_and_no_text(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver').'/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        VersionPdfs::assertDrawn($html, A::id('liabilityWaiver'), 3, 'Pelican release');
+        $this->assertInOrder($html, ['data-testid="openVersionPdf"', 'data-testid="agreementSignForm"', 'name="agreed" value="1" required', 'I have read this and I agree.', 'name="nameAsSigned"', '>Sign</button>']);
+        $this->assertSame(1, preg_match('#data-testid="openVersionPdf">[^<]*</a>\s*</div>\s*</div>\s*</section>\s*<form#', $html), 'The link stands directly above the form.');
     }
 
     public function test_a_link_sent_before_naming_a_key_goes_to_the_profile_with_the_notice(): void

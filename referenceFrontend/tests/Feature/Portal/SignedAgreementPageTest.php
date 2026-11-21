@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\VersionPdfs;
 
 /**
  * The page that reads an agreement the person signed, opened from their profile (docs/design.md POR-9,
@@ -51,6 +52,18 @@ final class SignedAgreementPageTest extends PortalTestCase
         $this->assertStringContainsString('<h3 class="mt-3">A heading</h3>', $marks);
         $this->assertStringContainsString('<li>An item</li>', $marks);
         $this->assertStringContainsString('<em>emphasis</em>', $marks);
+    }
+
+    public function test_a_version_signed_given_as_a_pdf_draws_its_title_size_and_link_and_no_form(): void
+    {
+        $this->signInAsMember();
+        $this->standing([self::signature('older', 1)]);
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+
+        $main = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('older'))->assertOk()->getContent());
+
+        VersionPdfs::assertDrawn($main, A::id('liabilityWaiver'), 1, 'Pelican release');
+        $this->assertStringNotContainsString('<form', $main, 'The page signs nothing.');
     }
 
     public function test_a_guardians_signature_and_a_voided_one_are_said_as_such(): void

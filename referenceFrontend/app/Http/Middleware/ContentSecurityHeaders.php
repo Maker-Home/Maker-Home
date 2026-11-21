@@ -25,6 +25,10 @@ use Symfony\Component\HttpFoundation\Response;
  * asks adds the host of the check's script for scripts and frames, to that answer alone
  * ({@see ChallengePages}). The admin's API documentation page alone allows the
  * style elements its viewer writes ({@see ApiDocumentationPage}).
+ * A file served as an attachment that must run nothing, a version's PDF
+ * (App\Http\Controllers\Public\Documents\ShowVersionPdf), carries its own policy, which is kept: where an
+ * answer's own policy is exactly {@see self::FILE_POLICY}, which loads nothing and sandboxes the file, it
+ * stands, and every other answer is given the page policy, whatever it carried.
  * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
  * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
  * Every answer to a secure request tells the browser to reach the frontend over HTTPS alone for a year,
@@ -41,6 +45,9 @@ final readonly class ContentSecurityHeaders
     public const string POLICY = "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; "
         ."connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
+    /** The policy of a file that loads nothing and runs nothing, which an answer may carry and keeps. */
+    public const string FILE_POLICY = "default-src 'none'; sandbox";
+
     /** The header that keeps a browser on HTTPS, and its value: a year. */
     public const string TRANSPORT_HEADER = 'Strict-Transport-Security';
 
@@ -56,7 +63,9 @@ final readonly class ContentSecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        $response->headers->set(self::HEADER, ApiDocumentationPage::for($request) ?? ChallengePages::policyFor($request, CheckoutPageHosts::for($request)));
+        if ($response->headers->get(self::HEADER) !== self::FILE_POLICY) {
+            $response->headers->set(self::HEADER, ApiDocumentationPage::for($request) ?? ChallengePages::policyFor($request, CheckoutPageHosts::for($request)));
+        }
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         if ($request->isSecure()) {
             $response->headers->set(self::TRANSPORT_HEADER, self::TRANSPORT_POLICY);

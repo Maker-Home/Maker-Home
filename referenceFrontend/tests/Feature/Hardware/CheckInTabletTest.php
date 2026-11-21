@@ -531,15 +531,17 @@ final class CheckInTabletTest extends TestCase
 
     /**
      * Assert that a page is the tablet's own: on the page shell with no menu and nothing a touch could
-     * follow, no style attribute and no inline script, and never the key.
+     * follow but the links allowed, no style attribute and no inline script, and never the key.
      *
      * @param  TestResponse<Response>  $page  The page.
+     * @param  list<string>  $links  The addresses of the only links a touch may follow, in the page's order: none unless given.
      */
-    public static function assertKiosk(TestResponse $page): void
+    public static function assertKiosk(TestResponse $page, array $links = []): void
     {
         $html = (string) $page->getContent();
         self::assertStringNotContainsString('mh-menu-button', $html, 'No menu.');
-        self::assertSame([], iterator_to_array(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('main a[href], header a[href], footer a[href]')), 'Nothing a touch could follow.');
+        $found = iterator_to_array(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('main a[href], header a[href], footer a[href]'));
+        self::assertSame($links, array_map(static fn (Element $link): string => (string) $link->getAttribute('href'), $found), 'Nothing a touch could follow but the links allowed.');
         self::assertStringNotContainsString('data-testid="sourceLink"', $html);
         self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html);
         self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html);

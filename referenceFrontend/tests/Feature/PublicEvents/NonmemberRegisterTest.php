@@ -21,6 +21,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
 use Tests\Support\RefundStates;
+use Tests\Support\VersionPdfs;
 
 /**
  * The nonmember's side of an event's panel (docs/design.md EVT-4, EVT-6, D214, D243, D287), for a visitor,
@@ -557,6 +558,19 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($plain, ['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="mb-0">*not emphasis*</p>']);
         $this->assertStringNotContainsString('<em>', $plain, 'A version kept as typed reads no mark.');
         $this->assertInOrder($marks, ['<h3 class="mt-3">A heading</h3>', '<li>An item</li>', '<em>emphasis</em>']);
+    }
+
+    public function test_the_waivers_page_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
+    {
+        $this->scriptEvent(['waiverAsked' => true]);
+        $this->hold(1);
+        $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+
+        $html = (string) $this->get($this->path().'/purchases/'.$this->purchaseId.'/agreements/'.A::id('liabilityWaiver').'/versions/3/attendees/0')->assertOk()->getContent();
+
+        VersionPdfs::assertDrawn($html, A::id('liabilityWaiver'), 3, 'Pelican release');
+        $this->assertInOrder($html, ['data-testid="openVersionPdf"', 'data-testid="purchaseAgreementForm"', '>Sign</button>']);
     }
 
     public function test_the_waiver_signed_now_is_signed_on_its_own_page_and_the_panel_then_says_signed(): void

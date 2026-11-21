@@ -13,6 +13,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\AgreementTick;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\VersionPdfs;
 
 /**
  * A person under 18's agreements in the portal (docs/design.md AGR-8, W-87), whose agreement takes their
@@ -116,6 +117,19 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->assertStringContainsString('<p class="">- not a list</p>', $html);
         $this->assertStringContainsString('<p class="mb-0">*not emphasis*</p>', $html);
         $this->assertStringNotContainsString('<em>not emphasis</em>', $html);
+    }
+
+    public function test_sign_for_the_child_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_guardians_part(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('liabilityWaiver').'/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
+
+        $html = (string) $this->get('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3')->assertOk()->getContent();
+
+        VersionPdfs::assertDrawn($html, A::id('liabilityWaiver'), 3, 'Pelican release');
+        $this->assertGreaterThan(strpos($html, 'data-testid="openVersionPdf"'), strpos($html, 'data-testid="childAgreementSignForm"'), 'The guardian\'s part stands under the link.');
     }
 
     public function test_a_link_sent_before_to_sign_for_the_child_goes_to_the_childs_page_with_the_notice(): void

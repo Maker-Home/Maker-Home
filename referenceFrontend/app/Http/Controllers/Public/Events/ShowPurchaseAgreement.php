@@ -16,6 +16,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -104,7 +105,7 @@ final readonly class ShowPurchaseAgreement
             return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], null, $back, $shown);
         }
 
-        return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], VersionBody::of($version->body, $version->bodyFormat), $back, null);
+        return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)), $back, null);
     }
 
     /**

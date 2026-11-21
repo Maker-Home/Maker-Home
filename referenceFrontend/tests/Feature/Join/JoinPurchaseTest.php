@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\RefundStates;
+use Tests\Support\VersionPdfs;
 
 /**
  * The pages of one joining (docs/design.md MEM-4, MEM-5, D243), with the client faked: each agreement on
@@ -65,6 +66,18 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertInOrder($plain, ['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="mb-0">*not emphasis*</p>']);
         $this->assertStringNotContainsString('<em>', $plain, 'A version kept as typed reads no mark.');
         $this->assertInOrder($marks, ['<h3 class="mt-3">A heading</h3>', '<li>An item</li>', '<em>emphasis</em>']);
+    }
+
+    public function test_an_agreements_page_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+
+        $html = (string) $this->get($this->agreementPath())->assertOk()->getContent();
+
+        VersionPdfs::assertDrawn($html, A::id('liabilityWaiver'), 3, 'Pelican release');
+        $this->assertInOrder($html, ['data-testid="openVersionPdf"', 'I have read this and I agree.', '>Sign</button>']);
     }
 
     public function test_an_agreement_signed_already_goes_on_and_one_not_asked_is_not_found(): void
