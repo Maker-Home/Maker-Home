@@ -35,7 +35,7 @@ final class SeamRegistriesTest extends TestCase
         $today = now()->toDateString();
         $item = new DueItem(InvoiceLineType::MembershipTerm, 'sampleMembership', 'A month of membership', new Money(4500, 'USD'), new LineTerm($today, now()->addMonth()->subDay()->toDateString()));
         $source->fallsDue('samplePayer', $today, $item);
-        $source->bills('samplePayer', new BilledThing(InvoiceLineType::MembershipTerm, 'sampleMembership', 'Membership', $item->term, 'In good standing', null, $today));
+        $source->bills('samplePayer', new BilledThing(InvoiceLineType::MembershipTerm, 'sampleMembership', 'Membership', $item->term, 'In good standing', null, $today, $today));
 
         $made = 0;
         $sources->add('sampleSource', [InvoiceLineType::MembershipTerm], static function () use ($source, &$made): SampleDueItemSource {

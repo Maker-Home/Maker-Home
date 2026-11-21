@@ -30,7 +30,8 @@ use Psr\Log\LoggerInterface;
  *
  * Giving takes the membership's row `FOR UPDATE`, as every admin's act on one membership does, and refuses a
  * membership that does not renew, sponsored or canceled, one lapsed or ended, and one that covers the person
- * answerable for the act, the maker of a key among them: nobody gives their own membership free months. A
+ * answerable for the act, the maker of a key among them, or that they pay for, as its payer or its household's:
+ * nobody gives free months to a membership they would gain from. A
  * giving for a record elsewhere names that record, and a repeat that names it answers the first grant. The
  * payer is told once, by a notice pushed in the giving's transaction, where an admin or a key gave them; what
  * the system gives for a record of its own is told by the part that owns the record.
@@ -91,7 +92,7 @@ final readonly class FreeMonthService implements FreeMonths
      * @param  ?string  $sourceRecord  The record they are given for; null for an admin's act.
      * @return FreeMonthGrant|Refusal The grant. A refusal with code `membershipEnded` for a membership lapsed or
      *                                ended, `notRenewing` for one sponsored or canceled, or `ownRecord` for one
-     *                                that covers the person answerable for the act.
+     *                                that covers or is paid for by the person answerable for the act.
      *
      * @throws \LogicException For a count of months or a reason outside its bounds.
      */
@@ -201,8 +202,8 @@ final readonly class FreeMonthService implements FreeMonths
     private function refusalToGive(Membership $membership, ActedBy $by): ?Refusal
     {
         $answerable = $this->responsible->of($by);
-        if ($answerable !== null && $this->coverage->covers($membership, $answerable->id)) {
-            return new Refusal(RefusalCode::OwnRecord, "You can't give free months to your own membership. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, and nobody gives their own membership free months (PAY-73).');
+        if ($answerable !== null && $this->coverage->gainsFrom($membership, $answerable->id)) {
+            return new Refusal(RefusalCode::OwnRecord, "You can't give free months to a membership you hold or pay for. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, or they pay for it as its payer or its household\'s, and nobody gives free months to a membership they would gain from (PAY-73).');
         }
         $standing = $this->standings->factsOf([$membership])[$membership->id]->standingOn($this->days->today(), false);
         if ($standing === Standing::Ended || $standing === Standing::Lapsed) {

@@ -367,7 +367,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
      */
     private static function chargeLine(string $words, int $cents): array
     {
-        return ['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => $words, 'beforeTax' => M::money($cents), 'tax' => M::money(0), 'taxes' => [], 'total' => M::money($cents), 'termStartsOn' => null, 'termEndsOn' => null];
+        return ['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => $words, 'beforeTax' => M::money($cents), 'priceChanges' => [], 'tax' => M::money(0), 'taxes' => [], 'total' => M::money($cents), 'termStartsOn' => null, 'termEndsOn' => null];
     }
 
     /**

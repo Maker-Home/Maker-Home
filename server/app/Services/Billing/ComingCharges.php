@@ -33,7 +33,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * here would next be charged to it and its plugin can still charge it, and a card that nothing would
  * charge tells nothing; and a payer who
  * holds no saved method that can be charged is told within the same days before a renewal that would be
- * charged. Only what this system bills is asked about, so a member the
+ * charged. A renewal a free month covers is charged nothing, so it is told to nobody: a yearly renewal is
+ * told before the first renewal past the free months left, and a card or a missing method before the first
+ * renewal that would be charged. Only what this system bills is asked about, so a member the
  * import source bills is told nothing. A renewal held, and one that renews by invoice and so is never
  * charged, are not told of a missing method or of a card run out. Each is claimed once, for that renewal
  * or, for a card run out, for the last day it worked, in the working table
@@ -193,8 +195,8 @@ final readonly class ComingCharges
 
     /**
      * The soonest day after today, and on or before a last day where one is given, on which something
-     * billed here to a payer falls due that is not held and does not renew by invoice, so a run would
-     * charge it; null where there is none.
+     * billed here to a payer falls due that is not held, does not renew by invoice and is not covered by a
+     * free month, so a run would charge it; null where there is none.
      *
      * @param  Person  $payer  The payer.
      * @param  string  $today  Today, `Y-m-d`.
@@ -203,16 +205,24 @@ final readonly class ComingCharges
     private function nextChargedDay(Person $payer, string $today, ?string $through): ?string
     {
         $days = [];
+        $pushed = false;
         foreach ($this->schedule->billedThings($payer->public_id, $today) as $thing) {
-            $due = $thing->nextDueOn;
-            if ($due !== null && $due > $today && ($through === null || $due <= $through)) {
-                $days[$due] = true;
+            $pushed = $pushed || $thing->nextChargedOn !== $thing->nextDueOn;
+            foreach ([$thing->nextDueOn, $thing->nextChargedOn] as $due) {
+                if ($due !== null && $due > $today && ($through === null || $due <= $through)) {
+                    $days[$due] = true;
+                }
             }
         }
         ksort($days, SORT_STRING);
+        $last = array_key_last($days);
+        $pastFreeMonths = $last === null || ! $pushed ? [] : $this->memberships->termsPastFreeMonths($payer->public_id, (string) $last);
         foreach (array_keys($days) as $day) {
             $day = (string) $day;
-            $items = array_values(array_filter($this->schedule->itemsDue($payer->public_id, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day));
+            $items = [
+                ...array_values(array_filter($this->schedule->itemsDue($payer->public_id, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day)),
+                ...array_values(array_filter($pastFreeMonths, static fn (DueItem $item): bool => $item->term?->startsOn === $day)),
+            ];
             if ($this->charged($items) !== []) {
                 return $day;
             }
@@ -222,7 +232,8 @@ final readonly class ComingCharges
     }
 
     /**
-     * Of some things due, those a run would charge: every one but a membership that renews by invoice.
+     * Of some things due, those a run would charge: every one but a membership that renews by invoice and
+     * a renewal a free month covers.
      *
      * @param  list<DueItem>  $items  The things.
      * @return list<DueItem>
@@ -232,7 +243,7 @@ final readonly class ComingCharges
         $ids = array_values(array_unique(array_map(static fn (DueItem $item): string => $item->forId, array_filter($items, static fn (DueItem $item): bool => $item->type === InvoiceLineType::MembershipTerm))));
         $byInvoice = $ids === [] ? [] : array_flip($this->byInvoice->byInvoiceOf(array_values(Membership::query()->whereIn('public_id', $ids)->get()->all())));
 
-        return array_values(array_filter($items, static fn (DueItem $item): bool => $item->type !== InvoiceLineType::MembershipTerm || ! isset($byInvoice[$item->forId])));
+        return array_values(array_filter($items, static fn (DueItem $item): bool => $item->freeMonthReason === null && ($item->type !== InvoiceLineType::MembershipTerm || ! isset($byInvoice[$item->forId]))));
     }
 
     /**

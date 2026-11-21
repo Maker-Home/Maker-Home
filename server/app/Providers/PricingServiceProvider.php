@@ -18,6 +18,7 @@ use App\Services\Pricing\DiscountCodePathResolver;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Services\Pricing\FreeMonthRule;
 use App\Services\Pricing\LineTypePathResolver;
 use App\Services\Pricing\PlanQuotes;
 use App\Services\Pricing\PricingQuotes;
@@ -66,7 +67,7 @@ final class PricingServiceProvider extends ServiceProvider
         $this->app->singleton(QuotableThings::class);
         $this->app->singleton(ClaimingOrders::class);
         $this->app->singleton(PricingRules::class, static fn (Application $app): PricingRules => new PricingRules(
-            [$app->make(DiscountCodeRule::class)],
+            [$app->make(FreeMonthRule::class), $app->make(DiscountCodeRule::class)],
             [$app->make(TableTaxRule::class)],
         ));
         $this->app->singleton(PriceQuotes::class, PricingQuotes::class);

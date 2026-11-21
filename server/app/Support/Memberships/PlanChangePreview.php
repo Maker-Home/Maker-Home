@@ -18,7 +18,8 @@ use App\Support\Ledger\PricedLine;
  * or the same takes effect today. A move down is offered both ways, for an admin to choose: at the end of the
  * paid term, with nothing given back, or today, with the lines' total given back, how much of it goes back to
  * the payment method that paid the present term and through which payment, the rest staying as credit. Then the
- * next renewal of the change made today and its price, and who pays.
+ * next renewal of the change made today and its price, and who pays. In a term a free month covers, any change
+ * takes effect at the end of that term and charges and gives back nothing (PAY-73).
  */
 final readonly class PlanChangePreview
 {
@@ -26,13 +27,15 @@ final readonly class PlanChangePreview
      * @param  Plan  $from  The plan the membership is on today.
      * @param  Plan  $to  The plan it would move to.
      * @param  PlanChangeDirection  $direction  Up, down or the same.
-     * @param  ?PlanChangeTimeframe  $timeframe  Now for a move up or the same; null for a move down, which an admin chooses.
-     * @param  string  $effectiveOn  Today, `Y-m-d`, the day the change made today takes effect.
+     * @param  ?PlanChangeTimeframe  $timeframe  Now for a move up or the same; null for a move down, which an admin
+     *                                           chooses; the end of the term for any change in a term a free month covers.
+     * @param  string  $effectiveOn  The day the change takes effect, `Y-m-d`: today, or the end of the term a free month covers.
      * @param  non-empty-list<PricedLine>  $lines  The change made today: the credit for the old plan's days still to
      *                                             come and the charge for the new plan over the same days, or over a whole
      *                                             new term where the term length changes, in that order.
-     * @param  ?string  $atTermEnd  For a move down, the day after the paid-through day, `Y-m-d`, when it takes
-     *                              effect if the member finishes the paid term; null for any other.
+     * @param  ?string  $atTermEnd  For a move down, and for any change in a term a free month covers, the day after
+     *                              the paid-through day, `Y-m-d`, when it takes effect if the member finishes the
+     *                              paid term; null for any other.
      * @param  ?PlanChangeRefundTo  $refundTo  For a move down, where what a change made today gives back goes; null for any other.
      * @param  string  $renewalOn  The next billing day after the change made today, `Y-m-d`.
      * @param  Money  $renewalPrice  The new plan's price for one term, before tax.
@@ -88,10 +91,14 @@ final readonly class PlanChangePreview
 
     /**
      * What the change made today charges, with tax: the two lines added up; below nothing for a move down,
-     * which gives that much back.
+     * which gives that much back. Nothing for a change that waits for the end of a term a free month covers,
+     * which charges and gives back nothing.
      */
     public function dueNow(): int
     {
+        if ($this->timeframe === PlanChangeTimeframe::TermEnd) {
+            return 0;
+        }
         $due = 0;
         foreach ($this->lines as $line) {
             $due += $line->total()->amount;

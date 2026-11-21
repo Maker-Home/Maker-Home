@@ -232,9 +232,9 @@ Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership:
 // Changing plan (MEM-7, PAY-38 to PAY-44, D306): the payer moves up, or an admin acting for them moves up or
 // down, and the admin alone is asked a recent reauthentication to make the change. A move down made now that
 // refunds anything to a payment method asks the permission to refund a payment and a recent reauthentication,
-// of an admin moving their own membership as well, which the operation asks itself. A move down, and removing
-// the change it schedules, is refused permissionMissing to a caller who may not change another person's
-// membership. Another adult on the account reaches none of it, and is answered not found (PRM-15).
+// of an admin moving their own membership as well, which the operation asks itself. A move down is refused
+// permissionMissing to a caller who may not change another person's membership. A change waiting is removed
+// by whoever may ask for one. Another adult on the account reaches none of it, and is answered not found (PRM-15).
 Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersMembershipChange),
     RateLimit::using(RateLimitClass::SignedInMember),

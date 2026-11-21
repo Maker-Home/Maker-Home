@@ -73,7 +73,8 @@ use Tests\Support\Memberships\ShownPlanChange;
  * voids every line and leaves no debt, credit or case. Monthly to yearly is a move up, charged at once for a
  * whole year from today, which becomes the billing day. A move down is an admin's, at the end of the paid
  * term with nothing given back, scheduled and removable until then, or now with what it gives back left as
- * credit; the member asking one is refused. The credit follows the present term's line as it stands and never
+ * credit; the member asking one is refused. A change that waits is removed by whoever may ask for one, the
+ * holder, or the payer of a household's membership, with their tokens, and an admin or a key, and by nobody else. The credit follows the present term's line as it stands and never
  * passes the old plan's price, and the preview equals the invoice to the minor unit.
  * A key alone changes a plan with one charge, both naming the key, is refused without the permission to charge, and is refused while its column is pending.
  *
@@ -182,7 +183,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(202);
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $this->planOf(PlanTerm::Monthly, 1000)->public_id, 'effectiveOn' => MembershipTermDays::after($today, 1)]), $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'planChangeWaiting');
-        $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
         [, $admin] = $this->signedIn(self::ADMIN);
         $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
 
@@ -363,7 +364,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     }
 
     #[Group('slow')]
-    public function test_an_admin_s_move_down_scheduled_is_removed_by_the_admin_and_by_canceling_and_the_member_cannot_remove_it(): void
+    public function test_an_admin_s_move_down_scheduled_is_removed_by_the_admin_and_by_canceling(): void
     {
         $start = $this->billingToday();
         $billingDay = new BillingDay($start);
@@ -378,7 +379,6 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $body = ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $renewalDay];
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), $admin)->assertStatus(202);
 
-        $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $kept = $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $admin);
 
         $kept->assertStatus(200)->assertJsonPath('pendingPlanChange', null)->assertJsonPath('plan.id', $regular->public_id);
@@ -395,6 +395,54 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->runHour();
         [$renewal] = $this->renewals($payer);
         $this->assertSame(2500, $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole()->amount);
+    }
+
+    #[Group('slow')]
+    public function test_a_waiting_change_is_removed_by_the_holder_a_households_payer_a_personal_token_and_a_key_and_by_nobody_else(): void
+    {
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $smaller = $this->planOf(PlanTerm::Monthly, 1500);
+        $own = $this->paidHere($this->fixture->inGoodStanding());
+        $holder = $this->stored(Person::class)->whereKey($own->person_id)->sole();
+        $family = $this->fixture->family();
+        $household = $this->paidHere($family['membership']);
+        $key = KeysAlone::make($this->app, $this->people, self::ADMIN);
+        $schedule = function (Membership $membership, Plan $to) use ($admin): string {
+            $body = ['planId' => $to->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)];
+
+            return (string) $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), $admin)->assertStatus(202)->json('id');
+        };
+
+        foreach ([
+            'the holder' => [$own, $smaller, $this->signedIn(person: $holder)[1]],
+            'the holder\'s personal token' => [$own, $smaller, $this->callers->withPersonalToken($holder)['headers']],
+            'the household\'s payer' => [$household, $this->smallerFamilyPlan(), $this->signedIn(person: $family['payer'])[1]],
+            'a key that may change memberships' => [$own, $smaller, KeysAlone::headers($key)],
+        ] as $who => [$membership, $to, $as]) {
+            $id = $schedule($membership, $to);
+            $removed = $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$id, null, $as);
+            $this->assertSame(200, $removed->getStatusCode(), $who.' removes it: '.$removed->getContent());
+            $removed->assertJsonPath('pendingPlanChange', null)->assertHeader('Cache-Control', 'no-store');
+            $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $id)->sole()->state, $who.' removes it.');
+        }
+
+        $guardianAndMinor = $this->people->guardianAndMinor();
+        $minors = $this->paidHere($this->fixture->inGoodStanding(holder: $guardianAndMinor['minor']));
+        $this->fixture->inGoodStanding(holder: $guardianAndMinor['guardian']);
+        $otherFamily = $this->fixture->family();
+        $waiting = ['own' => $schedule($own, $smaller), 'household' => $schedule($household, $this->smallerFamilyPlan()), 'minor' => $schedule($minors, $smaller)];
+        foreach ([
+            'another member' => ['own', $own, $this->signedIn()[1]],
+            'another household\'s payer' => ['household', $household, $this->signedIn(person: $otherFamily['payer'])[1]],
+            'another adult on the plan' => ['household', $household, $this->signedIn(person: $family['adult'])[1]],
+            'a guardian, a member, who neither pays nor is covered' => ['minor', $minors, $this->signedIn(person: $guardianAndMinor['guardian'])[1]],
+        ] as $who => [$which, $membership, $as]) {
+            $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$waiting[$which], null, $as)->assertStatus(404);
+            $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting[$which])->sole()->state, $who.' is refused.');
+        }
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $this->callOperationFromRead('DELETE', $this->changes($own).'/'.$waiting['own'], null, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting['own'])->sole()->state, 'A key that may not change memberships is refused.');
     }
 
     public function test_a_move_up_whose_plan_price_an_admin_changed_after_the_preview_is_refused_with_the_new_total_and_nothing_is_written(): void

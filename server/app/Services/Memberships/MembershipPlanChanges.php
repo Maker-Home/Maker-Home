@@ -27,6 +27,7 @@ use App\Jobs\Memberships\SendPlanChangeNotice;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
@@ -92,7 +93,10 @@ use Psr\Log\LoggerInterface;
  * payment that paid the present term can take is refunded to its method in the same act: the refund's order
  * is made and confirmed with the change, it pays out that credit and not the term's line, the credit is held
  * while it is under way, and a refund that fails leaves the credit to spend and the plan as changed. Canceling or ending the
- * membership removes a change scheduled ({@see ScheduledPlanChanges}). A change of term length made at once
+ * membership removes a change scheduled ({@see ScheduledPlanChanges}). While a free month covers the present
+ * term, any change, up, down or the same, of plan or of term, is taken as a change at the end of that term,
+ * whatever way was asked, and charges and gives back nothing, so a free month is never charged for and never
+ * becomes credit (PAY-73); the months left wait for the renewals after it. A change of term length made at once
  * starts the new term today: that day becomes the account's billing day, and the membership is paid through
  * the new term's last day.
  *
@@ -232,7 +236,8 @@ final readonly class MembershipPlanChanges
     }
 
     /**
-     * Remove a change scheduled for the end of the paid term, which only an admin's move down is. One removed,
+     * Remove a change scheduled for the end of the paid term: an admin's move down, or any change asked while a
+     * free month covers the present term. One removed,
      * applied or failed already is answered as it stands, and nothing is written.
      *
      * @param  Membership  $membership  The membership the path named.
@@ -384,16 +389,18 @@ final readonly class MembershipPlanChanges
             throw new PlanChangeRefused($preview);
         }
         $down = $preview->direction === PlanChangeDirection::Down;
+        // In a term a free month covers, every change waits for the term's end, whatever way was asked (PAY-73).
+        $free = $preview->timeframe === PlanChangeTimeframe::TermEnd;
         if ($down && $mayMoveDown instanceof Refusal) {
             throw new PlanChangeRefused($mayMoveDown);
         }
         if ($down && $takesEffect === null) {
             throw new PlanChangeRefused(StandardRefusals::malformed(['takesEffect' => 'A move to a lower-priced plan takes effect now or at the end of the paid term. Choose one.'], 'takesEffect is required for a move down (PAY-41).'));
         }
-        if (! $down && $takesEffect !== null) {
+        if (! $down && ! $free && $takesEffect !== null) {
             throw new PlanChangeRefused(StandardRefusals::malformed(['takesEffect' => 'This change takes effect at once, so no choice is made.'], 'takesEffect is sent only for a move down (PAY-40, PAY-41).'));
         }
-        $now = $takesEffect !== PlanChangeTimeframe::TermEnd;
+        $now = ! $free && $takesEffect !== PlanChangeTimeframe::TermEnd;
         $day = $now ? $this->days->today() : (string) $preview->atTermEnd;
         if ($effectiveOn !== $day) {
             throw new PlanChangeRefused(StandardRefusals::malformed(['effectiveOn' => "This change takes effect on {$day}. Review it again."], 'effectiveOn is not the day this change takes effect now, as a preview answers it.'));
@@ -685,24 +692,38 @@ final readonly class MembershipPlanChanges
             $lines[0] = $this->wholeRest($named, $standing, $creditItem, $lines[0]);
         }
         $down = $direction === PlanChangeDirection::Down;
+        // A term a free month covers is finished first: the change waits for its end, so the member is never
+        // charged for days the free month covered, and a free month never becomes credit (PAY-73).
+        $free = $this->freeMonthCovers($line);
         $givesBack = -array_sum(array_map(static fn (PricedLine $priced): int => $priced->total()->amount, $lines));
-        $back = $down && $named !== null ? $this->refunds->toPaymentMethod($named, $payer, $givesBack) : null;
+        $back = $down && ! $free && $named !== null ? $this->refunds->toPaymentMethod($named, $payer, $givesBack) : null;
 
         return new PlanChangePreview(
             $from,
             $to,
             $direction,
-            $down ? null : PlanChangeTimeframe::Now,
-            $today,
+            $free ? PlanChangeTimeframe::TermEnd : ($down ? null : PlanChangeTimeframe::Now),
+            $free ? $termEnd : $today,
             $lines,
-            $down ? $termEnd : null,
-            $down ? ($back === null ? PlanChangeRefundTo::Credit : PlanChangeRefundTo::PaymentMethod) : null,
-            $newTerm->nextBillingDay(),
+            $down || $free ? $termEnd : null,
+            $down && ! $free ? ($back === null ? PlanChangeRefundTo::Credit : PlanChangeRefundTo::PaymentMethod) : null,
+            $free ? $termEnd : $newTerm->nextBillingDay(),
             $to->price(),
             $payer,
             $back['amount'] ?? 0,
             $back['payment'] ?? null,
         );
+    }
+
+    /**
+     * Whether a free month covers the membership's present term: its line carries the free month's price
+     * change (PAY-73).
+     *
+     * @param  ?InvoiceLine  $line  The present term's line; null for none.
+     */
+    private function freeMonthCovers(?InvoiceLine $line): bool
+    {
+        return $line !== null && InvoiceLinePriceChange::query()->where('invoice_line_id', $line->id)->where('rule', FreeMonthService::RULE)->exists();
     }
 
     /**

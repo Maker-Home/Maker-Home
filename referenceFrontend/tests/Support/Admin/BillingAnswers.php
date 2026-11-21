@@ -47,7 +47,7 @@ final class BillingAnswers
             'things' => [[
                 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Sample Plan dues',
                 'listPrice' => M::money(5000), 'termStartsOn' => M::DAY, 'termEndsOn' => '2030-02-14',
-                'renewsByInvoice' => false, 'renewalHoldReasons' => [],
+                'freeMonth' => false, 'renewsByInvoice' => false, 'renewalHoldReasons' => [],
             ]],
             'listTotal' => M::money(5000),
         ], ...$fields];
@@ -70,6 +70,7 @@ final class BillingAnswers
             'state' => 'Paid',
             'paidThrough' => '2030-02-14',
             'nextDueOn' => '2030-02-15',
+            'nextChargedOn' => '2030-02-15',
             'renewsByInvoice' => false,
             'renewalHoldReasons' => [],
         ], ...$fields];

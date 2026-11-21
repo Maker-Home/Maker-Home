@@ -13,6 +13,7 @@ use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Portal\Membership\CancelPlanChange;
 use App\Http\Controllers\Portal\Membership\ReactivateMembership;
 use App\Http\Controllers\Portal\Store\RecurringPage;
 use App\Services\Api\RefusalsForPeople;
@@ -37,7 +38,8 @@ use Illuminate\Http\Response;
  * `GET /portal/payments`: the member's own Billing page (docs/design.md POR-6, PAY-36, PAY-16, MEM-9): first
  * their membership, from their own record (`readPerson`), with its standing, its plan and its last paid day or
  * the day it ends, and what it offers in its state: Change plan and Cancel membership for one that renews,
- * Keep membership for one canceled ({@see ReactivateMembership}), Join
+ * Keep membership for one canceled ({@see ReactivateMembership}), Cancel change for a change of plan scheduled
+ * ({@see CancelPlanChange}), drawn disabled for a person the membership is not theirs to change, Join
  * again for one that lapsed or ended, Become a member for a person with none; and for the payer of a plan that
  * covers more than one person, the people on the plan, with Add a person, Send again and Remove
  * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
@@ -53,8 +55,8 @@ use Illuminate\Http\Response;
  * says what was done is drawn at the top, and the API's refusal of a form in the card of that form.
  *
  * Remove the card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay,
- * whose buttons follow it ({@see self::METHOD}); Keep membership redraws the membership's card and What you owe
- * ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and What you owe
+ * whose buttons follow it ({@see self::METHOD}); Keep membership and Cancel change redraw the membership's card
+ * and What you owe ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and What you owe
  * ({@see self::RECURRING}). Save a card, Replace the card and each way to pay start a
  * checkout or a charge, so each is a page of its own and never acts in place. Each form that pays carries a key
  * of its own ({@see self::savedMethodPayForm()}, {@see self::newCardPayForm()}), so the key kept after an unsure
@@ -68,7 +70,7 @@ final readonly class ShowPayments
     /** The name the forms that pay an invoice begin with, for a refusal shown above the list. */
     public const string PAY_FORM = 'payInvoice';
 
-    /** The name of the forms that cancel and keep the membership, for a refusal shown in the membership's card. */
+    /** The name of the forms that cancel and keep the membership, and cancel a change of plan, for a refusal shown in its card. */
     public const string MEMBERSHIP_FORM = 'membership';
 
     /** The name of the forms of the saved card, for a refusal shown in its card. */
@@ -77,7 +79,7 @@ final readonly class ShowPayments
     /** The parts Remove the card redraws: the saved card, with its refusal, and the invoices to pay, whose ways to pay follow whether a card is saved. */
     public const string METHOD = 'savedCard toPay';
 
-    /** The parts Keep membership redraws: the membership's card, with its refusal, and What you owe, which says when a canceled membership ends. */
+    /** The parts Keep membership and Cancel change redraw: the membership's card, with its refusal, and What you owe, which says when a canceled membership ends. */
     public const string MEMBERSHIP = 'membershipCard paymentsOwedCard';
 
     /** The parts End and Stop redraw: the card Recurring, with its refusal, and What you owe, whose next charge holds what recurs. */
@@ -179,6 +181,8 @@ final readonly class ShowPayments
             'planPeople' => $this->planPeople->values($request, $told, true),
             'canceled' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
             'scheduledPlan' => self::scheduledPlan($told),
+            // Whether the membership is the person's own, as its holder or its household's payer, who removes a change that waits on it.
+            'ownMembership' => $told !== null && $told->person->id === $personId,
             'faults' => FormFaults::fromSession($this->session),
             'payKeys' => $this->payKeys($request, $toPay),
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),

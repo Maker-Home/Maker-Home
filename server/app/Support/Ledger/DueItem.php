@@ -40,10 +40,14 @@ final readonly class DueItem
      *                                         line is in, where that is not its own type's: a line of an
      *                                         item paid once is in the class of `itemTerm` (PAY-67). Null
      *                                         for its own type's class.
+     * @param  ?string  $freeMonthReason  Where a free month covers it, the reason the month was given, for
+     *                                    the payer: the price rule of free months takes it off whole
+     *                                    (PAY-73). Null for any other line.
      *
      * @throws \InvalidArgumentException When the words are empty, or the taxes or the class of a charged line
      *                                   are given for an amount that is not below nothing, its class without
-     *                                   its taxes, or the line without its taxes or its taxes without the line.
+     *                                   its taxes, the line without its taxes or its taxes without the line, or
+     *                                   a free month's reason is empty or on a line that is not a membership's term.
      */
     public function __construct(
         public InvoiceLineType $type,
@@ -56,6 +60,7 @@ final readonly class DueItem
         public ?string $givesBackClassKey = null,
         public ?string $givesBackLineId = null,
         public ?InvoiceLineType $classOfType = null,
+        public ?string $freeMonthReason = null,
     ) {
         if (trim($words) === '') {
             throw new \InvalidArgumentException('A thing to bill says what it is.');
@@ -68,6 +73,9 @@ final readonly class DueItem
         }
         if (($givesBackLineId === null) !== ($givesBackTaxes === null)) {
             throw new \InvalidArgumentException('A line that gives back part of a charge names that charge\'s line and carries its taxes, both or neither.');
+        }
+        if ($freeMonthReason !== null && (trim($freeMonthReason) === '' || $type !== InvoiceLineType::MembershipTerm || $amount->amount < 0)) {
+            throw new \InvalidArgumentException('A free month covers only a membership\'s term, and says why it was given.');
         }
     }
 }

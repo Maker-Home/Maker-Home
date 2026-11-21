@@ -130,7 +130,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
-            'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'taxes' => [], 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'taxes' => $taxes, 'total' => $money(2500)],
+            'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'priceChanges' => [], 'tax' => $money(0), 'taxes' => [], 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'taxes' => $taxes, 'total' => $money(2500)],
             'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $invoices ??= [$this->invoice(), $this->invoice(0)];
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices));

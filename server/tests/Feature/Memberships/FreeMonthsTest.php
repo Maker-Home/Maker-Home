@@ -9,13 +9,14 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Memberships\MembershipWriter;
 use App\Jobs\Memberships\SendFreeMonthsNotice;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Memberships\FreeMonthNotices;
@@ -28,6 +29,7 @@ use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -42,9 +44,9 @@ use Tests\Support\MemoryLogger;
  * giveFreeMonths, listFreeMonthGrants and revokeFreeMonthGrant (docs/design.md PAY-73, PRM-15, API-22,
  * API-26): an admin who may assign memberships gives one free months with a reason written for the member,
  * after a recent reauthentication and under an idempotency key; the payer is told once; the membership's read
- * counts the months left, worked out from the grants and the term lines that used one, oldest grant first, a
- * line voided whole left out; a grant with no month used is taken back whole from its version tag, and one
- * with a month used is refused. Giving and taking back charge, raise and credit nothing. The system's door
+ * counts the months left, worked out from the grants and the term lines that used one, oldest grant first; a
+ * grant with no month used is taken back whole from its version tag, and one with a month used is refused.
+ * Nobody gives free months to a membership they hold, are covered by or pay for. Giving and taking back charge, raise and credit nothing. The system's door
  * gives once for a record. Payments and permissions, so each protection has its test.
  */
 final class FreeMonthsTest extends LedgerTestCase
@@ -148,8 +150,33 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->giveMonths($family, 1, $asAdult)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame($refused->getStatusCode(), $byKey->getStatusCode());
-        $this->assertSame("You can't give free months to your own membership. Another admin does.", $refused->json('error.message'));
+        $this->assertSame("You can't give free months to a membership you hold or pay for. Another admin does.", $refused->json('error.message'));
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->whereIn('membership_id', [$own->id, $makers->id, $family->id])->count());
+    }
+
+    public function test_nobody_gives_free_months_to_a_membership_they_pay_for_or_whose_household_they_pay_for_and_anyone_else_and_a_key_give_as_before(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $memberships = $this->app->make(Memberships::class);
+        $paidFor = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $admin));
+        $this->assertInstanceOf(Membership::class, $paidFor);
+        $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($paidFor, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
+        ['membership' => $family, 'payer' => $householdPayer] = $this->fixture->family();
+        [, $asHouseholdPayer] = $this->signedIn(self::ADMIN, person: $householdPayer);
+        [, $asOther] = $this->signedIn(self::ADMIN);
+        $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
+
+        $refused = $this->giveMonths($paidFor, 1, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->giveMonths($family, 1, $asHouseholdPayer)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->assertSame("You can't give free months to a membership you hold or pay for. Another admin does.", $refused->json('error.message'));
+        $this->assertSame(0, $this->stored(FreeMonthGrant::class)->whereIn('membership_id', [$paidFor->id, $family->id])->count());
+
+        $this->giveMonths($paidFor, 1, $asOther)->assertStatus(201);
+        $this->giveMonths($family, 1, KeysAlone::headers($made))->assertStatus(201);
+        $this->assertSame(2, $this->stored(FreeMonthGrant::class)->whereIn('membership_id', [$paidFor->id, $family->id])->count());
+        foreach ($this->stored(FreeMonthGrant::class)->whereIn('membership_id', [$paidFor->id, $family->id])->pluck('public_id') as $grantId) {
+            DB::table('jobs')->where('payload', 'like', '%SendFreeMonthsNotice%')->where('payload', 'like', '%'.$grantId.'%')->delete();
+        }
     }
 
     public function test_the_payer_and_the_holder_list_their_grants_newest_first_and_only_an_admin_is_shown_who_gave_them(): void
@@ -220,16 +247,14 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertNull($this->stored(FreeMonthGrant::class)->where('public_id', $grantId)->sole()->taken_back_at);
     }
 
-    public function test_months_used_are_counted_against_the_oldest_grants_first_a_used_grant_is_not_taken_back_and_a_voided_line_uses_none(): void
+    public function test_months_used_are_counted_against_the_oldest_grants_first_and_a_used_grant_is_not_taken_back(): void
     {
         $membership = $this->fixture->inGoodStanding();
-        [$admin, $as] = $this->signedIn(self::ADMIN);
+        [, $as] = $this->signedIn(self::ADMIN);
         $older = (string) $this->giveMonths($membership, 2, $as)->json('id');
         $newer = (string) $this->giveMonths($membership, 1, $as)->json('id');
 
         $this->usedLine($membership, 2500);
-        $voided = $this->usedLine($membership, 1000);
-        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->adjust($voided[0], $voided[1], LedgerAdjustmentType::Void, 1500, 'Raised by mistake.', ActedBy::person($admin)));
 
         $this->read($membership, $as)->assertJsonPath('freeMonthsLeft', 2);
         $listed = $this->list($membership, $as)->json('items');

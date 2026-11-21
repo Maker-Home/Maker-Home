@@ -27,7 +27,8 @@ use App\Support\Reports\ReportRowValues;
  * now, whether any of it renews by invoice, and why a held renewal is held. Every figure is the billing
  * schedule's own reading, the one the list of renewals expected gives ({@see BillingAccounts::expectedRenewals()}):
  * nothing is worked out here a second time, and a held renewal is listed on its day and left out of the
- * total as the list leaves it out. It reads the present, so it takes no day ({@see ReportPeriodType::Now}).
+ * total as the list leaves it out, as is a renewal a free month covers (PAY-73). It reads the present, so
+ * it takes no day ({@see ReportPeriodType::Now}).
  *
  * It asks the permission of the list it reads, and names each payer, so it holds personal data. A row
  * tells what its payer will be asked to pay, which is of the class `money` (SEC-10). The billing schedule
@@ -94,7 +95,7 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
             new ReportNumber('What renews', 'Each thing that falls due on the day, by its name, in the order it would be invoiced, then each renewal that is held.'),
             new ReportNumber('By invoice', 'Whether any of it is invoiced on the day and paid by hand, never charged to the saved method.'),
             new ReportNumber('Held', 'A renewal that is held is listed on its day with the reasons, and is not counted in the total, since it will not be invoiced while it is held.'),
-            new ReportNumber('List total', 'What falls due at list price, before any discount or tax.'),
+            new ReportNumber('List total', 'What falls due at list price, before any discount or tax. A renewal a free month covers is marked "(free month)" and is not counted, since nothing is charged for it.'),
         ];
     }
 
@@ -236,7 +237,7 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
             $rows[] = new ReportRowValues($person->publicId(), [
                 'dueOn' => $renewal->dueOn,
                 'payer' => $person->display_name,
-                'things' => implode(', ', array_map(static fn (BillingDueThing $thing): string => $thing->words, $renewal->things)),
+                'things' => implode(', ', array_map(static fn (BillingDueThing $thing): string => $thing->freeMonth ? $thing->words.' (free month)' : $thing->words, $renewal->things)),
                 'byInvoice' => array_any($renewal->things, static fn (BillingDueThing $thing): bool => $thing->renewsByInvoice),
                 'held' => implode('; ', $reasons),
                 'listTotal' => $renewal->listTotal,

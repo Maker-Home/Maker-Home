@@ -23,6 +23,7 @@ use App\Http\Resources\Billing\BillingRunEntry;
 use App\Http\Resources\Billing\BillingSavedMethodHints;
 use App\Http\Resources\Billing\BillingThing;
 use App\Http\Resources\Billing\BillingUpcomingRenewal;
+use App\Http\Resources\Ledger\LedgerPriceChange;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Memberships\Membership;
@@ -40,6 +41,7 @@ use App\Support\Billing\BillingRunRow;
 use App\Support\Billing\ExpectedRenewal;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
+use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -137,7 +139,9 @@ final readonly class BillingAccounts
     /**
      * The renewals expected on the days from one day to another, both included, the soonest first, at
      * list price: each payer's things that fall due on a day of them, as things stand now, and each
-     * membership whose renewal is held on its day, listed with its reasons and left out of the total.
+     * membership whose renewal is held on its day, listed with its reasons and left out of the total. A
+     * renewal a free month covers is listed, marked, and left out of the total, and the renewals past the
+     * free months left are listed on their days.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $until  The last day, `Y-m-d`.
@@ -172,14 +176,25 @@ final readonly class BillingAccounts
         $byPayer = [];
         foreach ($this->schedule->payersDue($until, MembershipBiller::Here) as $payerId) {
             $days = [];
+            $pushed = false;
             foreach ($this->schedule->billedThings($payerId, $from) as $thing) {
+                $pushed = $pushed || $thing->nextChargedOn !== $thing->nextDueOn;
                 if ($thing->nextDueOn !== null && $thing->nextDueOn >= $from && $thing->nextDueOn <= $until) {
                     $days[$thing->nextDueOn] = true;
                 }
             }
+            $pastFreeMonths = ! $pushed ? [] : array_values(array_filter($this->due->termsPastFreeMonths($payerId, $until), static fn (DueItem $item): bool => $item->term !== null && $item->term->startsOn >= $from));
+            foreach ($pastFreeMonths as $item) {
+                if ($item->term !== null && $item->term->startsOn <= $until) {
+                    $days[$item->term->startsOn] = true;
+                }
+            }
             foreach (array_keys($days) as $day) {
                 $day = (string) $day;
-                $items = array_values(array_filter($this->schedule->itemsDue($payerId, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day));
+                $items = [
+                    ...array_values(array_filter($this->schedule->itemsDue($payerId, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day)),
+                    ...array_values(array_filter($pastFreeMonths, static fn (DueItem $item): bool => $item->term?->startsOn === $day)),
+                ];
                 if ($items !== []) {
                     $byPayer[$payerId][$day] = ['due' => $items, 'held' => []];
                 }
@@ -201,7 +216,7 @@ final readonly class BillingAccounts
                         ...array_map(static fn (DueItem $item): BillingDueThing => BillingDueThing::of($item, isset($byInvoice[$item->forId]), []), $found['due']),
                         ...array_map(static fn (array $held): BillingDueThing => BillingDueThing::of($held['item'], isset($byInvoice[$held['item']->forId]), $held['reasons']), $found['held']),
                     ],
-                    new Money(array_sum(array_map(static fn (DueItem $item): int => $item->amount->amount, $found['due'])), $currency),
+                    new Money(array_sum(array_map(static fn (DueItem $item): int => $item->freeMonthReason === null ? $item->amount->amount : 0, $found['due'])), $currency),
                 );
             }
         }
@@ -305,6 +320,7 @@ final readonly class BillingAccounts
                 $line->item->forId,
                 $line->item->words,
                 MoneyAnswer::of($line->beforeTax()),
+                array_map(static fn (PriceAdjustment $change): LedgerPriceChange => LedgerPriceChange::ofAdjustment($change), $line->adjustments),
                 MoneyAnswer::of($line->tax()),
                 array_map(static fn (LineTax $tax): BillingChargeTax => new BillingChargeTax($tax->name, MoneyAnswer::of($tax->amount)), $line->taxes),
                 MoneyAnswer::of($line->total()),

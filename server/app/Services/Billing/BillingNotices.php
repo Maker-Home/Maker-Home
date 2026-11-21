@@ -119,7 +119,8 @@ final readonly class BillingNotices
     }
 
     /**
-     * What the renewal's notice says: its payer, plan and price.
+     * What the renewal's notice says: its payer, plan and price, on the day it is next charged its price,
+     * past any free months left.
      *
      * @param  string  $membershipId  The membership.
      * @return ?array{0: Person, 1: array<string, string>}
@@ -127,7 +128,7 @@ final readonly class BillingNotices
     private function renewalValues(string $membershipId): ?array
     {
         $membership = $this->memberships->find($membershipId);
-        $renewsOn = $membership === null ? null : $this->due->nextRenewalOf($membership);
+        $renewsOn = $membership === null ? null : $this->due->nextChargedOf($membership);
         if ($membership === null || $renewsOn === null) {
             return null;
         }

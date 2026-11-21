@@ -12,6 +12,7 @@ use App\Contracts\People\Households;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -20,6 +21,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\FreeMonthCounts;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
@@ -49,7 +51,14 @@ use Illuminate\Database\Eloquent\Builder;
  * renewal hold ({@see RenewalHolds}); one whose last term raised here is still unpaid, which is not
  * invoiced again until that term is paid or the membership ends; and one that lapsed before its term was
  * invoiced, written once under the day that term fell due. A line of an invoice an import brought never
- * holds a renewal back. A term that its membership's end falls inside is billed up to that end. It reads
+ * holds a renewal back. A term that its membership's end falls inside is billed up to that end.
+ *
+ * A membership billed here with a free month left has its next term marked with the reason of the month it
+ * uses, the oldest grant's first, and the price rule of free months takes it off whole (PAY-73). A monthly
+ * term is the term it always is; a longer term is one month in its place, to the day before the billing
+ * day after it, priced by the same proration, so each month left moves the next charge of a yearly term
+ * one month later and the billing day stays where it is. The day a membership is next charged its price
+ * is read past the months left. A membership another biller bills is never marked. It reads
  * everything when asked and writes nothing.
  */
 final readonly class MembershipDueItems implements DueItemSource
@@ -68,6 +77,7 @@ final readonly class MembershipDueItems implements DueItemSource
      * @param  RenewalHolds  $holds  Why a membership is not renewed by itself.
      * @param  LedgerReader  $ledger  The lines of a membership still owed on.
      * @param  MembershipDays  $days  Now, in the organization's days.
+     * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
      */
     public function __construct(
         private MembershipStandings $standings,
@@ -77,6 +87,7 @@ final readonly class MembershipDueItems implements DueItemSource
         private RenewalHolds $holds,
         private LedgerReader $ledger,
         private MembershipDays $days,
+        private FreeMonthCounts $freeMonths,
     ) {}
 
     /**
@@ -113,7 +124,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $items = [];
         foreach ($this->evaluate($onDay, $biller, $payerPersonId) as $due) {
             if ($due['heldBecause'] === null) {
-                $items[] = $this->itemOf($due['membership'], $due['from']);
+                $items[] = $this->itemOf($due['membership'], $due['from'], $due['freeMonths'][0] ?? null);
             }
         }
 
@@ -135,6 +146,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $at = $this->days->momentOf($onDay);
         $standings = $this->standings->ownStandingsAt($memberships, $at);
         $facts = $this->standings->factsOf($memberships);
+        $freeMonths = $this->freeMonths->reasonsLeftOf(array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here)));
         $things = [];
         foreach ($memberships as $membership) {
             $standing = $standings[$membership->id];
@@ -144,6 +156,7 @@ final readonly class MembershipDueItems implements DueItemSource
             $own = $facts[$membership->id];
             $paidThrough = $own->paidThrough();
             $plan = $this->planFor($membership, $onDay);
+            $nextDueOn = $this->renews($membership, $own) && $paidThrough !== null ? self::nextTermStartsOn($paidThrough) : null;
             $things[] = new BilledThing(
                 InvoiceLineType::MembershipTerm,
                 $membership->public_id,
@@ -151,7 +164,8 @@ final readonly class MembershipDueItems implements DueItemSource
                 self::termHolding($own, $onDay),
                 self::wordsOf($standing),
                 $paidThrough,
-                $this->renews($membership, $own) && $paidThrough !== null ? self::nextTermStartsOn($paidThrough) : null,
+                $nextDueOn,
+                $nextDueOn === null ? null : $this->chargedOn($membership, $nextDueOn, $freeMonths[$membership->id] ?? []),
             );
         }
 
@@ -180,8 +194,10 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * The memberships whose next term falls due after one day and on or before another, and that will be
-     * renewed then as things stand now, each with its payer, the day and the plan it renews at.
+     * The memberships next charged their price after one day and on or before another, and that will be
+     * renewed then as things stand now, each with its payer, the day and the plan it renews at: the day
+     * their next term falls due, or, where free months are left, the day of the first term past them. A
+     * renewal a free month covers is not in it.
      *
      * @param  string  $after  The day after which, `Y-m-d`.
      * @param  string  $through  The last day, `Y-m-d`.
@@ -191,12 +207,44 @@ final readonly class MembershipDueItems implements DueItemSource
     {
         $renewing = [];
         foreach ($this->evaluate($through, MembershipBiller::Here, null) as $due) {
-            if ($due['heldBecause'] === null && $due['from'] > $after) {
-                $renewing[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $due['from'], 'plan' => $this->planFor($due['membership'], $due['from'])];
+            if ($due['heldBecause'] !== null) {
+                continue;
+            }
+            $renewsOn = $this->chargedOn($due['membership'], $due['from'], $due['freeMonths']);
+            if ($renewsOn !== null && $renewsOn > $after && $renewsOn <= $through) {
+                $renewing[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $renewsOn, 'plan' => $this->planFor($due['membership'], $renewsOn)];
             }
         }
 
         return $renewing;
+    }
+
+    /**
+     * The terms of a payer's memberships billed here that follow the next term of each, where free months
+     * are left, as things stand now: each further term a month left covers, marked, and then the first term
+     * charged its price past them, each starting on or before a day. The next term of each is what
+     * {@see self::itemsDue()} answers; these are the ones after it that a list of what is coming shows. A
+     * membership with no free month left, or whose renewal is held, has none.
+     *
+     * @param  string  $payerPersonId  The payer's public id.
+     * @param  string  $through  The last day a term starts on, `Y-m-d`.
+     * @return list<DueItem>
+     */
+    public function termsPastFreeMonths(string $payerPersonId, string $through): array
+    {
+        $terms = [];
+        foreach ($this->evaluate($through, MembershipBiller::Here, $payerPersonId) as $due) {
+            if ($due['heldBecause'] !== null || $due['freeMonths'] === []) {
+                continue;
+            }
+            foreach (array_slice($this->termsFrom($due['membership'], $due['from'], $due['freeMonths']), 1) as $term) {
+                if ($term->term !== null && $term->term->startsOn <= $through) {
+                    $terms[] = $term;
+                }
+            }
+        }
+
+        return $terms;
     }
 
     /**
@@ -219,7 +267,7 @@ final readonly class MembershipDueItems implements DueItemSource
             }
             $reasons = $this->holds->heldFor($due['membership'], $due['from']);
             if ($reasons !== []) {
-                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $due['from'], 'reasons' => $reasons, 'item' => $this->itemOf($due['membership'], $due['from'])];
+                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $due['from'], 'reasons' => $reasons, 'item' => $this->itemOf($due['membership'], $due['from'], $due['freeMonths'][0] ?? null)];
             }
         }
 
@@ -240,6 +288,19 @@ final readonly class MembershipDueItems implements DueItemSource
         $paidThrough = $facts->paidThrough();
 
         return $paidThrough !== null && $this->renews($membership, $facts) ? self::nextTermStartsOn($paidThrough) : null;
+    }
+
+    /**
+     * The day a membership billed here is next charged its price, as things stand now: the day it renews
+     * next, or, where free months are left, the day of the first term past them. Null where it will not be.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    public function nextChargedOf(Membership $membership): ?string
+    {
+        $renewsOn = $this->nextRenewalOf($membership);
+
+        return $renewsOn === null ? null : $this->chargedOn($membership, $renewsOn, $this->freeMonths->reasonsLeftOf([$membership])[$membership->id]);
     }
 
     /**
@@ -281,12 +342,13 @@ final readonly class MembershipDueItems implements DueItemSource
      * The memberships billed by a biller whose next term is due on or before a day, each with its payer,
      * the first day of that term, and why it is held, or null where it is billed: one whose own standing is
      * good or grace, or whose term starts on that day whatever the plan's grace, is billed; one that lapsed
-     * with that term never invoiced is held, and said to have lapsed first.
+     * with that term never invoiced is held, and said to have lapsed first. Each carries the reason of each
+     * free month it has left, in the order they are used, where it is billed here; none otherwise.
      *
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills them.
      * @param  ?string  $payerPersonId  Only those of this payer; null for every payer.
-     * @return list<array{membership: Membership, payer: Person, from: string, heldBecause: ?string, lapsedFirst: bool}>
+     * @return list<array{membership: Membership, payer: Person, from: string, heldBecause: ?string, lapsedFirst: bool, freeMonths: list<string>}>
      */
     private function evaluate(string $onDay, MembershipBiller $biller, ?string $payerPersonId): array
     {
@@ -309,14 +371,17 @@ final readonly class MembershipDueItems implements DueItemSource
             }
             $due[] = ['membership' => $membership, 'payer' => $payer, 'from' => $from];
         }
-        $standings = $this->standings->ownStandingsAt(array_map(static fn (array $one): Membership => $one['membership'], $due), $this->days->now());
+        $dueMemberships = array_map(static fn (array $one): Membership => $one['membership'], $due);
+        $standings = $this->standings->ownStandingsAt($dueMemberships, $this->days->now());
+        $freeMonths = $biller === MembershipBiller::Here ? $this->freeMonths->reasonsLeftOf($dueMemberships) : [];
         $evaluated = [];
         foreach ($due as $one) {
             $standing = $standings[$one['membership']->id];
+            $free = $freeMonths[$one['membership']->id] ?? [];
             if (self::billsInStanding($standing, $one['from'], $onDay)) {
-                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay), 'lapsedFirst' => false];
+                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay), 'lapsedFirst' => false, 'freeMonths' => $free];
             } elseif ($standing === Standing::Lapsed && ! $this->termRaised($one['membership'], $one['from'])) {
-                $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true];
+                $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true, 'freeMonths' => $free];
             }
         }
 
@@ -469,18 +534,24 @@ final readonly class MembershipDueItems implements DueItemSource
      * The thing to bill for a membership's next term: a whole term where it starts on its account's
      * billing day, and otherwise the days up to that day, priced by the day (PAY-33, PAY-43); where the
      * membership's end falls inside the term, only the days up to that end, priced by the day (MEM-9).
+     * Where a free month covers it, it is marked with the month's reason, and a term longer than a month
+     * is one month in its place: to the day before the billing day after it, priced by the same proration
+     * (PAY-73).
      *
      * @param  Membership  $membership  The membership.
      * @param  string  $from  The term's first day, `Y-m-d`.
+     * @param  ?string  $freeMonthReason  The reason of the free month that covers it; null where none does.
      */
-    private function itemOf(Membership $membership, string $from): DueItem
+    private function itemOf(Membership $membership, string $from, ?string $freeMonthReason = null): DueItem
     {
         $plan = $this->planFor($membership, $from);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($from);
         $price = $plan->price();
         $whole = self::startsOnBillingDay($billingDay, $from);
-        $term = new Term($billingDay, $plan->term, $whole ? $from : $billingDay->onOrBefore($from));
-        $lastDay = $membership->ends_on !== null && $membership->ends_on < $term->lastDay ? $membership->ends_on : $term->lastDay;
+        $firstDay = $whole ? $from : $billingDay->onOrBefore($from);
+        $term = new Term($billingDay, $plan->term, $firstDay);
+        $termLastDay = $freeMonthReason !== null && $plan->term !== PlanTerm::Monthly ? (new Term($billingDay, PlanTerm::Monthly, $firstDay))->lastDay : $term->lastDay;
+        $lastDay = $membership->ends_on !== null && $membership->ends_on < $termLastDay ? $membership->ends_on : $termLastDay;
         $amount = match (true) {
             $lastDay !== $term->lastDay => Proration::partTermThrough($term, $from, $lastDay, $price)->amount,
             $whole => $price,
@@ -493,7 +564,55 @@ final readonly class MembershipDueItems implements DueItemSource
             "{$plan->name} membership, {$from} to {$lastDay}",
             $amount,
             new LineTerm($from, $lastDay),
+            freeMonthReason: $freeMonthReason,
         );
+    }
+
+    /**
+     * The terms of a membership from a day on, as things stand now: one for each free month left, each
+     * marked with its month's reason, and then the first one charged its price; fewer where the membership
+     * ends first.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $from  The first day of its next term, `Y-m-d`.
+     * @param  list<string>  $freeMonths  The reason of each month left, in the order they are used.
+     * @return non-empty-list<DueItem>
+     */
+    private function termsFrom(Membership $membership, string $from, array $freeMonths): array
+    {
+        $terms = [];
+        foreach ($freeMonths as $reason) {
+            $item = $this->itemOf($membership, $from, $reason);
+            $terms[] = $item;
+            if ($item->term === null) {
+                throw new \LogicException('A membership\'s term pays for days.');
+            }
+            $from = self::nextTermStartsOn($item->term->endsOn);
+            if ($membership->ends_on !== null && $from > $membership->ends_on) {
+                return $terms;
+            }
+        }
+        $terms[] = $this->itemOf($membership, $from);
+
+        return $terms;
+    }
+
+    /**
+     * The day a membership whose next term starts on a day is next charged its price: that day, or, where
+     * free months are left, the day of the first term past them. Null where it ends before one.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $from  The first day of its next term, `Y-m-d`.
+     * @param  list<string>  $freeMonths  The reason of each month left, in the order they are used.
+     */
+    private function chargedOn(Membership $membership, string $from, array $freeMonths): ?string
+    {
+        if ($freeMonths === []) {
+            return $from;
+        }
+        $last = array_last($this->termsFrom($membership, $from, $freeMonths));
+
+        return $last->freeMonthReason === null ? $last->term?->startsOn : null;
     }
 
     /**

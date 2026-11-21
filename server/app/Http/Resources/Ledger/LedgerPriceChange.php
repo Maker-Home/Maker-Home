@@ -6,6 +6,7 @@ namespace App\Http\Resources\Ledger;
 
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceLinePriceChange;
+use App\Support\Ledger\PriceAdjustment;
 
 /**
  * One change a price rule made to a line's price before tax, as the API gives it (docs/design.md PAY-17,
@@ -33,5 +34,15 @@ final readonly class LedgerPriceChange
     public static function of(InvoiceLinePriceChange $change, string $currency): self
     {
         return new self(new Money($change->amount, $currency), $change->reason, $change->rule);
+    }
+
+    /**
+     * The answer for a change a price rule makes to a line not yet invoiced, as a quote prices it.
+     *
+     * @param  PriceAdjustment  $adjustment  The change.
+     */
+    public static function ofAdjustment(PriceAdjustment $adjustment): self
+    {
+        return new self(Money::of($adjustment->amount), $adjustment->reason, $adjustment->rule);
     }
 }

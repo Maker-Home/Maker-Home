@@ -2,12 +2,13 @@
     The membership's card on the member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): the
     membership told, with its standing in plain words, its plan and its last paid day or the day it ends. One that
     renews offers "Change plan" while it is paid up and no change waits, and "Cancel membership", a link to the
-    page that says what canceling means; a change of plan that waits says so, with no button, since only an admin
-    schedules one; one canceled says when it ends and offers "Keep membership"; one whose first term is unpaid
-    offers no button of its own, since its invoice is paid from To pay on the same page; a sponsored one offers
-    nothing; one that lapsed or ended offers "Join again"; with none, "Become a member". A record the API refused
-    ($membershipRefused) says so in the card. Keep membership acts in place (public/assets/parts.js): it redraws the
-    card, with its refusal, and What you owe, which says when a canceled membership ends (ShowPayments::MEMBERSHIP).
+    page that says what canceling means; a change of plan that waits says so, and one scheduled offers "Cancel
+    change", a confirm that removes it, drawn disabled for a person the membership is not theirs to change; one
+    canceled says when it ends and offers "Keep membership"; one whose first term is unpaid offers no button of its
+    own, since its invoice is paid from To pay on the same page; a sponsored one offers nothing; one that lapsed or
+    ended offers "Join again"; with none, "Become a member". A record the API refused ($membershipRefused) says so
+    in the card. Keep membership and Cancel change act in place (public/assets/parts.js): each redraws the card,
+    with its refusal, and What you owe, which says when a canceled membership ends (ShowPayments::MEMBERSHIP).
 --}}
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
 @use('App\Support\Admin\MembershipWords')
@@ -55,6 +56,13 @@
                     <p data-testid="membershipPlanChange">{{ PlanChangeWords::waiting($membership->pendingPlanChange) }}</p>
                 @endif
                 <div class="d-flex flex-wrap gap-2">
+                    @if ($membership->pendingPlanChange?->state === \App\ApiClient\PlanChangeState::Scheduled)
+                        <x-permitted-action :when="$ownMembership" label="Cancel change" testid="cancelPlanChange">
+                            <x-confirm-action id="cancelPlanChange" testid="cancelPlanChange" label="Cancel change" title="Cancel change?" confirm="Cancel change" tone="primary" level="3"
+                                              :action="route('portal.membership.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id])"
+                                              :target="\App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP" />
+                        </x-permitted-action>
+                    @endif
                     @if (MembershipChoices::mayChangePlan($membership))
                         <a class="btn btn-primary" href="{{ route('portal.membership.changePlan') }}" data-testid="changePlanLink">Change plan</a>
                     @endif

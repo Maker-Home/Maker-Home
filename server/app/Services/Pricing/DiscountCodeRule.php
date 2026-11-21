@@ -25,8 +25,9 @@ use App\Support\Pricing\Millionths;
  * such line, rounded half up. An amount comes off once in all, shared across those lines in proportion to
  * their prices by their positions in the request ({@see AmountShares}), an odd minor unit between lines of
  * equal price going by each line's type, what it is for and its own class, so neither the order of the
- * lines nor one item standing at two positions changes what comes off, and no line passes below nothing. A
- * code that cannot be used, or that applies to no line of the request, denies every line with
+ * lines nor one item standing at two positions changes what comes off, and no line passes below nothing. It
+ * never applies to a line a free month covers. A code that cannot be used, or that applies to no line of
+ * the request, denies every line with
  * `codeRefused`: the payer is told the code does not work, and never charged without the discount they
  * asked for. Which limit failed is never said.
  */
@@ -104,7 +105,7 @@ final readonly class DiscountCodeRule implements PriceRule
 
     /**
      * Whether a code applies to a line: a charged line of a type a code can apply to, of the code's type
-     * where it names one.
+     * where it names one, and not one a free month covers, which the free month takes off whole.
      *
      * @param  DiscountCode  $code  The code.
      * @param  DueItem  $item  The line.
@@ -112,6 +113,7 @@ final readonly class DiscountCodeRule implements PriceRule
     private static function appliesTo(DiscountCode $code, DueItem $item): bool
     {
         return $item->amount->amount > 0
+            && $item->freeMonthReason === null
             && self::canApplyTo($item->type)
             && ($code->line_type === null || $code->line_type === $item->type);
     }

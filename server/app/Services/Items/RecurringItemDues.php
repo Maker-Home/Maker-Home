@@ -118,6 +118,7 @@ final readonly class RecurringItemDues implements DueItemSource
                 continue;
             }
             $paidThrough = $view->facts->paidThrough;
+            $nextDueOn = $this->included->isIncluded($view) ? null : $view->facts->nextDueOn();
             $things[] = new BilledThing(
                 $view->lineType(),
                 $view->holding->public_id,
@@ -125,7 +126,8 @@ final readonly class RecurringItemDues implements DueItemSource
                 $paidThrough === null ? null : new LineTerm(min($view->holding->started_on, $paidThrough), $paidThrough),
                 self::stateWords($state, $view->holding->ending_asked_at !== null),
                 $paidThrough,
-                $this->included->isIncluded($view) ? null : $view->facts->nextDueOn(),
+                $nextDueOn,
+                $nextDueOn,
             );
         }
 

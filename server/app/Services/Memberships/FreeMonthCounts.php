@@ -54,6 +54,40 @@ final readonly class FreeMonthCounts
     }
 
     /**
+     * The reason of each month left of each of some memberships, in the order the months are used: the used
+     * months counted against the grants not taken back, the oldest first, and each month after them read
+     * from the grant it is of. A renewal a free month covers says the first.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, list<string>> By the membership's row key; every membership is in it, one with none left empty.
+     */
+    public function reasonsLeftOf(array $memberships): array
+    {
+        if ($memberships === []) {
+            return [];
+        }
+        $byKey = [];
+        foreach ($memberships as $membership) {
+            $byKey[$membership->id] = $membership;
+        }
+        $reasons = array_fill_keys(array_keys($byKey), []);
+        $grants = FreeMonthGrant::query()->whereIn('membership_id', array_keys($byKey))->whereNull('taken_back_at')->orderBy('id')->get(['id', 'membership_id', 'months', 'reason']);
+        if ($grants->isEmpty()) {
+            return $reasons;
+        }
+        $used = $this->usedOf(array_values(array_filter($byKey, static fn (Membership $membership): bool => $grants->contains('membership_id', $membership->id))));
+        foreach ($grants as $grant) {
+            $counted = min($grant->months, $used[$grant->membership_id] ?? 0);
+            $used[$grant->membership_id] = ($used[$grant->membership_id] ?? 0) - $counted;
+            for ($month = $counted; $month < $grant->months; $month++) {
+                $reasons[$grant->membership_id][] = $grant->reason;
+            }
+        }
+
+        return $reasons;
+    }
+
+    /**
      * The months used of each of some memberships, in one statement.
      *
      * @param  list<Membership>  $memberships  The memberships.

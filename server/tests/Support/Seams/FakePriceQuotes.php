@@ -7,6 +7,7 @@ namespace Tests\Support\Seams;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
+use App\Services\Pricing\FreeMonthRule;
 use App\Support\Ledger\LineTax;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
@@ -15,7 +16,8 @@ use App\Support\Refusal;
 /**
  * A price quote for a test: every thing to bill at its list price with no adjustment and no tax, unless
  * the test gives a thing adjustments or taxes, or has every quote refused with a code its contract
- * names. Each request it was asked is kept.
+ * names. A thing a free month covers is taken off whole and taxed nothing, as the price rule of free
+ * months takes it off. Each request it was asked is kept.
  */
 final class FakePriceQuotes implements PriceQuotes
 {
@@ -82,8 +84,10 @@ final class FakePriceQuotes implements PriceQuotes
             return new Refusal($this->refusing, 'The price cannot be given.', 'The fake price quote refuses.');
         }
         $lines = [];
-        foreach ($request->items as $item) {
-            $lines[] = new PricedLine($item, $this->adjustments[$item->forId] ?? [], $this->taxes[$item->forId] ?? [], $item->taxClassKey);
+        foreach ($request->items as $position => $item) {
+            $lines[] = $item->freeMonthReason !== null
+                ? new PricedLine($item, (new FreeMonthRule)->adjust($item, $position, $request)->adjustments, [], $item->taxClassKey)
+                : new PricedLine($item, $this->adjustments[$item->forId] ?? [], $this->taxes[$item->forId] ?? [], $item->taxClassKey);
         }
 
         return $lines;

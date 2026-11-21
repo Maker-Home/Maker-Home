@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Payments\ShowPayments;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\MembershipWords;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The member's Change plan (docs/design.md MEM-7, PAY-39, PAY-40, D306), with the client faked: the membership's
@@ -13,7 +16,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * yearly ones where they pay monthly, each with Upgrade, and the sentence that says how to move to a
  * lower-priced plan; the review, with what is charged today and its two lines, or that nothing is charged for a
  * plan of the same price, and the next renewal; Confirm, sent once with its key, leading to the payment's page or
- * back to Billing; the payment's outcome; and a change that waits, which offers no button.
+ * back to Billing; the payment's outcome; and a change scheduled, which offers Cancel change to the person the
+ * membership is theirs to change, and disabled to anyone else.
  */
 final class PlanChangeTest extends PortalTestCase
 {
@@ -136,12 +140,44 @@ final class PlanChangeTest extends PortalTestCase
         $this->get('/portal/membership/plan')->assertStatus(303)->assertRedirect('/portal/payments');
     }
 
-    public function test_a_change_an_admin_scheduled_says_its_day_and_offers_no_button(): void
+    public function test_a_change_scheduled_says_its_day_and_cancel_change_removes_it_in_place_with_a_refusal_in_the_servers_words(): void
     {
         $this->signInAsMember([], [['pendingPlanChange' => self::change('scheduled')] + self::membershipAnswer('good')]);
         $page = $this->get('/portal/payments')->assertOk();
+        $remove = '/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges/'.A::id('planchange').'/remove';
         $page->assertSeeText('Your plan changes to Family on '.MembershipWords::day(self::day('+21 days')).'.')->assertDontSee('data-testid="changePlanLink"', false)
-            ->assertDontSee('Keep current plan')->assertDontSee('/planChanges/'.A::id('planchange'), false);
+            ->assertSee('<summary class="btn btn-outline-primary">Cancel change</summary>', false)
+            ->assertSee('action="http://localhost'.$remove.'" data-mh-target="'.ShowPayments::MEMBERSHIP.'"', false);
+        $this->drawAfresh();
+        $this->api->answer('DELETE', self::api().'/planChanges/'.A::id('planchange'), 200, self::membershipAnswer('good'));
+
+        $this->call('POST', $remove, [], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/payments');
+        $this->drawAfresh();
+        $this->givePaymentsReads();
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan stays Sample plan.', $html);
+        $this->assertStringNotContainsString('Cancel change', InPlace::parts($html, ShowPayments::MEMBERSHIP)['membershipCard']);
+
+        $this->drawAfresh();
+        $this->api->answer('DELETE', self::api().'/planChanges/'.A::id('planchange'), 409, A::refusal('membershipEnded', 'This membership has ended, so its plan is not changed. To come back, join again.'));
+        $this->call('POST', $remove, [], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))->assertRedirect('http://localhost/portal/payments');
+        $this->drawAfresh();
+        $this->givePaymentsReads();
+        $this->signInAsMember([], [['pendingPlanChange' => self::change('scheduled')] + self::membershipAnswer('good')]);
+        $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();
+        $this->assertStringContainsString('This membership has ended, so its plan is not changed. To come back, join again.', InPlace::parts($html, ShowPayments::MEMBERSHIP)['membershipCard']);
+    }
+
+    public function test_cancel_change_is_drawn_disabled_for_a_person_the_membership_is_not_theirs_to_change(): void
+    {
+        $theirs = ['person' => A::personSummary('payer', 'Sample Payer'), 'pendingPlanChange' => self::change('scheduled')] + self::membershipAnswer('good');
+        $this->signInAsMember([], [$theirs]);
+        $html = (string) $this->get('/portal/payments')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary" disabled title="[^"]+" data-testid="cancelPlanChange">Cancel change#', $html);
+        $this->assertStringNotContainsString('/planChanges/'.A::id('planchange').'/remove', $html);
     }
 
     public function test_a_change_pending_its_payment_says_so(): void
