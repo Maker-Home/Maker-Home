@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Hardware;
 
+use App\Http\Controllers\Hardware\Tablet\TabletSigningPlace;
 use App\Http\Controllers\Public\Signing\SigningCredential;
 use App\Http\Controllers\Public\Signing\SigningKeeper;
 use Illuminate\Contracts\Session\Session;
@@ -14,18 +15,28 @@ use Psr\Clock\ClockInterface;
  * HW-11, AGR-6, SEC-18): the request's id and its secret, kept in the browser's session, on the
  * frontend's own server and encrypted, apart from the codes a person's own phone keeps, and used only
  * by the tablet's signing page. Beside them are kept when the request runs out, the class it was made
- * at, which the tablet goes back to, and the moment the code is forgotten: {@see WAIT_SECONDS} after it
- * was made or after the last press on its page. A code past that moment, or past its request's end, is
- * no credential, and is dropped. It is forgotten too once the person finishes and when they press
- * Cancel. One code is kept at a time: a new one takes the place of the last. Its calls are the tablet's:
- * they carry the tablet's key with the secret, and never a person's token ({@see TabletState::client()}).
+ * at, which the tablet goes back to, the moment the code is forgotten, and when the page was last said
+ * to be hidden. The code is forgotten {@see WAIT_SECONDS} after it was made, after the last press of
+ * Sign, or after the last read the signing page made of itself while shown
+ * ({@see TabletSigningPlace::WAIT}, every {@see TabletSigningPlace::READ_AGAIN_SECONDS}), so it lives
+ * while the page is shown and says the person is still there, and the page's own wait sends Cancel
+ * after {@see TabletSigningPlace::IDLE_SECONDS} with nothing touched. When the page says it was hidden
+ * (the agreement's PDF open in the device's viewer), the code is kept until
+ * {@see TabletSigningPlace::HIDDEN_SECONDS} after that first mark and no longer: a further mark before
+ * the page is read or pressed again moves nothing, and the next read or press returns it to
+ * {@see WAIT_SECONDS}. A read or a mark keeps only a code still live, and never brings back one that ran
+ * out. With script off the page makes neither, so the code lives {@see WAIT_SECONDS} after it was made
+ * or after the last press. A code past its moment, or past its request's end, is no credential, and is
+ * dropped. It is forgotten too once the person finishes and when they press Cancel. One code is kept at
+ * a time: a new one takes the place of the last. Its calls are the tablet's: they carry the tablet's key
+ * with the secret, and never a person's token ({@see TabletState::client()}).
  */
 final readonly class TabletSigning implements SigningKeeper
 {
     /** The session key the code is kept under. */
     public const string SESSION = 'hardware.tablet.signing';
 
-    /** How long the code is kept without a press, in seconds. */
+    /** How long the code is kept without a press or a read of its page while shown, in seconds. */
     public const int WAIT_SECONDS = 60;
 
     /**
@@ -55,6 +66,7 @@ final readonly class TabletSigning implements SigningKeeper
             'expiresAt' => $expiresAt->getTimestamp(),
             'eventId' => $eventId,
             'until' => $this->now() + self::WAIT_SECONDS,
+            'hiddenSince' => null,
         ]);
     }
 
@@ -81,9 +93,36 @@ final readonly class TabletSigning implements SigningKeeper
      */
     public function pressed(string $signatureRequestId): void
     {
+        $this->shown($signatureRequestId);
+    }
+
+    /**
+     * Keep the code for {@see WAIT_SECONDS} more from now, and end any hidden stretch: its page, shown,
+     * was pressed or read itself again. Nothing where no live code is kept for the request.
+     *
+     * @param  string  $signatureRequestId  The request's id.
+     */
+    public function shown(string $signatureRequestId): void
+    {
         $kept = $this->live($signatureRequestId);
         if ($kept !== null) {
-            $this->session->put(self::SESSION, [...$kept, 'until' => $this->now() + self::WAIT_SECONDS]);
+            $this->session->put(self::SESSION, [...$kept, 'until' => $this->now() + self::WAIT_SECONDS, 'hiddenSince' => null]);
+        }
+    }
+
+    /**
+     * Keep the code until {@see TabletSigningPlace::HIDDEN_SECONDS} from now: its page said it was
+     * hidden. Only the first mark of a hidden stretch counts, so a mark repeated before the page is shown
+     * again moves nothing. Nothing where no live code is kept for the request.
+     *
+     * @param  string  $signatureRequestId  The request's id.
+     */
+    public function hidden(string $signatureRequestId): void
+    {
+        $kept = $this->live($signatureRequestId);
+        if ($kept !== null && $kept['hiddenSince'] === null) {
+            $now = $this->now();
+            $this->session->put(self::SESSION, [...$kept, 'until' => $now + TabletSigningPlace::HIDDEN_SECONDS, 'hiddenSince' => $now]);
         }
     }
 
@@ -126,7 +165,7 @@ final readonly class TabletSigning implements SigningKeeper
      * What is kept for a request, where it is still a credential.
      *
      * @param  string  $signatureRequestId  The request's id.
-     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, until: int}
+     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, until: int, hiddenSince: ?int}
      */
     private function live(string $signatureRequestId): ?array
     {
@@ -142,7 +181,7 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * What the session holds, where it is of the form kept.
      *
-     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, until: int}
+     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, until: int, hiddenSince: ?int}
      */
     private function stored(): ?array
     {
@@ -151,8 +190,10 @@ final readonly class TabletSigning implements SigningKeeper
             || ! is_string($kept['eventId'] ?? null) || ! is_int($kept['until'] ?? null)) {
             return null;
         }
+        $hiddenSince = $kept['hiddenSince'] ?? null;
 
-        return ['id' => $kept['id'], 'secret' => $kept['secret'], 'expiresAt' => $kept['expiresAt'], 'eventId' => $kept['eventId'], 'until' => $kept['until']];
+        return ['id' => $kept['id'], 'secret' => $kept['secret'], 'expiresAt' => $kept['expiresAt'], 'eventId' => $kept['eventId'], 'until' => $kept['until'],
+            'hiddenSince' => is_int($hiddenSince) ? $hiddenSince : null];
     }
 
     /**

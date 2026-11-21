@@ -14,6 +14,8 @@ use App\Support\Hardware\TabletWords;
 use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Signing\SigningTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -24,8 +26,10 @@ use Tests\Support\VersionPdfs;
  * the clock stopped: the frontend's one signing page in the tablet's frame, read with the code the
  * tablet keeps for that request alone, with nothing a touch could follow; a person under 18's two parts
  * drawn from `signers`; the last part signed goes back to check-in, which says the person is checked in,
- * and forgets the code; Cancel forgets it; two minutes without a press forget it and the page goes back;
- * and the phone's page does not take the tablet's code.
+ * and forgets the code; Cancel forgets it; a minute without a press or a read of the page while shown
+ * forgets it and the page goes back; a mark that the page was hidden keeps it ten minutes from the first
+ * mark of that stretch and no longer; nothing outlives the request; and the phone's page does not take
+ * the tablet's code.
  */
 final class TabletSigningTest extends SigningTestCase
 {
@@ -102,6 +106,113 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertSame('60', $cancel->getAttribute('data-mh-idle-send'), 'Cancel is sent after sixty seconds with nothing typed or pressed while the page is shown.');
         $this->assertSame('600', $cancel->getAttribute('data-mh-idle-hidden'), 'Cancel is sent once the page has been hidden ten minutes in one stretch.');
         $this->assertSame([60, 600], [TabletSigningPlace::IDLE_SECONDS, TabletSigningPlace::HIDDEN_SECONDS]);
+        $this->assertSame(self::page().'/hidden', $cancel->getAttribute('data-mh-idle-hidden-mark'), 'The page says where it marks itself hidden.');
+        $this->assertLessThan(TabletSigning::WAIT_SECONDS, TabletSigningPlace::READ_AGAIN_SECONDS, 'The page reads itself more often than the code lives.');
+    }
+
+    public function test_a_read_of_the_page_while_shown_keeps_the_code_a_minute_from_the_read_and_a_plain_load_does_not(): void
+    {
+        $this->scriptRequest('open');
+
+        $this->at(50);
+        $this->read()->assertOk();
+        $this->at(100);
+        $this->assertTrue($this->live(), 'A code read at 50 seconds is live at 100.');
+        $this->at(110);
+        $this->assertFalse($this->live(), 'It is gone a minute after the read, the plain loads keeping nothing.');
+    }
+
+    public function test_a_code_never_read_is_gone_a_minute_after_it_was_made(): void
+    {
+        $this->scriptRequest('open');
+
+        $this->at(59);
+        $this->assertTrue($this->live());
+        $this->at(60);
+        $this->assertFalse($this->live());
+    }
+
+    public function test_a_hidden_mark_keeps_the_code_ten_minutes_from_the_first_mark_of_the_stretch_and_no_longer(): void
+    {
+        $this->withSession([TabletSigning::SESSION => $this->code(3600)]);
+        $this->scriptRequest('open');
+
+        $this->at(30);
+        $this->mark()->assertNoContent();
+        $this->at(600);
+        $this->mark()->assertNoContent();
+        $this->at(629);
+        $this->assertTrue($this->live(), 'A mark at 30 seconds keeps the code to 630.');
+        $this->at(630);
+        $this->assertFalse($this->live(), 'A second mark of the same stretch moves nothing.');
+    }
+
+    public function test_a_read_after_a_hidden_mark_returns_the_code_to_a_minute_from_the_read(): void
+    {
+        $this->withSession([TabletSigning::SESSION => $this->code(3600)]);
+        $this->scriptRequest('open');
+
+        $this->at(30);
+        $this->mark()->assertNoContent();
+        $this->at(40);
+        $this->read()->assertOk();
+        $this->assertSame($this->now->getTimestamp() + 100, $this->until());
+        $this->mark()->assertNoContent();
+        $this->assertSame($this->now->getTimestamp() + 640, $this->until(), 'The read ended the stretch, so the next mark starts another.');
+        $this->at(100);
+        $this->read()->assertOk();
+        $this->at(160);
+        $this->assertFalse($this->live());
+    }
+
+    public function test_a_mark_or_a_read_keeps_nothing_for_a_code_run_out_another_request_or_a_browser_without_the_tablets_key(): void
+    {
+        $this->scriptRequest('open');
+        $other = A::id('otherRequest');
+
+        $this->at(30);
+        $this->post('/hardware/sign/'.$other.'/hidden')->assertNoContent();
+        $this->get('/hardware/sign/'.$other, ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html'])->assertRedirect('/hardware');
+        $this->withSession([HardwareKeys::SESSION => null]);
+        $this->mark()->assertNoContent();
+        $this->read()->assertRedirect('/hardware/setUp');
+        $this->withSession([HardwareKeys::SESSION => CheckInTabletTest::kept()]);
+        $this->assertSame($this->now->getTimestamp() + TabletSigning::WAIT_SECONDS, $this->until(), 'Nothing kept the code longer.');
+
+        $this->at(60);
+        $this->mark()->assertNoContent();
+        $this->read()->assertRedirect('/hardware');
+        $this->at(61);
+        $this->assertFalse($this->live(), 'A code that ran out is not brought back.');
+    }
+
+    public function test_cancel_and_finishing_forget_the_code_whatever_marks_it_had(): void
+    {
+        $this->withSession([TabletSigning::SESSION => $this->code(3600)]);
+        $this->at(30);
+        $this->mark()->assertNoContent();
+        $this->delete(self::page())->assertStatus(303);
+        $this->assertNull(session(TabletSigning::SESSION), 'Cancel forgets a code marked hidden.');
+
+        $this->withSession([TabletSigning::SESSION => $this->code(3600)]);
+        $this->mark()->assertNoContent();
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD));
+        $this->assertNull(session(TabletSigning::SESSION), 'Finishing forgets a code marked hidden.');
+    }
+
+    public function test_a_request_that_runs_out_ends_the_code_whatever_the_page_says(): void
+    {
+        $this->scriptRequest('open');
+
+        $this->at(30);
+        $this->mark()->assertNoContent();
+        $this->at(590);
+        $this->read()->assertOk();
+        $this->at(600);
+        $this->assertFalse($this->live(), 'The request ran out at 600 seconds.');
+        $this->mark()->assertNoContent();
+        $this->read()->assertRedirect('/hardware');
     }
 
     public function test_a_person_under_18_is_drawn_with_their_own_part_and_a_parent_or_guardians_from_signers(): void
@@ -148,7 +259,7 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'Cancel calls nothing.');
     }
 
-    public function test_two_minutes_without_a_press_forget_the_code_and_the_page_and_its_read_go_back_to_check_in(): void
+    public function test_a_minute_without_a_press_or_a_read_forgets_the_code_and_the_page_and_its_read_go_back_to_check_in(): void
     {
         $this->scriptRequest('open');
         $this->travelTo($this->now->addSeconds(TabletSigning::WAIT_SECONDS));
@@ -187,12 +298,64 @@ final class TabletSigningTest extends SigningTestCase
     }
 
     /**
+     * Move the clock to some seconds after the code was made.
+     *
+     * @param  int  $seconds  The seconds.
+     */
+    private function at(int $seconds): void
+    {
+        $this->travelTo($this->now->addSeconds($seconds));
+    }
+
+    /**
+     * The signing page's own read of itself while shown.
+     *
+     * @return TestResponse<Response>
+     */
+    private function read(): TestResponse
+    {
+        return $this->get(self::page(), ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html']);
+    }
+
+    /**
+     * The signing page's mark that it was hidden.
+     *
+     * @return TestResponse<Response>
+     */
+    private function mark(): TestResponse
+    {
+        return $this->post(self::page().'/hidden');
+    }
+
+    /**
+     * Whether the code is still live: a plain load of the page, which keeps nothing, draws it.
+     */
+    private function live(): bool
+    {
+        $status = $this->get(self::page())->getStatusCode();
+        $this->assertContains($status, [200, 303]);
+
+        return $status === 200;
+    }
+
+    /**
+     * The moment the kept code is forgotten, in seconds since the Unix epoch.
+     */
+    private function until(): ?int
+    {
+        $until = ((array) session(TabletSigning::SESSION))['until'] ?? null;
+
+        return is_int($until) ? $until : null;
+    }
+
+    /**
      * The code the tablet keeps for the request, as its press made it.
      *
+     * @param  int  $runsOut  The seconds after now its request runs out.
      * @return array<string, mixed>
      */
-    private function code(): array
+    private function code(int $runsOut = 600): array
     {
-        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + 600, 'eventId' => A::id(self::CLASS_WORD), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
+        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + $runsOut, 'eventId' => A::id(self::CLASS_WORD), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
     }
 }

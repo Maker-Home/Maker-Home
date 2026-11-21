@@ -19,7 +19,8 @@ use Illuminate\Http\RedirectResponse;
  * The tablet as a place the waiver is signed (docs/design.md HW-11, AGR-6, AGR-8): the frontend's one
  * signing page, read with the code the tablet keeps for it alone ({@see TabletSigning}), at
  * /hardware/sign/{signatureRequestId}, drawn in the tablet's own frame (hardware.tablet.signing) with
- * Cancel and the line that it goes back by itself. Every call the page makes is the tablet's: the
+ * Cancel, the mark its script sends when the page becomes hidden, and the line that it goes back by
+ * itself. Every call the page makes is the tablet's: the
  * request's read and its Sign carry the tablet's key with the code's secret ({@see TabletSigning}), and
  * the organization's name and time zone are read on the tablet's client, never on a person's. A link in
  * the waiver's text is drawn as its text alone, so no touch leaves the kiosk. A request the tablet keeps
@@ -38,10 +39,16 @@ final readonly class TabletSigningPlace
      */
     public const int IDLE_SECONDS = 60;
 
-    /** How long the signing page may be hidden in one stretch before it sends Cancel by itself, in seconds. */
+    /**
+     * How long the signing page may be hidden in one stretch before it sends Cancel by itself, in
+     * seconds, and how long the code is kept after the page says it was hidden ({@see TabletSigning::hidden()}).
+     */
     public const int HIDDEN_SECONDS = 600;
 
-    /** How often the signing page reads itself again, in seconds. */
+    /**
+     * How often the signing page reads itself again, in seconds. Each read while the page is shown keeps
+     * the code {@see TabletSigning::WAIT_SECONDS} more, so this stays well under that.
+     */
     public const int READ_AGAIN_SECONDS = 15;
 
     /**
@@ -78,6 +85,7 @@ final readonly class TabletSigningPlace
                 'readAgain' => self::READ_AGAIN_SECONDS,
                 'idleSeconds' => self::IDLE_SECONDS,
                 'hiddenSeconds' => self::HIDDEN_SECONDS,
+                'hiddenMark' => $this->urls->route('hardware.sign.hidden', ['signatureRequestId' => $signatureRequestId], false),
                 'siteName' => $time->name(),
                 'textLinks' => false,
             ],

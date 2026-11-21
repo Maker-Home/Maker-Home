@@ -9,7 +9,8 @@
  *
  * A check-in tablet's own pages (docs/design.md HW-11, AGR-6): the idle screen, the screen of the class
  * it is pointed at with its search by name, the scan, the check-in of a name pressed and Sign the
- * waiver; and the frontend's signing page as the tablet draws it, with its Sign and Cancel. None asks
+ * waiver; and the frontend's signing page as the tablet draws it, with its Sign and Cancel, and the mark
+ * its script sends when the page becomes hidden. None asks
  * for a sign-in either: the tablet's key, kept in the session, is the caller.
  */
 
@@ -20,6 +21,7 @@ use App\Http\Controllers\Hardware\ShowHardware;
 use App\Http\Controllers\Hardware\ShowSetUp;
 use App\Http\Controllers\Hardware\Tablet\CancelTabletSigning;
 use App\Http\Controllers\Hardware\Tablet\CheckInAtTablet;
+use App\Http\Controllers\Hardware\Tablet\MarkTabletSigningHidden;
 use App\Http\Controllers\Hardware\Tablet\ScanAtTablet;
 use App\Http\Controllers\Hardware\Tablet\ShowTablet;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletClass;
@@ -45,5 +47,6 @@ Route::prefix('hardware/tablet')->name('hardware.tablet')->group(function () use
 Route::prefix('hardware/sign/{signatureRequestId}')->where(['signatureRequestId' => $id])->name('hardware.sign')->group(function (): void {
     Route::get('/', ShowTabletSigning::class);
     Route::post('/signature', SignAtTablet::class)->name('.send');
+    Route::post('/hidden', MarkTabletSigningHidden::class)->name('.hidden');
     Route::delete('/', CancelTabletSigning::class)->name('.cancel');
 });

@@ -132,8 +132,10 @@
 // does not run while the page is hidden (a file open in the device's own viewer), and starts again from
 // the beginning when the page is shown. Where the form is also marked data-mh-idle-hidden, in seconds,
 // it is sent once the page has been hidden that long in one stretch: at that moment where the browser
-// still runs a hidden page's timers, and otherwise as soon as the page is shown again. It keeps nothing
-// and talks to no address but the frontend's own.
+// still runs a hidden page's timers, and otherwise as soon as the page is shown again. Where the form
+// also names data-mh-idle-hidden-mark, an address of the frontend's own, a POST with the form's own
+// _token and nothing else is sent there once each time the page becomes hidden, so the server knows
+// the page is away and not idle. It keeps nothing and talks to no address but the frontend's own.
 'use strict';
 
 (() => {
@@ -1635,7 +1637,9 @@
      * wait again. The wait does not run while the page is hidden, and starts again from the beginning
      * when it is shown. Where the form names data-mh-idle-hidden, it is sent once the page has been
      * hidden that long in one stretch, when its timer fires or, where the browser held the timer, when
-     * the page is shown again. A page without one, or with no number of seconds, is left as it is.
+     * the page is shown again. Where the form names data-mh-idle-hidden-mark, an address of the
+     * frontend's own, it is sent a POST with the form's _token once each time the page becomes hidden.
+     * A page without one, or with no number of seconds, is left as it is.
      */
     const idleSend = () => {
         const marked = document.querySelector('form[data-mh-idle-send]');
@@ -1649,6 +1653,18 @@
         let hiddenSince = document.hidden ? last : null;
         let timer = 0;
         let sent = false;
+        const mark = marked.getAttribute('data-mh-idle-hidden-mark');
+        const sayHidden = () => {
+            const token = marked.querySelector('input[name="_token"]');
+            if (sent || mark === null || mark === '' || !ownAddress(mark)) {
+                return;
+            }
+            const body = new URLSearchParams();
+            if (token instanceof HTMLInputElement) {
+                body.set('_token', token.value);
+            }
+            fetch(mark, { method: 'POST', body, credentials: 'same-origin', keepalive: true, headers: { Accept: 'text/html' } }).catch(() => {});
+        };
         const send = () => {
             const form = document.querySelector('form[data-mh-idle-send]');
             if (!sent && form instanceof HTMLFormElement) {
@@ -1686,6 +1702,9 @@
         document.addEventListener('visibilitychange', () => {
             const now = performance.now();
             if (document.hidden) {
+                if (hiddenSince === null) {
+                    sayHidden();
+                }
                 hiddenSince = now;
             } else if (hiddenSince !== null) {
                 const away = now - hiddenSince;
