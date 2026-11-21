@@ -107,7 +107,7 @@ final readonly class ComponentSamples
     {
         $currency = $this->organization->organization()->currency ?? 'USD';
         $at = $this->today();
-        $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, self::sampleTag($id), $term, $amount === null ? null : new Money($amount, $currency), true);
+        $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, self::sampleTag($id), $term, $amount === null ? null : new Money($amount, $currency), true, null, null);
 
         return [
             new Item('sampleItemWithPicture1', self::sampleTag('sampleItemWithPicture1'), 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, null, true,

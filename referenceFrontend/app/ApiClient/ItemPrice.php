@@ -19,6 +19,8 @@ final readonly class ItemPrice
      * @param  ItemPriceTerm|string  $term  How it is paid: once, monthly or yearly.
      * @param  Money|null  $price  The amount of one term, before any discount and before tax; null where the giver chooses the amount, which only a donation's price may.
      * @param  bool  $offered  Whether the item may be taken at it now; a price taken off is kept, since a recurring item may name it.
+     * @param  PaymentPluginUse|string|null  $checkoutUse  What the checkout of a purchase at this price is for, the use listPaymentPlugins is asked with: recurringCharges where it saves the card entered, and singlePayments otherwise; the purchase started at it answers the same. Given only on a price offered of an item bought at a checkout (offered, taken by anyone, with no numbered units), in the answers of listItems and readItem, for the caller of that call.
+     * @param  bool|null  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: a recurring price saves it, unless the caller signed in has a saved method, which they keep. Given where checkoutUse is.
      */
     public function __construct(
         public string $id,
@@ -26,6 +28,8 @@ final readonly class ItemPrice
         public ItemPriceTerm|string $term,
         public ?Money $price,
         public bool $offered,
+        public PaymentPluginUse|string|null $checkoutUse,
+        public ?bool $savesMethod,
     ) {}
 
     /**
@@ -43,6 +47,8 @@ final readonly class ItemPrice
             term: Decode::caseOrValue(ItemPriceTerm::class, Decode::asString(Decode::field($data, 'term'))),
             price: (Decode::field($data, 'price')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'price'))),
             offered: Decode::asBool(Decode::field($data, 'offered')),
+            checkoutUse: ($data['checkoutUse'] ?? null) === null ? null : Decode::caseOrValue(PaymentPluginUse::class, Decode::asString($data['checkoutUse'] ?? null)),
+            savesMethod: ($data['savesMethod'] ?? null) === null ? null : Decode::asBool($data['savesMethod'] ?? null),
         );
     }
 
@@ -59,6 +65,8 @@ final readonly class ItemPrice
         $fields['term'] = ($this->term instanceof ItemPriceTerm ? $this->term->value : $this->term);
         $fields['price'] = $this->price === null ? null : $this->price->toArray();
         $fields['offered'] = $this->offered;
+        $fields['checkoutUse'] = $this->checkoutUse === null ? null : ($this->checkoutUse instanceof PaymentPluginUse ? $this->checkoutUse->value : $this->checkoutUse);
+        $fields['savesMethod'] = $this->savesMethod;
 
         return $fields;
     }

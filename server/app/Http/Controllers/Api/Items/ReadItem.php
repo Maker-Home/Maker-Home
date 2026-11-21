@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Items;
 
+use App\Contracts\People\PersonRecords;
 use App\Http\Resources\Items\Item;
 use App\Models\Items\Item as ItemRecord;
 use App\Services\Items\ItemAnswers;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Items\ItemBuyer;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -17,14 +19,19 @@ use Illuminate\Http\Request;
  * prices, who may take it, its grace, and for an item that hands out numbered units how many it has and
  * how many are free. Anyone may read an item that is offered now; one that is not is answered as an id
  * that names nothing. A caller who may manage items reads any item, with every term it is or was
- * offered on and the tax class its lines are set apart in.
+ * offered on and the tax class its lines are set apart in. Each price offered says what the checkout of a
+ * purchase at it will ask, for the person signed in, or for a visitor where nobody is.
  */
 final readonly class ReadItem
 {
     /**
      * @param  ItemAnswers  $answers  The answer, and whether the caller is answered whole.
+     * @param  PersonRecords  $people  The person signed in, whom each price's checkout is answered for.
      */
-    public function __construct(private ItemAnswers $answers) {}
+    public function __construct(
+        private ItemAnswers $answers,
+        private PersonRecords $people,
+    ) {}
 
     /**
      * The item.
@@ -36,11 +43,13 @@ final readonly class ReadItem
      */
     public function __invoke(Request $request, ItemRecord $itemId): Item|Refusal
     {
-        $whole = $this->answers->wholeFor(Caller::of($request));
+        $caller = Caller::of($request);
+        $whole = $this->answers->wholeFor($caller);
         if (! $whole && ! $itemId->offered) {
             return StandardRefusals::notFound();
         }
+        $signedIn = $caller->signedInPersonId();
 
-        return $this->answers->item($itemId, $whole);
+        return $this->answers->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)));
     }
 }

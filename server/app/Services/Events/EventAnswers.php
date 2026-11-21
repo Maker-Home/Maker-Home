@@ -18,6 +18,7 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
@@ -54,6 +55,7 @@ use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\EventListings\EventListingAnswers;
 use App\Services\InstructorPay\PayArrangementReader;
+use App\Services\Registrations\EventPurchases;
 use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
@@ -318,6 +320,8 @@ final readonly class EventAnswers
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
             $area = $event->area_id === null ? null : ($areas[$event->area_id] ?? null);
+            // What the checkout of its seats asks, for anyone, given only where a seat at it can cost anything (PAY-4).
+            $pays = self::seatCanCost($event, $set);
             $named = [];
             foreach ($set->categoryKeys as $key) {
                 if (isset($categories[$key])) {
@@ -350,6 +354,8 @@ final readonly class EventAnswers
                     $set->materialsFee === null ? null : Money::of($set->materialsFee),
                 ),
                 priceFor: $viewer->priceFor(),
+                checkoutUse: $pays ? PaymentPluginUse::forCheckout(false, EventPurchases::SAVES_METHOD, []) : null,
+                savesMethod: $pays ? EventPurchases::SAVES_METHOD : null,
                 asks: $this->asks($set),
                 waiverAsked: $set->waiverAsked,
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
@@ -390,6 +396,29 @@ final readonly class EventAnswers
                 taxClasses: $facts?->taxClasses,
             );
         }, $events);
+    }
+
+    /**
+     * Whether a seat at an event can cost anything, whoever buys it: it is registered for here, and its
+     * member's price, its nonmember's price or its materials fee is above zero. It does not depend on who
+     * reads it, so no rule of who pays which price is repeated here. A price or a fee that is not set is
+     * nothing to pay.
+     *
+     * @param  Event  $event  The event.
+     * @param  EventRuleSet  $set  What it is, with its prices.
+     */
+    private static function seatCanCost(Event $event, EventRuleSet $set): bool
+    {
+        if ($event->registration !== EventRegistration::Here) {
+            return false;
+        }
+        foreach ([$set->memberPrice, $set->nonmemberPrice, $set->materialsFee] as $amount) {
+            if ($amount !== null && $amount->amount > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

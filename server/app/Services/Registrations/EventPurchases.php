@@ -64,6 +64,9 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class EventPurchases
 {
+    /** Whether a purchase of seats saves the card entered: it never does, since a seat is paid once. */
+    public const bool SAVES_METHOD = false;
+
     /** The most characters of an event's title a line repeats. */
     private const int TITLE_LENGTH = 150;
 
@@ -220,7 +223,7 @@ final readonly class EventPurchases
             $ask->buyer === null ? $ask->name : null,
             $ask->buyer === null ? $ask->email : null,
             $items,
-            false,
+            self::SAVES_METHOD,
             $expiresAt,
             $details->toArray(),
             $ask->buyer,

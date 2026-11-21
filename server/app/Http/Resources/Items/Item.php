@@ -90,8 +90,11 @@ final readonly class Item
      * @param  list<array{0: ItemPictureRecord, 1: StoredFile}>  $pictures  Its pictures in order, each
      *                                                                      with its file.
      * @param  list<IncludedWith>  $included  Its included units in order; given only where it is whole.
+     * @param  array<int, bool>  $savesMethods  For each price offered whose checkout is answered, by its row
+     *                                          key, whether a purchase at it by the caller saves the card
+     *                                          entered; empty where the answer says nothing of checkouts.
      */
-    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures, array $included = []): self
+    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures, array $included = [], array $savesMethods = []): self
     {
         return new self(
             $item->publicId(),
@@ -103,7 +106,7 @@ final readonly class Item
             $item->grace_period_seconds,
             $whole ? $item->tax_class_key : null,
             $item->offered,
-            array_map(static fn (ItemPriceRecord $term): ItemPrice => ItemPrice::of($term), $terms),
+            array_map(static fn (ItemPriceRecord $term): ItemPrice => ItemPrice::of($term, $savesMethods[$term->id] ?? null), $terms),
             array_map(static fn (array $picture): ItemPicture => ItemPicture::of($picture[0], $picture[1]), $pictures),
             $counts['units'] ?? null,
             $counts['free'] ?? null,

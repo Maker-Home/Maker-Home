@@ -10,6 +10,7 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 use App\Enums\Events\WaitlistMode;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Documents\DocumentSummary;
@@ -29,7 +30,7 @@ use App\Support\PublicId;
 /**
  * An event as the calendar answers it (docs/design.md EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15,
  * EVT-28, EVT-29, EVT-11, EVT-38): what it is, its picture, where and when, who teaches it, how a person comes, how its seats
- * stand, its prices and which the caller would pay, what it asks, and whether it was moved or canceled. It
+ * stand, its prices and which the caller would pay, what the checkout of its seats will ask, what it asks, and whether it was moved or canceled. It
  * names no person but those who teach it, and never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
  * Every event is answered in this one shape whatever its type (R570): a class's title, text, categories,
@@ -75,6 +76,8 @@ final readonly class CalendarEvent
      * @param  ?CalendarSeats  $seats  How its seats stand; left out of the short answer.
      * @param  ?CalendarPrices  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.
      * @param  ?EventPriceFor  $priceFor  Which of the two the caller would pay today; left out of the short answer.
+     * @param  ?PaymentPluginUse  $checkoutUse  What the checkout of a purchase of seats at this event is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, its member's price, its nonmember's price or its materials fee above zero; left out otherwise, and of the short answer.
+     * @param  ?bool  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  ?list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
@@ -131,6 +134,8 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarSeats $seats = null,
         #[MayBeLeftOut] public ?CalendarPrices $prices = null,
         #[MayBeLeftOut] public ?EventPriceFor $priceFor = null,
+        #[MayBeLeftOut] #[Derived] public ?PaymentPluginUse $checkoutUse = null,
+        #[MayBeLeftOut] #[Derived] public ?bool $savesMethod = null,
         #[MayBeLeftOut] public ?array $asks = null,
         #[MayBeLeftOut] public ?bool $waiverAsked = null,
         #[MayBeLeftOut] public ?bool $dateOfBirthAsked = null,

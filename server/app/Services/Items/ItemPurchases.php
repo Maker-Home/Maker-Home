@@ -74,6 +74,19 @@ final readonly class ItemPurchases
     }
 
     /**
+     * Whether a purchase of an item at a price saves the card entered (R627): a recurring price saves it, as
+     * joining does, unless the buyer has a saved method, which they keep. The one rule a purchase opened
+     * here and a read of the item's prices share, so a price answers the checkout its purchase will ask.
+     *
+     * @param  ItemPrice  $price  The price.
+     * @param  bool  $buyerHasSavedMethod  Whether the buyer has a saved method now; false for a visitor.
+     */
+    public function savesMethod(ItemPrice $price, bool $buyerHasSavedMethod): bool
+    {
+        return $price->term->recurs() !== null && ! $buyerHasSavedMethod;
+    }
+
+    /**
      * Start to buy an item at one of its prices, in a transaction of its own: first the earlier purchase the
      * caller proved the secret of, and for a buyer signed in their own open purchases of the item, are let
      * go; then the purchase is opened.
@@ -152,8 +165,7 @@ final readonly class ItemPurchases
             $buyer === null ? $name : null,
             $buyer === null ? $email : null,
             [$line],
-            // A recurring price saves the card entered, but a buyer who has a saved method keeps it (R627).
-            $days !== null && ($buyer === null || $this->methods->savedFor($buyer) === null),
+            $this->savesMethod($price, $price->term->recurs() !== null && $buyer !== null && $this->methods->savedFor($buyer) !== null),
             $this->days->now()->modify('+'.$this->settings->integer(ItemPurchaseSettings::PURCHASE_SECONDS).' seconds'),
             ['countedFrom' => $countedFrom],
             $buyer,
