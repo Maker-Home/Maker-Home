@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
+use App\Jobs\Backups\TestRestore;
+use App\Jobs\Certifications\AnnounceCertificationMoments;
+use App\Jobs\Channels\SyncAutomaticChannels;
+use App\Jobs\Search\CatchUpSearch;
+use App\Services\Scheduling\BuiltInSchedule;
+use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\SchedulerRuns;
+use Illuminate\Console\Scheduling\Schedule;
 
 /**
- * The operation listScheduledJobs (docs/design.md OPS-12, OPS-4): the built-in schedule by key, then the
- * jobs people scheduled, each with when its last run and its last success started.
+ * The operation listScheduledJobs (docs/design.md OPS-12, OPS-4): every built-in job by key, with when
+ * it runs as it is declared, then the jobs people scheduled, each with when its last run and its last
+ * success started.
  */
 final class ListScheduledJobsTest extends JobsTestCase
 {
@@ -37,17 +45,56 @@ final class ListScheduledJobsTest extends JobsTestCase
         $items = $this->allItems($as);
         $builtIn = array_values(array_filter($items, static fn (array $item): bool => $item['builtIn'] === true));
         $byKey = array_column($builtIn, null, 'job');
-        $this->assertSame('midnight', $byKey['App\Jobs\RateLimits\PurgeSecurityEvents']['schedule']);
-        $this->assertSame('minutely', $byKey['jobQueue.stuckJobWatch']['schedule']);
+        $this->assertNull($byKey['jobQueue.stuckJobWatch']['schedule']);
         $this->assertNull($byKey['jobQueue.stuckJobWatch']['id']);
         $this->assertSame([], $byKey['jobQueue.stuckJobWatch']['parameters']);
         $rows = array_column(array_values(array_filter($items, static fn (array $item): bool => $item['builtIn'] === false)), null, 'id');
         $this->assertArrayHasKey($id, $rows);
+        $this->assertSame('morning', $rows[$id]['schedule']);
+        $this->assertArrayNotHasKey('timing', $rows[$id], 'A job a person scheduled says its schedule and no timing.');
         $this->assertSame($adminId->value, $rows[$id]['scheduledByPersonId']);
         $this->assertSame($failed->utc()->format('Y-m-d\TH:i:s\Z'), $rows[$id]['lastRunAt']);
         $this->assertSame($succeeded->utc()->format('Y-m-d\TH:i:s\Z'), $rows[$id]['lastSuccessAt']);
         $firstRow = array_search(false, array_column($items, 'builtIn'), true);
         $this->assertSame(count($builtIn), $firstRow, 'The built-in jobs come first.');
+    }
+
+    public function test_every_built_in_job_the_application_declares_is_listed_with_when_it_runs(): void
+    {
+        [$adminId, $as] = $this->person();
+        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $rows = $this->app->make(ScheduledJobEvents::class);
+        $declared = [];
+        foreach ($this->app->make(Schedule::class)->events() as $event) {
+            if ($rows->rowOf($event) === null) {
+                $declared[] = BuiltInSchedule::keyOf($event);
+            }
+        }
+
+        $byKey = array_column(array_values(array_filter($this->allItems($as), static fn (array $item): bool => $item['builtIn'] === true)), null, 'job');
+
+        $this->assertNotSame([], $declared);
+        foreach ($declared as $key) {
+            $this->assertArrayHasKey($key, $byKey, 'Every built-in job is listed: '.$key.'.');
+            $this->assertIsArray($byKey[$key]['timing'] ?? null, 'Every built-in job says when it runs, at a frequency the list knows: '.$key.'.');
+        }
+    }
+
+    public function test_a_built_in_job_answers_its_frequency_time_day_and_time_zone_as_declared(): void
+    {
+        [$adminId, $as] = $this->person();
+        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $zone = $this->app->make(ScheduledJobEvents::class)->organizationTimeZone();
+
+        $byKey = array_column(array_values(array_filter($this->allItems($as), static fn (array $item): bool => $item['builtIn'] === true)), null, 'job');
+
+        $this->assertSame(['frequency' => 'daily', 'time' => '09:00', 'dayOfWeek' => null, 'timeZone' => $zone], $byKey[AnnounceCertificationMoments::key()]['timing']);
+        $this->assertSame(['frequency' => 'weekly', 'time' => '06:00', 'dayOfWeek' => 0, 'timeZone' => 'UTC'], $byKey[TestRestore::key()]['timing']);
+        $this->assertSame(['frequency' => 'everyMinute', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['jobQueue.stuckJobWatch']['timing']);
+        $this->assertSame(['frequency' => 'everyTenMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[SyncAutomaticChannels::key()]['timing']);
+        $this->assertSame(['frequency' => 'hourly', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[CatchUpSearch::key()]['timing']);
+        $this->assertSame(['frequency' => 'daily', 'time' => '00:00', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['App\Jobs\RateLimits\PurgeSecurityEvents']['timing']);
+        $this->assertNull($byKey[TestRestore::key()]['schedule']);
     }
 
     public function test_the_list_pages_from_the_built_in_jobs_into_the_rows(): void

@@ -1,7 +1,7 @@
 {{--
     The schedule of tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobs): every built-in task and
-    every task a person scheduled, each by its name in words, when it runs in words, its options where it
-    has any, and its last run and last success. A task a person scheduled is taken off the schedule
+    every task a person scheduled, each by its name in words, when it runs in words (a built-in task's as
+    it is declared, a scheduled task's by its schedule), its options where it has any, and its last run and last success. A task a person scheduled is taken off the schedule
     behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where $maySchedule
     says the person lacks the permission. On a phone each row is a block.
 
@@ -51,7 +51,13 @@
                                     @endif
                                 </div>
                             </td>
-                            <td>@include('admin.jobs.scheduleWords', ['schedule' => $job->schedule, 'runAt' => $job->runAt, 'zone' => $zone])</td>
+                            <td>
+                                @if ($job->builtIn)
+                                    @include('admin.jobs.timingWords', ['timing' => $job->timing, 'zone' => $zone])
+                                @else
+                                    @include('admin.jobs.scheduleWords', ['schedule' => $job->schedule, 'runAt' => $job->runAt, 'zone' => $zone])
+                                @endif
+                            </td>
                             <td data-minor>@include('admin.jobs.parameters', ['parameters' => $job->parameters])</td>
                             <td><x-moment :at="$job->lastRunAt" /></td>
                             <td><x-moment :at="$job->lastSuccessAt" /></td>

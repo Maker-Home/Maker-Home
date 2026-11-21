@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Scheduling;
 
 use App\Contracts\Scheduling\SchedulableJob;
-use App\Enums\Scheduling\Schedule as ScheduleName;
+use App\Enums\Scheduling\ScheduleFrequency;
+use App\Http\Resources\Jobs\ScheduledJobTiming;
 use Illuminate\Console\Application;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
-use Psr\Log\LoggerInterface;
 
 /**
  * The built-in jobs: the events the parts add to Laravel's schedule in their service providers, apart from
@@ -18,27 +18,29 @@ use Psr\Log\LoggerInterface;
  * A job's key is what names it in its runs' rows: a schedulable job's own key, so a job a person
  * schedules and the same job built in have one name and one history; else the name it was given (a
  * queued job's class, or the name of a closure); else the artisan command with its arguments. A built-in
- * job may use any frequency; it is shown under one of the eight schedule names when its cron expression
- * and time zone are exactly one of theirs, and is left out of the list when they are not, since the
- * contract's schedule names have no other value; that is said in the log at debug, not on every list.
+ * job may use any frequency the scheduler offers, and every one is listed with when it runs as it is
+ * declared: its frequency, its time and day where it has them, and its time zone. That is worked out from
+ * the event's cron expression and time zone at each read, and kept nowhere.
  */
 final readonly class BuiltInSchedule
 {
+    /** The time zone of an event that names none. */
+    private const string DEFAULT_TIME_ZONE = 'UTC';
+
     /**
      * @param  Schedule  $schedule  Laravel's schedule.
      * @param  ScheduledJobEvents  $rows  Tells a row's event from a built-in one.
-     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private Schedule $schedule,
         private ScheduledJobEvents $rows,
-        private LoggerInterface $log,
     ) {}
 
     /**
-     * The built-in jobs that have a schedule name, by key, ordered by key.
+     * Every built-in job, by key, ordered by key, with when it runs; null where its cron expression is
+     * none of the forms a frequency has.
      *
-     * @return array<string, ScheduleName>
+     * @return array<string, ?ScheduledJobTiming>
      */
     public function jobs(): array
     {
@@ -47,14 +49,7 @@ final readonly class BuiltInSchedule
             if ($this->rows->rowOf($event) !== null) {
                 continue;
             }
-            $key = self::keyOf($event);
-            $name = $this->scheduleNameOf($event);
-            if ($name === null) {
-                $this->log->debug('A built-in job is not shown: its frequency is not one of the schedule names', ['job' => $key, 'expression' => $event->expression]);
-
-                continue;
-            }
-            $jobs[$key] = $name;
+            $jobs[self::keyOf($event)] = self::timingOf($event);
         }
         ksort($jobs, SORT_STRING);
 
@@ -83,32 +78,43 @@ final readonly class BuiltInSchedule
     }
 
     /**
-     * The schedule name an event's frequency is, if it is one.
+     * When an event runs, from its cron expression and time zone: every minute (`* * * * *`), every ten
+     * minutes (a step of 10 in the minute), hourly (`0 * * * *`), daily at a time (`M H * * *`) or weekly on one day
+     * at a time (`M H * * D`); null for any other expression.
      *
      * @param  Event  $event  An event of the schedule.
      */
-    private function scheduleNameOf(Event $event): ?ScheduleName
+    private static function timingOf(Event $event): ?ScheduledJobTiming
     {
         $zone = $event->timezone;
         $zoneName = match (true) {
             $zone instanceof \DateTimeZone => $zone->getName(),
-            is_string($zone) => $zone,
-            default => 'UTC',
+            is_string($zone) && $zone !== '' => $zone,
+            default => self::DEFAULT_TIME_ZONE,
         };
-        // Midnight before daily: where the organization's zone is UTC, the two are one time, and the
-        // name that says UTC is the plainer.
-        $names = [ScheduleName::Minutely, ScheduleName::TenMinutely, ScheduleName::Hourly, ScheduleName::Midnight, ScheduleName::Morning, ScheduleName::Weekly, ScheduleName::Daily];
-        foreach ($names as $name) {
-            if ($name->expression() !== $event->expression) {
-                continue;
-            }
-            $wanted = $name->inOrganizationTime() ? $this->rows->organizationTimeZone() : 'UTC';
-            $timed = in_array($name, [ScheduleName::Daily, ScheduleName::Midnight, ScheduleName::Morning, ScheduleName::Weekly], true);
-            if (! $timed || $zoneName === $wanted) {
-                return $name;
-            }
+        $expression = trim((string) preg_replace('/\s+/', ' ', $event->expression));
+        $fixed = match ($expression) {
+            '* * * * *' => ScheduleFrequency::EveryMinute,
+            '*/10 * * * *' => ScheduleFrequency::EveryTenMinutes,
+            '0 * * * *' => ScheduleFrequency::Hourly,
+            default => null,
+        };
+        if ($fixed !== null) {
+            return new ScheduledJobTiming($fixed, null, null, $zoneName);
+        }
+        if (preg_match('/^([0-9]{1,2}) ([0-9]{1,2}) \* \* (\*|[0-6])$/', $expression, $parts) !== 1) {
+            return null;
+        }
+        $minute = (int) $parts[1];
+        $hour = (int) $parts[2];
+        if ($minute > 59 || $hour > 23) {
+            return null;
+        }
+        $time = sprintf('%02d:%02d', $hour, $minute);
+        if ($parts[3] === '*') {
+            return new ScheduledJobTiming(ScheduleFrequency::Daily, $time, null, $zoneName);
         }
 
-        return null;
+        return new ScheduledJobTiming(ScheduleFrequency::Weekly, $time, (int) $parts[3], $zoneName);
     }
 }

@@ -7,12 +7,14 @@ namespace App\Http\Resources\Jobs;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Scheduling\Schedule;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
+use App\Support\Contract\Derived;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
  * A scheduled job, as the API gives it (docs/design.md OPS-12, AUD-4): a built-in job named by its key,
- * or a row a person scheduled.
+ * with when it runs as it is declared in code, or a row a person scheduled, with the schedule chosen.
  */
 final readonly class ScheduledJob
 {
@@ -20,7 +22,8 @@ final readonly class ScheduledJob
      * @param  ?PublicId  $id  The id of a job a person scheduled; null for a built-in job.
      * @param  string  $job  The job's key.
      * @param  bool  $builtIn  Whether it is built in.
-     * @param  Schedule  $schedule  When it runs.
+     * @param  ?Schedule  $schedule  The schedule a person chose for a job they scheduled; null for a built-in job, whose `timing` says when it runs.
+     * @param  ?ScheduledJobTiming  $timing  When a built-in job runs, as it is declared in code. Left out for a job a person scheduled, and for a built-in job declared at none of the frequencies.
      * @param  ?\DateTimeInterface  $runAt  When a one-off job runs.
      * @param  array<string, string|float|bool>  $parameters  Its arguments, by parameter name, a whole number as a number.
      * @param  ?PublicId  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
@@ -32,7 +35,8 @@ final readonly class ScheduledJob
         public ?PublicId $id,
         public string $job,
         public bool $builtIn,
-        public Schedule $schedule,
+        public ?Schedule $schedule,
+        #[MayBeLeftOut] #[Derived] public ?ScheduledJobTiming $timing,
         public ?\DateTimeInterface $runAt,
         public array $parameters,
         public ?PublicId $scheduledByPersonId,
@@ -45,13 +49,13 @@ final readonly class ScheduledJob
      * The answer for a built-in job.
      *
      * @param  string  $key  Its key.
-     * @param  Schedule  $schedule  Its schedule.
+     * @param  ?ScheduledJobTiming  $timing  When it runs, as declared; null where that is none of the frequencies.
      * @param  ?\DateTimeInterface  $lastRunAt  When its last run started.
      * @param  ?\DateTimeInterface  $lastSuccessAt  When its last success started.
      */
-    public static function builtIn(string $key, Schedule $schedule, ?\DateTimeInterface $lastRunAt, ?\DateTimeInterface $lastSuccessAt): self
+    public static function builtIn(string $key, ?ScheduledJobTiming $timing, ?\DateTimeInterface $lastRunAt, ?\DateTimeInterface $lastSuccessAt): self
     {
-        return new self(null, $key, true, $schedule, null, [], null, $lastRunAt, $lastSuccessAt);
+        return new self(null, $key, true, null, $timing, null, [], null, $lastRunAt, $lastSuccessAt);
     }
 
     /**
@@ -77,6 +81,7 @@ final readonly class ScheduledJob
             $row->job,
             false,
             $row->schedule,
+            null,
             $row->run_at,
             $parameters,
             $person instanceof PublicId ? $person : null,

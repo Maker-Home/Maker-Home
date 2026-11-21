@@ -36,13 +36,13 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
-            self::scheduledJob(null, 'scheduling.purgeRuns', 'daily', builtIn: true),
+            self::builtInJob('scheduling.purgeRuns', self::timing('daily', '09:00', zone: 'America/New_York')),
             self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning', parameters: ['days' => 7]),
         ], 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs')->assertOk();
 
-        $response->assertSee('<div>Purge runs</div>', false)->assertDontSee('<code>scheduling.purgeRuns</code>', false)->assertSee('Built in')->assertSee('Every day at midnight');
+        $response->assertSee('<div>Purge runs</div>', false)->assertDontSee('<code>scheduling.purgeRuns</code>', false)->assertSee('Built in')->assertSee('Every day at 9:00 am');
         $response->assertSee('Scheduled by <a href="http://localhost/admin/people/'.self::PERSON_ID.'">an admin</a>', false)->assertSee('Days: 7');
         PageCells::assertNoneHolds($response, 'UTC');
         $this->assertMatchesRegularExpression('#Every day at [0-9]{1,2}:00 [ap]m#', (string) $response->getContent(), 'A fixed time is the organization\'s own.');
@@ -54,6 +54,25 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame(1, substr_count((string) $response->getContent(), '<details class="mh-confirm-action"'), 'Only a job a person scheduled can be removed.');
         $this->assertStringNotContainsString('data-bs-toggle', (string) $response->getContent());
         self::assertNothingInline($response);
+    }
+
+    public function test_a_built_in_job_says_when_it_runs_as_declared_naming_its_zone_where_it_is_not_the_organizations(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn('America/New_York');
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
+            self::builtInJob('a.everyMinute', self::timing('everyMinute')),
+            self::builtInJob('a.everyTenMinutes', self::timing('everyTenMinutes')),
+            self::builtInJob('a.hourly', self::timing('hourly')),
+            self::builtInJob('a.daily', self::timing('daily', '09:00', zone: 'America/New_York')),
+            self::builtInJob('a.weekly', self::timing('weekly', '06:00', 0)),
+            self::builtInJob('a.unknown', null),
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/jobs')->assertOk();
+
+        $said = array_map(static fn (array $row): string => $row[1], array_chunk(PageCells::of($response), 6));
+        $this->assertSame(['Every minute', 'Every ten minutes', 'Every hour', 'Every day at 9:00 am', 'Every Sunday at 6:00 am (UTC)', 'On its own schedule'], $said);
     }
 
     public function test_the_menu_offers_the_jobs_only_to_a_person_who_may_view_them(): void
@@ -488,7 +507,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(null, 'scheduling.purgeRuns', 'daily', builtIn: true)], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::builtInJob('scheduling.purgeRuns', self::timing('daily', '00:00'))], 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();
 
@@ -501,6 +520,38 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->assertMatchesRegularExpression('#data-job="integrationKeys.announceQuietKeys">.*?</tr>\s*<tr data-testid="removeRefused">.*?That task is no longer on the schedule\.#s', $list);
         $this->assertStringContainsString('data-mh-target="'.ListScheduledJobs::LIST.'"', $list);
+    }
+
+    /**
+     * A built-in job as the API answers it.
+     *
+     * @param  string  $job  Its key.
+     * @param  ?array<string, mixed>  $timing  When it runs, as declared; null where the API gives none.
+     * @return array<string, mixed>
+     */
+    private static function builtInJob(string $job, ?array $timing): array
+    {
+        $answer = self::scheduledJob(null, $job, 'daily', builtIn: true);
+        $answer['schedule'] = null;
+        if ($timing !== null) {
+            $answer['timing'] = $timing;
+        }
+
+        return $answer;
+    }
+
+    /**
+     * When a built-in job runs, as the API answers it.
+     *
+     * @param  string  $frequency  How often.
+     * @param  ?string  $time  Its time, `HH:MM`, for a daily or weekly job.
+     * @param  ?int  $dayOfWeek  Its day, 0 for Sunday, for a weekly job.
+     * @param  string  $zone  The time zone it is declared in.
+     * @return array<string, mixed>
+     */
+    private static function timing(string $frequency, ?string $time = null, ?int $dayOfWeek = null, string $zone = 'UTC'): array
+    {
+        return ['frequency' => $frequency, 'time' => $time, 'dayOfWeek' => $dayOfWeek, 'timeZone' => $zone];
     }
 
     /**

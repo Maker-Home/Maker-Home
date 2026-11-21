@@ -1,6 +1,6 @@
 {{--
-    When a task runs, in words ($schedule, the API's Schedule or the text it sent for a built-in task's
-    own frequency; $runAt, the time of a task that runs once; $zone, the organization's time zone). The
+    When a task a person scheduled runs, in words ($schedule, the API's Schedule or the text it sent;
+    $runAt, the time of a task that runs once; $zone, the organization's time zone). The
     fixed times the scheduler keeps in UTC are shown as the organization's own time, with no zone.
 --}}
 @php

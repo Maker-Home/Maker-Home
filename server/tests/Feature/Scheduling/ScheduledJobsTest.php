@@ -162,8 +162,8 @@ final class ScheduledJobsTest extends TestCase
         $jobs = $this->app->make(BuiltInSchedule::class)->jobs();
 
         $this->assertSame('America/Chicago', $timezones[ScheduledJobEvents::descriptionOf($row->public_id)]);
-        $this->assertSame(ScheduleName::Daily, $jobs[$builtIn]);
-        $this->assertSame(ScheduleName::Midnight, $jobs[PurgeSchedulerRuns::key()]);
+        $this->assertSame(['daily', '00:00', 'America/Chicago'], [$jobs[$builtIn]?->frequency->value, $jobs[$builtIn]?->time, $jobs[$builtIn]?->timeZone]);
+        $this->assertSame(['daily', '00:00', 'UTC'], [$jobs[PurgeSchedulerRuns::key()]?->frequency->value, $jobs[PurgeSchedulerRuns::key()]?->time, $jobs[PurgeSchedulerRuns::key()]?->timeZone]);
     }
 
     public function test_a_run_is_the_systems_doing_for_the_person_who_scheduled_it_and_a_one_off_row_is_then_removed(): void

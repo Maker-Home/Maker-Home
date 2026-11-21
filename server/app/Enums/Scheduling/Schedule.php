@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * The eight schedules a person may put a job on (docs/design.md OPS-12). A built-in
- * job may run at another frequency; it is shown under one of these names when its frequency is one of
- * them.
+ * The eight schedules a person may put a job on (docs/design.md OPS-12). A built-in job is
+ * not named by one: when it runs is its own declaration ({@see ScheduleFrequency}).
  */
 enum Schedule: string
 {
