@@ -354,6 +354,29 @@ final readonly class Courses implements CourseBook
      */
     public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = []): Page|Refusal
     {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words);
+
+        /** @var Page<Course>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * The query of every course not retired that the list's filters keep, by name and then by row key, so
+     * the order is total. The list pages it, and the courses' report reads its rows through it
+     * (docs/design.md REP-3), so a view of the list keeps to what the list does.
+     *
+     * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
+     * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
+     * @param  ?bool  $needsTeacher  Only the courses that need a teacher, or only those that do not; null for both (EVT-18).
+     * @param  ?bool  $notMeetingDemand  Only the courses not meeting demand, or only those that are; null for both (REP-10).
+     * @param  ?bool  $needsMoreInstructors  Only the courses that need more instructors, or only those that do not; null for both (EVT-41).
+     * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
+     * @param  list<string>  $words  Words each found in the name, case ignored; none for any name (ADM-1).
+     * @return Builder<Course>
+     */
+    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = []): Builder
+    {
         $query = Course::query()->whereNull('retired_at')->orderBy('name')->orderBy('id');
         foreach ($words as $word) {
             $query->where('courses.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
@@ -370,10 +393,8 @@ final readonly class Courses implements CourseBook
         if ($instructorKey !== null) {
             $this->instructors->narrowToListedOn($query, $instructorKey);
         }
-        /** @var Builder<Model> $query The pager takes any model's query. */
 
-        /** @var Page<Course>|Refusal */
-        return $this->pager->page($query, $page);
+        return $query;
     }
 
     /**

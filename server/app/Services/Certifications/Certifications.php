@@ -379,6 +379,28 @@ final readonly class Certifications
      */
     public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, ?bool $requiresIdentityCheck = null): Page|Refusal
     {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $this->listQuery($reach, $requiredToEnter, $words, $carries, $requiresIdentityCheck);
+
+        /** @var Page<Certification>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The query of every certification the list's filters keep, deleted ones included, within what the
+     * caller reaches, by name and then by row key, so the order is total. The list pages it, and the
+     * certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
+     * to what the list does.
+     *
+     * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
+     * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
+     * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
+     * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
+     * @param  ?bool  $requiresIdentityCheck  Only those that do, or do not, require an identity check (CERT-15); null for either.
+     * @return Builder<Certification>
+     */
+    public function listQuery(?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, ?bool $requiresIdentityCheck = null): Builder
+    {
         $query = $this->reached($reach);
         foreach ($words as $word) {
             $query->where('certifications.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
@@ -397,11 +419,8 @@ final readonly class Certifications
                 $query->whereRaw('false');
             }
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('name')->orderBy('id');
 
-        /** @var Page<Certification>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderBy('name')->orderBy('id');
     }
 
     /**

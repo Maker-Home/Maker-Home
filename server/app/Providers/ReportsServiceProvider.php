@@ -33,6 +33,8 @@ use App\Services\Reports\Events\NonmembersWhoJoinedReport;
 use App\Services\Reports\Lists\AccessRecordListReport;
 use App\Services\Reports\Lists\AuditTrailReport;
 use App\Services\Reports\Lists\CertificationHoldingListReport;
+use App\Services\Reports\Lists\CertificationListReport;
+use App\Services\Reports\Lists\CourseListReport;
 use App\Services\Reports\Lists\IntegrationKeyListReport;
 use App\Services\Reports\Lists\InvoiceListReport;
 use App\Services\Reports\Lists\ManagedEventListReport;
@@ -92,7 +94,7 @@ use Illuminate\Support\ServiceProvider;
  * It binds the catalogue, to which every part adds its definitions from its own service provider
  * ({@see ReportDefinitions::add()}), and the catalogue of metrics, to which every part adds its sources
  * the same way ({@see MetricSources::add()}), and adds the lists of people, memberships, invoices,
- * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record and the events, so each can be saved as a view and exported (REP-3), the board summary with the queues waiting too long (REP-4, REP-5), the access record's entries by hour and refusals by reason with each tool's time out of service, and the security events with every admin's roles, the blasts' results, the notifications not delivered and the mailing lists' sizes, with the plugins' faults and the failed jobs (REP-4). It declares its settings with their checks, its two notices, the purpose its
+ * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record, the events, the certifications and the courses, so each can be saved as a view and exported (REP-3), the board summary with the queues waiting too long (REP-4, REP-5), the access record's entries by hour and refusals by reason with each tool's time out of service, and the security events with every admin's roles, the blasts' results, the notifications not delivered and the mailing lists' sizes, with the plugins' faults and the failed jobs (REP-4). It declares its settings with their checks, its two notices, the purpose its
  * downloads' files are kept for, resolves and declares the path parameters `reportKey`, `reportRunId`,
  * `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's notices of them,
  * registers its holder of references to people for a merge, fails a heavy run whose job failed for good and
@@ -158,6 +160,8 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationHoldingListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AccessRecordListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ManagedEventListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(CourseListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(WaiverStatusReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(WaiverSignaturesReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(WaiversRunningOutReport::class));

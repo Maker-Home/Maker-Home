@@ -177,6 +177,14 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
     }
 
     /**
+     * How long a class of it runs, in seconds, or null where it is not set.
+     */
+    public function lengthSeconds(): ?int
+    {
+        return $this->length_seconds;
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>

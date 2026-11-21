@@ -135,6 +135,22 @@ final readonly class CertificationAnswers
     }
 
     /**
+     * The answers for a batch of the certifications' report, each as the list answers it but for its
+     * documents, which are the reader's own and which the report does not show (docs/design.md REP-3):
+     * their areas, courses and permissions apart read at once, in the same statements for any number.
+     *
+     * @param  list<Certification>  $certifications  The certifications, saved.
+     * @return list<CertificationAnswer>
+     */
+    public function rows(array $certifications): array
+    {
+        (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
+        $apart = $this->sources->apartOfEach(array_map(static fn (Certification $certification): int => $certification->id, $certifications));
+
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], []), $certifications);
+    }
+
+    /**
      * The documents each certification carries that the caller may read, and every one of a certification the
      * caller manages, since they set its list: whoever manages every certification, or a steward of an area for a
      * certification managed from it or from an area inside it, with their powers live. Two statements and one for
