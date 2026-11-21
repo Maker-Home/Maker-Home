@@ -52,7 +52,7 @@ final class PaymentSettingsRacesTest extends PaymentsTestCase
             }
         }
 
-        $this->assertTrue($waited, 'The change waited for the Disable.');
+        $this->assertTrue($waited, "The change waited for the Disable. It answered: {$answer} {$errors}");
         $this->assertSame('', $errors);
         $this->assertSame('malformed', $answer, 'The change is refused once the plugin is off.');
         $this->assertSame(PluginState::Off, $this->installed($plugin->name())->state);
