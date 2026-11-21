@@ -11,6 +11,7 @@ use App\Jobs\Imports\RunImport;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\JobQueue\LongQueue;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\JobQueue\QueueItem;
 use App\Support\JobQueue\SectionPager;
@@ -276,11 +277,11 @@ final readonly class JobQueueItems
         if (! is_array($payload)) {
             throw new \JsonException('A failed job keeps its payload as a JSON object.');
         }
-        // An import run goes to the connection and queue of import runs, wherever it failed: one that
+        // An import run goes to the connection and queue of long jobs, wherever it failed: one that
         // failed on the default connection, before runs had their own, would there be handed to a second
         // worker part way through.
         $importRun = ($payload['displayName'] ?? null) === RunImport::class;
-        $queue = $importRun ? RunImport::CONNECTION : (string) $row->queue;
+        $queue = $importRun ? LongQueue::CONNECTION : (string) $row->queue;
         $notRunnable = $this->notRunnable($payload, $queue);
         if ($notRunnable !== null) {
             return $notRunnable;
@@ -296,7 +297,7 @@ final readonly class JobQueueItems
         if ($facts !== null) {
             $payload[QueuedJobFacts::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
         }
-        $this->queues->connection($importRun ? RunImport::CONNECTION : (string) $row->connection)
+        $this->queues->connection($importRun ? LongQueue::CONNECTION : (string) $row->connection)
             ->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), $queue);
 
         return $this->find($item->facts->id) ?? throw new \LogicException('The item pushed back is not in the queue.');

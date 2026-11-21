@@ -15,9 +15,10 @@ use App\Support\Database\RequestWaits;
  * A job's limit is acted on only when the statement it is in returns, so a job held on the database,
  * behind a long write of another process, would run past its limit, and at `retry_after` the queue would
  * hand it to a second worker while the first still works it. Ended by the database first, the job fails
- * as any database failure does and is tried again by the queue's own rules. The import worker, on its own
- * connection, and the scheduler and every other command keep the database's defaults: an import run is
- * one long piece of work by design, and its connection hands it on only after the longest run may end.
+ * as any database failure does and is tried again by the queue's own rules. The long worker, on the long
+ * connection, and the scheduler and every other command keep the database's defaults: a long job, such
+ * as an import run, is one long piece of work by design, and its connection hands it on only after the
+ * longest such job may end.
  * Each process reads the configuration for itself, which is never cached, so the answer is the process's
  * own ({@see RequestWaits}).
  */

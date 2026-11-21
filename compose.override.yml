@@ -198,7 +198,7 @@ services:
             - default
             - search
 
-    mh-import-worker:
+    mh-long-worker:
         image: *developmentImage
         environment: *serverEnvironment
         volumes:

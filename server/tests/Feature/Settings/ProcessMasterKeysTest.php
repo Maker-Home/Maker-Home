@@ -9,6 +9,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Settings\ProcessMasterKeys;
 use App\Support\Imports\ImportSettings;
+use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
@@ -98,13 +99,13 @@ final class ProcessMasterKeysTest extends TestCase
         $this->assertIsArray($connections);
         $bound = $this->bound();
 
-        $this->assertArrayHasKey('imports', $connections, 'The import runs have a connection of their own.');
+        $this->assertArrayHasKey(LongQueue::CONNECTION, $connections, 'The long jobs have a connection of their own.');
         foreach ($connections as $name => $connection) {
             $this->assertIsArray($connection);
             $this->assertIsInt($connection['retry_after'] ?? null);
             $this->assertGreaterThan($connection['retry_after'], $bound->countedForSeconds((string) $name), "A worker on {$name} is counted for as long as a job there can run.");
         }
-        $this->assertGreaterThan(ImportSettings::MOST_RUN_SECONDS, $bound->countedForSeconds('imports'));
+        $this->assertGreaterThan(ImportSettings::MOST_RUN_SECONDS, $bound->countedForSeconds(LongQueue::CONNECTION));
         $longest = 0;
         foreach ($connections as $connection) {
             $longest = is_array($connection) && is_int($connection['retry_after'] ?? null) ? max($longest, $connection['retry_after']) : $longest;
@@ -112,10 +113,10 @@ final class ProcessMasterKeysTest extends TestCase
         $this->assertGreaterThan($longest, $bound->countedForSeconds('aConnectionNotKnown'), 'A connection not known is counted for the longest.');
     }
 
-    public function test_an_import_worker_on_the_old_key_last_heard_from_well_into_a_run_is_still_listed_and_a_default_worker_that_quiet_is_not(): void
+    public function test_a_long_worker_on_the_old_key_last_heard_from_well_into_a_run_is_still_listed_and_a_default_worker_that_quiet_is_not(): void
     {
         $machine = 'machine'.bin2hex(random_bytes(6));
-        $this->processOn(7, $machine.'-imports')->report('worker', 'imports');
+        $this->processOn(7, $machine.'-long')->report('worker', LongQueue::CONNECTION);
         $this->processOn(7, $machine.'-default')->report('worker', 'database');
 
         $this->travel(300)->seconds();
@@ -124,8 +125,8 @@ final class ProcessMasterKeysTest extends TestCase
         $atFiftyMinutes = $this->elsewhere(8, $machine);
         $this->travelBack();
 
-        $this->assertSame([$machine.'-imports worker'], array_map(static fn (ProcessMasterKey $process): string => $process->process, $atFiveMinutes), 'The bound service still lists the import worker five minutes into its run.');
-        $this->assertSame([$machine.'-imports worker'], array_map(static fn (ProcessMasterKey $process): string => $process->process, $atFiftyMinutes), 'And 3,000 seconds into it.');
+        $this->assertSame([$machine.'-long worker'], array_map(static fn (ProcessMasterKey $process): string => $process->process, $atFiveMinutes), 'The bound service still lists the long worker five minutes into its run.');
+        $this->assertSame([$machine.'-long worker'], array_map(static fn (ProcessMasterKey $process): string => $process->process, $atFiftyMinutes), 'And 3,000 seconds into it.');
     }
 
     public function test_a_workers_turn_of_its_loop_and_a_schedulers_tick_say_their_key_and_connection(): void
@@ -138,7 +139,7 @@ final class ProcessMasterKeysTest extends TestCase
         $quietRows = $this->app->make(ProcessMasterKeys::class)->heard();
         $this->app->instance(ProcessMasterKeys::class, $this->processOn($version, $machine));
 
-        Event::dispatch(new Looping('imports', 'imports', new WorkerOptions));
+        Event::dispatch(new Looping(LongQueue::CONNECTION, LongQueue::CONNECTION, new WorkerOptions));
         $worker = $this->rowsOf($other, $machine.' worker');
         Event::dispatch(new CommandStarting('schedule:run', new ArrayInput([]), new NullOutput));
         $scheduler = $this->rowsOf($other, $machine.' scheduler');
@@ -146,7 +147,7 @@ final class ProcessMasterKeysTest extends TestCase
         $this->assertSame([], $quietRows, 'A test run\'s own processes say nothing.');
         $this->assertCount(1, $worker);
         $this->assertSame($version, $worker[0]->masterVersion);
-        $this->assertSame('imports', $worker[0]->connection);
+        $this->assertSame(LongQueue::CONNECTION, $worker[0]->connection);
         $this->assertCount(1, $scheduler);
         $this->assertNull($scheduler[0]->connection);
     }

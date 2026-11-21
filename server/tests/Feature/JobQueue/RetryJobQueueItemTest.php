@@ -10,6 +10,7 @@ use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Services\Audit\WorkingStore;
 use App\Services\JobQueue\JobQueueItems;
+use App\Support\JobQueue\LongQueue;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\JobQueue\QueueItem;
 use App\Support\Refusal;
@@ -85,7 +86,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
     }
 
-    public function test_an_import_run_that_failed_on_the_default_connection_is_tried_again_on_its_own(): void
+    public function test_an_import_run_that_failed_on_the_default_connection_is_tried_again_on_the_long_one(): void
     {
         // A run pushed before runs had a connection of their own, taken by a worker that was killed, and
         // taken again once the default connection handed it on: its one try was spent, so it failed.
@@ -109,9 +110,9 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
 
         $this->assertInstanceOf(QueueItem::class, $retried);
         $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count(), 'Not back on the queue it failed on.');
-        $waiting = DB::table('jobs')->where('queue', RunImport::CONNECTION)->whereNull('reserved_at')->get(['payload'])
+        $waiting = DB::table('jobs')->where('queue', LongQueue::CONNECTION)->whereNull('reserved_at')->get(['payload'])
             ->filter(static fn (object $row): bool => QueuedJobFacts::fromPayload((array) json_decode((string) $row->payload, true))?->id === $id);
-        $this->assertCount(1, $waiting, 'It waits on the queue of import runs, which only the import worker drains.');
+        $this->assertCount(1, $waiting, 'It waits on the queue of long jobs, which only the long worker drains.');
     }
 
     public function test_a_failed_item_whose_work_is_no_longer_in_the_code_stays_failed_and_is_refused(): void

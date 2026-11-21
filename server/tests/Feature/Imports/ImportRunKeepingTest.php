@@ -9,6 +9,7 @@ use App\Jobs\Imports\RunImport;
 use App\Services\Imports\ImportRuns;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
+use App\Support\JobQueue\LongQueue;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
@@ -68,9 +69,9 @@ final class ImportRunKeepingTest extends ImportsTestCase
     {
         $job = new RunImport('h4Tq9ZsLw2RxK7nVb5McJp', ImportSettings::MOST_RUN_SECONDS);
 
-        $this->assertSame([RunImport::CONNECTION, RunImport::CONNECTION], [$job->connection, $job->queue], 'A run goes by a connection and a queue of its own.');
-        $this->assertSame(RunImport::CONNECTION, config('queue.connections.'.RunImport::CONNECTION.'.queue'));
-        $this->assertGreaterThan(ImportSettings::MOST_RUN_SECONDS, (int) config('queue.connections.'.RunImport::CONNECTION.'.retry_after'));
+        $this->assertSame([LongQueue::CONNECTION, LongQueue::CONNECTION], [$job->connection, $job->queue], 'A run goes by the connection and the queue of long jobs.');
+        $this->assertSame(LongQueue::CONNECTION, config('queue.connections.'.LongQueue::CONNECTION.'.queue'));
+        $this->assertGreaterThan(ImportSettings::MOST_RUN_SECONDS, (int) config('queue.connections.'.LongQueue::CONNECTION.'.retry_after'));
         $this->assertLessThan(ImportSettings::MOST_RUN_SECONDS, (int) config('queue.connections.database.retry_after'), 'The default connection hands a job a killed worker held on within minutes.');
     }
 }

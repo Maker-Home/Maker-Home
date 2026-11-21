@@ -29,7 +29,7 @@
  *    while one is on another key, while no scheduler or no worker was heard from on the new version, and
  *    while the table they say it in is missing. A worker's row stays until it ages out, whether its
  *    process stopped or not: for its queue connection's time to hand a job on and a minute (an hour and
- *    two minutes for the import worker), so one made again is listed once more under its new container
+ *    two minutes for the long worker), so one made again is listed once more under its new container
  *    until the old row ages out. Compare the list with the containers running (docker compose ps): a
  *    container running and not listed has not said its key. It lists what is still under the old key;
  *    with --dry-run=no and --for=<a system admin's person id> it encrypts all of it again through the

@@ -8,9 +8,9 @@ use App\Console\Front\E2e\BrowserStage;
 use App\Console\Front\E2e\StageRunFolder;
 use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
-use App\Jobs\Imports\RunImport;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hooks\HookQueue;
+use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Hidden;
@@ -219,11 +219,11 @@ final class StageCommand extends Command
             PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PLUGIN_CALLS,
         ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
-        // Import runs go by a queue connection of their own (RunImport::CONNECTION), with a worker of their own.
-        $this->running[] = StageProcess::start('the import worker', [
+        // Long jobs, import runs among them, go by a queue connection of their own, with a worker of their own.
+        $this->running[] = StageProcess::start('the long worker', [
             'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
-            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', RunImport::CONNECTION, '--sleep=1', '--queue='.RunImport::CONNECTION,
-        ], $app->basePath(), $run->temporaryDirectory.'/importWorker.out');
+            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', LongQueue::CONNECTION, '--sleep=1', '--queue='.LongQueue::CONNECTION,
+        ], $app->basePath(), $run->temporaryDirectory.'/longWorker.out');
 
         $frontend = $repository.'/referenceFrontend';
         if (! is_file(BuiltInServer::router($frontend))) {

@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Tests\Unit\JobQueue;
 
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Support\JobQueue\LongQueue;
 use App\Support\JobQueue\WorkerWaits;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A worker of the default queue connection waits on the database for no longer than lets a job held
  * there end before the connection hands it to a second worker (docs/design.md R86): the longest limit a
- * job of the connection declares and one statement's wait stay under its retry_after. The import worker,
- * on its own connection, and every other process keep the database's defaults.
+ * job of the connection declares and one statement's wait stay under its retry_after. The long worker,
+ * on the long connection, and every other process keep the database's defaults.
  */
 final class WorkerWaitsTest extends TestCase
 {
@@ -30,9 +31,9 @@ final class WorkerWaitsTest extends TestCase
         }
     }
 
-    public function test_the_import_worker_and_every_other_process_keep_the_databases_defaults(): void
+    public function test_the_long_worker_and_every_other_process_keep_the_databases_defaults(): void
     {
-        $this->assertSame([], WorkerWaits::serverOptions('cli', ['artisan', 'queue:work', 'imports', '--queue=imports']));
+        $this->assertSame([], WorkerWaits::serverOptions('cli', ['artisan', 'queue:work', LongQueue::CONNECTION, '--queue='.LongQueue::CONNECTION]));
         $this->assertSame([], WorkerWaits::serverOptions('cli', ['artisan', 'schedule:work']));
         $this->assertSame([], WorkerWaits::serverOptions('cli', ['vendor/bin/phpunit']));
         $this->assertSame([], WorkerWaits::serverOptions('fpm-fcgi', ['artisan', 'queue:work']));
@@ -50,7 +51,7 @@ final class WorkerWaitsTest extends TestCase
         $this->assertLessThanOrEqual(WorkerWaits::STATEMENT_SECONDS, WorkerWaits::LOCK_SECONDS);
     }
 
-    public function test_every_production_worker_but_the_import_worker_is_given_the_waits_by_its_own_command(): void
+    public function test_every_production_worker_but_the_long_worker_is_given_the_waits_by_its_own_command(): void
     {
         $compose = (string) file_get_contents(dirname(__DIR__, 4).'/production/compose.yml');
         preg_match_all('/^    (mh-[a-z-]*worker):\n(?:        .*\n)*?        command: (\[.*\])$/m', $compose, $workers, PREG_SET_ORDER);
@@ -62,6 +63,6 @@ final class WorkerWaitsTest extends TestCase
             $given[$service] = WorkerWaits::serverOptions('cli', array_values(array_map(strval(...), array_slice($arguments, 1)))) !== [];
         }
 
-        $this->assertSame(['mh-worker' => true, 'mh-import-worker' => false], $given);
+        $this->assertSame(['mh-worker' => true, 'mh-long-worker' => false], $given);
     }
 }

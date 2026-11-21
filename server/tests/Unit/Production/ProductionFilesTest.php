@@ -9,6 +9,7 @@ use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Support\Hooks\HookQueue;
+use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
@@ -28,10 +29,10 @@ final class ProductionFilesTest extends TestCase
     private const array SECRET_ENDINGS = ['_KEY', '_PASSWORD', '_SECRET', '_TOKEN'];
 
     /** The services production runs, whose PHP starts through production's entrypoint. */
-    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-import-worker', 'mh-composer'];
+    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-long-worker', 'mh-composer'];
 
     /** The server's services, which share one storage volume and get the server's block. */
-    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-import-worker'];
+    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-long-worker'];
 
     /** The services that ask the search engine, the only ones on its network beside it. */
     private const array SEARCH_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
@@ -100,8 +101,6 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('server.env', $services['mh-frontend'], 'The frontend gets nothing of the server\'s.');
         $this->assertStringContainsString('"schedule:work"', $services['mh-scheduler']);
         $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
-        $this->assertStringContainsString('"queue:work", "imports"', $services['mh-import-worker'], 'Import runs have a connection of their own.');
-        $this->assertStringContainsString('"--queue=imports"', $services['mh-import-worker']);
         $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');
         $this->assertStringContainsString('target: composer', $services[Workplace::COMPOSER_SERVICE]);
         $this->assertStringContainsString('FROM base AS composer', (string) file_get_contents(self::root().'/dev/Dockerfile'));
@@ -126,6 +125,32 @@ final class ProductionFilesTest extends TestCase
         foreach (self::composeFiles() as $file => $text) {
             $worker = self::services($text)['mh-worker'];
             $this->assertStringNotContainsString('container_name', $worker, "{$file}: a service run several times names no container.");
+            $this->assertStringNotContainsString('ports:', $worker, "{$file}: nor publishes a port.");
+        }
+    }
+
+    public function test_one_copy_of_the_long_worker_takes_the_long_connection_and_its_queue_alone(): void
+    {
+        $queues = require self::root().'/server/config/queue.php';
+        $queue = $queues['connections'][LongQueue::CONNECTION]['queue'] ?? null;
+        $this->assertSame(LongQueue::CONNECTION, $queue, 'The long connection\'s queue has its name.');
+        $shared = self::services(self::shared());
+
+        foreach (['compose.yml' => $shared, 'production/compose.yml' => self::services(self::production())] as $file => $services) {
+            if (preg_match('/^        command: (\[.*\])$/m', $services['mh-long-worker'], $command) !== 1) {
+                $this->fail("{$file} gives the long worker no command.");
+            }
+            $arguments = json_decode($command[1], true);
+            $this->assertIsArray($arguments);
+            $named = array_values(array_filter(array_slice($arguments, (int) array_search('queue:work', $arguments, true) + 1), static fn (mixed $argument): bool => is_string($argument) && ! str_starts_with($argument, '--')));
+            $queuesGiven = array_values(array_filter($arguments, static fn (mixed $argument): bool => is_string($argument) && str_starts_with($argument, '--queue=')));
+            $this->assertSame([LongQueue::CONNECTION], $named, "{$file}: the long worker drains the long connection.");
+            $this->assertSame(['--queue='.$queue], $queuesGiven, "{$file}: and its queue alone.");
+        }
+        $this->assertStringNotContainsString('replicas', $shared['mh-long-worker'], 'One copy runs by default.');
+        foreach (self::composeFiles() as $file => $text) {
+            $worker = self::services($text)['mh-long-worker'];
+            $this->assertStringNotContainsString('container_name', $worker, "{$file}: a service that may run several times names no container.");
             $this->assertStringNotContainsString('ports:', $worker, "{$file}: nor publishes a port.");
         }
     }

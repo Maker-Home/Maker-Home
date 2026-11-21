@@ -10,6 +10,7 @@ use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\Scheduling\SchedulerRuns;
 use App\Services\System\Health;
+use App\Support\JobQueue\LongQueue;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -173,7 +174,7 @@ final class ReadHealthTest extends SystemTestCase
             $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJq', $limit))->onQueue($queue));
         });
         $this->travel(SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
-        $this->assertNotNull($this->app->make(QueueFactory::class)->connection(RunImport::CONNECTION)->pop($queue), 'A worker takes the first run and is still at it.');
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection(LongQueue::CONNECTION)->pop($queue), 'A worker takes the first run and is still at it.');
 
         $this->travel(JobQueueItems::WORKER_TIMEOUT_SECONDS + 60)->seconds();
         $this->tick();
@@ -186,15 +187,15 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertSame('failing', $pastItsOwn, 'Past its own limit no worker holds it, and the run behind it waits for none.');
     }
 
-    public function test_a_killed_import_workers_claim_on_its_own_queue_is_judged_by_that_connections_hand_on_time(): void
+    public function test_a_killed_long_workers_claim_on_its_own_queue_is_judged_by_that_connections_hand_on_time(): void
     {
         AuditTestTables::ensure();
-        // The other classes' runs left waiting on the import queue are not due before a day from now.
+        // The other classes' runs left waiting on the long queue are not due before a day from now.
         $this->beforeEverything();
         $limit = 1800;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch(new RunImport('h4Tq9ZsLw2RxK7nVb5McJr', $limit)));
-        $this->assertNotNull($this->app->make(QueueFactory::class)->connection(RunImport::CONNECTION)->pop(RunImport::CONNECTION), 'A worker takes the run and is killed holding it.');
-        $handOn = (int) config('queue.connections.'.RunImport::CONNECTION.'.retry_after');
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection(LongQueue::CONNECTION)->pop(LongQueue::CONNECTION), 'A worker takes the run and is killed holding it.');
+        $handOn = (int) config('queue.connections.'.LongQueue::CONNECTION.'.retry_after');
 
         $this->travel($limit + 30 + 60)->seconds();
         $this->tick();
@@ -203,7 +204,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->tick();
         $pastTheHandOn = $this->callOperation('GET', '/api/v1/health')->json('status');
 
-        $this->assertSame('ok', $pastItsLimit, 'Past its limit no worker holds it, and no worker could take it again before the import connection hands it on: the stuck job watch\'s matter.');
+        $this->assertSame('ok', $pastItsLimit, 'Past its limit no worker holds it, and no worker could take it again before the long connection hands it on: the stuck job watch\'s matter.');
         $this->assertSame('failing', $pastTheHandOn, 'Handed on and waited for past the wait, with no worker taking it.');
         $this->assertGreaterThan($limit + 30 + 60, $handOn);
     }

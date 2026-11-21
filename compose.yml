@@ -11,8 +11,8 @@
 # name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend);
 # in development, over HTTPS, on one port and another (dev/site.conf).
 # mh-scheduler runs Laravel's scheduler, the copies of mh-worker drain the job queue, the calls to a
-# payment company and the outgoing webhook deliveries among it, and mh-import-worker the import runs; all
-# of them run the server's artisan.
+# payment company and the outgoing webhook deliveries among it, and mh-long-worker the long jobs, import
+# runs among them; all of them run the server's artisan.
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
 # PHP-FPM's account does not own the mounted checkout.
 # mh-search is the search engine, which only the server, the scheduler and the worker reach.
@@ -189,21 +189,27 @@ services:
                 condition: service_started
         restart: unless-stopped
 
-    # The import worker: the same image and entrypoint as mh-worker, draining only the import runs, which
-    # go by a queue connection of their own (MIG-3, R86, config/queue.php). A run may be given up to an
-    # hour, so its connection hands a claimed run on only after that; the default connection hands a job
-    # a killed worker held on within minutes, which a run sharing it would not allow.
+    # The long worker: the same image and entrypoint as mh-worker, draining only the long jobs, those that
+    # may run longer than the default connection allows, which go by a queue connection of their own,
+    # `long` (OPS-20, MIG-3, R86, config/queue.php). An import run is the one such job, and may be given up
+    # to an hour, so the connection hands a claimed job on only after that; the default connection hands
+    # a job a killed worker held on within minutes, which a long job sharing it would not allow. One copy
+    # runs by default; `docker compose up -d --scale mh-long-worker=<n>` runs more, which is safe because
+    # one run of an import source goes at a time, by a lock (App\Services\Imports\ImportRuns). The copies
+    # share one storage volume, so the service names no container and publishes no port.
     # Depends on: mh-db, server/vendor, and the jobs table.
-    # Trips a newcomer: mh-worker takes no import run and this one takes nothing else, so with this service
-    # down a run that was started waits until it is back.
-    # Production: the same, with `imports --queue=imports`.
-    mh-import-worker:
+    # Trips a newcomer: mh-worker takes no long job and this one takes nothing else, so with this service
+    # down a long job waits until it is back. A long job its worker loses, killed or stopped part way, is
+    # taken up again only after the connection's hand-on time, an hour and a minute, so nothing a person
+    # waits on goes here.
+    # Production: the same, with `long --queue=long`.
+    mh-long-worker:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "imports", "--queue=imports"]
+        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "long", "--queue=long"]
         environment: *laravelStorage
         volumes:
-            - importWorkerStorage:/var/lib/makerhome/storage
+            - longWorkerStorage:/var/lib/makerhome/storage
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -331,9 +337,10 @@ volumes:
     serverStorage:
     frontendStorage:
     schedulerStorage:
-    # The worker's, which every copy of mh-worker shares.
+    # The worker's, which every copy of mh-worker shares, and the long worker's, which every copy of
+    # mh-long-worker shares.
     workerStorage:
-    importWorkerStorage:
+    longWorkerStorage:
     # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
     tunnelSockets:
     # The unix socket of the server's PHP-FPM, shared by mh-web and mh-server alone, so no network carries

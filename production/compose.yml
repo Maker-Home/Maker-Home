@@ -17,7 +17,7 @@
 # - Every PHP service starts through production/phpEntrypoint.sh, which prepares Laravel's storage and
 #   runs the service's command as the account that owns the checkout, so mh (run by that account) and the
 #   services read and write the same files.
-# - The server's services (mh-server, mh-scheduler, the copies of mh-worker and mh-import-worker)
+# - The server's services (mh-server, mh-scheduler, the copies of mh-worker and of mh-long-worker)
 #   share one storage volume, so the token signing pair and the package manifest are one copy for all of
 #   them; they run as one account, so nothing needs a folder of its own.
 # - Secrets come from the host's environment folder, /etc/makerhome, which holds one file for each block
@@ -209,13 +209,18 @@ services:
             - files:/var/lib/makerhome/files
         logging: *journal
 
-    # The worker for import runs alone, on their own queue connection, so a run's long claim neither holds
-    # up the job queue nor slows how soon it hands on a job a killed worker held (MIG-3, R86). Same limits,
-    # same restart.
+    # The long worker: the long jobs alone, import runs among them, on the long queue connection, so a
+    # long job's claim neither holds up the job queue nor slows how soon it hands on a job a killed worker
+    # held (OPS-20, MIG-3, R86). Same limits, same restart. One copy by default;
+    # docker compose ... up -d --scale mh-long-worker=<n> runs more, which is safe because one run of an
+    # import source goes at a time, by a lock.
     # Depends on: mh-db and the installed tables.
-    mh-import-worker:
+    # Trips a newcomer: a long job its worker loses, killed by a stop or a reboot part way, is taken up
+    # again only after the connection's hand-on time, an hour and a minute (an import run, tried once, is
+    # then failed), so nothing a person waits on goes here.
+    mh-long-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "imports", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=imports"]
+        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=long"]
         env_file: /etc/makerhome/server.env
         networks:
             - server

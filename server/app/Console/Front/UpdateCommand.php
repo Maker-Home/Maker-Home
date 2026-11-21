@@ -103,13 +103,13 @@ final readonly class UpdateCommand
     private const array PROJECTS = ['server', Workplace::FRONTEND_FOLDER];
 
     /** What a production host stops while it updates: the door, the scheduler and the workers. */
-    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-import-worker'];
+    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-long-worker'];
 
     /** The services every step of a production host's update runs in, made again on a new image. */
     private const array STEP_SERVICES = [Workplace::SERVICE, Workplace::FRONTEND_SERVICE];
 
     /** The worker services a developer's machine brings up and restarts on the new code. */
-    private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-import-worker'];
+    private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-long-worker'];
 
     /** The worker service run several times, whose number of containers is kept through an update. */
     private const string WORKER_SERVICE = 'mh-worker';

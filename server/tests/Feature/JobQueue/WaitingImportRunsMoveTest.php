@@ -45,6 +45,6 @@ final class WaitingImportRunsMoveTest extends TestCase
         $up();
 
         $this->assertSame([$heldId, $otherId, $boundlessId], $ids($queue), 'The run a worker holds and the other jobs stay.');
-        $this->assertContains($waitingId, $ids(RunImport::CONNECTION), 'The waiting run is on the queue of import runs.');
+        $this->assertContains($waitingId, $ids('imports'), 'The waiting run is on the queue of import runs as it was then named, which a later migration moves on.');
     }
 }
