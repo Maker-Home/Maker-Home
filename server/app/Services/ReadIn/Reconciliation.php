@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\ReadIn;
 
+use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PaymentTransactionType;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\ReadIn\ReadInType;
 use App\Enums\ReadIn\ReconciliationDifferenceType;
 use App\Models\Imports\ImportedPaymentDetail;
@@ -16,18 +19,23 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\ReadIn\CompanyTransaction;
 use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutCharge;
+use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\KeptPaymentReports;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
+use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\ReadIn\ReconciledPayout;
 use App\Support\ReadIn\ReconciliationDifference;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Sets the payouts read from the payment companies beside the ledger, and names each difference
@@ -47,6 +55,23 @@ use Carbon\CarbonImmutable;
  * in a period when it was paid out on one of its days, in the organization's time zone. A run for a past period reads the payouts read and the payments recorded by that period's end;
  * the reports kept, those that contradict, the marks and the plugins in use are as they stand now, since
  * nothing records them at a past moment.
+ *
+ * A payment company whose plugin lists its own charges and refunds one by one (`reportsTransactions`) is
+ * also compared payment by payment, whatever the plugin's state, so one kept for history alone is compared
+ * too. A listed transaction is of the period its own moment is in, and is compared in any run made after
+ * it was read in, whenever that was, while the ledger is read as it stood at the run's moment, but for a
+ * payment an import brought, which is counted by the day it was received whenever its row was written. Each
+ * charge it listed in the period is a payment here by the same ids a payout's charge is, and each refund
+ * it listed is a refund order of the plugin that succeeded by the run's moment with the same id: one that
+ * is neither is not on the ledger, and one matched to another amount differs. Each payment received in
+ * the period at the plugin (taken through it, or brought by the import from a source the setting names it
+ * for) whose company id no listed charge has, and each refund order that succeeded in the period whose id
+ * no listed refund has, is not listed, on a day the list is read, now, to the end of; one of a later day
+ * is not named, and the plugin is named as reading behind. A payment the import brought with
+ * no company id is set beside the listed charges that matched nothing by its amount, its currency and its
+ * day: where exactly one of each is there they are matched by amount, and where more than one could pair on
+ * either side none is paired and each is named with how many of the other side it could be the same as. No
+ * card digit is read for this (P4). A listed transaction is read as it was first written.
  */
 final readonly class Reconciliation
 {
@@ -63,6 +88,8 @@ final readonly class Reconciliation
         ReconciliationDifferenceType::AmountDiffers->value,
         ReconciliationDifferenceType::NotOnLedger->value,
         ReconciliationDifferenceType::NotPaidOut->value,
+        ReconciliationDifferenceType::NotListed->value,
+        ReconciliationDifferenceType::MatchedByAmount->value,
         ReconciliationDifferenceType::ReportUnmatched->value,
         ReconciliationDifferenceType::ReportContradicts->value,
     ];
@@ -73,6 +100,7 @@ final readonly class Reconciliation
      * @param  KeptPaymentReports  $kept  The reports that matched no charge.
      * @param  MembershipDays  $days  The days of the organization's time zone.
      * @param  OutsideSalesTable  $outsideSalesTable  Whether the tables of the sales read in are there yet.
+     * @param  SettingsReader  $settings  The payment plugin of each import source's payments.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -80,6 +108,7 @@ final readonly class Reconciliation
         private KeptPaymentReports $kept,
         private MembershipDays $days,
         private OutsideSalesTable $outsideSalesTable,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -151,7 +180,15 @@ final readonly class Reconciliation
         if ($plugins === []) {
             return [];
         }
-        $differences = [...$this->ofPlugins($plugins, $query), ...$this->ofPayouts($query), ...$this->notPaidOut($plugins, $query), ...$this->unmatchedReports($plugins, $query), ...$this->contradictingReports($plugins, $query)];
+        $installed = [];
+        foreach ($this->registry->installed() as $plugin) {
+            $installed[$plugin->id->value] = $plugin;
+        }
+        $listing = array_filter($plugins, static fn (PluginRecord $plugin): bool => self::declares($installed[$plugin->public_id] ?? null, PaymentAbility::ReportsTransactions));
+        // A plugin that lists its transactions and reports no payouts has no payout to be in: its payments are set beside its list alone.
+        $paidOut = array_filter($plugins, static fn (PluginRecord $plugin): bool => ! isset($listing[$plugin->id]) || self::declares($installed[$plugin->public_id] ?? null, PaymentAbility::ReportsSettlements));
+        $differences = [...$this->ofPlugins($plugins, $query), ...$this->ofPayouts($query), ...$this->notPaidOut($paidOut, $query), ...$this->ofTransactions($listing, $installed, $query),
+            ...$this->unmatchedReports($plugins, $query), ...$this->contradictingReports($plugins, $query)];
         $order = array_flip(self::TYPE_ORDER);
         usort($differences, static fn (ReconciliationDifference $one, ReconciliationDifference $other): int => [$one->day !== null, $one->day, $order[$one->type->value], $one->companyReference]
             <=> [$other->day !== null, $other->day, $order[$other->type->value], $other->companyReference]);
@@ -160,8 +197,9 @@ final readonly class Reconciliation
     }
 
     /**
-     * Each plugin in use that reports no payouts, and each that does whose payouts are not read up to the
-     * period's end.
+     * Each plugin in use that reports neither payouts nor its transactions, each that reports payouts
+     * whose payouts are not read up to the period's end, and each handed for past work that lists its
+     * transactions whose transactions are not read up to the period's end.
      *
      * @param  array<int, PluginRecord>  $plugins  The plugins asked about, by row key.
      * @param  ReportQuery  $query  The query.
@@ -175,17 +213,58 @@ final readonly class Reconciliation
                 continue;
             }
             if (! $plugin->can(PaymentAbility::ReportsSettlements)) {
-                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotReported, null, $plugin->name());
+                if (! $plugin->can(PaymentAbility::ReportsTransactions)) {
+                    $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotReported, null, $plugin->name());
+                }
 
                 continue;
             }
-            $readUntil = $this->marks->readUntil($plugin->recordId, ReadInType::Payouts);
-            if ($readUntil === null || $readUntil < $query->at) {
-                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::ReadingBehind, $readUntil === null ? null : $this->days->dayOf($readUntil), $plugin->name());
+            $differences = [...$differences, ...$this->behind($plugin, $plugin->recordId, ReadInType::Payouts, $query)];
+        }
+        foreach ($this->registry->ofCapability(Capability::PaymentInterface, PluginWork::Past) as $plugin) {
+            if ($plugin->recordId !== null && isset($plugins[$plugin->recordId]) && $plugin->can(PaymentAbility::ReportsTransactions)) {
+                $differences = [...$differences, ...$this->behind($plugin, $plugin->recordId, ReadInType::Transactions, $query)];
             }
         }
 
         return $differences;
+    }
+
+    /**
+     * The plugin as reading behind where one type of its reads has not come, now, up to the period's end;
+     * nothing otherwise. The row's reference is the type of read, so a plugin behind in both reads gives
+     * two rows that differ.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  int  $pluginKey  The row key of its record.
+     * @param  ReadInType  $type  The type of read.
+     * @param  ReportQuery  $query  The query.
+     * @return list<ReconciliationDifference>
+     */
+    private function behind(InstalledPlugin $plugin, int $pluginKey, ReadInType $type, ReportQuery $query): array
+    {
+        $readUntil = $this->marks->readUntil($pluginKey, $type);
+
+        return $readUntil !== null && $readUntil >= $query->at ? []
+            : [new ReconciliationDifference(ReconciliationDifferenceType::ReadingBehind, $readUntil === null ? null : $this->days->dayOf($readUntil), $plugin->name(), $type->value)];
+    }
+
+    /**
+     * The first day of a query's period that a plugin's list of its transactions is not read to the end
+     * of, now; null where the list is read, now, up to the period's end. A payment or a refund of that day
+     * or later is not named as not listed, since the list may yet hold it.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  ReportQuery  $query  The query.
+     */
+    private function unreadFrom(PluginRecord $plugin, ReportQuery $query): ?string
+    {
+        $readUntil = $this->marks->readUntil($plugin->id, ReadInType::Transactions);
+        if ($readUntil !== null && $readUntil >= $query->at) {
+            return null;
+        }
+
+        return $readUntil === null ? $query->from : $this->days->dayOf($readUntil);
     }
 
     /**
@@ -216,7 +295,7 @@ final readonly class Reconciliation
      * Each payment taken through a plugin and received in the period whose charge is in no payout of that
      * plugin read by the period's end.
      *
-     * @param  array<int, PluginRecord>  $plugins  The plugins asked about, by row key.
+     * @param  array<int, PluginRecord>  $plugins  The plugins asked about, by row key, but those that list their transactions and report no payouts.
      * @param  ReportQuery  $query  The query.
      * @return list<ReconciliationDifference>
      */
@@ -264,6 +343,442 @@ final readonly class Reconciliation
         }
 
         return $differences;
+    }
+
+    /**
+     * The differences of each plugin that lists its transactions: its listed charges and refunds set beside
+     * the ledger, the payments and refund orders at it that it did not list, and the payments the import
+     * brought with no company id set beside the listed charges that matched nothing.
+     *
+     * @param  array<int, PluginRecord>  $listing  The plugins asked about that list their transactions, by row key.
+     * @param  array<string, InstalledPlugin>  $installed  Every installed plugin, by its public id.
+     * @param  ReportQuery  $query  The query.
+     * @return list<ReconciliationDifference>
+     */
+    private function ofTransactions(array $listing, array $installed, ReportQuery $query): array
+    {
+        if ($listing === []) {
+            return [];
+        }
+        $prefixes = $this->importedPrefixes($listing, $installed);
+        $differences = [];
+        foreach ($listing as $key => $plugin) {
+            $unreadFrom = $this->unreadFrom($plugin, $query);
+            [$ofCharges, $unmatched] = $this->listedCharges($plugin, $query);
+            [$ofPayments, $withoutId] = $this->unlistedPayments($plugin, $prefixes[$key] ?? [], $unreadFrom, $query);
+            $differences = [...$differences, ...$ofCharges, ...$this->listedRefunds($plugin, $query), ...$ofPayments, ...$this->unlistedRefunds($plugin, $unreadFrom, $query),
+                ...$this->byAmount($plugin, $unmatched, $withoutId, $unreadFrom)];
+        }
+
+        return $differences;
+    }
+
+    /**
+     * The start of the ledger's reference of a payment the import brought ({@see MoneyImport::paymentKey()}),
+     * for each import source the setting names a plugin that lists its transactions for, by that plugin's
+     * row key. The setting is read once.
+     *
+     * @param  array<int, PluginRecord>  $listing  The plugins that list their transactions, by row key.
+     * @param  array<string, InstalledPlugin>  $installed  Every installed plugin, by its public id.
+     * @return array<int, list<string>>
+     */
+    private function importedPrefixes(array $listing, array $installed): array
+    {
+        $named = $this->settings->structured(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN);
+        $keys = [];
+        foreach ($listing as $key => $plugin) {
+            $keys[$plugin->public_id] = $key;
+        }
+        $prefixes = [];
+        foreach ($installed as $source) {
+            $paymentPlugin = $named[$source->name()] ?? null;
+            if (is_string($paymentPlugin) && isset($keys[$paymentPlugin])) {
+                $prefixes[$keys[$paymentPlugin]][] = MoneyImport::paymentKey($source->id->value, '');
+            }
+        }
+
+        return $prefixes;
+    }
+
+    /**
+     * Each charge a plugin listed in the period, whenever it was read in, set beside the ledger:
+     * one matched to a payment or a sale read in of another amount is named, and each that matched
+     * nothing is given back by its amount and day, to be set beside the payments the import brought with no
+     * company id.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  ReportQuery  $query  The query.
+     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<CompanyTransaction>>}
+     */
+    private function listedCharges(PluginRecord $plugin, ReportQuery $query): array
+    {
+        $differences = [];
+        $unmatched = [];
+        foreach ($this->listed($plugin, PaymentTransactionType::Charge, $query)->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
+            /** @var list<CompanyTransaction> $inChunk */
+            $inChunk = array_values($chunk->all());
+            $references = array_map(static fn (CompanyTransaction $transaction): string => $transaction->company_reference, $inChunk);
+            $payments = $this->paymentsOf($plugin, $references, $query);
+            $sales = $this->salesOf($plugin, array_values(array_filter($references, static fn (string $reference): bool => ! isset($payments[$reference]))), $query);
+            $differing = array_filter($inChunk, static fn (CompanyTransaction $transaction): bool => isset($payments[$transaction->company_reference])
+                && ! self::same($payments[$transaction->company_reference]->amount, $payments[$transaction->company_reference]->currency, $transaction));
+            $payers = $this->people(array_values(array_map(static fn (CompanyTransaction $transaction): int => $payments[$transaction->company_reference]->payer_person_id, $differing)));
+            foreach ($inChunk as $transaction) {
+                $reference = $transaction->company_reference;
+                $day = $this->days->dayOf($transaction->happened_at);
+                $reported = new Money($transaction->amount, $transaction->currency);
+                $payment = $payments[$reference] ?? null;
+                $sale = $sales[$reference] ?? null;
+                if ($payment !== null) {
+                    if (! self::same($payment->amount, $payment->currency, $transaction)) {
+                        $differences[] = $this->ofPayment(ReconciliationDifferenceType::AmountDiffers, $day, $plugin, $reference, $payment, $payers[$payment->payer_person_id] ?? null, $reported);
+                    }
+                } elseif ($sale !== null) {
+                    if (! self::same($sale->amount, $sale->currency, $transaction)) {
+                        $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::AmountDiffers, $day, $plugin->name, $reference, ledgerAmount: new Money($sale->amount, $sale->currency), reportedAmount: $reported);
+                    }
+                } else {
+                    $unmatched[self::candidate($day, $reported)][] = $transaction;
+                }
+            }
+        }
+
+        return [$differences, $unmatched];
+    }
+
+    /**
+     * Each refund a plugin listed in the period, whenever it was read in, that is no refund order
+     * of the plugin that succeeded by then with its id, and each matched to an order of another amount.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  ReportQuery  $query  The query.
+     * @return list<ReconciliationDifference>
+     */
+    private function listedRefunds(PluginRecord $plugin, ReportQuery $query): array
+    {
+        $differences = [];
+        foreach ($this->listed($plugin, PaymentTransactionType::Refund, $query)->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
+            /** @var list<CompanyTransaction> $inChunk */
+            $inChunk = array_values($chunk->all());
+            $orders = [];
+            foreach ($this->succeeded($plugin, $query)->whereIn('company_reference', array_map(static fn (CompanyTransaction $transaction): string => $transaction->company_reference, $inChunk))->get() as $order) {
+                $orders[(string) $order->company_reference] ??= $order;
+            }
+            $differing = [];
+            foreach ($inChunk as $transaction) {
+                $order = $orders[$transaction->company_reference] ?? null;
+                if ($order !== null && ! self::same($order->amount, $order->currency, $transaction)) {
+                    $differing[] = $order;
+                }
+            }
+            [$payments, $payers] = $this->ofOrders($differing);
+            foreach ($inChunk as $transaction) {
+                $day = $this->days->dayOf($transaction->happened_at);
+                $reported = new Money($transaction->amount, $transaction->currency);
+                $order = $orders[$transaction->company_reference] ?? null;
+                if ($order === null) {
+                    $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $day, $plugin->name, $transaction->company_reference, reportedAmount: $reported);
+                } elseif (! self::same($order->amount, $order->currency, $transaction)) {
+                    $differences[] = $this->ofOrder(ReconciliationDifferenceType::AmountDiffers, $day, $plugin, $order, $payments, $payers, $reported);
+                }
+            }
+        }
+
+        return $differences;
+    }
+
+    /**
+     * Each payment received in the period and recorded by the query's moment at a plugin that lists its
+     * transactions, whose company id no charge the plugin listed has: one taken through the plugin, and
+     * one the import brought from a source the setting names the plugin for. One received on a day the
+     * list is not read to the end of is not named. One the import brought with no company id is given
+     * back by its amount and day instead, with its payer, to be set beside the listed charges that matched
+     * nothing.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  list<string>  $prefixes  The start of the reference of a payment brought from each source the setting names it for.
+     * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
+     * @param  ReportQuery  $query  The query.
+     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<array{0: Payment, 1: ?Person}>>}
+     */
+    private function unlistedPayments(PluginRecord $plugin, array $prefixes, ?string $unreadFrom, ReportQuery $query): array
+    {
+        $start = $this->subscriptionPrefixes([$plugin->id => $plugin])[$plugin->public_id] ?? null;
+        $payments = Payment::query()->where('method', LedgerPaymentMethod::Plugin->value)->whereBetween('received_on', [$query->from, $query->to])->where(self::recordedBy($query))
+            ->where(static function (Builder $at) use ($plugin, $prefixes): void {
+                $at->where('plugin', $plugin->public_id);
+                foreach ($prefixes as $prefix) {
+                    $at->orWhere('reference', 'like', addcslashes($prefix, '\\%_').'%');
+                }
+            })->orderBy('id');
+        $differences = [];
+        $withoutId = [];
+        foreach ($payments->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
+            /** @var list<Payment> $inChunk */
+            $inChunk = array_values($chunk->all());
+            $imported = array_values(array_filter($inChunk, static fn (Payment $payment): bool => self::startsWithAny($payment->reference, $prefixes)));
+            $charges = Charge::query()->where('plugin_id', $plugin->id)->whereIn('public_id', array_map(static fn (Payment $payment): string => $payment->reference, $inChunk))
+                ->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
+            $details = ImportedPaymentDetail::query()->whereIn('payment_id', array_map(static fn (Payment $payment): int => $payment->id, $imported))
+                ->whereNotNull('company_reference')->pluck('company_reference', 'payment_id')->all();
+            $ids = [];
+            foreach ($inChunk as $payment) {
+                $id = self::startsWithAny($payment->reference, $prefixes) ? ($details[$payment->id] ?? null) : ($charges[$payment->reference] ?? null);
+                if ($id === null && $start !== null && str_starts_with($payment->reference, $start) && strlen($payment->reference) > strlen($start)) {
+                    $id = substr($payment->reference, strlen($start));
+                }
+                $ids[$payment->id] = $id === null ? null : (string) $id;
+            }
+            $listed = array_flip(array_map(strval(...), CompanyTransaction::query()->where('plugin_id', $plugin->id)->where('type', PaymentTransactionType::Charge->value)
+                ->whereIn('company_reference', array_values(array_filter($ids, static fn (?string $id): bool => $id !== null)))->pluck('company_reference')->all()));
+            $unlisted = array_values(array_filter($inChunk, static fn (Payment $payment): bool => $ids[$payment->id] === null || ! isset($listed[$ids[$payment->id]])));
+            $payers = $this->people(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $unlisted));
+            foreach ($unlisted as $payment) {
+                $payer = $payers[$payment->payer_person_id] ?? null;
+                if ($ids[$payment->id] === null && self::startsWithAny($payment->reference, $prefixes)) {
+                    $withoutId[self::candidate($payment->received_on, new Money($payment->amount, $payment->currency))][] = [$payment, $payer];
+
+                    continue;
+                }
+                if (self::unread($payment->received_on, $unreadFrom)) {
+                    continue;
+                }
+                $differences[] = $this->ofPayment(ReconciliationDifferenceType::NotListed, $payment->received_on, $plugin, $ids[$payment->id], $payment, $payer, null);
+            }
+        }
+
+        return [$differences, $withoutId];
+    }
+
+    /**
+     * Each refund order of a plugin that lists its transactions that succeeded with its money given back
+     * in the period, by the query's moment, on a day the list is read to the end of, whose company id no
+     * refund the plugin listed has.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
+     * @param  ReportQuery  $query  The query.
+     * @return list<ReconciliationDifference>
+     */
+    private function unlistedRefunds(PluginRecord $plugin, ?string $unreadFrom, ReportQuery $query): array
+    {
+        $differences = [];
+        $orders = $this->succeeded($plugin, $query)->whereBetween('given_back_on', [$query->from, $query->to]);
+        if ($unreadFrom !== null) {
+            $orders->where('given_back_on', '<', $unreadFrom);
+        }
+        foreach ($orders->orderBy('id')->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
+            /** @var list<RefundOrder> $inChunk */
+            $inChunk = array_values($chunk->all());
+            $references = array_values(array_filter(array_map(static fn (RefundOrder $order): ?string => $order->company_reference, $inChunk), static fn (?string $reference): bool => $reference !== null));
+            $listed = array_flip(array_map(strval(...), CompanyTransaction::query()->where('plugin_id', $plugin->id)->where('type', PaymentTransactionType::Refund->value)
+                ->whereIn('company_reference', $references)->pluck('company_reference')->all()));
+            $unlisted = array_values(array_filter($inChunk, static fn (RefundOrder $order): bool => $order->company_reference === null || ! isset($listed[$order->company_reference])));
+            [$payments, $payers] = $this->ofOrders($unlisted);
+            foreach ($unlisted as $order) {
+                $differences[] = $this->ofOrder(ReconciliationDifferenceType::NotListed, (string) $order->given_back_on, $plugin, $order, $payments, $payers, null);
+            }
+        }
+
+        return $differences;
+    }
+
+    /**
+     * The listed charges that matched nothing set beside the payments the import brought with no company
+     * id, by amount, currency and day: where exactly one of each is there, the two are matched by amount;
+     * otherwise none of them is paired, and each is named with how many of the other side it could be. A
+     * payment received on a day the list is not read to the end of is still set beside the charges, and is
+     * not named as not listed.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  array<string, list<CompanyTransaction>>  $unmatched  The listed charges that matched nothing, by amount and day.
+     * @param  array<string, list<array{0: Payment, 1: ?Person}>>  $withoutId  The payments with no company id, each with its payer, by amount and day.
+     * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
+     * @return list<ReconciliationDifference>
+     */
+    private function byAmount(PluginRecord $plugin, array $unmatched, array $withoutId, ?string $unreadFrom): array
+    {
+        $differences = [];
+        foreach (array_unique([...array_keys($unmatched), ...array_keys($withoutId)]) as $key) {
+            $charges = $unmatched[$key] ?? [];
+            $payments = $withoutId[$key] ?? [];
+            if (count($charges) === 1 && count($payments) === 1) {
+                [$payment, $payer] = $payments[0];
+                $differences[] = $this->ofPayment(ReconciliationDifferenceType::MatchedByAmount, $payment->received_on, $plugin, $charges[0]->company_reference, $payment, $payer, new Money($charges[0]->amount, $charges[0]->currency));
+
+                continue;
+            }
+            foreach ($charges as $charge) {
+                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $this->days->dayOf($charge->happened_at), $plugin->name, $charge->company_reference,
+                    reportedAmount: new Money($charge->amount, $charge->currency), possibleMatches: $payments === [] ? null : count($payments));
+            }
+            foreach ($payments as [$payment, $payer]) {
+                if (self::unread($payment->received_on, $unreadFrom)) {
+                    continue;
+                }
+                $differences[] = $this->ofPayment(ReconciliationDifferenceType::NotListed, $payment->received_on, $plugin, null, $payment, $payer, null, $charges === [] ? null : count($charges));
+            }
+        }
+
+        return $differences;
+    }
+
+    /**
+     * The transactions of one type a plugin listed with their moment in the query's period, whenever they
+     * were read in, the first read first.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  PaymentTransactionType  $type  Charges or refunds.
+     * @param  ReportQuery  $query  The query.
+     * @return Builder<CompanyTransaction>
+     */
+    private function listed(PluginRecord $plugin, PaymentTransactionType $type, ReportQuery $query): Builder
+    {
+        return CompanyTransaction::query()->where('plugin_id', $plugin->id)->where('type', $type->value)
+            ->where('happened_at', '>', $this->startOf($query))->where('happened_at', '<=', $query->atText())->orderBy('id');
+    }
+
+    /**
+     * The refund orders of a plugin that succeeded by the query's moment.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  ReportQuery  $query  The query.
+     * @return Builder<RefundOrder>
+     */
+    private function succeeded(PluginRecord $plugin, ReportQuery $query): Builder
+    {
+        return RefundOrder::query()->where('plugin_id', $plugin->id)->where('state', PaymentReportsRefundState::Succeeded->value)->where('settled_at', '<=', $query->atText());
+    }
+
+    /**
+     * The payments some refund orders give back of, by row key, and their payers, by row key.
+     *
+     * @param  list<RefundOrder>  $orders  The orders.
+     * @return array{0: array<int, Payment>, 1: array<int, Person>}
+     */
+    private function ofOrders(array $orders): array
+    {
+        if ($orders === []) {
+            return [[], []];
+        }
+        /** @var array<int, Payment> $payments */
+        $payments = Payment::query()->whereIn('id', array_values(array_unique(array_map(static fn (RefundOrder $order): int => $order->payment_id, $orders))))->get()->keyBy('id')->all();
+
+        return [$payments, $this->people(array_map(static fn (RefundOrder $order): int => $order->person_id, $orders))];
+    }
+
+    /**
+     * A difference of a payment here, with its payer and the ledger's amount of it.
+     *
+     * @param  ReconciliationDifferenceType  $type  What differs.
+     * @param  string  $day  The day it is of.
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  ?string  $reference  The company's id for it; null for none.
+     * @param  Payment  $payment  The payment.
+     * @param  ?Person  $payer  Who paid it.
+     * @param  ?Money  $reported  What the company listed; null where it listed nothing.
+     * @param  ?int  $possibleMatches  How many listed charges it could be the same as; null where it is not set beside any.
+     */
+    private function ofPayment(ReconciliationDifferenceType $type, string $day, PluginRecord $plugin, ?string $reference, Payment $payment, ?Person $payer, ?Money $reported, ?int $possibleMatches = null): ReconciliationDifference
+    {
+        return new ReconciliationDifference($type, $day, $plugin->name, $reference, $payment->public_id, $payer?->publicId(), $payer?->display_name, new Money($payment->amount, $payment->currency), $reported, $possibleMatches);
+    }
+
+    /**
+     * A difference of a refund order, with its payment, its payer and its amount as the ledger's.
+     *
+     * @param  ReconciliationDifferenceType  $type  What differs.
+     * @param  string  $day  The day it is of.
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  RefundOrder  $order  The order.
+     * @param  array<int, Payment>  $payments  The payments of the orders, by row key.
+     * @param  array<int, Person>  $payers  The payers of the orders, by row key.
+     * @param  ?Money  $reported  What the company listed; null where it listed nothing.
+     */
+    private function ofOrder(ReconciliationDifferenceType $type, string $day, PluginRecord $plugin, RefundOrder $order, array $payments, array $payers, ?Money $reported): ReconciliationDifference
+    {
+        $payer = $payers[$order->person_id] ?? null;
+
+        return new ReconciliationDifference($type, $day, $plugin->name, $order->company_reference, ($payments[$order->payment_id] ?? null)?->public_id,
+            $payer?->publicId(), $payer?->display_name, new Money($order->amount, $order->currency), $reported);
+    }
+
+    /**
+     * Whether an amount and a currency are what a listed transaction moved.
+     *
+     * @param  int  $amount  The amount, in minor units.
+     * @param  string  $currency  Its currency.
+     * @param  CompanyTransaction  $transaction  The listed transaction.
+     */
+    private static function same(int $amount, string $currency, CompanyTransaction $transaction): bool
+    {
+        return $amount === $transaction->amount && $currency === $transaction->currency;
+    }
+
+    /**
+     * Whether an installed plugin is a payment plugin that declares an ability.
+     *
+     * @param  ?InstalledPlugin  $plugin  The plugin; null for one not installed.
+     * @param  PaymentAbility  $ability  The ability.
+     */
+    private static function declares(?InstalledPlugin $plugin, PaymentAbility $ability): bool
+    {
+        return $plugin !== null && $plugin->manifest->capability === Capability::PaymentInterface && $plugin->can($ability);
+    }
+
+    /**
+     * The key a listed charge and a payment with no company id are set beside each other by: the day,
+     * the currency and the amount.
+     *
+     * @param  string  $day  The day, `Y-m-d` in the organization's time zone.
+     * @param  Money  $money  The amount.
+     */
+    private static function candidate(string $day, Money $money): string
+    {
+        return $day.' '.$money->currency.' '.$money->amount;
+    }
+
+    /**
+     * The condition on a payment that it is on the ledger at a query's moment: recorded by then, or brought
+     * by an import, which is a past fact counted by the day it was received whenever its row was written,
+     * as a listed transaction is.
+     *
+     * @param  ReportQuery  $query  The query.
+     * @return \Closure(Builder<Payment>): void
+     */
+    private static function recordedBy(ReportQuery $query): \Closure
+    {
+        return static function (Builder $payment) use ($query): void {
+            $payment->where('created_at', '<=', $query->atText())->orWhere('brought_by_import', true);
+        };
+    }
+
+    /**
+     * Whether a day is one the list of a plugin's transactions is not read to the end of.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
+     */
+    private static function unread(string $day, ?string $unreadFrom): bool
+    {
+        return $unreadFrom !== null && $day >= $unreadFrom;
+    }
+
+    /**
+     * Whether a reference starts with one of some starts.
+     *
+     * @param  string  $reference  The reference.
+     * @param  list<string>  $prefixes  The starts.
+     */
+    private static function startsWithAny(string $reference, array $prefixes): bool
+    {
+        foreach ($prefixes as $prefix) {
+            if (str_starts_with($reference, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -361,11 +876,11 @@ final readonly class Reconciliation
         $payments = [];
         foreach (array_chunk(array_values(array_unique($references)), self::BATCH) as $batch) {
             $charges = Charge::query()->where('plugin_id', $plugin->id)->whereIn('company_reference', $batch)->pluck('company_reference', 'public_id')->all();
-            foreach (Payment::query()->whereIn('reference', array_keys($charges))->where('created_at', '<=', $query->atText())->get() as $payment) {
+            foreach (Payment::query()->whereIn('reference', array_keys($charges))->where(self::recordedBy($query))->get() as $payment) {
                 $payments[(string) $charges[$payment->reference]] = $payment;
             }
             $imported = ImportedPaymentDetail::query()->whereIn('company_reference', $batch)->pluck('company_reference', 'payment_id')->all();
-            foreach (Payment::query()->whereIn('id', array_keys($imported))->where('created_at', '<=', $query->atText())->get() as $payment) {
+            foreach (Payment::query()->whereIn('id', array_keys($imported))->where(self::recordedBy($query))->get() as $payment) {
                 $payments[(string) $imported[$payment->id]] ??= $payment;
             }
             if ($start === null) {
@@ -376,7 +891,7 @@ final readonly class Reconciliation
                 $subscribed[$start.$reference] = $reference;
             }
             foreach (Payment::query()->where('plugin', $plugin->public_id)->where('method', LedgerPaymentMethod::Plugin->value)->whereIn('reference', array_keys($subscribed))
-                ->where('created_at', '<=', $query->atText())->get() as $payment) {
+                ->where(self::recordedBy($query))->get() as $payment) {
                 $payments[$subscribed[$payment->reference]] ??= $payment;
             }
         }

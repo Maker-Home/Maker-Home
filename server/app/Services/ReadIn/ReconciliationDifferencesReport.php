@@ -19,10 +19,13 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The differences of the reconciliation, declared as a report (docs/design.md PAY-14, REP-1, REP-3): each
  * place in a period where what a payment company reports and the ledger do not agree, with its type, and
- * the payment here and its payer where there is one. One plugin's, or every one's. A row with a payer is
- * about that person and tells that they paid, which is of the class `money`, so it is kept only for a
- * caller who sees that class on them (SEC-10, REP-7). Worked out each time it is run
- * ({@see Reconciliation}); nothing of it is stored.
+ * the payment here and its payer where there is one. One plugin's, or every one's. A payment company that
+ * lists its own charges and refunds is compared payment by payment. How many payments could be the same as
+ * an unmatched one is given only to a reader who may see every payment; any other is told only that one
+ * could. A row with a payer is about that
+ * person and tells that they paid, which is of the class `money`, so it is kept only for a caller who sees
+ * that class on them (SEC-10, REP-7). Worked out each time it is run ({@see Reconciliation}); nothing of it
+ * is stored.
  */
 final readonly class ReconciliationDifferencesReport implements ReportDefinition
 {
@@ -67,16 +70,20 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
     public function numbers(): array
     {
         return [
-            new ReportNumber('notOnLedger', 'A charge that a payout paid out in the period carried, and that is no payment on the ledger: its ID is not that of a charge taken here through the same payment company, nor the ID given for an imported payment.'),
+            new ReportNumber('notOnLedger', 'A charge that a payout paid out in the period carried, or a charge or refund a payment company listed in the period, that is not on the ledger: its ID is not that of a charge taken here through the same payment company, nor the ID given for an imported payment, nor that of a refund that succeeded here. A possible match with it says that imported payments with no ID of the company, of the same amount and day, could be it.'),
             new ReportNumber('notPaidOut', 'A payment taken through a payment company and received in the period, whose charge is in no payout of that company read by the end of the period.'),
-            new ReportNumber('amountDiffers', 'A payout paid out in the period whose gross is not what the payments on the ledger for its charges came to. Both amounts are shown.'),
+            new ReportNumber('notListed', 'A payment received in the period, or a refund given back in it, at a payment company that lists its charges and refunds, which that list does not hold. Only a day the list is read to the end of is compared. A possible match with an imported payment says that listed charges of the same amount and day could be it.'),
+            new ReportNumber('matchedByAmount', 'A charge a payment company listed and an imported payment with no ID of the company, matched by their amount and day alone, since they are the only two of that amount and day.'),
+            new ReportNumber('amountDiffers', 'A payout paid out in the period whose gross is not what the payments on the ledger for its charges came to, or a listed charge or refund whose amount is not the ledger\'s. Both amounts are shown.'),
             new ReportNumber('reportUnmatched', 'A report from a payment company, made in the period, that matched no charge here and is kept until it does or until it is let go.'),
             new ReportNumber('reportContradicts', 'A report from a payment company, received in the period, that says otherwise than how a charge or a refund was settled here, until an admin settles it by hand.'),
-            new ReportNumber('readingBehind', 'A payment company whose payouts are not read up to the end of the period, so payments near its end may not be paid out yet. The date is how far they are read.'),
-            new ReportNumber('notReported', 'A payment company in use that reports no payouts, so nothing of it can be compared.'),
+            new ReportNumber('readingBehind', 'A payment company whose payouts, or whose listed charges and refunds, are not read up to the end of the period now, so payments near its end may not be paid out or listed yet. The reference says which: payouts, or transactions for the listed charges and refunds. The date is how far they are read. A payment or refund on a day the list is not read to the end of is not named as not listed.'),
+            new ReportNumber('notReported', 'A payment company in use that reports neither payouts nor its charges and refunds, so nothing of it can be compared.'),
             new ReportNumber('Reported', 'The amount the payment company reported, where it reported one.'),
             new ReportNumber('On the ledger', 'The amount on the ledger: the payment\'s, a refund\'s, or what the payments for a payout\'s charges came to.'),
-            new ReportNumber('A past period', 'A run for a past period shows the payouts read and the payments recorded by its end. The kept reports, the reports that contradict, how far payouts are read and the payment companies in use are shown as they stand now, since nothing records them as they stood then.'),
+            new ReportNumber('Possible match', 'Whether an unmatched listed charge or imported payment with no ID of the company could be one of the other side of the same amount and day, so none of them was matched by amount.'),
+            new ReportNumber('Possible matches', 'How many of the other side, of the same amount and day, an unmatched listed charge or imported payment with no ID of the company could be. It is shown only to a reader who may see every payment.'),
+            new ReportNumber('A past period', 'A run for a past period shows the payouts read, and the payments recorded, by its end, every payment an import brought by the day it was received, whenever it was imported, and every charge and refund a payment company listed in the period, whenever the list was read. The kept reports, the reports that contradict, how far payouts and listed transactions are read and the payment companies in use are shown as they stand now, since nothing records them as they stood then.'),
         ];
     }
 
@@ -108,6 +115,9 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
             new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
             new ReportColumn('ledgerAmount', 'On the ledger', ReportColumnType::Money, VisibilityClass::Money),
             new ReportColumn('reportedAmount', 'Reported', ReportColumnType::Money),
+            new ReportColumn('possibleMatch', 'Possible match', ReportColumnType::Boolean),
+            // How many payments of that amount came in that day tells of payments the row does not name.
+            new ReportColumn('possibleMatches', 'Possible matches', ReportColumnType::Integer, shownWith: Permission::MoneyPaymentView),
         ];
     }
 
@@ -207,6 +217,8 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
                 'payer' => $difference->payerName,
                 'ledgerAmount' => $difference->ledgerAmount,
                 'reportedAmount' => $difference->reportedAmount,
+                'possibleMatch' => $difference->possibleMatches !== null,
+                'possibleMatches' => $difference->possibleMatches,
             ]);
         }
 

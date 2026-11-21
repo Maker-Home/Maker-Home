@@ -11,8 +11,8 @@ use App\Support\PublicId;
 /**
  * One difference between what a payment company reports and the ledger (docs/design.md PAY-14), as the
  * reconciliation names it: its type, the day it is of, the plugin, the company's id of what differs, and,
- * where there is one, the payment here with its payer and each side's amount. Worked out when asked,
- * never kept.
+ * where there is one, the payment here with its payer, each side's amount, and how many it could be the
+ * same as where it is matched by amount alone. Worked out when asked, never kept.
  */
 final readonly class ReconciliationDifference
 {
@@ -26,6 +26,7 @@ final readonly class ReconciliationDifference
      * @param  ?string  $payerName  Their name; null for none.
      * @param  ?Money  $ledgerAmount  What the ledger has; null where it has nothing to set beside it.
      * @param  ?Money  $reportedAmount  What the company reported; null where it reported no amount for it.
+     * @param  ?int  $possibleMatches  How many of the other side, of the same amount and day, a listed charge or a payment with no company id could be the same as; null where there is none.
      */
     public function __construct(
         public ReconciliationDifferenceType $type,
@@ -37,5 +38,6 @@ final readonly class ReconciliationDifference
         public ?string $payerName = null,
         public ?Money $ledgerAmount = null,
         public ?Money $reportedAmount = null,
+        public ?int $possibleMatches = null,
     ) {}
 }

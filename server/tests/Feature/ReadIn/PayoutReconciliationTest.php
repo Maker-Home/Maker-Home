@@ -61,7 +61,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_payout_whose_charges_are_payments_here_matches_the_ledger_with_no_difference(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $this->payout($plugin, 'po-match', 1800, [$this->companyId($paid['charge'])]);
         $this->readUpToDate($plugin);
@@ -78,7 +78,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_charge_that_is_no_payment_here_and_a_gross_the_ledger_does_not_have_are_named(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $this->payout($plugin, 'po-more', 2300, [$this->companyId($paid['charge']), 'fake-ch-taken-elsewhere']);
         $this->readUpToDate($plugin);
@@ -95,7 +95,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_payment_in_no_payout_read_so_far_is_named_with_its_payer(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $this->readUpToDate($paid['plugin']);
 
         $differences = $this->rows(ReconciliationDifferencesReport::class, $paid['plugin']);
@@ -108,7 +108,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_kept_report_and_one_that_contradicts_a_settled_charge_are_named(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $this->payout($plugin, 'po-reported', 1800, [$this->companyId($paid['charge'])]);
         $this->readUpToDate($plugin);
@@ -128,8 +128,8 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_payouts_not_read_to_the_end_and_a_plugin_that_reports_none_are_named_and_a_run_keeps_to_one_plugin(): void
     {
-        $reading = $this->fakePlugin();
-        $silent = $this->fakePlugin(['abilities' => array_values(array_map(static fn (PaymentAbility $ability): string => $ability->value, array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsSettlements)))]);
+        $reading = $this->fakePlugin(self::payoutsOnly());
+        $silent = $this->fakePlugin(self::without(PaymentAbility::ReportsSettlements, PaymentAbility::ReportsTransactions));
 
         $this->assertSame(['readingBehind'], $this->types($this->rows(ReconciliationDifferencesReport::class, $reading)));
         $this->assertSame(['notReported'], $this->types($this->rows(ReconciliationDifferencesReport::class, $silent)));
@@ -143,7 +143,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_past_period_reads_only_the_payouts_read_by_its_end(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $days = $this->app->make(MembershipDays::class);
         $paidOutDay = $days->today();
@@ -161,7 +161,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_the_totals_are_each_currencys_over_every_payout_and_a_run_writes_nothing(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $this->payout($plugin, 'po-one', 1800, [$this->companyId($paid['charge'])]);
         $this->payout($plugin, 'po-two', 400, ['fake-ch-other'], Carbon::now()->subHours(2)->toDateTimeImmutable());
@@ -180,7 +180,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_run_needs_the_reconciliations_permission_and_answers_as_declared(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $this->payout($paid['plugin'], 'po-api', 1800, [$this->companyId($paid['charge'])]);
         [, $without] = $this->signedIn([Permission::ReportsReportRun]);
         [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MoneyPaymentView]);
@@ -204,7 +204,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_payment_of_a_subscription_the_company_runs_that_a_payout_carried_is_matched_and_one_in_no_payout_is_named(): void
     {
-        $plugin = $this->fakePlugin();
+        $plugin = $this->fakePlugin(self::payoutsOnly());
         $carried = $this->subscriptionPayment($plugin, 'PAYSUBCARRIED01', 2500);
         $unpaid = $this->subscriptionPayment($plugin, 'PAYSUBUNPAID01', 1500);
         $this->payout($plugin, 'po-subscription', 2500, ['PAYSUBCARRIED01']);
@@ -221,7 +221,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_payment_of_a_subscription_held_for_no_member_is_not_on_the_ledger(): void
     {
-        $plugin = $this->fakePlugin();
+        $plugin = $this->fakePlugin(self::payoutsOnly());
         $report = new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-NOBODYKNOWN01', Carbon::now()->subHours(2)->toDateTimeImmutable(), 'PAYSUBHELD01', 'Completed', new Money(1500, 'USD'), 1, 'nobody-known@example.org');
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(LegacySubscriptionPayments::class)->received($plugin, $report, 'report-held-01')));
         $this->assertSame(1, $this->stored(HeldPayment::class)->where('plugin_id', $plugin->recordId)->where('payment_reference', 'PAYSUBHELD01')->count());
@@ -236,7 +236,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_payout_of_a_ledger_payment_and_a_register_sale_matches_with_no_difference_and_a_cash_sale_is_in_no_payout(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $card = $this->registerSale($plugin, 1250);
         $this->registerSale($plugin, 400);
@@ -251,9 +251,9 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
     public function test_a_register_sale_another_plugin_read_in_is_still_not_on_the_ledger(): void
     {
-        $paid = $this->paid([1800]);
+        $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
-        $elsewhere = $this->registerSale($this->fakePlugin(), 600);
+        $elsewhere = $this->registerSale($this->fakePlugin(self::payoutsOnly()), 600);
         $this->payout($plugin, 'po-other', 1800 + 600, [$this->companyId($paid['charge']), $elsewhere]);
         $this->readUpToDate($plugin);
 
@@ -262,6 +262,28 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
         $this->assertSame($elsewhere, $differences[1]->cells['companyReference']);
         $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
+    }
+
+    /**
+     * The fake's manifest declaring every ability but some.
+     *
+     * @param  PaymentAbility  ...$left  The abilities it does not declare.
+     * @return array{abilities: list<string>}
+     */
+    private static function without(PaymentAbility ...$left): array
+    {
+        return ['abilities' => array_values(array_map(static fn (PaymentAbility $ability): string => $ability->value, array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => ! in_array($ability, $left, true))))];
+    }
+
+    /**
+     * The fake's manifest of a plugin that reports payouts and does not list its transactions, so it is
+     * compared by its payouts alone.
+     *
+     * @return array{abilities: list<string>}
+     */
+    private static function payoutsOnly(): array
+    {
+        return self::without(PaymentAbility::ReportsTransactions);
     }
 
     /**
