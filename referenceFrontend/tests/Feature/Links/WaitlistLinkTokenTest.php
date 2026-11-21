@@ -48,7 +48,7 @@ final class WaitlistLinkTokenTest extends TestCase
             'etag' => '"rbede5e04e7ddc21faaffc58472d3cf23"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
             'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r3bd1122526dde93865d439a69c91a13e"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
-            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
         ]);
         $entry = ['id' => $this->entryId, 'etag' => '"r8cb445c169fb1b8f47299a1b7de6487f"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'offered', 'position' => 1,

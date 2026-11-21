@@ -90,7 +90,7 @@ final class DonateTest extends CheckoutTestCase
             'subject' => ['type' => 'item', 'id' => A::id('fund'), 'etag' => '"rce9746a6f4f697e62f62a22118c1b653"', 'name' => 'Space fund'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'donation', 'forId' => A::id('fund'), 'words' => 'Space fund, monthly', 'listPrice' => $money,
                 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => S::money(0), 'total' => $money],
-            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => true, 'agreements' => [], 'checkoutId' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => true, 'checkoutUse' => 'recurringCharges', 'agreements' => [], 'checkoutId' => null,
             'made' => $state === 'completed' ? [['type' => 'recurringItem', 'id' => A::id('recurring'), 'etag' => '"r902a420f2400d5a8aa608ee355b766dd"']] : [],
             'unfulfilledReason' => $state === 'unfulfilled' ? 'The donation was withdrawn while the payment went through.' : null,
             'refund' => null,

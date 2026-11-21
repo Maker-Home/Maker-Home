@@ -61,6 +61,7 @@ final readonly class MemberRegisterScreensFixture
      * @param  PaymentMethods  $methods  Saves the member's card.
      * @param  ConnectionInterface  $database  The transactions the waiver and the plugin's state are made in.
      * @param  ClockInterface  $clock  Now, from which every event is placed.
+     * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      */
     public function __construct(
         private AreaFixture $areas,
@@ -78,6 +79,7 @@ final readonly class MemberRegisterScreensFixture
         private PaymentMethods $methods,
         private ConnectionInterface $database,
         private ClockInterface $clock,
+        private PaymentPluginUsesFixture $uses,
     ) {}
 
     /**
@@ -160,8 +162,8 @@ final readonly class MemberRegisterScreensFixture
     }
 
     /**
-     * The development payment plugin, in use: put in use where it is not; null where it is not on this
-     * machine.
+     * The development payment plugin, in use: put in use where it is not, with a yes in every column of the
+     * payment settings; null where it is not on this machine.
      */
     private function plugin(): ?InstalledPlugin
     {
@@ -169,12 +171,13 @@ final readonly class MemberRegisterScreensFixture
             if ($plugin->manifest->capability !== Capability::PaymentInterface || $plugin->manifest->name !== self::PLUGIN) {
                 continue;
             }
-            if ($plugin->state === PluginState::InUse) {
-                return $plugin;
+            $inUse = $plugin->state === PluginState::InUse ? $plugin : $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            if (! $inUse instanceof InstalledPlugin) {
+                return null;
             }
-            $changed = $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            $this->uses->giveEveryYes($inUse);
 
-            return $changed instanceof InstalledPlugin ? $changed : null;
+            return $inUse;
         }
 
         return null;

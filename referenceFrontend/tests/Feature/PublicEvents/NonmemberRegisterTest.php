@@ -848,7 +848,7 @@ final class NonmemberRegisterTest extends PortalTestCase
             'etag' => '"rd7b9f25bef04d2033202ca090968827b"', 'type' => 'eventRegistration', 'state' => 'open',
             'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r40096f31be54be21d1a58203629dcc31"', 'name' => 'Sample class'],
-            'quantity' => 1, 'price' => self::price(3500), 'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false,
+            'quantity' => 1, 'price' => self::price(3500), 'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments',
             'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
             ...$fields,

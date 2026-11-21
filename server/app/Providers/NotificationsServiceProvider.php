@@ -204,7 +204,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             static fn (InstalledPlugin $plugin): bool => MessageTransports::carries($plugin, Channel::Email),
             'that carries email',
         );
-        $this->app->make(PluginDependents::class)->choosingSetting(NotificationSettings::EMAIL_TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email));
+        $this->app->make(PluginDependents::class)->choosingSetting(NotificationSettings::EMAIL_TRANSPORT, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email)));
 
         $this->app->booted(function (): void {
             $listeners = $this->app->make(HookListeners::class);
@@ -260,7 +260,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             static fn (InstalledPlugin $plugin): bool => MessageTransports::carries($plugin, Channel::Text),
             'that carries text',
         );
-        $this->app->make(PluginDependents::class)->choosingSetting(TextSettings::TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Text));
+        $this->app->make(PluginDependents::class)->choosingSetting(TextSettings::TRANSPORT, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Text)));
 
         $this->app->booted(function (): void {
             $problems = [

@@ -101,7 +101,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
             'etag' => '"r1122efbbccc875e7041cee1baa943f19"', 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
             'subject' => ['type' => 'event', 'id' => self::EVENT, 'etag' => '"r73a31530637268ba72c98b889e5db485"', 'name' => 'Sample class'], 'quantity' => $seats,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
-            'discountCodeApplied' => false, 'paymentUnderWay' => $paying, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => $paying, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null,
         ]);
     }

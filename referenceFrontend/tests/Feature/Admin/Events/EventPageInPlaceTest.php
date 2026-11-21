@@ -288,7 +288,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
             'etag' => '"r43e03c01c81df7e18a060cae72370dee"', 'type' => 'eventRegistration', 'state' => $state, 'expiresAt' => self::at('+10 minutes'),
             'subject' => ['type' => 'event', 'id' => self::EVENT, 'etag' => '"r092605de33db1011e92f29bf1f9c0d47"', 'name' => 'Sample class'], 'quantity' => 2,
             'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
-            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null,
         ]);
     }

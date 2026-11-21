@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Purchases;
 
-use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Requests\Purchases\StartPurchaseCheckoutRequest;
 use App\Http\Resources\Checkouts\CheckoutsStarted;
 use App\Models\Purchases\Purchase;
@@ -19,7 +19,9 @@ use App\Support\Refusal;
  * that pays a purchase calls it once every required agreement is signed, and from there on pays it as it
  * pays invoices, with completeCheckout, readCheckout and retryCheckout. The checkout is for the purchase's
  * whole total, and nothing is charged until it is completed. A payer who wants another plugin starts
- * another checkout.
+ * another checkout. It is begun only at a plugin the payment settings offer for it (PAY-4): the recurring
+ * column where it saves a method, as the purchase's `checkoutUse` says, and the column of single payments
+ * otherwise. A purchase is reached by its secret, so it is always the buyer's own.
  *
  * Anyone may call it with the purchase's secret: a purchase is reached by its secret and by nobody's
  * permission. It asks the checkout guard, counted by the caller's address, the email typed and the event
@@ -40,7 +42,7 @@ final readonly class StartPurchaseCheckout
      * @param  Purchases  $purchases  The guard's attempt.
      * @param  PurchaseCheckouts  $checkouts  Begins it.
      * @param  PurchaseCallers  $callers  The reauthentication of its secret and the caller.
-     * @param  PaymentPluginOffers  $offers  The plugins on offer.
+     * @param  PaymentPluginOffers  $offers  The plugins offered for it.
      */
     public function __construct(
         private Purchases $purchases,
@@ -55,7 +57,7 @@ final readonly class StartPurchaseCheckout
      * @param  StartPurchaseCheckoutRequest  $request  The secret, the plugin, and how.
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return CheckoutsStarted|Refusal A refusal with code `notFound` for a wrong secret; `pluginNotOffered`
-     *                                  for a plugin not on offer; `purchaseExpired`, `paymentUnderWay`,
+     *                                  for a plugin not offered for it; `purchaseExpired`, `paymentUnderWay`,
      *                                  `priceUnavailable`, `currencyRefused`, `priceChanged`,
      *                                  `nothingOwed`, `agreementNeeded`, what its type refuses now,
      *                                  `methodAlreadySaved`, `malformed` for a card to save for a buyer not
@@ -67,15 +69,18 @@ final readonly class StartPurchaseCheckout
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $plugin = $this->offers->offeredAs($request->pluginId());
-        if ($plugin === null) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay is not offered now.', 'The plugin is not a payment plugin on offer: read listPaymentPlugins.', ['pluginId' => 'This is not a plugin on offer.']);
+        // A purchase is always the buyer's own: one that saves a method asks the recurring column (PAY-4).
+        $use = PaymentPluginUse::forCheckout(false, $purchaseId->saves_method || $request->saveMethod(), []);
+        $plugin = $this->offers->offeredFor($request->pluginId(), $use);
+        if ($plugin instanceof Refusal) {
+            return $plugin;
         }
         $attempt = $this->purchases->attemptOf($purchaseId, $this->callers->addressOf($request), $this->callers->isBuyerSignedIn($request, $purchaseId))
             ->byCaller($this->callers->isSomebody($request));
         $started = $this->checkouts->begin(
             $purchaseId,
             $plugin,
+            $use,
             $request->saveMethod(),
             $request->returnAddress(),
             $request->cancelAddress(),

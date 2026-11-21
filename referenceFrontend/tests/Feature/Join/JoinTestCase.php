@@ -102,6 +102,7 @@ abstract class JoinTestCase extends CheckoutTestCase
                 'adjustments' => [], 'beforeTax' => $money($total), 'taxes' => [], 'total' => $money($total)]], 'beforeTax' => $money($total), 'tax' => $money(0), 'total' => $money($total)],
             'discountCodeApplied' => false, 'paymentUnderWay' => false,
             'savesMethod' => true,
+            'checkoutUse' => 'recurringCharges',
             'agreements' => $agreements,
             'checkoutId' => null,
             'made' => $state === 'completed' ? [['type' => 'membership', 'id' => A::id('membership'), 'etag' => '"r24a29514181486d87cbae40681e62590"']] : [],

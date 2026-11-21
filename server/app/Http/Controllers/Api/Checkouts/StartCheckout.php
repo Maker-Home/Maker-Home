@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Resources\Checkouts\CheckoutsStarted;
 use App\Models\Ledger\Invoice;
@@ -31,7 +32,10 @@ use App\Support\Refusal;
  * Start a checkout of invoices through a payment plugin (docs/design.md PAY-2, PAY-24, PAY-25, D130,
  * SEC-12; decisions 23 and 24 of the plan): the checkout is begun at the plugin, and the answer is how it
  * is shown and its secret, given this once, with which the client completes it, reads it and tries it
- * again. Nothing is charged until it is completed.
+ * again. Nothing is charged until it is completed. It is begun only at a plugin the payment settings offer
+ * for what it pays (PAY-4): for a caller who pays for someone else, an admin or an integration key, the
+ * column of what an admin may charge to; otherwise, for one that saves the method or pays a line with a
+ * term, the recurring column, and for any other the column of single payments.
  *
  * Each invoice named is asked of the permission function, and one the caller may not be given is
  * answered as an unknown reference, as one that does not exist: the payer pays their own, a pay link's
@@ -52,7 +56,7 @@ final readonly class StartCheckout
     /**
      * @param  Checkouts  $checkouts  Begins it.
      * @param  CheckoutCallers  $callers  The caller and the guard's attempt.
-     * @param  PaymentPluginOffers  $offers  The plugins on offer.
+     * @param  PaymentPluginOffers  $offers  The plugins offered for what it pays.
      * @param  LedgerReader  $ledger  The invoices and their payer.
      * @param  PermissionAnswer  $permissions  Whether the caller may pay each invoice.
      * @param  RecordReach  $reach  How the caller reaches them.
@@ -76,7 +80,8 @@ final readonly class StartCheckout
      * @param  StartCheckoutRequest  $request  What to pay, and how.
      * @return CheckoutsStarted|Refusal A refusal with code `unknownReference` for an invoice that is not on
      *                                  file or that the caller may not pay; `malformed` for invoices of
-     *                                  more than one payer; `pluginNotOffered` for a plugin not on offer;
+     *                                  more than one payer; `pluginNotOffered` for a plugin not offered for
+     *                                  what it pays;
      *                                  `methodAlreadySaved` for a method to save beside the saved one;
      *                                  `secondFactorNeeded` where only an admin's powers are not live;
      *                                  `unavailable` for a key while the update that keeps it has not run;
@@ -117,12 +122,18 @@ final readonly class StartCheckout
                 return StandardRefusals::malformed(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
             }
         }
-        $plugin = $this->offers->offeredAs($request->pluginId());
-        if ($plugin === null) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay is not offered now.', 'The plugin is not a payment plugin on offer: read listPaymentPlugins.', ['pluginId' => 'This is not a plugin on offer.']);
-        }
         $reached = $this->reach->reachedThrough($caller, Permission::MoneyInvoicePay, $invoices[0]);
         $own = in_array(Relationship::Own, $reached, true);
+        $lines = [];
+        foreach ($invoices as $invoice) {
+            array_push($lines, ...$this->ledger->linesOf($invoice));
+        }
+        // A caller who reaches the payer through no relationship pays for someone else (PAY-4).
+        $use = PaymentPluginUse::forCheckout($reached === [], $request->saveMethod(), $lines);
+        $plugin = $this->offers->offeredFor($request->pluginId(), $use);
+        if ($plugin instanceof Refusal) {
+            return $plugin;
+        }
         $saving = CheckoutMethodSaving::None;
         if ($request->saveMethod()) {
             $throughLink = ! $own && in_array(Relationship::ScopeSubject, $reached, true);
@@ -135,6 +146,7 @@ final readonly class StartCheckout
             $payer,
             $invoices,
             $plugin,
+            $use,
             CheckoutPurpose::Invoices,
             $saving,
             self::descriptionOf($invoices),

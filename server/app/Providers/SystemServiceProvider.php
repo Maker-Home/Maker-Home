@@ -189,7 +189,7 @@ final class SystemServiceProvider extends ServiceProvider
         // Alerts go by the transport the setting names, so it takes on new work while it does (INT-15, R213).
         $this->app->make(PluginDependents::class)->addChosenWork(fn (InstalledPlugin $plugin): ?string => $this->app->make(SettingsReader::class)->storedText(SystemSettings::ALERT_TRANSPORT) === $plugin->id->value
             ? 'Alerts are posted at it; change the setting '.SystemSettings::ALERT_TRANSPORT.' first.' : null);
-        $this->app->make(PluginDependents::class)->choosingSetting(SystemSettings::ALERT_TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel));
+        $this->app->make(PluginDependents::class)->choosingSetting(SystemSettings::ALERT_TRANSPORT, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel)));
 
         // Outside the api group, so each is given the steps a public operation has before its work: who
         // calls, from where (a blocked address is refused), and the public reading rate limit.

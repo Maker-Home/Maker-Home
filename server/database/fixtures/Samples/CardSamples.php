@@ -21,6 +21,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\PaymentPluginUsesFixture;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -47,6 +48,7 @@ final class CardSamples implements SampleChapterOutside
      * @param  PaymentMethods  $methods  Saves each card.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  ConnectionInterface  $database  The transaction that puts the plugin in use.
+     * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      */
     public function __construct(
         private readonly PluginRegistry $registry,
@@ -54,6 +56,7 @@ final class CardSamples implements SampleChapterOutside
         private readonly PaymentMethods $methods,
         private readonly SettingsReader $settings,
         private readonly ConnectionInterface $database,
+        private readonly PaymentPluginUsesFixture $uses,
     ) {}
 
     /**
@@ -139,8 +142,8 @@ final class CardSamples implements SampleChapterOutside
     }
 
     /**
-     * The development payment plugin in use, put in use where it is not; null where it is not on this
-     * machine, or another payment plugin is in use.
+     * The development payment plugin in use, put in use where it is not, with a yes in every column of the
+     * payment settings; null where it is not on this machine, or another payment plugin is in use.
      */
     private function plugin(): ?InstalledPlugin
     {
@@ -162,6 +165,7 @@ final class CardSamples implements SampleChapterOutside
         }
         if ($found->state === PluginState::InUse) {
             $this->did = 'cards saved through the development payment plugin, in use for payments on this machine';
+            $this->uses->giveEveryYes($found);
 
             return $found;
         }
@@ -172,6 +176,7 @@ final class CardSamples implements SampleChapterOutside
             return null;
         }
         $this->did = 'cards saved through the development payment plugin, which this load put in use for payments on this machine';
+        $this->uses->giveEveryYes($changed);
 
         return $changed;
     }

@@ -55,6 +55,7 @@ final readonly class JoiningScreensFixture
      * @param  SignInAddresses  $signInAddresses  Who signs in with an address.
      * @param  MembershipStandings  $standings  Where they stand.
      * @param  ConnectionInterface  $database  The transaction the plugin's state is changed in.
+     * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      */
     public function __construct(
         private MembershipFixture $memberships,
@@ -70,6 +71,7 @@ final readonly class JoiningScreensFixture
         private SignInAddresses $signInAddresses,
         private MembershipStandings $standings,
         private ConnectionInterface $database,
+        private PaymentPluginUsesFixture $uses,
     ) {}
 
     /**
@@ -136,13 +138,18 @@ final readonly class JoiningScreensFixture
     }
 
     /**
-     * The development payment plugin, put in use where it is not; nothing where it is not on this machine.
+     * The development payment plugin, put in use where it is not, with a yes in every column of the payment
+     * settings; nothing where it is not on this machine.
      */
     private function plugin(): void
     {
         foreach ($this->registry->installed() as $plugin) {
-            if ($plugin->manifest->capability === Capability::PaymentInterface && $plugin->manifest->name === self::PLUGIN && $plugin->state !== PluginState::InUse) {
-                $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            if ($plugin->manifest->capability !== Capability::PaymentInterface || $plugin->manifest->name !== self::PLUGIN) {
+                continue;
+            }
+            $inUse = $plugin->state === PluginState::InUse ? $plugin : $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            if ($inUse instanceof InstalledPlugin) {
+                $this->uses->giveEveryYes($inUse);
             }
         }
     }

@@ -7,6 +7,7 @@ namespace App\Services\Payments;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginWork;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Jobs\Payments\CarryOutCharge;
@@ -70,6 +71,7 @@ final readonly class Charger
      * @param  ClockInterface  $clock  When it is ordered.
      * @param  LoggerInterface  $log  The log.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  PaymentPluginUses  $uses  Whether an admin may charge at the saved method's payment company.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -84,6 +86,7 @@ final readonly class Charger
         private ClockInterface $clock,
         private LoggerInterface $log,
         private KeyColumns $keyColumns,
+        private PaymentPluginUses $uses,
     ) {}
 
     /**
@@ -100,7 +103,8 @@ final readonly class Charger
      *                        charge and waits for its void, or where only such a line owes; `nothingOwed`
      *                        where the lines owe nothing;
      *                        `noSavedMethod` for a payer with no saved method; `pluginNotOffered` where the
-     *                        method's plugin charges nothing now; `notFound` for a payer merged into another
+     *                        method's plugin charges nothing now, or where an admin or an integration key
+     *                        orders it for someone else at a plugin the payment settings do not allow them; `notFound` for a payer merged into another
      *                        person while the order was on its way, whose rows were moved. An order made
      *                        before answers its charge.
      *
@@ -145,6 +149,12 @@ final readonly class Charger
         $plugin = $this->methods->pluginOf($method);
         if ($plugin === null || $plugin->fits() !== true || ! PluginWork::Ongoing->allowedIn($plugin->state)) {
             return new Refusal(RefusalCode::PluginNotOffered, 'The saved payment method cannot be charged now.', 'The saved method\'s plugin is not installed, does not fit, or charges nothing in its state (INT-15).');
+        }
+        // An admin, or an integration key, charges for someone else only at a company the payment settings
+        // allow it at (PAY-4); the payer's own payment and the system's own renewal are not asked.
+        $forSomeoneElse = $order->orderedBy !== null && ! $order->orderedBy->isSystem() && ! $order->orderedBy->isPerson($order->payer);
+        if ($forSomeoneElse && ! $this->uses->allows($plugin, PaymentPluginUse::AdminCharges)) {
+            return new Refusal(RefusalCode::PluginNotOffered, "You can't charge a saved payment method at {$plugin->name()} for someone else. Allow it in Payment settings first.", 'The payment settings give the saved method\'s plugin no yes for adminCharges, so nobody charges it for someone else (PAY-4).');
         }
 
         return $this->order(new Charge([

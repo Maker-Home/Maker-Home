@@ -131,7 +131,7 @@ final class BackupsServiceProvider extends ServiceProvider
             : null);
         // The setting names only a destination in use, so no backup stops with nothing saying so (INT-15).
         $checks->add(BackupSettings::DESTINATION, fn (string|int|bool|array $value): ?string => is_string($value) ? $this->app->make(BackupDestinations::class)->settingProblem($value) : 'This is a backup destination\'s name, or empty.');
-        $this->app->make(PluginDependents::class)->choosingSetting(BackupSettings::DESTINATION, fn (string $value): ?string => $this->app->make(BackupDestinations::class)->settingProblem($value));
+        $this->app->make(PluginDependents::class)->choosingSetting(BackupSettings::DESTINATION, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(BackupDestinations::class)->settingProblem($value)));
 
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(RunBackup::class);

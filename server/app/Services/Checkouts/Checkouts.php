@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Checkouts\CheckoutsState;
 use App\Enums\Integrations\PluginWork;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Checkouts\CompleteMethodCheckout;
@@ -105,6 +106,7 @@ final readonly class Checkouts
      * @param  PurchasePrices  $purchasePrices  Claims the use of the discount code kept with a purchase as its charge is ordered.
      * @param  PurchaseCredits  $purchaseCredits  What a checkout of a purchase is for: its total less the credit it holds.
      * @param  KeyColumns  $keyColumns  Writes who started a checkout, the integration key's column once it is there.
+     * @param  PaymentPluginOffers  $offers  Whether a retry's plugin is still offered for what it pays.
      * @param  IntegrationKeyService  $keys  The integration key that started a checkout, which its charge names.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
@@ -128,6 +130,7 @@ final readonly class Checkouts
         private PurchasePrices $purchasePrices,
         private PurchaseCredits $purchaseCredits,
         private KeyColumns $keyColumns,
+        private PaymentPluginOffers $offers,
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -216,6 +219,7 @@ final readonly class Checkouts
                 'person_id' => $beginning->payer?->id,
                 'purchase_id' => $beginning->purchase?->id,
                 'plugin_id' => $beginning->plugin->recordId,
+                'plugin_use' => $beginning->use,
                 'purpose' => $beginning->purpose,
                 'charge_reference' => $reference,
                 'amount' => $amount->amount,
@@ -326,7 +330,9 @@ final readonly class Checkouts
      *                              after the decline; for a purchase,
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its
      *                              type answers; `challengeNeeded`,
-     *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one.
+     *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one,
+     *                              `pluginNotOffered` too where the payment settings no longer offer its plugin
+     *                              for what it pays.
      */
     public function retry(Checkout $checkout, ?string $challengeAnswer, bool $callerIsSomebody): CheckoutView|Refusal
     {
@@ -345,6 +351,11 @@ final readonly class Checkouts
             $plugin = $this->pluginOf($fresh);
             if ($plugin === null) {
                 return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is no longer installed.');
+            }
+            // A retry begins it again, so it asks the payment settings again, for the column its start asked (PAY-4).
+            $offered = $this->offers->offeredFor($plugin->id->value, self::useOf($fresh));
+            if ($offered instanceof Refusal) {
+                return $offered;
             }
             $payments = $this->handed($plugin);
             if ($payments instanceof Refusal) {
@@ -696,6 +707,21 @@ final readonly class Checkouts
         }
 
         return $paired;
+    }
+
+    /**
+     * What a checkout is for, the column of the payment settings it asked as it was begun
+     * ({@see PaymentPluginUse::forCheckout()}), recorded then so that a retry asks the same column and
+     * decides nothing afresh.
+     *
+     * @param  Checkout  $checkout  The checkout, one that may be begun again.
+     *
+     * @throws \LogicException For one that records no column, which only a checkout finished before the
+     *                         column was recorded does, and such a one is never begun again.
+     */
+    private static function useOf(Checkout $checkout): PaymentPluginUse
+    {
+        return $checkout->plugin_use ?? throw new \LogicException('A checkout that may be begun again records the column it asked.');
     }
 
     /**

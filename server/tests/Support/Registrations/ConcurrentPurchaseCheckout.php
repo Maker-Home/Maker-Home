@@ -7,9 +7,10 @@ namespace Tests\Support\Registrations;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Models\Purchases\Purchase;
-use App\Services\Checkouts\PaymentPluginOffers;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Purchases\PurchaseCheckouts;
 use App\Services\Purchases\Purchases;
 use App\Support\Checkouts\StartedCheckout;
@@ -75,7 +76,7 @@ final class ConcurrentPurchaseCheckout
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         $purchase = (new Purchase)->newQuery()->where('public_id', $purchaseId)->first() ?? throw new \RuntimeException('No such purchase.');
-        $plugin = $app->make(PaymentPluginOffers::class)->offeredAs($pluginId) ?? throw new \RuntimeException('No such plugin.');
+        $plugin = $app->make(PluginRegistry::class)->find($pluginId) ?? throw new \RuntimeException('No such plugin.');
         $attempt = $app->make(Purchases::class)->attemptOf($purchase, '192.0.2.20', false);
         $checkouts = $app->make(PurchaseCheckouts::class);
         $database = $app->make(ConnectionInterface::class);
@@ -87,7 +88,7 @@ final class ConcurrentPurchaseCheckout
         }
         $locks->releaseSession($gate);
         $database->beginTransaction();
-        $answer = $checkouts->begin($purchase, $plugin, false, null, null, null, $attempt, null, null, new Money((int) $shown, $currency));
+        $answer = $checkouts->begin($purchase, $plugin, PaymentPluginUse::SinglePayments, false, null, null, null, $attempt, null, null, new Money((int) $shown, $currency));
         if ($answer instanceof StartedCheckout) {
             $database->commit();
             fwrite(STDOUT, 'begun');

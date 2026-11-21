@@ -80,7 +80,7 @@ final class FilesServiceProvider extends ServiceProvider
         );
         // The setting names only a storage plugin in use that fits, so no upload stops with nothing saying so (INT-13, INT-15).
         $checks->add(FilesSettings::PLUGIN, fn (string|int|bool|array $value): ?string => is_string($value) ? $this->app->make(StoragePluginSetting::class)->problem($value) : 'This is a storage plugin\'s id, or empty.');
-        $dependents->choosingSetting(FilesSettings::PLUGIN, fn (string $value): ?string => $this->app->make(StoragePluginSetting::class)->problem($value));
+        $dependents->choosingSetting(FilesSettings::PLUGIN, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(StoragePluginSetting::class)->problem($value)));
         // The files it keeps are opened there, so it is not switched off while it keeps one.
         $dependents->add(function (InstalledPlugin $plugin): ?string {
             $kept = $plugin->manifest->capability === Capability::StorageInterface ? $this->app->make(StoredFiles::class)->keptAt($plugin) : 0;

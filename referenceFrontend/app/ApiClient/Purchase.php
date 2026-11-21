@@ -24,6 +24,7 @@ final readonly class Purchase
      * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that no longer holds for its buyer today, which is what paying it would charge.
      * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept no longer holds for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given.
      * @param  bool  $savesMethod  Whether the card entered is saved for later charges.
+     * @param  PaymentPluginUse|string  $checkoutUse  What its checkout is for, the use listPaymentPlugins is asked with: recurringCharges where it saves the card entered, and singlePayments otherwise. A checkout that asks to save the card asks recurringCharges whatever this says.
      * @param  list<PurchaseAgreement>  $agreements  Each agreement it asks, by agreement, then attendee; at most 25, and none once it is completed.
      * @param  string|null  $checkoutId  The checkout last begun for it; null for none.
      * @param  list<PurchaseMade>  $made  What completing it made; empty until then.
@@ -47,6 +48,7 @@ final readonly class Purchase
         public PricingQuote $price,
         public bool $discountCodeApplied,
         public bool $savesMethod,
+        public PaymentPluginUse|string $checkoutUse,
         public array $agreements,
         public ?string $checkoutId,
         public array $made,
@@ -80,6 +82,7 @@ final readonly class Purchase
             price: PricingQuote::fromArray(Decode::asObject(Decode::field($data, 'price'))),
             discountCodeApplied: Decode::asBool(Decode::field($data, 'discountCodeApplied')),
             savesMethod: Decode::asBool(Decode::field($data, 'savesMethod')),
+            checkoutUse: Decode::caseOrValue(PaymentPluginUse::class, Decode::asString(Decode::field($data, 'checkoutUse'))),
             agreements: array_map(static fn (mixed $item): PurchaseAgreement => PurchaseAgreement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'agreements'))),
             checkoutId: (Decode::field($data, 'checkoutId')) === null ? null : Decode::asString(Decode::field($data, 'checkoutId')),
             made: array_map(static fn (mixed $item): PurchaseMade => PurchaseMade::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'made'))),
@@ -112,6 +115,7 @@ final readonly class Purchase
         $fields['price'] = $this->price->toArray();
         $fields['discountCodeApplied'] = $this->discountCodeApplied;
         $fields['savesMethod'] = $this->savesMethod;
+        $fields['checkoutUse'] = ($this->checkoutUse instanceof PaymentPluginUse ? $this->checkoutUse->value : $this->checkoutUse);
         $fields['agreements'] = array_map(static fn (PurchaseAgreement $item): array => $item->toArray(), $this->agreements);
         $fields['checkoutId'] = $this->checkoutId;
         $fields['made'] = array_map(static fn (PurchaseMade $item): array => $item->toArray(), $this->made);

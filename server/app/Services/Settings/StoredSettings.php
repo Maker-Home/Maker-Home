@@ -173,6 +173,26 @@ final class StoredSettings implements SettingsReader
     }
 
     /**
+     * A structured setting as stored now, read from its row past the snapshot, which stays as it was.
+     *
+     * @param  string  $name  The setting's name.
+     * @return array<array-key, mixed>
+     *
+     * @throws \LogicException When it is not declared as structured, or its stored value is not a structure.
+     * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
+     */
+    #[\Override]
+    public function storedStructured(string $name): array
+    {
+        $value = $this->storedValue($name, SettingType::Structured);
+        if (! is_array($value)) {
+            throw new \LogicException("The setting {$name} is not structured.");
+        }
+
+        return $value;
+    }
+
+    /**
      * A setting's value as stored now, read from its row past the snapshot; its default where no row is,
      * or while the table's migration is pending.
      *

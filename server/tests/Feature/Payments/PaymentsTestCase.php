@@ -48,6 +48,7 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The base of the payments part's integration and operation tests, on the ledger's base: real people,
@@ -151,17 +152,23 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * Give a plugin a state, and settings first, as an admin would.
+     * Give a plugin a state, and settings first, as an admin would. A plugin put in use is given a yes in
+     * every column of the payment settings, unless the test says otherwise, so the tests of other things pay
+     * through it; one wound down or switched off is taken out of the matrix first, as an admin would.
      *
      * @param  string  $name  The plugin's name.
      * @param  PluginState  $state  Its state.
      * @param  array<string, string|int|float|bool|null>  $settings  Its settings.
+     * @param  bool  $everyUse  Whether a plugin put in use is given a yes in every column.
      */
-    protected function enable(string $name, PluginState $state = PluginState::InUse, array $settings = []): InstalledPlugin
+    protected function enable(string $name, PluginState $state = PluginState::InUse, array $settings = [], bool $everyUse = true): InstalledPlugin
     {
         $administration = $this->app->make(PluginAdministration::class);
+        if (! $state->takesOnNew()) {
+            GivenPaymentPluginUses::remove($this->settings, $this->installed($name));
+        }
 
-        return DB::transaction(function () use ($administration, $name, $state, $settings): InstalledPlugin {
+        $changed = DB::transaction(function () use ($administration, $name, $state, $settings): InstalledPlugin {
             if ($settings !== []) {
                 $this->assertInstanceOf(InstalledPlugin::class, $administration->changeSettings($this->installed($name), $settings));
             }
@@ -170,6 +177,11 @@ abstract class PaymentsTestCase extends LedgerTestCase
 
             return $changed;
         });
+        if ($state->takesOnNew() && $everyUse && $changed->manifest->capability === Capability::PaymentInterface) {
+            GivenPaymentPluginUses::give($this->settings, $changed);
+        }
+
+        return $changed;
     }
 
     /**

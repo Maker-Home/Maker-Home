@@ -51,6 +51,7 @@ final readonly class MemberPaymentsScreensFixture
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      * @param  ConnectionInterface  $database  The transactions the invoice, the case and the link are made in.
+     * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      */
     public function __construct(
         private SignInPagesFixture $signIns,
@@ -62,6 +63,7 @@ final readonly class MemberPaymentsScreensFixture
         private PluginRegistry $registry,
         private PluginAdministration $administration,
         private ConnectionInterface $database,
+        private PaymentPluginUsesFixture $uses,
     ) {}
 
     /**
@@ -113,8 +115,8 @@ final readonly class MemberPaymentsScreensFixture
     }
 
     /**
-     * The development payment plugin, in use: put in use where it is not; null where it is not on this
-     * machine.
+     * The development payment plugin, in use: put in use where it is not, with a yes in every column of the
+     * payment settings; null where it is not on this machine.
      */
     private function plugin(): ?InstalledPlugin
     {
@@ -122,12 +124,13 @@ final readonly class MemberPaymentsScreensFixture
             if ($plugin->manifest->capability !== Capability::PaymentInterface || $plugin->manifest->name !== self::PLUGIN) {
                 continue;
             }
-            if ($plugin->state === PluginState::InUse) {
-                return $plugin;
+            $inUse = $plugin->state === PluginState::InUse ? $plugin : $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            if (! $inUse instanceof InstalledPlugin) {
+                return null;
             }
-            $changed = $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            $this->uses->giveEveryYes($inUse);
 
-            return $changed instanceof InstalledPlugin ? $changed : null;
+            return $inUse;
         }
 
         return null;

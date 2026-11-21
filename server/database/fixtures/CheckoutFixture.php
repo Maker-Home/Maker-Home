@@ -7,6 +7,7 @@ namespace Database\Fixtures;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Services\Checkouts\Checkouts;
@@ -57,6 +58,7 @@ final readonly class CheckoutFixture
             $payer,
             [$invoice],
             $plugin,
+            PaymentPluginUse::forCheckout(false, $saving->saves(), $this->ledger->linesOf($invoice)),
             CheckoutPurpose::Invoices,
             $saving,
             'Invoice '.LedgerReferences::of($invoice->public_id),
@@ -84,6 +86,7 @@ final readonly class CheckoutFixture
             $person,
             [],
             $plugin,
+            PaymentPluginUse::RecurringCharges,
             CheckoutPurpose::SavedMethod,
             $saving,
             Checkouts::SAVING_DESCRIPTION,

@@ -146,6 +146,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
             static fn (): SettingsReader => $app->make(SettingsReader::class),
             static fn (): PluginRegistry => $app->make(PluginRegistry::class),
             static fn (): SettingChecks => $app->make(SettingChecks::class),
+            static fn (): SettingDeclarations => $app->make(SettingDeclarations::class),
         ));
         $this->app->singleton(PluginResumption::class);
         $this->app->singleton(OwnServiceHttp::class, static function (Application $app): CheckedOwnServiceHttp {

@@ -33,6 +33,7 @@ final readonly class LedgerInvoice
      * @param  Money  $owed  What is still owed on it.
      * @param  list<LedgerInvoicePayment>  $payments  What each payment paid of it, the oldest first.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
+     * @param  PaymentPluginUse|string  $checkoutUse  What its payer's own checkout of it is for, the use listPaymentPlugins is asked with: recurringCharges where a line has a term, of a membership, a service or a recurring donation, and singlePayments otherwise. A checkout that saves the method asks recurringCharges, and one for someone else adminCharges, whatever this says.
      * @param  string|null  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
      * @param  string|null  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      */
@@ -56,6 +57,7 @@ final readonly class LedgerInvoice
         public Money $owed,
         public array $payments,
         public bool $broughtByImport,
+        public PaymentPluginUse|string $checkoutUse,
         public ?string $raisedByPersonId,
         public ?string $raisedByIntegrationKeyId,
         public ?Money $creditApplied,
@@ -91,6 +93,7 @@ final readonly class LedgerInvoice
             owed: Money::fromArray(Decode::asObject(Decode::field($data, 'owed'))),
             payments: array_map(static fn (mixed $item): LedgerInvoicePayment => LedgerInvoicePayment::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'payments'))),
             broughtByImport: Decode::asBool(Decode::field($data, 'broughtByImport')),
+            checkoutUse: Decode::caseOrValue(PaymentPluginUse::class, Decode::asString(Decode::field($data, 'checkoutUse'))),
             raisedByPersonId: ($data['raisedByPersonId'] ?? null) === null ? null : Decode::asString($data['raisedByPersonId'] ?? null),
             raisedByIntegrationKeyId: ($data['raisedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['raisedByIntegrationKeyId'] ?? null),
             creditApplied: ($data['creditApplied'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['creditApplied'] ?? null)),
@@ -125,6 +128,7 @@ final readonly class LedgerInvoice
         $fields['owed'] = $this->owed->toArray();
         $fields['payments'] = array_map(static fn (LedgerInvoicePayment $item): array => $item->toArray(), $this->payments);
         $fields['broughtByImport'] = $this->broughtByImport;
+        $fields['checkoutUse'] = ($this->checkoutUse instanceof PaymentPluginUse ? $this->checkoutUse->value : $this->checkoutUse);
         $fields['raisedByPersonId'] = $this->raisedByPersonId;
         $fields['raisedByIntegrationKeyId'] = $this->raisedByIntegrationKeyId;
         $fields['creditApplied'] = $this->creditApplied === null ? null : $this->creditApplied->toArray();

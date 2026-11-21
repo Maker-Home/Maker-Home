@@ -9,6 +9,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Items\Items;
 use App\Services\Items\RecurringItems;
 use App\Support\Items\ItemTake;
@@ -19,6 +20,7 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\StaticSettings;
 
 /**
@@ -68,9 +70,10 @@ final class ConcurrentItemTake
             $settings[$name] = $declaration->default;
         }
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
-        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(SettingsReader::class, $given = new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
+        GivenPaymentPluginUses::giveEveryPluginInUse($given, $app->make(PluginRegistry::class));
         $holder = (new Person)->newQuery()->where('public_id', $holderId)->first() ?? throw new \RuntimeException('No such person.');
         $term = $app->make(Items::class)->findTerm($termId)[0] ?? throw new \RuntimeException('No such term.');
         $holdings = $app->make(RecurringItems::class);

@@ -30,6 +30,7 @@ use App\Support\Payments\SavedMethodFollowUps;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The saved methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
@@ -123,6 +124,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $plugin = $this->fakePlugin();
         $person = $this->people->person();
         $method = $this->savedFake($person, $plugin);
+        GivenPaymentPluginUses::remove($this->settings, $plugin);
         $administration = $this->app->make(PluginAdministration::class);
         $off = fn (InstalledPlugin $one): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($this->installed($one->name()), PluginState::Off));
 

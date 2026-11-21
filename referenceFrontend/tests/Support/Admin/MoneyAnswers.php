@@ -186,6 +186,7 @@ final class MoneyAnswers
             'owed' => self::money(1500),
             'payments' => [],
             'broughtByImport' => false,
+            'checkoutUse' => 'singlePayments',
             'raisedByPersonId' => null,
         ], ...$fields];
     }

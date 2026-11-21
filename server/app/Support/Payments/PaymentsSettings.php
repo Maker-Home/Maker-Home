@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Payments;
 
+use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\SettingType;
+use App\Services\Payments\PaymentPluginUses;
 use App\Support\SettingDeclaration;
 
 /**
@@ -12,7 +14,8 @@ use App\Support\SettingDeclaration;
  * answer recorded before it is settled by reading it at its payment company, how long an order made with
  * the payer there may wait unsent before it is dropped, how long an order the company keeps saying it
  * cannot take now is tried before it fails, how long a charge may stay sent or pending before an admin is
- * alerted to settle it by hand, and how long a method handed over waits for its new company to hold it.
+ * alerted to settle it by hand, how long a method handed over waits for its new company to hold it, and
+ * what each payment plugin is used for (PAY-4).
  */
 final readonly class PaymentsSettings
 {
@@ -47,6 +50,15 @@ final readonly class PaymentsSettings
      */
     public const string HAND_OVER_GIVE_UP_AFTER_SECONDS = 'paymentsHandOverGiveUpAfterSeconds';
 
+    /**
+     * What each payment plugin is used for, the matrix of the payment settings (PAY-4, ADM-18): an object of
+     * exactly the three uses ({@see PaymentPluginUse}), each a list of payment plugins' ids. A plugin named in
+     * a list has a yes in that column, and one not named a no. The two customer lists are in the order the
+     * checkout shows. It is replaced whole, never changed in part, and only {@see PaymentPluginUses}
+     * reads it.
+     */
+    public const string PLUGIN_USES = 'paymentsPluginUses';
+
     /** The default seconds before a charge left in sending is settled: ten minutes. */
     public const int DEFAULT_SETTLE_SENDING_AFTER_SECONDS = 600;
 
@@ -75,6 +87,22 @@ final readonly class PaymentsSettings
             new SettingDeclaration(self::ORDERED_GIVE_UP_AFTER_SECONDS, SettingType::Integer, self::DEFAULT_ORDERED_GIVE_UP_AFTER_SECONDS),
             new SettingDeclaration(self::STUCK_AFTER_SECONDS, SettingType::Integer, self::DEFAULT_STUCK_AFTER_SECONDS),
             new SettingDeclaration(self::HAND_OVER_GIVE_UP_AFTER_SECONDS, SettingType::Integer, self::DEFAULT_HAND_OVER_GIVE_UP_AFTER_SECONDS),
+            new SettingDeclaration(self::PLUGIN_USES, SettingType::Structured, self::noUses()),
         ];
+    }
+
+    /**
+     * The matrix with a no everywhere, the setting's default.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function noUses(): array
+    {
+        $uses = [];
+        foreach (PaymentPluginUse::cases() as $use) {
+            $uses[$use->value] = [];
+        }
+
+        return $uses;
     }
 }

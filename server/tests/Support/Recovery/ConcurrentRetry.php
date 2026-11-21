@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryRetries;
 use App\Support\Refusal;
@@ -19,6 +20,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\StaticSettings;
 
 /**
@@ -63,9 +65,10 @@ final class ConcurrentRetry
             $settings[$name] = $declaration->default;
         }
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
-        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(SettingsReader::class, $given = new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
+        GivenPaymentPluginUses::giveEveryPluginInUse($given, $app->make(PluginRegistry::class));
         $case = $app->make(RecoveryReader::class)->find($caseId) ?? throw new \RuntimeException('No such case.');
         $admin = (new Person)->newQuery()->where('public_id', $adminId)->first() ?? throw new \RuntimeException('No such admin.');
         fwrite(STDOUT, "ready\n");

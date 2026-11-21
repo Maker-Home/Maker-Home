@@ -16,6 +16,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * The payments tag's operations through the whole API layer (docs/design.md PAY-3, PAY-9, PAY-16, PAY-19,
@@ -183,6 +184,21 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->work();
 
         $this->assertArrayNotHasKey($saved->token, $this->company->methods);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/paymentMethods', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
+    }
+
+    public function test_a_saved_method_at_a_plugin_the_payment_settings_offer_in_no_column_is_still_removed(): void
+    {
+        $plugin = $this->fakePlugin();
+        GivenPaymentPluginUses::remove($this->settings, $plugin);
+        [$person, $as] = $this->signedIn();
+        $saved = $this->fakeMethod();
+        $method = $this->payments->savedMethod($person, $plugin, $saved);
+
+        $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
+        $this->work();
+
+        $this->assertArrayNotHasKey($saved->token, $this->company->methods, 'The company forgot the method.');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/paymentMethods', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 

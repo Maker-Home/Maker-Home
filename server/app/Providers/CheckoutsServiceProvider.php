@@ -18,11 +18,9 @@ use App\Services\Checkouts\CheckoutsReferenceHolder;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
-use App\Support\Checkouts\CheckoutsSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -34,7 +32,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds the registry later parts add to: what follows a paid checkout by its purpose
  * ({@see CheckoutPurposes}). It registers what follows a charge of origin `checkout`
- * ({@see ChargeFollowUps}), resolves `checkoutId`, declares the order plugins are offered in, keeps a
+ * ({@see ChargeFollowUps}), resolves `checkoutId`, keeps a
  * plugin that has a checkout's saving not yet settled from being switched off, registers the payers'
  * entries waiting as a re-encryptable store, moves a merged person's checkouts to the person kept, and
  * schedules the job that hands back a saving that waits.
@@ -51,16 +49,11 @@ final class CheckoutsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameter, the follow-up, the dependents, the store of entries, the
+     * Declare the path parameter, the follow-up, the dependents, the store of entries, the
      * holder of references to people and the settling job's schedule.
      */
     public function boot(): void
     {
-        $settings = $this->app->make(SettingDeclarations::class);
-        foreach (CheckoutsSettings::declarations() as $declaration) {
-            $settings->declare($declaration);
-        }
-
         $this->app->make(PathRecords::class)->register('checkoutId', fn (): PathRecordResolver => $this->app->make(CheckoutPathResolver::class));
 
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Checkout, function (Charge $charge): void {

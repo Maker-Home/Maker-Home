@@ -783,7 +783,7 @@ final class WalkInTest extends PortalTestCase
             'etag' => '"rd9a46899b143eb178e9bb43a0bc0f8e3"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'subject' => ['type' => 'event', 'id' => $eventId, 'etag' => '"r9c170f8bec2f53412ec97ad66db2f363"', 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'classSeat', 'forId' => $eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
-            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
         ]);
     }

@@ -729,6 +729,7 @@ final readonly class RouteWalk
             'listSavedViews mine' => 'It asks for the caller\'s own views alone, by who the caller is, and reads no field of a view.',
             'listDocuments courseId' => 'Which documents a course carries is no secret: the course\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',
             'listDocuments certificationId' => 'Which documents a certification carries is no secret: the certification\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',
+            'listPaymentPlugins use' => 'It names the column of the payment settings a checkout asks, which the public list answers to anyone for each column, and filters on no field of a row (PAY-4).',
         ];
     }
 

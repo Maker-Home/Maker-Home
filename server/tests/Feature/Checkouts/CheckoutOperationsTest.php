@@ -16,7 +16,7 @@ use App\Models\Payments\PaymentMethod;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SignIn\ClientService;
-use App\Support\Checkouts\CheckoutsSettings;
+use App\Support\Payments\PaymentsSettings;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -289,17 +289,17 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->start($this->ledgerRows->invoice($payer, [600]), $plugin, $as, ['saveMethod' => true])->assertStatus(409)->assertJsonPath('error.code', 'methodAlreadySaved');
     }
 
-    public function test_the_plugins_on_offer_are_listed_in_order_and_a_checkout_script_is_read(): void
+    public function test_the_plugins_a_column_offers_are_listed_in_its_order_and_a_checkout_script_is_read(): void
     {
         $fake = $this->fakePlugin();
         $sample = $this->samplePlugin();
-        $this->settings->set(CheckoutsSettings::PLUGIN_ORDER, [$sample->id->value, $this->unknownId()->value]);
+        $this->settings->set(PaymentsSettings::PLUGIN_USES, ['recurringCharges' => [], 'singlePayments' => [$sample->id->value, $this->unknownId()->value, $fake->id->value], 'adminCharges' => []]);
 
-        $listed = $this->callOperation('GET', '/api/v1/paymentPlugins')->assertStatus(200)->json('items');
+        $listed = $this->callOperation('GET', '/api/v1/paymentPlugins?use=singlePayments')->assertStatus(200)->json('items');
         $this->assertIsArray($listed);
-        $ids = array_column($listed, 'id');
-        $this->assertSame($sample->id->value, $ids[0], 'The plugin the setting names first is offered first.');
-        $this->assertContains($fake->id->value, $ids);
+        $this->assertSame([$sample->id->value, $fake->id->value], array_column($listed, 'id'), 'The plugins the column names, in its order, an id of no plugin passed over.');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/paymentPlugins?use=recurringCharges')->assertStatus(200)->json('items'), 'An empty column offers none.');
+        $this->callOperation('GET', '/api/v1/paymentPlugins')->assertStatus(400);
 
         $script = $this->callOperation('GET', '/api/v1/paymentPlugins/'.$sample->id->value.'/checkoutScript')->assertStatus(200);
         $text = (string) file_get_contents(base_path('tests/Support/Integrations/DevelopmentPlugins/SamplePayments/checkout.js'));

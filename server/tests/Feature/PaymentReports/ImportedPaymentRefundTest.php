@@ -158,6 +158,19 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'A refund whose answer was lost is given back once.');
     }
 
+    public function test_an_imported_payment_is_given_back_through_its_source_s_plugin_with_every_column_of_the_payment_settings_at_no(): void
+    {
+        $imported = $this->imported(1800);
+        $this->settings->set(PaymentsSettings::PLUGIN_USES, PaymentsSettings::noUses());
+
+        $order = $this->confirmed($imported['payment'], 1800);
+        $this->work();
+
+        $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
+        $this->assertSame($this->plugin->recordId, $order->plugin_id, 'The plugin the setting names for its source gave it back.');
+        $this->assertSame([$order->public_id => 1], $this->company->givenBack);
+    }
+
     /**
      * A payment the import brought, of a line it brought, for a new payer, with the payment company's own
      * id for a charge it made before the system where one is asked for.

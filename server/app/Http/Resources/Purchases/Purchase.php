@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Purchases;
 
+use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Memberships\Money;
@@ -30,6 +31,7 @@ final readonly class Purchase
      * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced; while it is open, priced without a discount code that no longer holds for its buyer today, which is what paying it would charge.
      * @param  bool  $discountCodeApplied  Whether a discount code is kept with it and its price takes it; false where none is, or where the code kept no longer holds for its buyer today (used up, ended or past its days), which then is left out of the price and dropped at the next payment or change. The code itself is never given.
      * @param  bool  $savesMethod  Whether the card entered is saved for later charges.
+     * @param  PaymentPluginUse  $checkoutUse  What its checkout is for, the use listPaymentPlugins is asked with: recurringCharges where it saves the card entered, and singlePayments otherwise. A checkout that asks to save the card asks recurringCharges whatever this says.
      * @param  list<PurchaseAgreement>  $agreements  Each agreement it asks, by agreement, then attendee; at most 25, and none once it is completed.
      * @param  ?PublicId  $checkoutId  The checkout last begun for it; null for none.
      * @param  list<PurchaseMade>  $made  What completing it made; empty until then.
@@ -52,6 +54,7 @@ final readonly class Purchase
         public PricingQuote $price,
         public bool $discountCodeApplied,
         public bool $savesMethod,
+        public PaymentPluginUse $checkoutUse,
         #[Derived] public array $agreements,
         public ?PublicId $checkoutId,
         public array $made,
@@ -86,6 +89,7 @@ final readonly class Purchase
             $price,
             $view->discountCodeApplied,
             $purchase->saves_method,
+            PaymentPluginUse::forCheckout(false, $purchase->saves_method, []),
             array_map(PurchaseAgreement::of(...), $view->agreements),
             $view->checkoutId,
             array_map(PurchaseMade::of(...), $view->made),

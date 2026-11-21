@@ -7,6 +7,7 @@ namespace App\Support\Checkouts;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -17,7 +18,7 @@ use App\Support\Integrations\InstalledPlugin;
 /**
  * A checkout to begin (docs/design.md PAY-2, PAY-24, PAY-25; decisions 23 and 24 of the plan): whose
  * money, the invoices it pays (none for one that only saves a method or pays a purchase), the purchase
- * it pays, if any, the plugin, what it is for, what it
+ * it pays, if any, the plugin, the column of the payment settings that offered it, what it is for, what it
  * does with the method entered, what the payer's statement may say, a redirect's two addresses and its
  * state, who starts it as the checkout guard counts it, the answer to the guard's challenge, the person
  * who starts it and the admin who starts it for the payer. {@see Checkouts::begin()} begins it.
@@ -28,6 +29,7 @@ final readonly class CheckoutBeginning
      * @param  ?Person  $payer  Whose money, and whose method is saved; null only for a purchase whose buyer is not on record yet.
      * @param  list<Invoice>  $invoices  The invoices it pays, each the payer's; none for one that only saves a method.
      * @param  InstalledPlugin  $plugin  The plugin it is begun at.
+     * @param  PaymentPluginUse  $use  The column of the payment settings it asked ({@see PaymentPluginUse::forCheckout()}), kept so that a retry asks it again.
      * @param  CheckoutPurpose  $purpose  What it is for.
      * @param  CheckoutMethodSaving  $methodSaving  What it does with the method entered.
      * @param  string  $description  What it is for, as the payer's statement may show it.
@@ -48,6 +50,7 @@ final readonly class CheckoutBeginning
         public ?Person $payer,
         public array $invoices,
         public InstalledPlugin $plugin,
+        public PaymentPluginUse $use,
         public CheckoutPurpose $purpose,
         public CheckoutMethodSaving $methodSaving,
         public string $description,

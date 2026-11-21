@@ -81,4 +81,15 @@ interface SettingsReader
      * @throws \LogicException When the setting is not declared, or not declared as a whole number.
      */
     public function storedInteger(string $name): int;
+
+    /**
+     * A structured setting as it is stored now, read past the process's snapshot, as {@see storedText()}
+     * reads one of text: for a check made under a lock that every writer of the setting takes first.
+     *
+     * @param  string  $name  The setting's name.
+     * @return array<array-key, mixed> The decoded structure.
+     *
+     * @throws \LogicException When the setting is not declared, or not declared as structured.
+     */
+    public function storedStructured(string $name): array;
 }

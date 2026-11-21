@@ -16,6 +16,7 @@ use App\Services\Registrations\Registrations;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * Credit from a person's own cancel down a chain and for a guardian (docs/design.md EVT-7, CERT-5,
@@ -79,6 +80,8 @@ final class OwnCancelCreditChainTest extends OnItsWayTestCase
             }
         });
         $administration = $this->app->make(PluginAdministration::class);
+        // Taken out of the payment settings first, as an admin would, so only what it still serves is asked.
+        GivenPaymentPluginUses::remove($this->settings, $this->plugin);
         foreach ([PluginState::HistoryOnly, PluginState::Off] as $state) {
             $changed = DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($this->installed($this->plugin->name()), $state));
             $this->assertInstanceOf(InstalledPlugin::class, $changed);

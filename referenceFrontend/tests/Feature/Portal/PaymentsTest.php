@@ -68,7 +68,7 @@ final class PaymentsTest extends CheckoutTestCase
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
                 'adjustments' => [], 'paid' => $money(2500 - $owed), 'refunded' => $money(0), 'owed' => $money($owed), 'state' => $owed > 0 ? 'open' : 'paid',
             ]],
-            'total' => $money(2500), 'tax' => $money(0), 'paid' => $money(2500 - $owed), 'owed' => $money($owed), 'payments' => [], 'broughtByImport' => false,
+            'total' => $money(2500), 'tax' => $money(0), 'paid' => $money(2500 - $owed), 'owed' => $money($owed), 'payments' => [], 'broughtByImport' => false, 'checkoutUse' => 'singlePayments',
             'raisedByPersonId' => null,
         ];
     }

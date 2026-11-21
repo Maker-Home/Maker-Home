@@ -147,6 +147,7 @@ return [
     'App\\Http\\Resources\\PaymentReports\\PaymentReportsRefundOrder' => null,
     'App\\Http\\Resources\\Payments\\PaymentsCharge' => null,
     'App\\Http\\Resources\\Payments\\PaymentsSavedMethod' => null,
+    'App\\Http\\Resources\\Payments\\PaymentsSettings' => null,
     'App\\Http\\Resources\\People\\Household' => null,
     'App\\Http\\Resources\\People\\Person' => null,
     'App\\Http\\Resources\\Plugins\\Plugin' => null,

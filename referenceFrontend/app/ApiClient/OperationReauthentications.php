@@ -241,6 +241,7 @@ final class OperationReauthentications
         'settleChargeByHand' => Reauthentication::Recent,
         'payInvoiceWithSavedMethod' => Reauthentication::RecentForOthers,
         'recordHandedOverMethods' => Reauthentication::Recent,
+        'readPaymentSettings' => Reauthentication::None,
         'listPersonPaymentMethods' => Reauthentication::None,
         'removePaymentMethod' => Reauthentication::Recent,
         'startCheckout' => Reauthentication::None,

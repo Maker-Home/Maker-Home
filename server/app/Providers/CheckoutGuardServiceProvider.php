@@ -75,7 +75,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
             static fn (InstalledPlugin $plugin): bool => CheckoutChallenges::serves($plugin),
             'that a checkout\'s challenge is asked through',
         );
-        $dependents->choosingSetting(CheckoutGuardSettings::CHALLENGE_PLUGIN, fn (string $value): ?string => $this->app->make(CheckoutChallenges::class)->settingProblem($value));
+        $dependents->choosingSetting(CheckoutGuardSettings::CHALLENGE_PLUGIN, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(CheckoutChallenges::class)->settingProblem($value)));
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeCheckoutAttemptCounts::class)->hourly();

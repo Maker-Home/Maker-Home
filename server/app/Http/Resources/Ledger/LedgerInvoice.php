@@ -10,8 +10,10 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Ledger\InvoiceLine;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
@@ -54,6 +56,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  Money  $owed  What is still owed on it.
      * @param  list<LedgerInvoicePayment>  $payments  What each payment paid of it, the oldest first.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
+     * @param  PaymentPluginUse  $checkoutUse  What its payer's own checkout of it is for, the use listPaymentPlugins is asked with: recurringCharges where a line has a term, of a membership, a service or a recurring donation, and singlePayments otherwise. A checkout that saves the method asks recurringCharges, and one for someone else adminCharges, whatever this says.
      * @param  ?PublicId  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
      * @param  ?PublicId  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      * @param  ?Money  $creditApplied  What of the payer's credit would come off paying it with the saved method now: the least of the credit they may spend and what the lines that would be charged owe. Read alone; null in a row.
@@ -78,6 +81,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $owed,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $payments,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentPluginUse $checkoutUse,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $raisedByPersonId,
         #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $raisedByIntegrationKeyId,
         /** @var Money */
@@ -116,6 +120,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             new Money($view->owed(), $currency),
             array_map(LedgerInvoicePayment::of(...), $view->payments),
             $invoice->brought_by_import,
+            PaymentPluginUse::forCheckout(false, false, array_map(static fn (LineView $line): InvoiceLine => $line->line, $view->lines)),
             $view->raisedBy?->publicId(),
             $view->raisedByIntegrationKeyId,
             $credit === null ? null : new Money($credit['credit'], $currency),

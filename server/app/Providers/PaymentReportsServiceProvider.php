@@ -12,6 +12,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\Capability;
+use App\Enums\SettingType;
 use App\Jobs\PaymentReports\MatchKeptPaymentReports;
 use App\Jobs\PaymentReports\SettlePendingRefunds;
 use App\Services\Integrations\PluginDependents;
@@ -19,6 +20,7 @@ use App\Services\PaymentReports\DisputeNotices;
 use App\Services\PaymentReports\DisputePathResolver;
 use App\Services\PaymentReports\Disputes;
 use App\Services\PaymentReports\DisputesQueue;
+use App\Services\PaymentReports\ImportedPaymentsPlugins;
 use App\Services\PaymentReports\KeptPaymentReports;
 use App\Services\PaymentReports\PaymentReportsReferenceHolder;
 use App\Services\PaymentReports\PaymentReportTaker;
@@ -88,8 +90,21 @@ final class PaymentReportsServiceProvider extends ServiceProvider
     {
         foreach (PaymentReportsSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
-            $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
+            if ($declaration->type === SettingType::Integer) {
+                $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
+            }
         }
+        // Imported payments are refunded only through a payment plugin that can refund them, and its writers
+        // take the lock of the plugins' states first (PAY-10, INT-15).
+        $this->app->make(SettingChecks::class)->add(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, fn (string|int|bool|array $value): ?string => $this->app->make(ImportedPaymentsPlugins::class)->problem($value));
+        $dependents = $this->app->make(PluginDependents::class);
+        $dependents->choosingSetting(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, fn (string|int|bool|array $value): ?string => $this->app->make(ImportedPaymentsPlugins::class)->problem($value));
+        // A plugin named to refund an import source's payments is not wound down or switched off under it.
+        $dependents->addChosenWork(function (InstalledPlugin $plugin): ?string {
+            $sources = $plugin->manifest->capability === Capability::PaymentInterface ? $this->app->make(ImportedPaymentsPlugins::class)->sourcesNaming($plugin) : [];
+
+            return $sources === [] ? null : implode(' ', array_map(static fn (string $source): string => "It refunds {$source}'s imported payments; choose another in Payment settings first.", $sources));
+        });
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('refundOrderId', fn (): PathRecordResolver => $this->app->make(RefundOrderPathResolver::class));

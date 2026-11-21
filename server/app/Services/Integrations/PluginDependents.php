@@ -8,8 +8,10 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
+use App\Enums\SettingType;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
+use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 
 /**
@@ -39,7 +41,7 @@ final class PluginDependents
     /** @var list<\Closure(InstalledPlugin): ?string> The work a setting sends to it, asked whenever it is to take on no new work. */
     private array $chosen = [];
 
-    /** @var array<string, \Closure(string): ?string> The settings that send work to the plugin they name, each with what is wrong with a value. */
+    /** @var array<string, \Closure(string|int|bool|array<array-key, mixed>): ?string> The settings that send work to the plugins they name, each with what is wrong with a value. */
     private array $choosing = [];
 
     /**
@@ -49,11 +51,13 @@ final class PluginDependents
      * @param  \Closure(): SettingsReader  $settings  What each declared setting names, as stored now.
      * @param  \Closure(): PluginRegistry  $registry  The other plugins in use, for a setting left empty.
      * @param  \Closure(): SettingChecks  $checks  Where a choosing setting's writers are given the lock of the plugins' states.
+     * @param  \Closure(): SettingDeclarations  $declarations  The type each choosing setting is declared with, which its value is read by.
      */
     public function __construct(
         private readonly \Closure $settings,
         private readonly \Closure $registry,
         private readonly \Closure $checks,
+        private readonly \Closure $declarations,
     ) {}
 
     /**
@@ -111,16 +115,17 @@ final class PluginDependents
     }
 
     /**
-     * Declare a text setting that sends work to the plugin it names, with the check its part makes of
-     * a value as it is saved (INT-13, INT-15): a value that names a plugin that takes on no new work is
-     * refused there, and a value already stored that does is listed by {@see strandedSettings()}. A save
-     * of it takes the lock every change of a plugin's state holds before its check, and each check of
-     * what depends on a plugin reads the setting as stored, not as the process first read it, so naming
-     * a plugin and winding it down at one moment cannot both pass.
+     * Declare a setting that sends work to the plugins it names, with the check its part makes of a value
+     * as it is saved (INT-13, INT-15): a value that names a plugin that cannot take the work is refused
+     * there, and a value already stored that does is listed by {@see strandedSettings()}. The setting may be
+     * of any type: a text setting that holds one plugin's id, or a structured one that names several, and
+     * its value is read by the type it is declared with. A save of it takes the lock every change of a
+     * plugin's state holds before its check, and each check of what depends on a plugin reads the setting
+     * as stored, not as the process first read it, so naming a plugin and winding it down at one moment
+     * cannot both pass.
      *
      * @param  string  $setting  The setting's name.
-     * @param  \Closure(string): ?string  $problem  What is wrong with a value, in words for an admin; null
-     *                                              when the work it names a plugin for still goes.
+     * @param  \Closure(string|int|bool|array<array-key, mixed>): ?string  $problem  What is wrong with a value of the declared type, in words for an admin; null when the work it names a plugin for still goes.
      */
     public function choosingSetting(string $setting, \Closure $problem): void
     {
@@ -129,16 +134,30 @@ final class PluginDependents
     }
 
     /**
+     * The check of a text setting that holds one plugin's id, as {@see choosingSetting()} takes a check of
+     * any type: a value that is not text, which the setting's type never stores, names no plugin.
+     *
+     * @param  \Closure(string): ?string  $problem  What is wrong with a text value, in words for an admin.
+     * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function ofText(\Closure $problem): \Closure
+    {
+        return static fn (string|int|bool|array $value): ?string => is_string($value) ? $problem($value) : 'This is a plugin\'s id, or empty.';
+    }
+
+    /**
      * Each declared setting whose stored value sends its work to a plugin that cannot take it now,
      * with why, so the work stops with nothing else saying so (`mh plugins waiting`, R220).
      *
      * @return array<string, string> Why, by the setting's name, in name order.
+     *
+     * @throws \LogicException For a choosing setting that is not declared.
      */
     public function strandedSettings(): array
     {
         $stranded = [];
         foreach ($this->choosing as $setting => $problem) {
-            $why = $problem(($this->settings)()->text($setting));
+            $why = $problem($this->valueOf($setting));
             if ($why !== null) {
                 $stranded[$setting] = $why;
             }
@@ -146,6 +165,27 @@ final class PluginDependents
         ksort($stranded, SORT_STRING);
 
         return $stranded;
+    }
+
+    /**
+     * A setting's value, read by the type it is declared with.
+     *
+     * @param  string  $setting  The setting's name.
+     * @return string|int|bool|array<array-key, mixed>
+     *
+     * @throws \LogicException For a setting that is not declared.
+     */
+    private function valueOf(string $setting): string|int|bool|array
+    {
+        $declaration = ($this->declarations)()->find($setting) ?? throw new \LogicException("The setting {$setting} is not declared.");
+        $settings = ($this->settings)();
+
+        return match ($declaration->type) {
+            SettingType::Text => $settings->text($setting),
+            SettingType::Integer => $settings->integer($setting),
+            SettingType::Boolean => $settings->boolean($setting),
+            SettingType::Structured => $settings->structured($setting),
+        };
     }
 
     /**

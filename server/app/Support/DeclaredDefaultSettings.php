@@ -76,6 +76,20 @@ final readonly class DeclaredDefaultSettings implements SettingsReader
     }
 
     /**
+     * A structured setting's default: nothing is stored, so it is what is stored now as well.
+     *
+     * @param  string  $name  The setting's name.
+     * @return array<array-key, mixed>
+     *
+     * @throws \LogicException When it is not structured.
+     */
+    #[\Override]
+    public function storedStructured(string $name): array
+    {
+        return $this->structured($name);
+    }
+
+    /**
      * A whole-number setting's default.
      *
      * @param  string  $name  The setting's name.

@@ -24,6 +24,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlanChanges;
@@ -43,6 +44,7 @@ use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\StaticSettings;
 
 /**
@@ -121,8 +123,9 @@ final class ConcurrentPlanChangeRefund
             $settings[$name] = $declaration->default;
         }
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
-        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(SettingsReader::class, $given = new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
+        GivenPaymentPluginUses::giveEveryPluginInUse($given, $app->make(PluginRegistry::class));
         $company = new FakePaymentCompany;
         $app->instance(FakePaymentCompany::class, $company);
         $act = match ($work) {

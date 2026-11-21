@@ -91,7 +91,7 @@ final class MembershipTest extends PortalTestCase
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
                 'adjustments' => [], 'paid' => $money(0), 'refunded' => $money(0), 'owed' => $money(2500), 'state' => 'open',
             ]],
-            'total' => $money(2500), 'tax' => $money(0), 'paid' => $money(0), 'owed' => $money(2500), 'payments' => [], 'broughtByImport' => false,
+            'total' => $money(2500), 'tax' => $money(0), 'paid' => $money(0), 'owed' => $money(2500), 'payments' => [], 'broughtByImport' => false, 'checkoutUse' => 'singlePayments',
             'raisedByPersonId' => null,
         ];
     }

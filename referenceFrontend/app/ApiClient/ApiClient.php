@@ -5510,6 +5510,23 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the payment settings as their page draws them, in one call, so the frontend works out nothing.
+     *
+     * `GET /api/v1/paymentSettings`, permission system.setting.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPaymentSettings(): PaymentsSettings|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/paymentSettings', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PaymentsSettings::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's saved payment methods.
      *
      * `GET /api/v1/people/{personId}/paymentMethods`, permission money.paymentMethod.view.
@@ -5648,15 +5665,19 @@ final readonly class ApiClient
     }
 
     /**
-     * List the payment plugins on offer for a checkout, in order.
+     * List the payment plugins offered for a checkout, in order.
      *
      * `GET /api/v1/paymentPlugins`, public.
      *
+     * @param  PaymentPluginUse  $use  What the checkout is for, the column of the payment settings it offers: the checkoutUse of the invoice or the purchase it pays; recurringCharges for a checkout that saves a payment method; adminCharges for a caller who pays or saves a method for someone else.
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPaymentPlugins(): CheckoutsPluginList|Refusal
+    public function listPaymentPlugins(PaymentPluginUse $use): CheckoutsPluginList|Refusal
     {
-        $response = $this->transport->send('GET', '/api/v1/paymentPlugins', [], null, []);
+        $query = [];
+        $query['use'] = $use->value;
+        $response = $this->transport->send('GET', '/api/v1/paymentPlugins', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

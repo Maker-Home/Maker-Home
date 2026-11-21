@@ -17,8 +17,8 @@ use App\Support\Refusal;
  *
  * A frontend serves the script from its own origin, so it holds no code for any one payment company, and
  * a checkout page allows only the hosts that plugin's manifest names. Anyone may read it. A plugin that is
- * not a payment plugin on offer, and one on offer that sends the payer to its company's own page and so
- * has no script, is answered as not found.
+ * not a payment plugin offered for anything (one with no yes in any column of the payment settings), and
+ * one offered that sends the payer to its company's own page and so has no script, is answered as not found.
  */
 final readonly class ReadPaymentPluginCheckoutScript
 {
@@ -36,7 +36,7 @@ final readonly class ReadPaymentPluginCheckoutScript
      */
     public function __invoke(InstalledPlugin $pluginId): CheckoutsScript|Refusal
     {
-        $plugin = $this->offers->offeredAs($pluginId->id->value);
+        $plugin = $this->offers->offeredForAny($pluginId->id->value);
         $script = $plugin === null ? null : $this->offers->scriptOf($plugin);
         if ($plugin === null || $script === null) {
             return StandardRefusals::notFound();

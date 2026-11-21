@@ -27,7 +27,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class InvoiceOperationsTest extends LedgerTestCase
 {
     /** The fields of an invoice, in their order, for a caller who sees the admin class too. */
-    private const array FIELDS = ['id', 'etag', 'reference', 'payer', 'raisedFor', 'reassigned', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport', 'creditApplied', 'amountDue'];
+    private const array FIELDS = ['id', 'etag', 'reference', 'payer', 'raisedFor', 'reassigned', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport', 'checkoutUse', 'creditApplied', 'amountDue'];
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {

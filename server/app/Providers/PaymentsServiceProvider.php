@@ -11,6 +11,8 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Payments\PaymentPluginUse;
+use App\Enums\SettingType;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Models\Payments\PaymentMethod;
 use App\Services\Integrations\PluginDependents;
@@ -24,6 +26,7 @@ use App\Services\Payments\MethodWorker;
 use App\Services\Payments\PaymentMethodPathResolver;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Payments\PaymentMethodTokens;
+use App\Services\Payments\PaymentPluginUses;
 use App\Services\Payments\PaymentsReader;
 use App\Services\Payments\PaymentsReferenceHolder;
 use App\Support\Api\PathRecords;
@@ -50,8 +53,9 @@ use Illuminate\Support\ServiceProvider;
  * It binds the registries later parts add to: who bills a line's thing elsewhere ({@see BilledElsewhere},
  * to which it adds memberships), what follows a charge's outcome by its origin ({@see ChargeFollowUps}),
  * and what follows a method becoming the saved one ({@see SavedMethodFollowUps}). It resolves `chargeId`
- * and `paymentMethodId`, declares its settings, keeps a plugin of a payment company that keeps a saved method, or one that has work not
- * yet settled from being switched off, registers the tokens as a re-encryptable store, and moves a merged
+ * and `paymentMethodId`, declares its settings, the matrix of what each payment plugin is used for with its
+ * check, keeps a plugin the matrix gives a yes from being wound down or switched off, keeps a plugin of a
+ * payment company that keeps a saved method, or one that has work not yet settled, from being switched off, registers the tokens as a re-encryptable store, and moves a merged
  * person's methods and charges to the person kept.
  */
 final class PaymentsServiceProvider extends ServiceProvider
@@ -85,8 +89,31 @@ final class PaymentsServiceProvider extends ServiceProvider
         $checks = $this->app->make(SettingChecks::class);
         foreach (PaymentsSettings::declarations() as $declaration) {
             $settings->declare($declaration);
-            $checks->add($declaration->name, SettingChecks::atLeast(1));
+            if ($declaration->type === SettingType::Integer) {
+                $checks->add($declaration->name, SettingChecks::atLeast(1));
+            }
         }
+        // The matrix gives a yes only to a payment plugin that can take it, and its writers take the lock of
+        // the plugins' states first, so a yes and a plugin switched off never pass at one moment (PAY-4, INT-15).
+        $checks->add(PaymentsSettings::PLUGIN_USES, fn (string|int|bool|array $value): ?string => $this->app->make(PaymentPluginUses::class)->problem($value));
+        $dependents = $this->app->make(PluginDependents::class);
+        $dependents->choosingSetting(PaymentsSettings::PLUGIN_USES, fn (string|int|bool|array $value): ?string => $this->app->make(PaymentPluginUses::class)->problem($value));
+        // A plugin the matrix gives a yes is not wound down or switched off under it (INT-15).
+        $dependents->addChosenWork(function (InstalledPlugin $plugin): ?string {
+            if ($plugin->manifest->capability !== Capability::PaymentInterface) {
+                return null;
+            }
+            $uses = $this->app->make(PaymentPluginUses::class)->storedUsesOf($plugin);
+
+            return array_any($uses, static fn (PaymentPluginUse $use): bool => $use->isCustomers()) ? 'It is offered at checkout; remove it in Payment settings first.' : null;
+        });
+        $dependents->addChosenWork(function (InstalledPlugin $plugin): ?string {
+            if ($plugin->manifest->capability !== Capability::PaymentInterface) {
+                return null;
+            }
+
+            return in_array(PaymentPluginUse::AdminCharges, $this->app->make(PaymentPluginUses::class)->storedUsesOf($plugin), true) ? 'An admin may charge to it; set that to No in Payment settings first.' : null;
+        });
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));

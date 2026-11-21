@@ -8,6 +8,7 @@ use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
+use App\Enums\Payments\PaymentPluginUse;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\Checkouts;
@@ -61,6 +62,7 @@ final readonly class PurchaseCheckouts
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
      * @param  InstalledPlugin  $plugin  The plugin on offer.
+     * @param  PaymentPluginUse  $use  The column of the payment settings that offered it, which the checkout records.
      * @param  bool  $saveMethod  Whether the caller asks to save the card entered.
      * @param  ?string  $returnAddress  A redirect's return address.
      * @param  ?string  $cancelAddress  A redirect's cancel address.
@@ -78,7 +80,7 @@ final readonly class PurchaseCheckouts
      *                                 `notFound` for a buyer merged into another person, and each refusal of
      *                                 beginning a checkout.
      */
-    public function begin(Purchase $purchase, InstalledPlugin $plugin, bool $saveMethod, ?string $returnAddress, ?string $cancelAddress, ?string $state, CheckoutAttempt $attempt, ?string $challengeAnswer, ?Person $startedBy, Money $shown): StartedCheckout|Refusal
+    public function begin(Purchase $purchase, InstalledPlugin $plugin, PaymentPluginUse $use, bool $saveMethod, ?string $returnAddress, ?string $cancelAddress, ?string $state, CheckoutAttempt $attempt, ?string $challengeAnswer, ?Person $startedBy, Money $shown): StartedCheckout|Refusal
     {
         $type = $this->types->of($purchase->type);
         if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
@@ -113,6 +115,7 @@ final readonly class PurchaseCheckouts
             $facts->buyer,
             [],
             $plugin,
+            $use,
             CheckoutPurpose::Purchase,
             $saving,
             $type->description($facts),

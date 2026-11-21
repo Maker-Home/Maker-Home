@@ -197,7 +197,8 @@ final readonly class SettingsStore
      * Change a structured setting in place by what it holds now: the change is worked out from the value
      * as stored now, read under the lock in the caller's transaction and decrypted where it is a secret,
      * so whether and how to change it is never decided from a value read before, nor from a process's
-     * snapshot (R244). The caller is inside a transaction, with its actor set.
+     * snapshot (R244). The lock its part says a writer takes before the check is taken first, as
+     * {@see set()} and {@see unset()} take it. The caller is inside a transaction, with its actor set.
      *
      * @param  SettingDeclaration  $declaration  The setting.
      * @param  \Closure(string|int|bool|array<array-key, mixed>|\stdClass): ?\stdClass  $changeOf  Given the value as stored now, or its default where none is, as a JSON tree (a setting kept by key always an object), the patch to apply, as {@see patch()} takes one; null to write nothing.
@@ -217,6 +218,8 @@ final readonly class SettingsStore
                 'changeSetting changes a structured setting only; setSetting replaces any setting.',
             );
         }
+        // The lock its check is held against comes first, then the setting's own, as every writer takes them.
+        $this->lockFirst($declaration->name);
         $row = $this->lockedRow($declaration);
         // Merged as JSON trees, objects kept apart from lists, so an object keyed by numbers stays one.
         $current = $row === null ? SettingValues::encodeDefault($declaration) : $this->storedJson($row);

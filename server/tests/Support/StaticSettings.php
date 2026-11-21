@@ -86,6 +86,20 @@ final class StaticSettings implements SettingsReader
     }
 
     /**
+     * A structured setting as given now, which is what these settings store.
+     *
+     * @param  string  $name  The setting's name.
+     * @return array<array-key, mixed>
+     *
+     * @throws \LogicException When it is not structured.
+     */
+    #[\Override]
+    public function storedStructured(string $name): array
+    {
+        return $this->structured($name);
+    }
+
+    /**
      * A whole-number setting.
      *
      * @param  string  $name  The setting's name.

@@ -96,4 +96,16 @@ final readonly class LimitSettings implements SettingsReader
     {
         return $this->numbers[$name] ?? $this->settings->storedInteger($name);
     }
+
+    /**
+     * A structured setting as it is stored now, as the application's settings read it.
+     *
+     * @param  string  $name  The setting's name.
+     * @return array<array-key, mixed>
+     */
+    #[\Override]
+    public function storedStructured(string $name): array
+    {
+        return $this->settings->storedStructured($name);
+    }
 }

@@ -31,7 +31,7 @@ final class SystemStatusPluginsTest extends IntegrationsTestCase
         $this->placePlugin();
         $setting = 'sample'.$this->ids->next()->value;
         $this->app->make(SettingDeclarations::class)->declare(new SettingDeclaration($setting, SettingType::Text, 'gone'));
-        $this->app->make(PluginDependents::class)->choosingSetting($setting, static fn (string $value): ?string => $value === 'gone' ? 'The plugin it names is not in use.' : null);
+        $this->app->make(PluginDependents::class)->choosingSetting($setting, PluginDependents::ofText(static fn (string $value): ?string => $value === 'gone' ? 'The plugin it names is not in use.' : null));
 
         $after = $this->callOperation('GET', '/api/v1/systemStatus', headers: $as);
         [, $output] = $this->runCommand('mh:plugins:waiting');

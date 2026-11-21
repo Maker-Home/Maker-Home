@@ -135,7 +135,7 @@ final class HeldSeatsDonationTest extends PortalTestCase
             'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r1cdc15bfd169b1b177224610c9847d5d"', 'name' => 'Sample class'],
             'quantity' => 1,
             'price' => ['lines' => $lines, 'beforeTax' => $total, 'tax' => C::money(0), 'total' => $total],
-            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments',
             'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
         ]);
