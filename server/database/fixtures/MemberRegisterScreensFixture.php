@@ -10,18 +10,25 @@ use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Courses\Courses;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Documents\DocumentBook;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
+use App\Support\Courses\NewCourse;
+use App\Support\Documents\DocumentWriting;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use Illuminate\Database\ConnectionInterface;
@@ -31,9 +38,10 @@ use Psr\Clock\ClockInterface;
  * What the browser specs of a member registering build on (docs/codingStandards.md, Browser tests;
  * docs/design.md EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the waiver, and a class
  * whose one seat is taken, each made through the events part's services from the clock, under placeholder
- * names, with a waiver of their own named as the one events ask; and a member in good standing who signs
- * in with a password and, where the development payment plugin is on the machine, as it is on the browser
- * stage, a saved card it gave through a checkout that charges nothing.
+ * names, with a waiver of their own named as the one events ask; a class whose course carries an
+ * agreement to sign and a handout, named with the caller's word (CNT-7, AGR-5); and a member in good
+ * standing who signs in with a password and, where the development payment plugin is on the machine, as it
+ * is on the browser stage, a saved card it gave through a checkout that charges nothing.
  *
  * Every call makes areas, a category, courses and a waiver of its own, so what one spec makes never meets
  * what another made. The setting that names the waiver is the one thing every call changes for all: the
@@ -61,6 +69,8 @@ final readonly class MemberRegisterScreensFixture
      * @param  ConnectionInterface  $database  The transactions the waiver and the plugin's state are made in.
      * @param  ClockInterface  $clock  Now, from which every event is placed.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
+     * @param  DocumentBook  $documents  Makes the handout of the class whose course carries an agreement.
+     * @param  AttachedDocuments  $attached  Sets that course's list of documents.
      */
     public function __construct(
         private AreaFixture $areas,
@@ -79,6 +89,8 @@ final readonly class MemberRegisterScreensFixture
         private ConnectionInterface $database,
         private ClockInterface $clock,
         private PaymentPluginUsesFixture $uses,
+        private DocumentBook $documents,
+        private AttachedDocuments $attached,
     ) {}
 
     /**
@@ -110,6 +122,41 @@ final readonly class MemberRegisterScreensFixture
             'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::area($other), $day(2, 18), ['courseId' => $priced->id, 'waiverAsked' => true]),
             'fullClass' => $full,
             'waiver' => $waiver,
+        ];
+    }
+
+    /**
+     * A class whose course carries an agreement and a handout, for the spec courseAgreement: from tomorrow at
+     * 18:00, free for everyone and asking no waiver, in an area and a category of its own, of a course that
+     * carries, in this order, the agreement "{word} safety rules", which its classes ask to be signed, and
+     * the handout "{word} handout", for members in good standing.
+     *
+     * @param  string  $word  The caller's own word, which names everything made.
+     * @return array{event: Event, agreement: Document, handout: Document}
+     *
+     * @throws \LogicException When a part refuses what is made.
+     */
+    public function courseAgreementClass(string $word): array
+    {
+        $area = $this->areas->area("{$word} area");
+        $category = $this->categories->category("{$word} classes");
+        $nothing = $this->events->money(0);
+        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', $nothing, $nothing, null, 7200, 8, [], waiverAsked: false));
+        [$agreement, $handout] = $this->database->transaction(function () use ($word, $course): array {
+            $agreement = $this->agreementFixture->make("{$word} safety rules", "I will follow the sample safety rules.\n");
+            $handout = $this->documents->create(new DocumentWriting("{$word} handout", "# What we cover\n\nThe sample machine and how to stop it.\n"), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::system());
+            if ($handout instanceof Refusal || $this->attached->setOnCourse($course, [$agreement, $handout]) instanceof Refusal) {
+                throw new \LogicException('The course\'s documents were refused.');
+            }
+
+            return [$agreement, $handout];
+        });
+        $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+1 days');
+
+        return [
+            'event' => $this->events->event("{$word} class", [$category], EventFixture::area($area), $start, ['courseId' => $this->facts($course)->id, 'waiverAsked' => false]),
+            'agreement' => $agreement,
+            'handout' => $handout,
         ];
     }
 

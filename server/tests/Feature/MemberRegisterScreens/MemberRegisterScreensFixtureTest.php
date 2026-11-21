@@ -12,6 +12,7 @@ use App\Services\Settings\StoredSettings;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MemberRegisterScreensFixture;
+use Database\Fixtures\RegistrationFixture;
 use Psr\Clock\ClockInterface;
 use Tests\ApiTestCase;
 use Tests\Feature\Events\EventsTestCase;
@@ -23,8 +24,9 @@ use Tests\Support\Agreements\TestAgreements;
  * panel needs it: the free class may be registered for at no cost; the priced class at the member's price
  * may be registered for, and names to sign the waiver the fixture made, which the setting names; the class
  * of one seat is full; its member is in good standing; where the development payment plugin is not on the
- * machine, as in this run, the member has no saved card and the fixture says so; and a second call makes
- * a set of its own.
+ * machine, as in this run, the member has no saved card and the fixture says so; a second call makes
+ * a set of its own; and the class whose course carries an agreement asks it and not the waiver, carries the
+ * agreement and the handout in that order, and names the agreement to sign to a member registered for it.
  */
 final class MemberRegisterScreensFixtureTest extends EventsTestCase
 {
@@ -83,5 +85,24 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertSame([], array_intersect($ids($first), $ids($second)));
         $this->assertNotSame($first['waiver']->public_id, $second['waiver']->public_id);
         $this->assertSame($second['waiver']->public_id, $this->app->make(StoredSettings::class)->text(RegistrationSettings::WAIVER_AGREEMENT));
+    }
+
+    public function test_the_class_whose_course_carries_an_agreement_asks_it_of_a_member_registered_and_not_the_waiver(): void
+    {
+        $fixture = $this->app->make(MemberRegisterScreensFixture::class);
+
+        $made = $fixture->courseAgreementClass('Fixturekiln');
+        $member = $fixture->member(self::PASSWORD);
+        [, $asMember] = $this->signedIn(person: $member['person']);
+        $path = '/api/v1/events/'.$made['event']->public_id;
+        $before = $this->callOperation('GET', $path, headers: $asMember)->assertStatus(200);
+        $this->app->make(RegistrationFixture::class)->registered($made['event'], $member['person']);
+        $after = $this->callOperation('GET', $path, headers: $asMember)->assertStatus(200);
+
+        $this->assertFalse($before->json('waiverAsked'));
+        $this->assertSame([$made['agreement']->public_id, $made['handout']->public_id], array_column((array) $before->json('documents'), 'id'));
+        $this->assertSame(['Fixturekiln safety rules', 'Fixturekiln handout'], array_column((array) $before->json('documents'), 'title'));
+        $this->assertSame([['documentId' => $made['agreement']->public_id, 'versionNumber' => 1, 'title' => 'Fixturekiln safety rules']], ApiTestCase::withoutTags($after->json('yours.toSign')));
+        $this->assertNotNull($after->json('yours.registrationId'));
     }
 }
